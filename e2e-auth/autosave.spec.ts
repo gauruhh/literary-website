@@ -195,14 +195,12 @@ test.describe("with the admin session", () => {
     await typeAtEnd(page, " नमुना दुर्घटना पङ्क्ति (placeholder crash line)");
     await expect(status(page)).toHaveAttribute("data-state", "offline", { timeout: 10_000 });
     await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
-    // Crash the renderer (Chromium DevTools protocol): its scripts stop at once, as in a real
-    // browser crash. Closing the page normally would not do: Playwright detaches the offline
-    // emulation first, and the editor would see the connection return and save.
-    const devtools = await context.newCDPSession(page);
-    await devtools.send("Page.crash").catch(() => {
-      // The session dies with the renderer.
-    });
-    await page.close({ runBeforeUnload: false });
+    // The editor's document is destroyed while still offline, so its scripts never run again
+    // (as after a crash). Closing the page would not do: Playwright detaches the offline
+    // emulation first, and the editor would see the connection return and save. Crashing the
+    // renderer takes the whole test context (and its storage) down with it.
+    page.on("dialog", (dialog) => void dialog.accept()); // "leave with unsaved changes?"
+    await page.goto("about:blank");
     expect(storedDraft().text).not.toContain("दुर्घटना");
     await context.setOffline(false);
 
