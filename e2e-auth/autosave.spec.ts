@@ -276,7 +276,8 @@ test.describe("with the admin session", () => {
     await expect(status(page)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
     expect(storedDraft().text).toBe(PLACEHOLDER_VERSE_NE);
 
-    // Overwrite it, then save again.
+    // Overwrite it, then save again (focus is on the Save button: return to the text first).
+    await content(page).click();
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("Placeholder replacement text.");
     await page.getByRole("button", { name: "Save", exact: true }).click();
