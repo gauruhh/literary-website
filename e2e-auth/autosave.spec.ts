@@ -228,7 +228,7 @@ test.describe("with the admin session", () => {
       note("closed");
       expect(storedDraft().text).not.toContain("दुर्घटना");
     } finally {
-      console.log(["crash-test diagnostics:", ...log].join("\n"));
+      console.warn(["crash-test diagnostics:", ...log].join("\n"));
     }
     await context.setOffline(false);
 
