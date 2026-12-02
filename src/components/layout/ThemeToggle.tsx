@@ -69,6 +69,8 @@ export function ThemeToggle() {
       aria-label={label}
       title={label}
       data-testid="theme-toggle"
+      // Present once hydrated (the server snapshot is null), i.e. when clicks take effect.
+      data-ready={theme === null ? undefined : ""}
       className="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink"
     >
       {/* Sun is shown in dark mode (action: go light); moon in light mode. CSS decides. */}

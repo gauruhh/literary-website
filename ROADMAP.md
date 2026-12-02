@@ -71,7 +71,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-01 | Performance | `/ne` LCP 2.29 s vs 1.5 s shell target (Slow 4G, 4× CPU); Devanagari variable font ≈124 KB is the LCP element's font | Phase 4 (font subsetting / static weights / `size-adjust` fallback) |
 | OI-02 | Performance | Initial JS ≈166 KB vs 120 KB reader budget (React/Next runtime ≈150 KB; `@formatjs` ICU parser ≈12 KB in client islands) | Phase 4 (pass strings to islands as props; measure again) |
 | OI-03 | Performance | Lora italic not loaded (cut for weight); display italics are synthesised | Phase 4 (load italic on reading pages only) |
-| OI-04 | Browser compat | Local E2E covers Chromium only; Firefox/WebKit run only in CI (`FULL_BROWSERS`) and have not passed yet | Phase 2 (first CI run) |
+| OI-04 | Browser compat | First CI run (46859430099): Firefox passed; mobile WebKit failed because HSTS/`upgrade-insecure-requests` were sent over plain HTTP (no CSS/JS loaded). Fixed (headers now only on HTTPS deployments), which then surfaced a header overflow at 393 px and skip-link focus in WebKit, both fixed. WebKit now also runs locally | Phase 2: confirm on the next CI run |
 | OI-05 | Browser compat | Node vs browser ICU differ for Nepali digits; client islands must use `toLocaleDigits` (`src/lib/i18n/digits.ts`) | Ongoing rule; lint rule candidate in Phase 3 |
 | OI-06 | Security | CSP allows `'unsafe-inline'` scripts on public pages (ADR-013) | Phase 3 (nonce CSP on admin routes); re-evaluate for public pages in Phase 7 |
 | OI-07 | Security | `next-intl` transitive install scripts (`@swc/core`, `@parcel/watcher`) not explicitly approved by npm | Phase 7 (supply-chain review) |
@@ -83,6 +83,8 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
 | OI-14 | Tooling | `next dev` logs "Could not validate `instant`" for the catch-all 404 route (`[...rest]` calls `notFound()` under Cache Components). Dev-only; 404 renders correctly and production E2E passes | Phase 3 (revisit catch-all with `unstable_instant` / not-found handling) |
 | OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). The Phase 2 pgTAP suite has **not run yet**; it runs when `develop` is pushed | Phase 2 (before applying migrations) |
+| OI-17 | Accessibility | The mobile Contents menu needs JavaScript to open (it can't open before hydration or with JS off). Tests now wait for hydration (`data-ready`) | Phase 4: consider a native `<details>` disclosure enhanced by JS |
+| OI-18 | Security | HSTS and `upgrade-insecure-requests` are sent only when `VERCEL=1` or `NEXT_PUBLIC_SITE_URL` is https. A non-Vercel HTTPS host must set the https site URL | Phase 7: check headers on the real domain; consider HSTS `preload` |
 | OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc` | Phase 2 apply runbook; re-check via MCP |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)

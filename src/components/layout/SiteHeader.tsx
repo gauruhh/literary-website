@@ -12,17 +12,18 @@ export function SiteHeader() {
 
   return (
     <header className="relative border-b border-parchment">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2 sm:px-8">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-8">
         <Link
           href="/"
-          className="group flex items-baseline gap-2 py-2 font-display text-xl text-ink no-underline sm:text-2xl"
+          className="group flex min-w-0 items-baseline gap-2 py-2 font-display text-xl text-ink no-underline sm:text-2xl"
         >
-          <span>{name}</span>
+          {/* May truncate on very narrow screens rather than push the controls off-screen. */}
+          <span className="truncate">{name}</span>
           {siteConfig.nameIsPlaceholder && (
             <span className="sr-only">({t("placeholderName")})</span>
           )}
         </Link>
-        <div className="flex items-center gap-1 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <SiteNav />
           <span aria-hidden="true" className="hidden h-5 w-px bg-parchment md:block" />
           <LocaleSwitch />

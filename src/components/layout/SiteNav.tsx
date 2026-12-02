@@ -1,10 +1,12 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { NAV_ITEMS } from "./nav-items";
+
+const noopSubscribe = () => () => {};
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -18,6 +20,12 @@ export function SiteNav() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  // false during SSR and hydration, true once the button responds to clicks.
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
   // Close on Escape and return focus to the toggle.
   useEffect(() => {
@@ -63,8 +71,9 @@ export function SiteNav() {
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
+          data-ready={hydrated ? "" : undefined}
           onClick={() => setOpen((value) => !value)}
-          className="smallcaps inline-flex h-10 items-center gap-2 rounded-full px-3 whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+          className="smallcaps inline-flex h-10 items-center gap-1.5 rounded-full px-2 whitespace-nowrap sm:gap-2 sm:px-3 text-ink-muted hover:bg-surface hover:text-ink"
         >
           <svg
             aria-hidden="true"
