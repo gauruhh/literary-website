@@ -38,5 +38,13 @@ export default defineConfig({
     url: `${baseURL}/ne`,
     reuseExistingServer: !isCI,
     timeout: 240_000,
+    // Public pages make no Supabase calls yet, so E2E builds use a clearly fake local endpoint
+    // unless real values are provided. (Phase 5 E2E will run against the CI Supabase stack.)
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+        "sb_publishable_e2e-placeholder-not-a-key",
+    },
   },
 });

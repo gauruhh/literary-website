@@ -7,3 +7,5 @@ package-lock.json
 next-env.d.ts
 *.md
 messages/*.d.json.ts
+supabase/config.jsonc
+supabase/.temp
