@@ -1,6 +1,6 @@
 # Roadmap & Phased Implementation Plan
 
-> Status: **Phase 1 approved by the owner 2026-12-02** (technical foundation; visual redesign deferred until core features are done). **Phase 2 in preparation**: migrations are written and tested in CI, and nothing is applied to the database without owner approval.
+> Status: **Phase 1 approved by the owner 2026-12-02** (technical foundation; visual redesign deferred until core features are done). **Phase 2 complete 2026-12-03**: the owner applied the migrations to the dev project and Claude's read-only check passed. **Phase 3 not started**: it begins only after the owner approves its plan.
 > Each phase ends with a review gate: the owner approves before the next phase begins. Acceptance criteria (AC) are measurable and map to the REQUIREMENTS.md IDs.
 
 ## Phase 0: Prerequisites (owner actions, no code)
@@ -82,14 +82,17 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-12 | Design | Major visual/artistic redesign deferred by owner until core functionality is complete | After Phase 6 |
 | OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
 | OI-14 | Tooling | `next dev` logs "Could not validate `instant`" for the catch-all 404 route (`[...rest]` calls `notFound()` under Cache Components). Dev-only; 404 renders correctly and production E2E passes | Phase 3 (revisit catch-all with `unstable_instant` / not-found handling) |
-| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). ✅ The Phase 2 pgTAP suite (169 assertions) passes in CI (Database run 46875889386). Still open: the suite can't be run against the hosted project, so after the apply only the advisors and read-only checks confirm it | After the owner applies the migrations |
+| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). ✅ The Phase 2 pgTAP suite (169 assertions) passes in CI (Database run 46875889386). ✅ After the apply (2026-12-03) the read-only check found the hosted schema identical to what CI tested (migrations, RLS, policy counts, grants, buckets, types). The suite itself never runs against the hosted project, by design | Closed 2026-12-03 |
 | OI-17 | Accessibility | The mobile Contents menu needs JavaScript to open (it can't open before hydration or with JS off). Tests now wait for hydration (`data-ready`) | Phase 4: consider a native `<details>` disclosure enhanced by JS |
 | OI-18 | Security | HSTS and `upgrade-insecure-requests` are sent only when `VERCEL=1` or `NEXT_PUBLIC_SITE_URL` is https. A non-Vercel HTTPS host must set the https site URL | Phase 7: check headers on the real domain; consider HSTS `preload` |
 | OI-19 | Tooling | TypeScript 7 is blocked: typescript-eslint doesn't support it (Dependabot PR #4 failed lint). Dependabot now ignores TypeScript majors | When typescript-eslint supports TS 7; remove the `ignore` in `.github/dependabot.yml` |
 | OI-20 | Tooling | Dependabot PRs #3, #5 and #6 await the owner's approval (reviewed 2026-12-02, see the Phase 2 status). #1, #2 and #4 were closed by Dependabot | Owner decision |
 | OI-21 | Security | Comment/reaction rate limits count existing rows: delete-and-reinsert churns writes, parallel requests can briefly exceed the limit (SR2-04, Low) | Phase 5: server-side limiter in the comment/reaction actions; CAPTCHA on sign-up |
 | OI-22 | Security | Public media rows expose `private_path` (location in the private bucket; bucket stays admin-only) (SR2-05, Low) | Phase 3: name originals by content hash, never by title |
-| OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc` | Phase 2 apply runbook; re-check via MCP |
+| OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc`. The owner set all of them on 2026-12-03 and confirmed the hook is enabled in the dashboard; the read-only MCP can't read Auth settings | Phase 3: prove them by behaviour (OI-25) |
+| OI-23 | Security | Advisor WARN `auth_leaked_password_protection`: HaveIBeenPwned checks need the paid Pro plan. Mitigated by the 12-character mixed-case-and-digits rule. **Accepted by the owner 2026-12-03** | Phase 7: enable if the project moves to a paid plan |
+| OI-24 | Performance | Advisor INFO `unused_index` ×23: expected on an empty database with no traffic; every index is deliberate (FKs, public listings, search, moderation queue). **Accepted by the owner 2026-12-03**; do not drop | Phase 7: re-run the advisor after real traffic; drop only indexes still unused then |
+| OI-25 | Security | Access-token claims and MFA enforcement are tested only in the database (pgTAP with simulated JWTs). The real hook output and a real aal1→aal2 step-up have not been exercised end to end | **Phase 3 AC** (below): owner's live sign-in checks + E2E against the local stack in CI |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)
 
@@ -105,7 +108,7 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 7. Admin bootstrap documented (one-off SQL, audited); admin rights require aal2 in the database (ST-04). TOTP enrolment UI and its E2E test move to Phase 3, which first needs a sign-in screen.
 8. Backup workflow and restore runbook exist; the first backup runs once the owner adds the two secrets; restore drill before launch (Phase 7).
 
-### Phase 2 status (2026-12-02): CI green, awaiting owner review. **Nothing applied to the database.**
+### Phase 2 status: ✅ complete 2026-12-03 (applied to the dev project by the owner; verified read-only)
 
 | Item | Result |
 |---|---|
@@ -123,7 +126,9 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | CI cost | ✅ Database tests moved to `database.yml` (runs only on database changes); docs-only changes skip CI; Dependabot monthly, grouped, 7-day cooldown; local Playwright limited to one worker |
 | Dependabot PRs | After the config change Dependabot regrouped them. **#3** React 19.3.0→19.3.1: CI green (all browsers) and passed locally. **#5** (replaces #1, #2) checkout 5→7 + upload-artifact 4→7: compatible by review (we don't use `pull_request_target`; same inputs; Node 24 runtime), but GitHub started no CI run for it; needs `@dependabot rebase` to get checks. **#6** (replaces #4) ESLint 9→10 alone: CI green. #4's TypeScript 7 is incompatible (typescript-eslint) and now ignored. **None merged; awaiting owner approval** |
 | Generated types | ✅ `src/lib/supabase/database.types.ts` from the CI-migrated schema; clients typed; CI fails if it drifts from the migrations |
-| Advisors 0 lints | ⏳ After the owner applies the migrations |
+| Hosted dev project (read-only check, 2026-12-03) | ✅ 7 migrations in order; RLS on 17/17 public tables; 44 table + 4 storage policies (= migrations); anon has `SELECT` only on the 7 public-content tables; `comments.moderated_by` not granted to readers; 0 definer functions without a pinned `search_path`; no function executable by `PUBLIC`; hook executable only by `supabase_auth_admin` (+ owner); 3 buckets with the migrated limits; 1 confirmed user with a trigger-created profile; 0 anonymous users; hosted types = committed types (138 columns, 4 functions, 9 enums) |
+| Admin bootstrap | ✅ One `admin` row for the owner's confirmed account; audit log holds exactly one `role.insert` entry (actor empty because the SQL Editor has no signed-in user, as designed). No MFA factor enrolled yet, so the account has no admin rights until Phase 3's TOTP enrolment |
+| Advisors | ✅ Accepted by the owner: security 1 WARN (leaked-password protection needs the Pro plan, OI-23); performance 23 INFO unused indexes on an empty database (OI-24). No other findings |
 | New dependencies | `@supabase/supabase-js` 2.120.0 (MIT, 686 KB unpacked, updated 2026-11-30), `@supabase/ssr` 0.12.7 (MIT, 324 KB, 2026-09-08), `zod` 4.6.7 (MIT, already transitive), `server-only` 0.0.1 (MIT, empty marker). All pinned exactly |
 
 #### Acceptance criteria check (2026-12-02, Database run 46872156782 and CI run 46872156798 on d92ef9a)
@@ -134,11 +139,11 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | 3. Draft/published separation | ✅ | `030_content`: anon, readers and aal1 admins can't read drafts; draft edits invisible until republished; verse whitespace, tabs and blank lines preserved byte-for-byte |
 | 4. Env validation | ✅ | 8 unit tests (`src/lib/env.test.ts`): missing config fails production builds, development only warns, secret keys rejected |
 | 5. Supabase clients | ✅ | `getClaims()` only, no `getSession()` in `src/`; 5 proxy unit tests (refresh only with an auth cookie, no-store headers), mutation-checked; build table shows public pages static (○) |
-| 6. Advisors and types | ⏳ Partly | Types generated from the migrated schema, committed and drift-checked in CI ✅. Advisors need the migrations applied to the dev project |
+| 6. Advisors and types | ✅ With accepted exceptions | Types: hosted schema matches the committed file. Advisors (2026-12-03): 1 WARN (plan-gated, OI-23) and 23 INFO (empty database, OI-24), both accepted by the owner |
 | 7. Admin bootstrap, aal2 | ✅ | Bootstrap SQL in the apply runbook; `050`: granting admin is audited, the audit log is append-only; ST-04: aal1 admins have no rights. TOTP UI is Phase 3 by design |
 | 8. Backups | ✅ Prepared | `backup.yml` and the restore runbook exist; the first backup waits for the owner's two secrets; restore drill in Phase 7 |
 
-**Verdict:** everything that can be verified before applying passes. Phase 2 completes when the owner applies the migrations (`docs/runbooks/apply-phase-2-migrations.md`) and Claude's read-only check (advisors, schema, types) reports clean.
+**Verdict:** ✅ **Phase 2 complete (2026-12-03).** The owner applied the migrations per `docs/runbooks/apply-phase-2-migrations.md`, set the Auth settings and bootstrapped the admin role; Claude's read-only check matched CI. Carried into Phase 3: OI-22, OI-25.
 
 **Design changes from the Phase 0 plan** (recorded as ADR-020 to ADR-023): drafts in separate tables; `series` merged into `collections` (`kind`); reactions private with public totals in `work_engagement`; reader preferences split into `profile_settings`; rate limits counted from existing rows (the `rate_limits` table was dropped); analytics tables deferred to Phase 6.
 
@@ -152,6 +157,8 @@ Admin dashboard shell, TipTap editor with literary nodes (verse/stanza, epigraph
 - Editing a published work does not change the public page until republish.
 - ST-09, ST-10 and ST-12 pass; uploads > 4.5 MB succeed via the signed URL.
 - The editor bundle is absent from reader routes (bundle analyser check).
+- **Access-token claims (OI-25):** a signed-in session's JWT carries `user_role: "admin"` only for the admin and no `user_role` for a reader; revoking the role removes admin rights on the next query even while the old token still carries the claim (the database reads `user_roles`, never the claim).
+- **MFA enforcement (OI-25):** an aal1 admin session is redirected to TOTP enrolment/verification and every admin action fails; after a TOTP step-up (aal2) the same actions succeed; ST-08 passes (anon and readers get no admin page or action). Tested by E2E against the local Supabase stack in CI and confirmed once by the owner on the dev project.
 
 ## Phase 4: Reading experiences (≈ 2 weeks)
 

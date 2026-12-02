@@ -1,5 +1,9 @@
 # Runbook: apply the Phase 2 migrations (owner only)
 
+> **Done for the dev project on 2026-12-03.** The owner applied all seven migrations, set the
+> Auth settings, enabled the hook and bootstrapped the admin role; Claude's read-only check
+> passed (ROADMAP.md, Phase 2 status). Reuse this runbook for the production project in Phase 7.
+
 > Claude never applies migrations: the Supabase MCP is read-only by design (CLAUDE.md rule 7).
 > Apply only **after** the owner has reviewed the SQL and the CI `Database` workflow (`database.yml`) is green.
 

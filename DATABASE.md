@@ -1,10 +1,10 @@
 # Database
 
-> Status (2026-12-02): **Phase 2 migrations written and tested in CI. Not applied.**
-> The dev project is unchanged; the owner applies the migrations after review
-> (`docs/runbooks/apply-phase-2-migrations.md`). Supabase MCP stays read-only.
+> Status (2026-12-03): **Phase 2 migrations applied to the development project by the owner**
+> (`docs/runbooks/apply-phase-2-migrations.md`) and verified read-only; see ROADMAP.md (Phase 2
+> status). Production does not exist yet. Supabase MCP stays read-only.
 
-## 1. State of the development project (read-only inspection, 2026-12-02)
+## 1. State of the development project before the apply (read-only inspection, 2026-12-02)
 
 | Item | Finding |
 |---|---|

@@ -5,9 +5,9 @@ manga and illustrated works, and PDFs. The author publishes; visitors read witho
 account; registered readers can comment and react. The literature is the centre of the
 experience: this is not a portfolio, a blog or a social network.
 
-> **Status (2026-12-02):** Phase 1 (foundation) is approved. Phase 2 (database and security) is
-> written and passes CI, and awaits the owner's review. **No migration has been applied to any
-> hosted database.** The site name is undecided (`{{SITE_NAME}}`), and all literary content in
+> **Status (2026-12-03):** Phases 1 (foundation) and 2 (database and security) are complete.
+> The Phase 2 migrations are applied to the development database only; nothing is deployed.
+> Phase 3 (authoring) awaits the owner's approval of its plan. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
 > the repository is clearly labelled placeholder text.
 
 ## Contents
@@ -49,7 +49,7 @@ Architectural decisions and their reasons are recorded as ADRs in `ARCHITECTURE.
 - Accessibility: skip link, visible focus, 24 px minimum targets, axe-clean pages in both
   themes and locales.
 
-**Phase 2: database and security (prepared, not applied)**
+**Phase 2: database and security (applied to the dev project 2026-12-03)**
 - Seven forward-only migrations: profiles and admin roles, works with separate
   draft and published versions, sections, manga pages, collections and series, media,
   revisions, moderated comments, private reactions with public totals, reports, engagement
@@ -137,8 +137,8 @@ Dependabot opens grouped update PRs monthly, after a cooldown.
 |---|---|---|
 | 0 | Prerequisites | ✅ Done |
 | 1 | Foundation: shell, i18n, theme, security headers, test harness, CI | ✅ Approved 2026-12-02 |
-| 2 | Data model and security core | 🔎 CI green; awaiting owner review and migration apply |
-| 3 | Authoring: sign-in, MFA, editor, media, publishing | ⏸ Not started (needs Phase 2 approval) |
+| 2 | Data model and security core | ✅ Complete 2026-12-03 (dev project) |
+| 3 | Authoring: sign-in, MFA, editor, media, publishing | ⏸ Not started (plan awaits owner approval) |
 | 4 | Reading experiences: poetry, prose, manga and PDF readers | Planned |
 | 5 | Readers and community: accounts, comments, reactions, moderation | Planned |
 | 6 | Analytics and insights | Planned |

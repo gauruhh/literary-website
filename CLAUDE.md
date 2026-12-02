@@ -2,7 +2,7 @@
 
 Independent literary publishing platform (name TBD: use `{{SITE_NAME}}`). Single administrator-author publishes poetry, stories, essays, manga/illustrated works and PDFs; visitors read; registered readers comment and react. Bilingual (Nepali/English).
 
-**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) is prepared and awaits owner review; **no migration is applied** until the owner approves and applies it. Do not start Phase 3 before Phase 2 is approved. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
+**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) complete 2026-12-03: the owner applied the 7 migrations to the dev project and the read-only check passed. **Phase 3 (authoring) starts only after the owner approves its plan.** New migrations are still applied only by the owner. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
 
 ## Read first
 - REQUIREMENTS.md: what we build (IDs FR-xx, NFR-xx, SR-xx)

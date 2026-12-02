@@ -70,3 +70,20 @@ MFA, or reading another reader's private data.
 ## Verification
 Each fix has positive and negative pgTAP tests and passed in the `Database` workflow; see
 ROADMAP.md (Phase 2 status) for run numbers.
+
+## Hosted verification (2026-12-03)
+After the owner applied the migrations to the dev project, a read-only check found it identical
+to what CI tested: all 7 migrations, RLS on 17/17 tables, 44 + 4 policies, the anon and reader
+grants (including the SR2-03 column grant), pinned `search_path` on every definer function, the
+hook executable only by `supabase_auth_admin`, the 3 buckets and their limits, and generated
+types equal to the committed file. The admin role grant is audited.
+
+Advisor results, **accepted by the owner**:
+| ID | Advisor | Level | Decision |
+|---|---|---|---|
+| SR2-10 | `auth_leaked_password_protection` | WARN | Needs the paid Pro plan; the 12-character mixed-case-and-digits rule stays. Accepted → OI-23 (Phase 7) |
+| SR2-11 | `unused_index` ×23 | INFO | Expected with no traffic; all indexes deliberate. Accepted → OI-24 (re-check in Phase 7) |
+
+Not verifiable read-only, so carried into Phase 3 as acceptance criteria (OI-25): the real
+access-token claims issued by the hook, and the aal1 → aal2 step-up blocking and then allowing
+admin actions. The owner confirmed in the dashboard that the hook is enabled.
