@@ -39,6 +39,9 @@ jobs:
       CI: "true"
       FULL_BROWSERS: "1"
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+      # Not a real project or key: public pages make no Supabase calls in Phase 2.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci-placeholder-not-a-key
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -61,4 +64,38 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Phase 2 adds a `database` job: `npx supabase start` + `supabase test db` (ADR-016).
+  database:
+    # Ephemeral local Supabase on the runner (Docker is preinstalled there; ADR-016).
+    # Applies every migration from scratch, runs pgTAP, lints, and generates types.
+    # Never connects to a hosted project and uses no secrets.
+    name: Database · migrations · pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_CLI: supabase@3.5.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Start local Supabase and apply migrations
+        run: npx -y "$SUPABASE_CLI" start
+      - name: pgTAP security tests (ST-01 to ST-07, ST-13)
+        run: npx -y "$SUPABASE_CLI" test db
+      - name: Lint database functions
+        run: npx -y "$SUPABASE_CLI" db lint --local --level warning --fail-on warning
+      - name: Generate TypeScript types from the migrated schema
+        run: |
+          npx -y "$SUPABASE_CLI" gen types typescript --local > database.types.generated.ts
+          if [ -f src/lib/supabase/database.types.ts ]; then
+            diff -u src/lib/supabase/database.types.ts database.types.generated.ts               || { echo "::error::database.types.ts is out of date with the migrations"; exit 1; }
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: database-types
+          path: database.types.generated.ts
+          retention-days: 7
+      - name: Stop Supabase
+        if: always()
+        run: npx -y "$SUPABASE_CLI" stop --no-backup
