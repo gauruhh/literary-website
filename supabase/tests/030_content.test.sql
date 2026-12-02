@@ -64,7 +64,7 @@ select results_eq($$ select work_id from public.collection_items $$,
   'anon sees collection entries only when both collection and work are public');
 select throws_ok($$ insert into public.works (kind, slug, lang) values ('poem', 'x', 'en') $$,
   '42501', null, 'anon cannot create works');
-select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002') $$,
+select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002', 1) $$,
   '42501', null, 'anon cannot call publish_work');
 
 -- ── Reader ──────────────────────────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ select throws_ok(
 select throws_ok($$ insert into public.media (kind, private_path, mime, bytes, sha256)
   values ('image', 'x.png', 'image/png', 1, repeat('c', 64)) $$,
   '42501', null, 'a reader cannot register media');
-select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002') $$,
+select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002', 1) $$,
   '42501', null, 'a reader cannot publish');
 
 -- ── Administrator without MFA (aal1) ────────────────────────────────────────────────────
@@ -101,7 +101,7 @@ select is_empty(
 select throws_ok($$ insert into public.works (kind, slug, lang) values ('poem', 'aal1-work', 'en') $$,
   '42501', null, 'ST-04: an aal1 admin cannot insert works');
 select is_empty($$ select doc from public.work_drafts $$, 'ST-04: an aal1 admin cannot read drafts');
-select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002') $$,
+select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002', 1) $$,
   '42501', null, 'ST-04: an aal1 admin cannot publish');
 
 -- Denied writes left the rows intact
@@ -129,7 +129,7 @@ select lives_ok($$
 $$, 'the aal2 admin writes its draft');
 
 select results_eq(
-  $$ select status::text, title from public.publish_work('00000000-0000-0000-0000-00000000a010') $$,
+  $$ select status::text, title from public.publish_work('00000000-0000-0000-0000-00000000a010', 1) $$,
   $$ values ('published'::text, 'नमुना कविता'::text) $$,
   'publish_work copies the draft into the published snapshot');
 select ok(
@@ -156,12 +156,12 @@ select results_eq(
   array['नमुना कविता'], 'draft edits stay invisible until republished');
 select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
 select results_eq(
-  $$ select title, published_version from public.publish_work('00000000-0000-0000-0000-00000000a010') $$,
+  $$ select title, published_version from public.publish_work('00000000-0000-0000-0000-00000000a010', 2) $$,
   $$ values ('नमुना कविता (परिमार्जित)'::text, 2) $$,
   'republishing shows the new draft and version');
 
 select results_eq(
-  $$ select status::text from public.publish_section('00000000-0000-0000-0000-00000000b002') $$,
+  $$ select status::text from public.publish_section('00000000-0000-0000-0000-00000000b002', 1) $$,
   array['published'], 'publish_section publishes a chapter draft');
 
 select results_eq(
@@ -186,7 +186,7 @@ select throws_ok(
   $$ update public.work_drafts set doc = '{"type":"paragraph"}'
      where work_id = '00000000-0000-0000-0000-00000000a002' $$,
   '23514', null, 'drafts must be ProseMirror documents');
-select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000ffff') $$,
+select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000ffff', 1) $$,
   'P0002', null, 'publishing an unknown work fails cleanly');
 
 select * from finish();

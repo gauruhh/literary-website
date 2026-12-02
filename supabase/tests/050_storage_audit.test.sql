@@ -103,7 +103,7 @@ select lives_ok($$
   insert into public.work_drafts (work_id, title, doc)
   values ('00000000-0000-0000-0000-00000000a001', 'Placeholder Essay', tests.doc())
 $$, 'the admin writes its draft');
-select lives_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a001') $$,
+select lives_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a001', 1) $$,
   'the admin publishes it');
 select results_eq(
   $$ select action, actor_id from public.audit_log
