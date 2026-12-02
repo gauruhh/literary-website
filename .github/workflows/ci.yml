@@ -57,7 +57,7 @@ jobs:
           fi
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -90,7 +90,7 @@ jobs:
           if [ -f src/lib/supabase/database.types.ts ]; then
             diff -u src/lib/supabase/database.types.ts database.types.generated.ts               || { echo "::error::database.types.ts is out of date with the migrations"; exit 1; }
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: database-types
