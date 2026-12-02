@@ -182,7 +182,7 @@ Six milestones, each committed and CI-green before the next: **M1** admin sign-i
 | Milestone | Status |
 |---|---|
 | M1 admin sign-in and MFA | ✅ **Complete 2026-12-03**: CI green, owner's live check and Claude's read-only check passed (below) |
-| M2 content schema and editor | 🔄 In progress |
+| M2 content schema and editor | ✅ Complete 2026-12-03: CI green (CI run 46899670525: 119 unit, 206 E2E passed, 2 skipped; Admin auth run 46899670396: 8 passed, including the editor round-trip) |
 | M3–M6 | ⏸ Not started |
 
 **M1 live verification (2026-12-03).** The owner enrolled an authenticator on the dev project and reached the dashboard, which showed: administrator role confirmed; `aal2`; role claim `admin`; methods `totp`, `password`; recent activity `role.insert` on `user_roles`. The owner also tested sign-out, sign-in again, rejection of a wrong code and acceptance of the right one. Claude's read-only check (Supabase MCP) agreed: exactly one **verified** TOTP factor and no unverified ones; three MFA challenges (enrolment and sign-in verified; the wrong code left unverified); the audit log and `user_roles` unchanged (one `role.insert`, one admin); security advisor unchanged (only the accepted OI-23 WARN); performance advisor now 22 unused-index INFO (OI-24; `audit_log_created_at_idx` is now used by the dashboard). One leftover **aal1** session (password only, from the wrong-code test) still exists; it grants nothing (every admin read and write needs aal2) and ends when it expires or on the next sign-out. Recommended: sign out once in that browser.
@@ -196,7 +196,7 @@ Six milestones, each committed and CI-green before the next: **M1** admin sign-i
 - **Bug found and fixed:** the proxy matcher was written with a single backslash (`"…|.*\..*"`), which a JavaScript string turns into `.*..*` (any path), so since Phase 1 the proxy ran only on `/` and the Phase 2 session refresh never ran on other pages (its unit tests called the function directly). Fixed; next-intl's locale cookie is turned off (`localeCookie: false`, consistent with OI-11) so public pages stay cookie-free and static, which E2E now asserts.
 - Tests: 26 new unit tests (admin gate, nonce CSP, schemas, claims refresh, RFC 6238 TOTP helper); `e2e/admin.spec.ts` (gate, forged token, headers, CSP without violations, generic errors, axe) on all CI browsers; `e2e-auth/admin-auth.spec.ts` in the new **Admin auth** workflow against the local Supabase stack: reader refused, aal1 admin held at MFA with **no rows** from RLS using its real token, enrolment → aal2 with `user_role: admin` and `amr` totp, sign-out, wrong-code rejection, and revocation taking effect while the old token is still valid.
 
-**M2 delivered (implemented 2026-12-03; CI pending)**
+**M2 delivered (2026-12-03)**
 - Literary document model (ADR-025) in `src/lib/content/doc/model.ts`: one zod allow-list shared by the editor and the server. Verse is a single text block that keeps every space, tab, line break and blank-line stanza; the only change ever made to text is NFC. Rejected, never cleaned: unknown nodes, marks or keys; unsafe links; control characters; oversize documents (ST-12).
 - TipTap 3.35.1 editor (`src/features/editor/`) with custom nodes only (no StarterKit): paragraph, heading, verse, epigraph, dedication, pull quote, section break, hard break, footnote; bold, italic and link. Input and paste rules off (no smart quotes or Markdown shortcuts). Verse: Enter inserts a line break, Ctrl/⌘+Enter leaves the verse, paste keeps plain text exactly. Toolbar buttons are native and keyboard operable.
 - Visible live word count (Nepali-aware `Intl.Segmenter`), distraction-free mode (Escape exits), a warning before leaving with unsaved text, and the text container's `lang` set from the work so Nepali uses Devanagari fonts and spell-checking. Admin interface English-only.
@@ -204,6 +204,7 @@ Six milestones, each committed and CI-green before the next: **M1** admin sign-i
 - **Basic manual save brought forward from M3** (button or Ctrl/⌘+S) so ST-12 and the database round-trip are testable now. M3 adds autosave, conflict checks, encrypted local recovery and revisions.
 - The editor loads as its own chunk (≈ 104 KB gzip) only on the editor page; no public route references it. ProseMirror's base CSS is in `globals.css` (TipTap's injected `<style>` is off because the admin CSP has no `'unsafe-inline'` styles).
 - Not in M2: figures/images (M5, with media), chapters (M4), publishing and preview (M4).
+- Fixed on the way: admin pages now wait for the request (`connection()` in `createSupabaseServerClient`) before supabase-js reads the session, ending the `Date.now()` prerender warnings logged since M1.
 - Tests: 23 new unit tests (golden verse fidelity, allow-list, safe links, the save action's input check, editor schema identical to the validator with an exact ProseMirror round-trip); gate E2E for the new routes; `e2e-auth/editor.spec.ts` in the Admin auth workflow (type, paste, save, byte-for-byte read-back from Postgres, reopen, axe, no CSP violations).
 
 ## Phase 4: Reading experiences (≈ 2 weeks)

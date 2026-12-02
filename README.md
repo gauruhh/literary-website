@@ -8,7 +8,7 @@ experience: this is not a portfolio, a blog or a social network.
 > **Status (2026-12-03):** Phases 1 (foundation) and 2 (database and security) are complete.
 > The Phase 2 migrations are applied to the development database only; nothing is deployed.
 > Phase 3 (authoring) is in progress: milestone 1 (administrator sign-in with two-factor
-> authentication) is complete and verified live; milestone 2 (the editor) is in progress. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
+> authentication) is complete and verified live; milestone 2 (the literary editor) is complete. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
 > the repository is clearly labelled placeholder text.
 
 ## Contents
@@ -146,7 +146,7 @@ Dependabot opens grouped update PRs monthly, after a cooldown.
 | 0 | Prerequisites | ✅ Done |
 | 1 | Foundation: shell, i18n, theme, security headers, test harness, CI | ✅ Approved 2026-12-02 |
 | 2 | Data model and security core | ✅ Complete 2026-12-03 (dev project) |
-| 3 | Authoring: sign-in, MFA, editor, media, publishing | 🚧 In progress (milestone 1 of 6 complete) |
+| 3 | Authoring: sign-in, MFA, editor, media, publishing | 🚧 In progress (milestones 1–2 of 6 complete) |
 | 4 | Reading experiences: poetry, prose, manga and PDF readers | Planned |
 | 5 | Readers and community: accounts, comments, reactions, moderation | Planned |
 | 6 | Analytics and insights | Planned |
