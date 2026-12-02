@@ -1,0 +1,616 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"entity": string,"entity_id": string | null,"id": number,"meta": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"entity": string,"entity_id"?: string | null,"id"?: never,"meta"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"entity"?: string,"entity_id"?: string | null,"id"?: never,"meta"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"collection_items": {
+                  Row: {
+                    "collection_id": string,"position": number,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"position": number,"work_id": string
+                  }
+                  Update: {
+                    "collection_id"?: string,"position"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collection_items_collection_id_fkey"
+      columns: ["collection_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "collection_items_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"collections": {
+                  Row: {
+                    "cover_media_id": string | null,"created_at": string,"description": string | null,"id": string,"kind": Database["public"]['Enums']["collection_kind"],"lang": Database["public"]['Enums']["content_lang"],"published_at": string | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cover_media_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["collection_kind"],"lang": Database["public"]['Enums']["content_lang"],"published_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "cover_media_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["collection_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"published_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collections_cover_media_id_fkey"
+      columns: ["cover_media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"comment_reports": {
+                  Row: {
+                    "comment_id": string,"created_at": string,"reason": string,"reporter_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment_id": string,"created_at"?: string,"reason": string,"reporter_id"?: string
+                  }
+                  Update: {
+                    "comment_id"?: string,"created_at"?: string,"reason"?: string,"reporter_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comment_reports_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comment_reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"comments": {
+                  Row: {
+                    "body": string,"created_at": string,"edited_at": string | null,"id": string,"moderated_at": string | null,"moderated_by": string | null,"parent_id": string | null,"section_id": string | null,"status": Database["public"]['Enums']["comment_status"],"user_id": string,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"parent_id"?: string | null,"section_id"?: string | null,"status"?: Database["public"]['Enums']["comment_status"],"user_id"?: string,"work_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"parent_id"?: string | null,"section_id"?: string | null,"status"?: Database["public"]['Enums']["comment_status"],"user_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comments_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "work_sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"manga_pages": {
+                  Row: {
+                    "alt_text_en": string | null,"alt_text_ne": string | null,"created_at": string,"id": string,"media_id": string,"position": number,"section_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"created_at"?: string,"id"?: string,"media_id": string,"position": number,"section_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"created_at"?: string,"id"?: string,"media_id"?: string,"position"?: number,"section_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "manga_pages_media_id_fkey"
+      columns: ["media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "manga_pages_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "work_sections"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"media": {
+                  Row: {
+                    "alt_text_en": string | null,"alt_text_ne": string | null,"bytes": number,"created_at": string,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages": number | null,"private_path": string,"public_path": string | null,"sha256": string,"updated_at": string,"variants": NonNullable<Json>,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes": number,"created_at"?: string,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages"?: number | null,"private_path": string,"public_path"?: string | null,"sha256": string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null
+                  }
+                  Update: {
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes"?: number,"created_at"?: string,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime"?: string,"pages"?: number | null,"private_path"?: string,"public_path"?: string | null,"sha256"?: string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profile_settings": {
+                  Row: {
+                    "preferred_locale": string,"preferred_theme": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "preferred_locale"?: string,"preferred_theme"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "preferred_locale"?: string,"preferred_theme"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_settings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "avatar_path": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name": string,"id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"reactions": {
+                  Row: {
+                    "created_at": string,"kind": Database["public"]['Enums']["reaction_kind"],"user_id": string,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": Database["public"]['Enums']["reaction_kind"],"user_id"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: Database["public"]['Enums']["reaction_kind"],"user_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reactions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reactions_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_roles": {
+                  Row: {
+                    "granted_at": string,"role": Database["public"]['Enums']["app_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "granted_at"?: string,"role": Database["public"]['Enums']["app_role"],"user_id": string
+                  }
+                  Update: {
+                    "granted_at"?: string,"role"?: Database["public"]['Enums']["app_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"work_drafts": {
+                  Row: {
+                    "doc": NonNullable<Json>,"excerpt": string | null,"subtitle": string | null,"title": string,"updated_at": string,"version": number,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "doc"?: NonNullable<Json>,"excerpt"?: string | null,"subtitle"?: string | null,"title": string,"updated_at"?: string,"version"?: number,"work_id": string
+                  }
+                  Update: {
+                    "doc"?: NonNullable<Json>,"excerpt"?: string | null,"subtitle"?: string | null,"title"?: string,"updated_at"?: string,"version"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_drafts_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: true
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_engagement": {
+                  Row: {
+                    "beautiful": number,"comments": number,"emotional": number,"heartbreaking": number,"loved": number,"thought_provoking": number,"updated_at": string,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "beautiful"?: number,"comments"?: number,"emotional"?: number,"heartbreaking"?: number,"loved"?: number,"thought_provoking"?: number,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "beautiful"?: number,"comments"?: number,"emotional"?: number,"heartbreaking"?: number,"loved"?: number,"thought_provoking"?: number,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_engagement_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: true
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_revisions": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"doc": NonNullable<Json>,"id": string,"reason": string,"section_id": string | null,"title": string | null,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"doc": NonNullable<Json>,"id"?: string,"reason": string,"section_id"?: string | null,"title"?: string | null,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"doc"?: NonNullable<Json>,"id"?: string,"reason"?: string,"section_id"?: string | null,"title"?: string | null,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_revisions_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "work_sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_revisions_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_section_drafts": {
+                  Row: {
+                    "doc": NonNullable<Json>,"section_id": string,"title": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "doc"?: NonNullable<Json>,"section_id": string,"title": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "doc"?: NonNullable<Json>,"section_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_section_drafts_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: true
+      referencedRelation: "work_sections"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_sections": {
+                  Row: {
+                    "created_at": string,"id": string,"position": number,"published_at": string | null,"published_doc": Json | null,"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_sections_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"works": {
+                  Row: {
+                    "comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_version": number | null,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                  }
+                  Update: {
+                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "works_cover_media_id_fkey"
+      columns: ["cover_media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "works_pdf_media_id_fkey"
+      columns: ["pdf_media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "custom_access_token_hook":
+{ Args: { "event": Json }; Returns: Json
+                           },
+"publish_section":
+{ Args: { "p_section_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"position": number,
+"published_at": string | null,
+"published_doc": Json | null,
+"reading_minutes": number | null,
+"slug": string,
+"status": Database["public"]['Enums']["publish_state"],
+"title": string | null,
+"updated_at": string,
+"work_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_sections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"publish_work":
+{ Args: { "p_work_id": string }; Returns: {
+              "comments_enabled": boolean,
+"cover_media_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"excerpt": string | null,
+"featured_rank": number | null,
+"id": string,
+"kind": Database["public"]['Enums']["work_kind"],
+"lang": Database["public"]['Enums']["content_lang"],
+"pdf_download_allowed": boolean,
+"pdf_media_id": string | null,
+"published_at": string | null,
+"published_doc": Json | null,
+"published_version": number | null,
+"reading_minutes": number | null,
+"scheduled_for": string | null,
+"search_tsv": unknown,
+"slug": string,
+"status": Database["public"]['Enums']["work_status"],
+"subtitle": string | null,
+"title": string | null,
+"translation_group": string | null,
+"updated_at": string,
+"word_count": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "works"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"unpublish_work":
+{ Args: { "p_work_id": string }; Returns: {
+              "comments_enabled": boolean,
+"cover_media_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"excerpt": string | null,
+"featured_rank": number | null,
+"id": string,
+"kind": Database["public"]['Enums']["work_kind"],
+"lang": Database["public"]['Enums']["content_lang"],
+"pdf_download_allowed": boolean,
+"pdf_media_id": string | null,
+"published_at": string | null,
+"published_doc": Json | null,
+"published_version": number | null,
+"reading_minutes": number | null,
+"scheduled_for": string | null,
+"search_tsv": unknown,
+"slug": string,
+"status": Database["public"]['Enums']["work_status"],
+"subtitle": string | null,
+"title": string | null,
+"translation_group": string | null,
+"updated_at": string,
+"word_count": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "works"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
+          }
+          Enums: {
+            "app_role": "admin","collection_kind": "collection"|"series","comment_status": "pending"|"approved"|"hidden"|"spam","content_lang": "ne"|"en"|"mixed","media_kind": "image"|"pdf","publish_state": "draft"|"published","reaction_kind": "loved"|"heartbreaking"|"thought_provoking"|"beautiful"|"emotional","work_kind": "poem"|"story"|"essay"|"manga"|"illustrated"|"pdf","work_status": "draft"|"scheduled"|"published"|"archived"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "app_role": ["admin"],"collection_kind": ["collection", "series"],"comment_status": ["pending", "approved", "hidden", "spam"],"content_lang": ["ne", "en", "mixed"],"media_kind": ["image", "pdf"],"publish_state": ["draft", "published"],"reaction_kind": ["loved", "heartbreaking", "thought_provoking", "beautiful", "emotional"],"work_kind": ["poem", "story", "essay", "manga", "illustrated", "pdf"],"work_status": ["draft", "scheduled", "published", "archived"]
+          }
+        }
+} as const

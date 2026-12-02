@@ -9,3 +9,4 @@ next-env.d.ts
 messages/*.d.json.ts
 supabase/config.jsonc
 supabase/.temp
+src/lib/supabase/database.types.ts
