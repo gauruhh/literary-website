@@ -190,46 +190,20 @@ test.describe("with the admin session", () => {
     page,
     context,
   }) => {
-    // Diagnostics: every request this context makes, and the stored draft at each step.
-    const log: string[] = [];
-    const note = (label: string) => {
-      const draft = storedDraft();
-      log.push(`${Date.now()} ${label}: v${draft.version} crash=${draft.text.includes("दुर्घटना")}`);
-    };
-    context.on("request", (request) =>
-      log.push(
-        `${Date.now()} request ${request.method()} ${request.url()} crash=${(request.postData() ?? "").includes("दुर्घटना")}`,
-      ),
-    );
-    context.on("requestfailed", (request) =>
-      log.push(`${Date.now()} failed ${request.method()} ${request.failure()?.errorText}`),
-    );
-    context.on("requestfinished", (request) =>
-      log.push(`${Date.now()} finished ${request.method()} ${request.url()}`),
-    );
-    try {
-      await openWork(page);
-      note("loaded");
-      // This tab can never save (its route dies with it), so the crash is deterministic even
-      // if the closing tab briefly sees the connection come back.
-      await page.route(workUrl, (route) =>
-        route.request().method() === "POST"
-          ? route.abort("internetdisconnected")
-          : route.continue(),
-      );
-      await context.setOffline(true);
-      await typeAtEnd(page, " नमुना दुर्घटना पङ्क्ति (placeholder crash line)");
-      note("typed");
-      await expect(status(page)).toHaveAttribute("data-state", "offline", { timeout: 10_000 });
-      note("offline shown");
-      await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
-      note("copy written");
-      await page.close({ runBeforeUnload: false }); // the tab is gone without saving
-      note("closed");
-      expect(storedDraft().text).not.toContain("दुर्घटना");
-    } finally {
-      console.warn(["crash-test diagnostics:", ...log].join("\n"));
-    }
+    await openWork(page);
+    await context.setOffline(true);
+    await typeAtEnd(page, " नमुना दुर्घटना पङ्क्ति (placeholder crash line)");
+    await expect(status(page)).toHaveAttribute("data-state", "offline", { timeout: 10_000 });
+    await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
+    // Crash the renderer (Chromium DevTools protocol): its scripts stop at once, as in a real
+    // browser crash. Closing the page normally would not do: Playwright detaches the offline
+    // emulation first, and the editor would see the connection return and save.
+    const devtools = await context.newCDPSession(page);
+    await devtools.send("Page.crash").catch(() => {
+      // The session dies with the renderer.
+    });
+    await page.close({ runBeforeUnload: false });
+    expect(storedDraft().text).not.toContain("दुर्घटना");
     await context.setOffline(false);
 
     const reopened = await context.newPage();
