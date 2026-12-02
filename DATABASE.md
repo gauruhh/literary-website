@@ -59,7 +59,7 @@
 ### Identity
 | Table | Columns | Notes |
 |---|---|---|
-| `profiles` | `id → auth.users`, `display_name` (1–60, NFC), `avatar_path` (must be `{id}/…`), timestamps | Created by `on_auth_user_created`. Public only once the reader has an approved comment. |
+| `profiles` | `id → auth.users`, `display_name` (1–60, NFC, no surrounding spaces, no control, zero-width-space or bidi-override characters; ZWJ/ZWNJ allowed), `avatar_path` (must be `{id}/avatar.{jpg,png,webp}`), timestamps | Created by `on_auth_user_created`. Public only once the reader has an approved comment. |
 | `profile_settings` | `user_id`, `preferred_locale` (`ne` default), `preferred_theme` | Private to the reader. |
 | `user_roles` | `user_id`, `role`, `granted_at` | Not writable through the API, even by the admin. The owner grants it with SQL (runbook); changes are audited. |
 
@@ -135,7 +135,7 @@ revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avat
 |---|---|---|---|---|
 | `media-private` | no | 50 MiB | jpeg, png, webp, avif, pdf | aal2 admin only (read/write); served via signed URLs |
 | `media-public` | yes | 50 MiB | jpeg, png, webp, avif, pdf | Download by URL for anyone; API list/write aal2 admin only |
-| `avatars` | yes | 1 MiB | jpeg, png, webp | A reader manages only `avatars/{own id}/…` |
+| `avatars` | yes | 1 MiB | jpeg, png, webp | One object per reader, `avatars/{own id}/avatar.{jpg,png,webp}` (caps each reader's storage use) |
 
 SVG and HTML are not accepted (XSS via uploads); the server also sniffs bytes (ST-09, Phase 3).
 `anon` has no policy on `storage.objects`, so it cannot list any bucket or read private objects (ST-07).

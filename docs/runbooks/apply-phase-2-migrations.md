@@ -57,6 +57,7 @@ Each migration runs in its own transaction and is recorded in
 | Authentication → Sign In / Providers → Email | Confirm email **on**; Secure password change **on** |
 | Authentication → Sign In / Providers → Email | Minimum password length **12**; require lower, upper case letters and digits |
 | Authentication → Multi-Factor | TOTP (authenticator app) **enabled** (free on all plans) |
+| Authentication → Sign In / Providers | **Anonymous sign-ins off** (the default). The policies assume every signed-in user registered with a confirmed email |
 | Authentication → URL Configuration | Site URL `http://localhost:3000` for dev; add `http://localhost:3000/**` to redirect URLs |
 
 ## 4. Make yourself the administrator

@@ -84,9 +84,13 @@ select is_empty(
 select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
 select results_eq(
   $$ update public.comments set status = 'approved' where id = '00000000-0000-0000-0000-0000000c0001'
-     returning status::text, moderated_by $$,
-  $$ values ('approved'::text, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid) $$,
-  'the aal2 admin approves a comment and is recorded as moderator');
+     returning status::text $$,
+  array['approved'], 'the aal2 admin approves a comment');
+select tests.as_owner();
+select results_eq(
+  $$ select moderated_by from public.comments where id = '00000000-0000-0000-0000-0000000c0001' $$,
+  array['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid], 'the moderator is recorded on the comment');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
 select results_eq(
   $$ select count(*) from public.audit_log where action = 'comment.moderated'
      and entity_id = '00000000-0000-0000-0000-0000000c0001' $$,
@@ -106,6 +110,10 @@ select is_empty(
   $$ update public.comments set body = 'Changed after approval'
      where id = '00000000-0000-0000-0000-0000000c0001' returning id $$,
   'approved comments cannot be edited by their author');
+select throws_ok($$ select moderated_by from public.comments $$, '42501', null,
+  'readers cannot see which account moderated a comment (security review 2026-12-02)');
+select lives_ok($$ select id, status, moderated_at from public.comments $$,
+  'readers can still read the public comment columns');
 
 -- ── Replies and rate limit (ST-13) ──────────────────────────────────────────────────────
 select tests.authenticate_as('22222222-2222-2222-2222-222222222222');

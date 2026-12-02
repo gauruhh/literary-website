@@ -125,7 +125,10 @@ alter table public.comments enable row level security;
 revoke all on public.comments from anon, authenticated;
 grant select (id, work_id, section_id, user_id, parent_id, body, status, created_at, edited_at)
   on public.comments to anon;
-grant select on public.comments to authenticated;
+-- Not `moderated_by`: it would reveal the administrator's account id to every reader. Who
+-- moderated is recorded in public.audit_log (actor_id).
+grant select (id, work_id, section_id, user_id, parent_id, body, status, created_at, edited_at,
+  moderated_at) on public.comments to authenticated;
 -- No insert grant on user_id/status/moderation columns: readers cannot even name them.
 grant insert (id, work_id, section_id, parent_id, body) on public.comments to authenticated;
 -- `status` is updatable only so the administrator can moderate; the trigger and the

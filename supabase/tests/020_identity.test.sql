@@ -6,6 +6,9 @@ select tests.create_user('11111111-1111-1111-1111-111111111111', 'reader1@exampl
 select tests.create_user('22222222-2222-2222-2222-222222222222', 'reader2@example.test');
 select tests.create_user('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@example.test', 'Placeholder Admin');
 select tests.make_admin('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+-- Security review 2026-12-02: sign-up metadata with direction-override and zero-width characters.
+select tests.create_user('44444444-4444-4444-4444-444444444444', 'reader4@example.test',
+  ' Place' || U&'\202E' || 'holder' || U&'\200B' || ' Four ');
 
 -- Sign-up side effects
 select results_eq(
@@ -14,6 +17,10 @@ select results_eq(
 select results_eq(
   $$ select display_name from public.profiles where id = '22222222-2222-2222-2222-222222222222' $$,
   array['Reader'], 'a missing display name falls back to a neutral default');
+select results_eq(
+  $$ select display_name from public.profiles where id = '44444444-4444-4444-4444-444444444444' $$,
+  array['Placeholder Four'],
+  'sign-up strips direction-override and zero-width characters and surrounding spaces');
 select results_eq(
   $$ select preferred_locale from public.profile_settings where user_id = '11111111-1111-1111-1111-111111111111' $$,
   array['ne'], 'settings default to Nepali (ADR-017)');
@@ -64,6 +71,36 @@ select throws_ok(
      where id = '11111111-1111-1111-1111-111111111111' $$,
   '23514', null, 'an avatar path must be inside the reader''s own folder');
 select throws_ok(
+  $$ update public.profiles set avatar_path = '11111111-1111-1111-1111-111111111111/other.png'
+     where id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'an avatar path must be the reader''s single avatar object');
+select results_eq(
+  $$ update public.profiles set avatar_path = '11111111-1111-1111-1111-111111111111/avatar.webp'
+     where id = '11111111-1111-1111-1111-111111111111' returning avatar_path $$,
+  array['11111111-1111-1111-1111-111111111111/avatar.webp'],
+  'a reader points their profile at their own avatar');
+select throws_ok(
+  $$ update public.profiles set display_name = 'Placeholder' || U&'\202E' || 'Admin'
+     where id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'display names cannot contain bidi override characters');
+select throws_ok(
+  $$ update public.profiles set display_name = 'Placeholder' || U&'\200B' || 'Admin'
+     where id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'display names cannot contain zero-width spaces');
+select throws_ok(
+  $$ update public.profiles set display_name = 'Placeholder' || chr(10) || 'Admin'
+     where id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'display names cannot contain control characters');
+select throws_ok(
+  $$ update public.profiles set display_name = ' Placeholder'
+     where id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'display names cannot start or end with spaces');
+select results_eq(
+  $$ update public.profiles set display_name = 'नमुना' || U&'\200D' || 'पाठक'
+     where id = '11111111-1111-1111-1111-111111111111' returning display_name $$,
+  array['नमुना' || U&'\200D' || 'पाठक'],
+  'ZWJ stays allowed in display names (Nepali spelling needs it)');
+select throws_ok(
   $$ update public.profiles set id = '33333333-3333-3333-3333-333333333333'
      where id = '11111111-1111-1111-1111-111111111111' $$,
   '42501', null, 'a reader cannot change their profile id');
@@ -89,7 +126,7 @@ select results_eq($$ select count(*) from public.user_roles $$, array[1::bigint]
 select throws_ok(
   $$ insert into public.user_roles (user_id, role) values ('22222222-2222-2222-2222-222222222222', 'admin') $$,
   '42501', null, 'roles cannot be granted through the Data API, even by the admin');
-select results_eq($$ select count(*) from public.profiles $$, array[3::bigint],
+select results_eq($$ select count(*) from public.profiles $$, array[4::bigint],
   'aal2 admin sees all profiles');
 
 -- Access token hook (called by Supabase Auth)

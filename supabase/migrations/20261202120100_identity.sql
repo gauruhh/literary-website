@@ -1,15 +1,40 @@
 -- Phase 2 · 2/7 · Identity: reader profiles, private settings, administrator role,
 -- role helpers and the custom access token hook.
 
+-- ── Display names: NFC, 1–60 characters, no surrounding spaces, and none of the invisible
+-- or text-direction characters that make a name look like someone else's (control
+-- characters, zero-width space, LRM/RLM, bidi embeddings/overrides/isolates, BOM).
+-- ZWJ and ZWNJ (U+200D, U+200C) stay allowed: Nepali spelling needs them.
+create function private.display_name_unsafe_chars()
+returns text
+language sql
+immutable
+set search_path = ''
+as $$ select '[\x01-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]'::text; $$;
+
+create function private.is_display_name(p text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p is nfc normalized
+    and char_length(p) between 1 and 60
+    and p = btrim(p)
+    and p !~ private.display_name_unsafe_chars();
+$$;
+revoke all on function private.display_name_unsafe_chars(), private.is_display_name(text)
+  from public, anon, authenticated;
+grant execute on function private.display_name_unsafe_chars(), private.is_display_name(text)
+  to authenticated, service_role;
+
 -- ── Profiles: the public face of a reader (shown next to approved comments) ──────────────
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  display_name text not null
-    check (char_length(display_name) between 1 and 60 and display_name is nfc normalized),
-  -- Avatar objects live under avatars/{user id}/…
+  display_name text not null check (private.is_display_name(display_name)),
+  -- One avatar object per reader: avatars/{user id}/avatar.{jpg|png|webp} (storage policy).
   avatar_path text
-    check (avatar_path is null or (split_part(avatar_path, '/', 1) = id::text
-      and avatar_path !~ '\.\.' and char_length(avatar_path) <= 200)),
+    check (avatar_path is null or avatar_path ~ ('^' || id::text || '/avatar\.(jpg|png|webp)$')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -77,7 +102,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_name text := left(btrim(normalize(coalesce(new.raw_user_meta_data ->> 'display_name', ''), nfc)), 60);
+  -- Sign-up metadata is user-supplied: drop unsafe characters rather than reject the sign-up.
+  v_name text := btrim(left(btrim(regexp_replace(
+    normalize(coalesce(new.raw_user_meta_data ->> 'display_name', ''), nfc),
+    private.display_name_unsafe_chars(), '', 'g')), 60));
 begin
   if v_name = '' then
     v_name := 'Reader';

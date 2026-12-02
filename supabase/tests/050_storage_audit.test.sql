@@ -50,6 +50,23 @@ select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('avatars', '22222222-2222-2222-2222-222222222222/evil.webp') $$,
   '42501', null, 'a reader cannot upload into another reader''s folder');
+-- Security review 2026-12-02: one avatar object per reader, so no reader can fill the quota.
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('avatars', '11111111-1111-1111-1111-111111111111/extra-1.webp') $$,
+  '42501', null, 'a reader cannot store extra files in their avatar folder');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('avatars', '11111111-1111-1111-1111-111111111111/sub/avatar.webp') $$,
+  '42501', null, 'a reader cannot create sub-folders in the avatars bucket');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('avatars', '11111111-1111-1111-1111-111111111111/avatar.svg') $$,
+  '42501', null, 'an avatar must be named avatar.jpg, avatar.png or avatar.webp');
+select throws_ok(
+  $$ update storage.objects set name = '11111111-1111-1111-1111-111111111111/hoard.webp'
+     where name = '11111111-1111-1111-1111-111111111111/avatar.webp' $$,
+  '42501', null, 'a reader cannot rename their avatar to another name');
 select is_empty(
   $$ update storage.objects set name = '11111111-1111-1111-1111-111111111111/taken.webp'
      where name = '22222222-2222-2222-2222-222222222222/avatar.webp' returning name $$,

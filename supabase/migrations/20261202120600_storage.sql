@@ -4,7 +4,9 @@
 --                  through short-lived signed URLs.
 --   media-public   files of published works (content-hashed names, CDN-cacheable).
 --                  Anyone can download by URL; only the admin (aal2) can write.
---   avatars        reader avatars under avatars/{user id}/… Readers manage only their folder.
+--   avatars        one avatar per reader, at avatars/{user id}/avatar.{jpg|png|webp}. Readers
+--                  manage only their own; the fixed name caps each reader's storage use (a
+--                  reader could otherwise fill the project's quota with many files).
 --
 -- Bucket limits are a first line of defence; the server re-validates type and bytes (ST-09).
 
@@ -35,7 +37,8 @@ create policy "storage: admin uploads media, readers upload own avatar"
   on storage.objects for insert to authenticated
   with check (
     (bucket_id in ('media-private', 'media-public') and (select private.is_admin_aal2()))
-    or (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+    or (bucket_id = 'avatars'
+        and name ~ ('^' || (select auth.uid())::text || '/avatar\.(jpg|png|webp)$'))
   );
 
 create policy "storage: admin updates media, readers update own avatar"
@@ -46,7 +49,8 @@ create policy "storage: admin updates media, readers update own avatar"
   )
   with check (
     (bucket_id in ('media-private', 'media-public') and (select private.is_admin_aal2()))
-    or (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+    or (bucket_id = 'avatars'
+        and name ~ ('^' || (select auth.uid())::text || '/avatar\.(jpg|png|webp)$'))
   );
 
 create policy "storage: admin deletes media, readers delete own avatar"
