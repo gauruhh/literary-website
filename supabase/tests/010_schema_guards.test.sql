@@ -16,16 +16,24 @@ select is_empty(
   'every table in public has at least one explicit policy'
 );
 
-select results_eq(
-  $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.prosecdef order by 1 $$,
-  array['custom_access_token_hook'],
+-- Functions created by extensions (e.g. pgTAP) are not ours to police: exclude them by their
+-- pg_depend 'e' (extension member) entry.
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and p.proname <> 'custom_access_token_hook'
+       and not exists (select 1 from pg_depend d
+                       where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
   'the only SECURITY DEFINER function exposed in public is the auth hook'
 );
+select has_function('public', 'custom_access_token_hook', array['jsonb'],
+  'the auth hook exists');
 
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+       and not exists (select 1 from pg_depend d
+                       where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
   'anon cannot execute any function in public'
 );
 
@@ -41,6 +49,8 @@ select ok(
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'private') and p.prosecdef
+       and not exists (select 1 from pg_depend d
+                       where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) cfg
                        where cfg like 'search_path=%') $$,
   'every SECURITY DEFINER function pins search_path'
