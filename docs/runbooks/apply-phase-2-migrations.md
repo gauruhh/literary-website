@@ -4,27 +4,51 @@
 > Apply only **after** the owner has reviewed the SQL and the CI `Database` workflow (`database.yml`) is green.
 
 ## 0. Before you start
-- CI on the branch is green, including **Database · migrations · pgTAP** (all migrations applied
-  from scratch to a throwaway stack, every pgTAP test passing).
+- CI is green on the commit you apply from: the **Database** workflow (`database.yml`) applied
+  all seven migrations from scratch, all 154 pgTAP assertions passed, `db lint` was clean and
+  the committed types matched (last verified: run 46872156782, commit d92ef9a).
 - You have read the seven files in `supabase/migrations/` (summary in DATABASE.md §3–§6).
-- The dev project is still empty (it was on 2026-12-02), so nothing existing is altered.
+- The dev project is still empty. Checked read-only on 2026-12-02: no migration history, no
+  tables in `public`, no users, no buckets; Postgres 17.12.
+- Your working copy is clean and on the reviewed commit: `git status` shows nothing and
+  `git log -1` is the commit CI tested (or a later docs-only commit).
 
-## 1. Link the CLI to the **development** project (once)
+## 1. Sign in to the CLI (once)
 ```powershell
-npx supabase@3.5.0 login            # opens the browser; token stays on your machine
-npx supabase@3.5.0 link --project-ref <dev-project-ref>
+npx supabase@3.5.0 login     # opens the browser; the access token stays on your machine
 ```
+You need the **development** project's ref (Dashboard → Project Settings → General, or the
+subdomain of its API URL). Below it is written `<dev-ref>`. Never use the production ref here.
 
 ## 2. Dry run, then apply
-```powershell
-npx supabase@3.5.0 db push --dry-run   # lists the 7 migrations it would apply
-npx supabase@3.5.0 db push
-```
-`db push` applies each file in a transaction and records it in
-`supabase_migrations.schema_migrations`. If one fails, it stops; nothing after it runs.
+> **CLI v3 pushes to the *local* database unless you pass `--remote`.** Always name the project
+> explicitly with `--remote=<dev-ref>` so the target can't be mistaken.
 
-> Never run `supabase test db --linked` or `supabase db reset --linked`: the first installs test
-> helpers into the hosted database and the second **erases it**.
+```powershell
+npx supabase@3.5.0 db push --remote=<dev-ref> --dry-run
+```
+Check the output:
+- the `Target:` line names `<dev-ref>`;
+- exactly these seven migrations are listed, in this order: `20261202120000_foundation`,
+  `…120100_identity`, `…120200_content`, `…120300_community`, `…120400_audit`,
+  `…120500_publishing`, `…120600_storage`;
+- no seed or roles are included.
+
+If all three hold, apply:
+```powershell
+npx supabase@3.5.0 db push --remote=<dev-ref>
+```
+It lists the changes again and asks for confirmation (default **No**). Answer `y`. If it asks
+for the database password, use the one from the dashboard (Project Settings → Database). Don't
+put it in a file or in the command line history; type it at the prompt.
+
+Each migration runs in its own transaction and is recorded in
+`supabase_migrations.schema_migrations`. If one fails, the CLI stops and nothing after it runs:
+**don't retry or improvise**. Copy the error and send it to Claude.
+
+> Never run `supabase test db` or `supabase db reset` against a hosted project: the first
+> installs test helpers into it and the second **erases it**. Don't run `supabase config push`
+> either; the auth settings in step 3 are set by hand on purpose (OI-16).
 
 ## 3. Dashboard settings (hosted equivalents of `supabase/config.jsonc`)
 | Where | Setting |
@@ -49,10 +73,16 @@ npx supabase@3.5.0 db push
 
 ## 5. Ask Claude to verify (read-only)
 Claude then uses the read-only MCP to:
-- run the **security and performance advisors** (Phase 2 AC: 0 lints);
-- list tables, policies, buckets and migrations, and compare them with DATABASE.md;
-- generate `src/lib/supabase/database.types.ts` from the applied schema and commit it
-  (CI then checks it stays in sync with the migrations).
+- confirm the migration history lists the seven migrations and nothing else;
+- run the **security and performance advisors** (Phase 2 AC 6: 0 lints);
+- compare tables, RLS, policies, functions, grants and buckets with DATABASE.md and with what
+  CI tested (for example: RLS on all 17 public tables, 3 buckets, the hook executable only by
+  `supabase_auth_admin`);
+- check the hook is enabled and the admin row exists (no personal data is copied out);
+- generate types from the dev schema and confirm they are identical to the committed
+  `src/lib/supabase/database.types.ts`.
+
+Only after that report does Phase 2 count as complete.
 
 ## 6. Local environment
 Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and the

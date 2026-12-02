@@ -123,6 +123,20 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | Advisors 0 lints | ⏳ After the owner applies the migrations |
 | New dependencies | `@supabase/supabase-js` 2.120.0 (MIT, 686 KB unpacked, updated 2026-11-30), `@supabase/ssr` 0.12.7 (MIT, 324 KB, 2026-09-08), `zod` 4.6.7 (MIT, already transitive), `server-only` 0.0.1 (MIT, empty marker). All pinned exactly |
 
+#### Acceptance criteria check (2026-12-02, Database run 46872156782 and CI run 46872156798 on d92ef9a)
+| AC | Result | Evidence |
+|---|---|---|
+| 1. Database CI green | ✅ | All 7 migrations apply from scratch; `supabase test db`: 6 files, **154/154** assertions; ST-01 to ST-07 and ST-13 each have allow and deny cases; `db lint` (warning level): no errors. Per-policy coverage is checked by review, not by an automated tool |
+| 2. Structural guards | ✅ | `010_schema_guards`: RLS and a policy on every table; only the hook is SECURITY DEFINER in `public`; anon executes nothing in `public`; every definer pins `search_path`; every FK indexed; anon has no rights on draft tables |
+| 3. Draft/published separation | ✅ | `030_content`: anon, readers and aal1 admins can't read drafts; draft edits invisible until republished; verse whitespace, tabs and blank lines preserved byte-for-byte |
+| 4. Env validation | ✅ | 8 unit tests (`src/lib/env.test.ts`): missing config fails production builds, development only warns, secret keys rejected |
+| 5. Supabase clients | ✅ | `getClaims()` only, no `getSession()` in `src/`; 5 proxy unit tests (refresh only with an auth cookie, no-store headers), mutation-checked; build table shows public pages static (○) |
+| 6. Advisors and types | ⏳ Partly | Types generated from the migrated schema, committed and drift-checked in CI ✅. Advisors need the migrations applied to the dev project |
+| 7. Admin bootstrap, aal2 | ✅ | Bootstrap SQL in the apply runbook; `050`: granting admin is audited, the audit log is append-only; ST-04: aal1 admins have no rights. TOTP UI is Phase 3 by design |
+| 8. Backups | ✅ Prepared | `backup.yml` and the restore runbook exist; the first backup waits for the owner's two secrets; restore drill in Phase 7 |
+
+**Verdict:** everything that can be verified before applying passes. Phase 2 completes when the owner applies the migrations (`docs/runbooks/apply-phase-2-migrations.md`) and Claude's read-only check (advisors, schema, types) reports clean.
+
 **Design changes from the Phase 0 plan** (recorded as ADR-020 to ADR-023): drafts in separate tables; `series` merged into `collections` (`kind`); reactions private with public totals in `work_engagement`; reader preferences split into `profile_settings`; rate limits counted from existing rows (the `rate_limits` table was dropped); analytics tables deferred to Phase 6.
 
 ## Phase 3: Authoring (≈ 2 weeks)
