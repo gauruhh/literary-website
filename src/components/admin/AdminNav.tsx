@@ -5,6 +5,8 @@ import { RecoveryOwnerGuard } from "./RecoveryOwnerGuard";
 const LINKS = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/works", label: "Works" },
+  { href: "/admin/collections", label: "Collections" },
+  { href: "/admin/trash", label: "Trash" },
 ] as const;
 
 /** Navigation for signed-in admin pages (each page renders it after its own access check). */

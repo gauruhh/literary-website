@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
 
-/** Forms written in the single-document editor (M2). Chapters (M4), manga (M5) and PDF (M5) follow. */
+/** Forms written in the editor (M2). Stories and essays can also have chapters (M4); manga and PDF follow (M5). */
 export const EDITABLE_KINDS = ["poem", "story", "essay"] as const;
+/** Forms that can have chapters (owner decision, M4; the database enforces it too). */
+export const CHAPTERED_KINDS = ["story", "essay"] as const;
 export const ALL_KINDS = ["poem", "story", "essay", "manga", "illustrated", "pdf"] as const;
 export const LANGS = ["ne", "en", "mixed"] as const;
 
@@ -65,8 +67,12 @@ export const SAVE_MODES = ["autosave", "manual", "overwrite"] as const;
 
 const versionSchema = z.number().int().min(1).max(2_147_483_647);
 
+/** A chapter's draft when `sectionId` is given (M4), else the work's own draft. */
+const sectionId = z.uuid().optional();
+
 export const saveDraftSchema = z.object({
   workId: z.uuid(),
+  sectionId,
   title: titleSchema,
   doc: z.string(),
   expectedVersion: versionSchema,
@@ -78,17 +84,19 @@ export type SaveDraftInput = z.input<typeof saveDraftSchema>;
 /** Keeping the author's unsaved text as a revision (they chose the saved version instead). */
 export const keepCopySchema = z.object({
   workId: z.uuid(),
+  sectionId,
   title: titleSchema,
   doc: z.string(),
 });
 
 export const restoreRevisionSchema = z.object({
   workId: z.uuid(),
+  sectionId,
   revisionId: z.uuid(),
   expectedVersion: versionSchema,
 });
 
-export const revisionRefSchema = z.object({ workId: z.uuid(), revisionId: z.uuid() });
+export const revisionRefSchema = z.object({ workId: z.uuid(), sectionId, revisionId: z.uuid() });
 
 export const REVISION_REASON_LABELS: Record<string, string> = {
   autosave: "Autosave checkpoint",
@@ -104,6 +112,7 @@ export type ParsedDraft =
   | {
       ok: true;
       workId: string;
+      sectionId?: string;
       title: string;
       doc: LiteraryDoc;
       expectedVersion: number;
@@ -137,10 +146,18 @@ export function parseDraftInput(input: unknown): ParsedDraft {
 /** Title and document only (keeping a copy): the same checks as a save. */
 export function parseCopyInput(
   input: unknown,
-): { ok: true; workId: string; title: string; doc: LiteraryDoc } | { ok: false; error: string } {
+):
+  | { ok: true; workId: string; sectionId?: string; title: string; doc: LiteraryDoc }
+  | { ok: false; error: string } {
   const fields = keepCopySchema.safeParse(input);
   if (!fields.success) return { ok: false, error: "The text could not be read." };
   const doc = parseLiteraryDoc(fields.data.doc);
   if (!doc.ok) return { ok: false, error: "The text contains content the editor does not allow." };
-  return { ok: true, workId: fields.data.workId, title: fields.data.title, doc: doc.doc };
+  return {
+    ok: true,
+    workId: fields.data.workId,
+    sectionId: fields.data.sectionId,
+    title: fields.data.title,
+    doc: doc.doc,
+  };
 }

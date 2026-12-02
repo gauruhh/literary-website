@@ -107,5 +107,21 @@
     "thought_provoking": "सोच्न बाध्य बनायो",
     "beautiful": "सुन्दर",
     "emotional": "भावुक बनायो"
+  },
+  "Reading": {
+    "notes": "टिप्पणीहरू",
+    "noteReference": "टिप्पणी {number}",
+    "backToText": "पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस्",
+    "chapters": "अध्यायहरू",
+    "chapterNumber": "अध्याय {number}",
+    "previous": "अघिल्लो अध्याय",
+    "next": "अर्को अध्याय",
+    "backToWork": "रचनामा फर्कनुहोस्",
+    "published": "प्रकाशित {date}",
+    "chapterNav": "यस रचनाका अध्यायहरू",
+    "works": "रचनाहरू",
+    "emptyCollection": "यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन।",
+    "inLanguage": "{lang}मा लेखिएको",
+    "langMixed": "नेपाली र अङ्ग्रेजी"
   }
 }

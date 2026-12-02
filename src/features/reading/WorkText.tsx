@@ -1,0 +1,37 @@
+import { getTranslations } from "next-intl/server";
+import type { LiteraryDoc } from "@/lib/content/doc/model";
+import { LiteraryText } from "@/lib/content/doc/render";
+
+/** Language attribute for a text: mixed-language works leave it to the page. */
+export const textLang = (lang: string) => (lang === "ne" || lang === "en" ? lang : undefined);
+
+/**
+ * The allow-listed renderer with the interface's labels for notes. Server-only (labels are
+ * functions), shared by the public pages and the admin preview.
+ */
+export async function WorkText({
+  doc,
+  lang,
+  idPrefix,
+  locale,
+}: {
+  doc: LiteraryDoc;
+  lang: string;
+  idPrefix?: string;
+  /** Interface language of the labels (the public locale, or "en" in the admin area). */
+  locale: "ne" | "en";
+}) {
+  const t = await getTranslations({ locale, namespace: "Reading" });
+  return (
+    <LiteraryText
+      doc={doc}
+      lang={textLang(lang)}
+      idPrefix={idPrefix}
+      labels={{
+        notes: t("notes"),
+        noteReference: (number) => t("noteReference", { number }),
+        backToText: (number) => t("backToText", { number }),
+      }}
+    />
+  );
+}

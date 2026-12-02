@@ -1,0 +1,166 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { cacheTags } from "@/lib/cache-tags";
+import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+
+/*
+ * Public reads for the minimal reading pages (Phase 3 M4). Every function runs as `anon`
+ * (createSupabasePublicClient), so RLS alone decides what exists: a draft, a work or chapter
+ * in Trash, an unpublished chapter or the chapters of an unpublished work simply return
+ * nothing. Results are cached and tagged (src/lib/cache-tags.ts); the publishing actions
+ * expire the tags.
+ *
+ * A stored document that fails validation is never rendered: the read throws (nothing is
+ * cached) and the reader sees the error page.
+ */
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const isSlug = (value: string) => value.length <= 120 && SLUG.test(value);
+
+export type ReadingLang = "ne" | "en" | "mixed";
+
+export type PublishedChapterSummary = { slug: string; title: string };
+
+export type PublishedWork = {
+  id: string;
+  slug: string;
+  kind: string;
+  lang: ReadingLang;
+  title: string;
+  subtitle: string | null;
+  doc: LiteraryDoc;
+  publishedAt: string;
+  chapters: PublishedChapterSummary[];
+};
+
+function validDoc(value: unknown, what: string): LiteraryDoc {
+  const parsed = parseLiteraryDoc(value);
+  if (!parsed.ok) throw new Error(`Published ${what} did not pass validation`);
+  return parsed.doc;
+}
+
+export async function getPublishedWork(slug: string): Promise<PublishedWork | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.workSlug(slug));
+  if (!isSlug(slug)) return null;
+
+  const { data, error } = await createSupabasePublicClient()
+    .from("works")
+    .select(
+      "id, slug, kind, lang, title, subtitle, published_doc, published_at, work_sections(slug, title, position)",
+    )
+    .eq("slug", slug)
+    .order("position", { referencedTable: "work_sections", ascending: true })
+    .maybeSingle();
+  if (error) throw new Error("Could not load the work");
+  if (!data || !data.title || !data.published_at) return null;
+  cacheTag(cacheTags.work(data.id));
+
+  return {
+    id: data.id,
+    slug: data.slug,
+    kind: data.kind,
+    lang: data.lang,
+    title: data.title,
+    subtitle: data.subtitle,
+    doc: validDoc(data.published_doc, "work"),
+    publishedAt: data.published_at,
+    chapters: data.work_sections
+      .filter((section) => section.title !== null)
+      .map((section) => ({ slug: section.slug, title: section.title as string })),
+  };
+}
+
+export type PublishedChapter = {
+  work: PublishedWork;
+  slug: string;
+  title: string;
+  doc: LiteraryDoc;
+  index: number;
+  previous: PublishedChapterSummary | null;
+  next: PublishedChapterSummary | null;
+};
+
+export async function getPublishedChapter(
+  workSlug: string,
+  chapterSlug: string,
+): Promise<PublishedChapter | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.workSlug(workSlug));
+  if (!isSlug(workSlug) || !isSlug(chapterSlug)) return null;
+
+  const work = await getPublishedWork(workSlug);
+  if (!work) return null;
+  cacheTag(cacheTags.work(work.id));
+  const index = work.chapters.findIndex((chapter) => chapter.slug === chapterSlug);
+  if (index < 0) return null;
+
+  const { data, error } = await createSupabasePublicClient()
+    .from("work_sections")
+    .select("slug, title, published_doc")
+    .eq("work_id", work.id)
+    .eq("slug", chapterSlug)
+    .maybeSingle();
+  if (error) throw new Error("Could not load the chapter");
+  if (!data || !data.title) return null;
+
+  return {
+    work,
+    slug: data.slug,
+    title: data.title,
+    doc: validDoc(data.published_doc, "chapter"),
+    index,
+    previous: work.chapters[index - 1] ?? null,
+    next: work.chapters[index + 1] ?? null,
+  };
+}
+
+export type PublishedCollection = {
+  id: string;
+  slug: string;
+  kind: "collection" | "series";
+  lang: ReadingLang;
+  title: string;
+  description: string | null;
+  works: { slug: string; title: string; kind: string; lang: ReadingLang }[];
+};
+
+export async function getPublishedCollection(slug: string): Promise<PublishedCollection | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.collectionSlug(slug));
+  if (!isSlug(slug)) return null;
+
+  const { data, error } = await createSupabasePublicClient()
+    .from("collections")
+    .select(
+      "id, slug, kind, lang, title, description, collection_items(position, works(id, slug, title, kind, lang))",
+    )
+    .eq("slug", slug)
+    .order("position", { referencedTable: "collection_items", ascending: true })
+    .maybeSingle();
+  if (error) throw new Error("Could not load the collection");
+  if (!data) return null;
+  cacheTag(cacheTags.collection(data.id));
+
+  const works: PublishedCollection["works"] = [];
+  for (const item of data.collection_items) {
+    const work = item.works;
+    // RLS hides entries whose work isn't public; the embedded work is checked again here.
+    if (!work || !work.title) continue;
+    cacheTag(cacheTags.work(work.id));
+    works.push({ slug: work.slug, title: work.title, kind: work.kind, lang: work.lang });
+  }
+  return {
+    id: data.id,
+    slug: data.slug,
+    kind: data.kind,
+    lang: data.lang,
+    title: data.title,
+    description: data.description,
+    works,
+  };
+}

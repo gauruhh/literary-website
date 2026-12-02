@@ -4,32 +4,46 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { EditorLoader } from "@/features/editor/EditorLoader";
+import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
+import { getWorkPublication, listChapters } from "@/features/publishing/queries";
 import { getRecoveryKey, getWorkForEditing } from "@/features/works/queries";
-import { EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
+import { CHAPTERED_KINDS, EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
 import { requireAdminPage } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Editor" };
 
-export default async function EditWorkPage({ params }: { params: Promise<{ id: string }> }) {
+const NOTICES: Record<string, string> = {
+  published: "Published. Readers now see this version.",
+  chapterTrashed: "The chapter was moved to Trash. It can be restored from Trash.",
+};
+
+export default async function EditWorkPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/works/[id]">) {
   const viewer = await requireAdminPage();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const work = await getWorkForEditing(id);
-  if (!work) notFound();
+  const [work, publication] = await Promise.all([getWorkForEditing(id), getWorkPublication(id)]);
+  if (!work || !publication) notFound();
+  const query = await searchParams;
+  const notice = Object.keys(NOTICES).find((key) => query[key] === "1");
 
   const editable = (EDITABLE_KINDS as readonly string[]).includes(work.kind);
+  const chaptered = (CHAPTERED_KINDS as readonly string[]).includes(work.kind);
+  const chapters = chaptered ? await listChapters(work.id) : [];
 
   return (
     <>
       <AdminNav current="/admin/works" userId={viewer.userId} />
-      <div className="space-y-4">
+      <div className="space-y-6">
         <p className="text-sm text-ink-muted">
           <Link href="/admin/works" className="underline underline-offset-4">
             Works
           </Link>{" "}
-          / {KIND_LABELS[work.kind]} · {LANG_LABELS[work.lang]} · {work.status} ·{" "}
-          <code>{work.slug}</code>
+          / {KIND_LABELS[work.kind]} · {LANG_LABELS[work.lang]} · <code>{work.slug}</code>
         </p>
+        <PublicationPanel work={publication} notice={notice ? NOTICES[notice] : undefined} />
         {!work.docValid ? (
           <p role="alert" className="rounded border border-danger p-3 text-danger">
             The stored draft did not pass validation, so it was not opened and nothing has been
@@ -49,6 +63,13 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
         ) : (
           <p>This form is edited with tools that arrive in a later milestone.</p>
         )}
+        {chaptered ? (
+          <ChaptersPanel
+            workId={work.id}
+            workPublished={publication.status !== "draft"}
+            chapters={chapters}
+          />
+        ) : null}
       </div>
     </>
   );

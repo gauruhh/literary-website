@@ -185,6 +185,82 @@
   }
 }
 
+/* ── Reading text (Phase 3 M4: public pages and admin preview, one renderer) ─────────────
+   Minimal reading styles in the current design; the full reading experience is Phase 4. */
+@layer components {
+  .literary-text > * + * {
+    margin-top: 1em;
+  }
+  .literary-text h2 {
+    font-size: 1.5em;
+    margin-top: 1.5em;
+  }
+  .literary-text h3 {
+    font-size: 1.25em;
+    margin-top: 1.25em;
+  }
+  .literary-text p {
+    text-align: start;
+  }
+  .literary-text .doc-blank {
+    min-height: 1lh;
+  }
+  /* Verse: every space, tab and line break exactly as stored (.verse sets pre-wrap). */
+  .literary-text .doc-verse {
+    tab-size: 4;
+  }
+  .literary-text .doc-epigraph {
+    margin-inline-start: 2rem;
+    font-style: italic;
+    color: var(--ink-muted);
+  }
+  .literary-text .doc-dedication {
+    text-align: center;
+    font-style: italic;
+  }
+  .literary-text .doc-pull-quote {
+    font-family: var(--font-display);
+    font-size: 1.25em;
+    padding-block: 0.75rem;
+    border-block: 1px solid var(--parchment);
+  }
+  .literary-text .doc-section-break {
+    border: 0;
+    border-top: 1px dotted var(--ink-muted);
+    width: 6rem;
+    margin-inline: auto;
+    margin-block: 2rem;
+  }
+  .literary-text .doc-footnote-ref a {
+    display: inline-block;
+    min-width: 1.5em;
+    padding-inline: 0.15em;
+    text-align: center;
+  }
+  .literary-text .doc-notes {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--parchment);
+    font-size: 0.9em;
+  }
+  .literary-text .doc-notes h2 {
+    font-size: 1.1em;
+    margin-top: 0;
+  }
+  .literary-text .doc-notes ol {
+    list-style: none;
+    padding: 0;
+  }
+  .literary-text .doc-notes li + li {
+    margin-top: 0.5em;
+  }
+  .literary-text .doc-note-back {
+    display: inline-block;
+    min-width: 1.5rem;
+    text-align: center;
+  }
+}
+
 /* ── Admin editor (Phase 3 M2) ──────────────────────────────────────────────────────────
    ProseMirror's required base rules, written here because TipTap's own injected <style> is
    switched off: the admin area's CSP allows no style element without the request nonce. */

@@ -149,3 +149,22 @@
 | 69 | `Reactions.thought_provoking` | Thought-provoking | सोच्न बाध्य बनायो |  |
 | 70 | `Reactions.beautiful` | Beautiful | सुन्दर |  |
 | 71 | `Reactions.emotional` | Emotional | भावुक बनायो |  |
+
+## Reading
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 72 | `Reading.notes` | Notes | टिप्पणीहरू |  |
+| 73 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
+| 74 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
+| 75 | `Reading.chapters` | Chapters | अध्यायहरू |  |
+| 76 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
+| 77 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
+| 78 | `Reading.next` | Next chapter | अर्को अध्याय |  |
+| 79 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
+| 80 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
+| 81 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
+| 82 | `Reading.works` | Works | रचनाहरू |  |
+| 83 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
+| 84 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
+| 85 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |

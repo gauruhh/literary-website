@@ -200,6 +200,7 @@ export function RecoveryBanner({
 
 export function HistoryPanel({
   workId,
+  sectionId,
   textLang,
   refreshKey,
   restoreBlockedReason,
@@ -207,6 +208,7 @@ export function HistoryPanel({
   onClose,
 }: {
   workId: string;
+  sectionId?: string;
   textLang: string | undefined;
   refreshKey: number;
   restoreBlockedReason: string | null;
@@ -221,7 +223,7 @@ export function HistoryPanel({
 
   useEffect(() => {
     let cancelled = false;
-    listRevisions(workId)
+    listRevisions(workId, sectionId)
       .catch(() => ({ error: "The history could not be loaded." }))
       .then((result) => {
         if (cancelled) return;
@@ -234,11 +236,11 @@ export function HistoryPanel({
     return () => {
       cancelled = true;
     };
-  }, [workId, refreshKey]);
+  }, [workId, sectionId, refreshKey]);
 
   async function showPreview(id: string) {
     setBusy(true);
-    const result = await previewRevision({ workId, revisionId: id }).catch(() => ({
+    const result = await previewRevision({ workId, sectionId, revisionId: id }).catch(() => ({
       error: "The version could not be loaded.",
     }));
     setBusy(false);

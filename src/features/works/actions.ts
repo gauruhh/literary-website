@@ -32,6 +32,21 @@ async function adminOrNull() {
   }
 }
 
+/** True when the chapter belongs to the work (both ids come from the browser). */
+async function chapterBelongsTo(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  sectionId: string,
+  workId: string,
+) {
+  const { data } = await supabase
+    .from("work_sections")
+    .select("id")
+    .eq("id", sectionId)
+    .eq("work_id", workId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
 export type CreateWorkState = {
   error?: string;
   fieldErrors?: Partial<Record<"kind" | "lang" | "title" | "slug", string>>;
@@ -67,28 +82,21 @@ export async function createWork(
 
   const supabase = await createSupabaseServerClient();
   const { kind, lang, title, slug } = input.data;
-  const { data: work, error } = await supabase
-    .from("works")
-    .insert({ kind, lang, slug })
-    .select("id")
-    .single();
-  if (error || !work) {
+  // One transaction (migration 9): the work and its draft are created together or not at all.
+  const { data: workId, error } = await supabase.rpc("create_work", {
+    p_kind: kind,
+    p_lang: lang,
+    p_slug: slug,
+    p_title: title,
+  });
+  if (error || !workId) {
     if (error?.code === "23505") {
       return { fieldErrors: { slug: "Another work already uses this web address." } };
     }
     return { error: "The work could not be created. Try again." };
   }
 
-  const { error: draftError } = await supabase
-    .from("work_drafts")
-    .insert({ work_id: work.id, title });
-  if (draftError) {
-    // Keep the two rows together: remove the work if its draft could not be created.
-    await supabase.from("works").delete().eq("id", work.id);
-    return { error: "The work could not be created. Try again." };
-  }
-
-  redirect(`/admin/works/${work.id}`);
+  redirect(`/admin/works/${workId}`);
 }
 
 export type SaveDraftResult =
@@ -109,15 +117,15 @@ export async function saveDraft(input: unknown): Promise<SaveDraftResult> {
   if (!draft.ok) return { kind: "error", message: draft.error, retry: false };
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .rpc("save_work_draft", {
-      p_work_id: draft.workId,
-      p_expected_version: draft.expectedVersion,
-      p_title: draft.title,
-      p_doc: draft.doc as unknown as Json,
-      p_mode: draft.mode,
-    })
-    .single();
+  const common = {
+    p_expected_version: draft.expectedVersion,
+    p_title: draft.title,
+    p_doc: draft.doc as unknown as Json,
+    p_mode: draft.mode,
+  };
+  const { data, error } = await (draft.sectionId
+    ? supabase.rpc("save_section_draft", { p_section_id: draft.sectionId, ...common }).single()
+    : supabase.rpc("save_work_draft", { p_work_id: draft.workId, ...common }).single());
   if (error || !data) {
     // P0002: the work is gone; 42501: the session lost its rights. Retrying can't help.
     const permanent = error?.code === "P0002" || error?.code === "42501";
@@ -135,16 +143,30 @@ export async function saveDraft(input: unknown): Promise<SaveDraftResult> {
 export type DraftSnapshot = { title: string; doc: LiteraryDoc; version: number; savedAt: string };
 
 /** The stored draft (after a conflict, to show or take the saved version). */
-export async function loadDraft(workId: unknown): Promise<DraftSnapshot | { error: string }> {
+export async function loadDraft(
+  workId: unknown,
+  sectionId?: unknown,
+): Promise<DraftSnapshot | { error: string }> {
   if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
   const id = z.uuid().safeParse(workId);
-  if (!id.success) return { error: "The draft could not be loaded." };
+  const section = z
+    .uuid()
+    .optional()
+    .safeParse(sectionId ?? undefined);
+  if (!id.success || !section.success) return { error: "The draft could not be loaded." };
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("work_drafts")
-    .select("title, doc, version, updated_at")
-    .eq("work_id", id.data)
-    .maybeSingle();
+  const { data, error } = await (section.data
+    ? supabase
+        .from("work_section_drafts")
+        .select("title, doc, version, updated_at, work_sections!inner(work_id)")
+        .eq("section_id", section.data)
+        .eq("work_sections.work_id", id.data)
+        .maybeSingle()
+    : supabase
+        .from("work_drafts")
+        .select("title, doc, version, updated_at")
+        .eq("work_id", id.data)
+        .maybeSingle());
   if (error || !data) return { error: "The draft could not be loaded." };
   const doc = parseLiteraryDoc(data.doc);
   if (!doc.ok) return { error: "The stored draft did not pass validation." };
@@ -157,8 +179,12 @@ export async function keepUnsavedCopy(input: unknown): Promise<{ ok: true } | { 
   const copy = parseCopyInput(input);
   if (!copy.ok) return { error: copy.error };
   const supabase = await createSupabaseServerClient();
+  if (copy.sectionId && !(await chapterBelongsTo(supabase, copy.sectionId, copy.workId))) {
+    return { error: "Your text could not be kept, so nothing was changed." };
+  }
   const { error } = await supabase.from("work_revisions").insert({
     work_id: copy.workId,
+    section_id: copy.sectionId ?? null,
     title: copy.title,
     doc: copy.doc as unknown as NonNullable<Json>,
     reason: "unsaved_copy",
@@ -176,18 +202,23 @@ export type RevisionSummary = {
 
 export async function listRevisions(
   workId: unknown,
+  sectionId?: unknown,
 ): Promise<RevisionSummary[] | { error: string }> {
   if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
   const id = z.uuid().safeParse(workId);
-  if (!id.success) return { error: "The history could not be loaded." };
+  const section = z
+    .uuid()
+    .optional()
+    .safeParse(sectionId ?? undefined);
+  if (!id.success || !section.success) return { error: "The history could not be loaded." };
   const supabase = await createSupabaseServerClient();
+  const revisions = supabase
+    .from("work_revisions")
+    .select("id, reason, created_at, title, doc")
+    .eq("work_id", id.data);
   const [{ data: work }, { data, error }] = await Promise.all([
     supabase.from("works").select("lang").eq("id", id.data).maybeSingle(),
-    supabase
-      .from("work_revisions")
-      .select("id, reason, created_at, title, doc")
-      .eq("work_id", id.data)
-      .is("section_id", null)
+    (section.data ? revisions.eq("section_id", section.data) : revisions.is("section_id", null))
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(100),
@@ -215,12 +246,14 @@ export async function previewRevision(
   const ref = revisionRefSchema.safeParse(input);
   if (!ref.success) return { error: "The version could not be loaded." };
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const query = supabase
     .from("work_revisions")
     .select("title, doc, created_at")
     .eq("id", ref.data.revisionId)
-    .eq("work_id", ref.data.workId)
-    .maybeSingle();
+    .eq("work_id", ref.data.workId);
+  const { data, error } = await (
+    ref.data.sectionId ? query.eq("section_id", ref.data.sectionId) : query.is("section_id", null)
+  ).maybeSingle();
   if (error || !data) return { error: "The version could not be loaded." };
   const doc = parseLiteraryDoc(data.doc);
   if (!doc.ok) return { error: "This version did not pass validation." };
@@ -238,16 +271,30 @@ export async function restoreRevision(input: unknown): Promise<RestoreResult> {
   const ref = restoreRevisionSchema.safeParse(input);
   if (!ref.success) return { kind: "error", message: "The version could not be restored." };
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .rpc("restore_work_revision", {
-      p_work_id: ref.data.workId,
-      p_revision_id: ref.data.revisionId,
-      p_expected_version: ref.data.expectedVersion,
-    })
-    .single();
+  if (
+    ref.data.sectionId &&
+    !(await chapterBelongsTo(supabase, ref.data.sectionId, ref.data.workId))
+  ) {
+    return { kind: "error", message: "The version could not be restored." };
+  }
+  const { data, error } = await (ref.data.sectionId
+    ? supabase
+        .rpc("restore_section_revision", {
+          p_section_id: ref.data.sectionId,
+          p_revision_id: ref.data.revisionId,
+          p_expected_version: ref.data.expectedVersion,
+        })
+        .single()
+    : supabase
+        .rpc("restore_work_revision", {
+          p_work_id: ref.data.workId,
+          p_revision_id: ref.data.revisionId,
+          p_expected_version: ref.data.expectedVersion,
+        })
+        .single());
   if (error || !data) return { kind: "error", message: "The version could not be restored." };
   if (data.outcome === "conflict") return { kind: "conflict" };
-  const draft = await loadDraft(ref.data.workId);
+  const draft = await loadDraft(ref.data.workId, ref.data.sectionId);
   if ("error" in draft) return { kind: "error", message: draft.error };
   return { kind: "restored", ...draft };
 }

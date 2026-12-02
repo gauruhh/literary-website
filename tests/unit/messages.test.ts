@@ -29,7 +29,7 @@ describe("interface messages (FR-19)", () => {
   });
 
   // Sample values for every placeholder argument used in the message files.
-  const SAMPLE = { minutes: 3, count: 2, number: 0, lang: "x" };
+  const SAMPLE = { minutes: 3, count: 2, number: 0, lang: "x", date: "x" };
 
   it("every message formats without error in its locale", () => {
     for (const [locale, tree, flat] of [

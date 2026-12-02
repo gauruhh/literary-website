@@ -52,6 +52,8 @@ import {
 
 type Props = {
   workId: string;
+  /** Set when editing a chapter (M4): saves, history and recovery then apply to it. */
+  sectionId?: string;
   userId: string;
   lang: WorkLang;
   initialTitle: string;
@@ -94,6 +96,7 @@ type Recovery =
 
 export function LiteraryEditor({
   workId,
+  sectionId,
   userId,
   lang,
   initialTitle,
@@ -117,6 +120,8 @@ export function LiteraryEditor({
   const [panel, setPanel] = useState<"link" | "footnote" | null>(null);
   const [revision, setRevision] = useState(0);
   const textLang = lang === "mixed" ? undefined : lang;
+  // Local recovery copies are kept per document: the work's own text or one chapter.
+  const docId = sectionId ?? workId;
   const titleId = useId();
   const statusId = useId();
 
@@ -148,19 +153,19 @@ export function LiteraryEditor({
         await writeRecoveryCopy(
           key,
           userId,
-          workId,
+          docId,
           { title: titleRef.current, doc: editor.getJSON() },
           controller.currentVersion,
         );
       });
     }, RECOVERY_WRITE_DELAY_MS);
-  }, [enqueueRecovery, userId, workId]);
+  }, [enqueueRecovery, userId, docId]);
 
   const forgetRecoveryCopy = useCallback(() => {
     if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
     recoveryTimer.current = null;
-    if (recoveryActive.current) enqueueRecovery(() => deleteRecoveryCopy(workId));
-  }, [enqueueRecovery, workId]);
+    if (recoveryActive.current) enqueueRecovery(() => deleteRecoveryCopy(docId));
+  }, [enqueueRecovery, docId]);
 
   /* ── Editor and autosave ───────────────────────────────────────────────────────────── */
 
@@ -203,6 +208,7 @@ export function LiteraryEditor({
           if (!current) return Promise.reject(new Error("Editor not ready"));
           return saveDraft({
             workId,
+            sectionId,
             title: titleRef.current,
             doc: JSON.stringify(current.getJSON()),
             expectedVersion,
@@ -227,7 +233,7 @@ export function LiteraryEditor({
     };
     // The controller lives for the page; later props never change for the same work.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workId]);
+  }, [docId]);
 
   // Check for a recovery copy before allowing edits, so a found copy is never overwritten.
   useEffect(() => {
@@ -245,17 +251,17 @@ export function LiteraryEditor({
       try {
         keyRef.current = await importRecoveryKey(base64ToBytes(recoveryKey));
         await claimRecoveryStore(userId);
-        const copy = await readRecoveryCopy(keyRef.current, userId, workId);
+        const copy = await readRecoveryCopy(keyRef.current, userId, docId);
         if (cancelled) return;
         recoveryActive.current = true;
         if (copy && copy !== "unreadable") {
           const parsed = parseLiteraryDoc(copy.doc);
           if (!parsed.ok) {
-            await deleteRecoveryCopy(workId);
+            await deleteRecoveryCopy(docId);
           } else if (
             fingerprint(copy.title, parsed.doc) === fingerprint(initialTitle, initialDoc)
           ) {
-            await deleteRecoveryCopy(workId); // identical to the saved draft
+            await deleteRecoveryCopy(docId); // identical to the saved draft
           } else {
             setRecovery({ status: "found", copy: { ...copy, doc: parsed.doc } });
             return;
@@ -275,7 +281,7 @@ export function LiteraryEditor({
     return () => {
       cancelled = true;
     };
-  }, [editor, recoveryKey, userId, workId, initialTitle, initialDoc]);
+  }, [editor, recoveryKey, userId, docId, initialTitle, initialDoc]);
 
   // Editing is allowed once there is no recovery decision pending.
   useEffect(() => {
@@ -316,7 +322,7 @@ export function LiteraryEditor({
     ) {
       return;
     }
-    enqueueRecovery(() => deleteRecoveryCopy(workId));
+    enqueueRecovery(() => deleteRecoveryCopy(docId));
     setRecovery({ status: "ready" });
   }
 
@@ -335,11 +341,12 @@ export function LiteraryEditor({
     try {
       const kept = await keepUnsavedCopy({
         workId,
+        sectionId,
         title: titleRef.current,
         doc: JSON.stringify(current.getJSON()),
       });
       if ("error" in kept) throw new Error(kept.error);
-      const draft = await loadDraft(workId);
+      const draft = await loadDraft(workId, sectionId);
       if ("error" in draft) throw new Error(draft.error);
       replaceText(draft.title, draft.doc);
       controllerRef.current?.reset(draft.version, draft.savedAt);
@@ -369,6 +376,7 @@ export function LiteraryEditor({
     try {
       const result = await restoreRevision({
         workId,
+        sectionId,
         revisionId: item.id,
         expectedVersion: controller.currentVersion,
       });
@@ -483,6 +491,7 @@ export function LiteraryEditor({
         {historyOpen ? (
           <HistoryPanel
             workId={workId}
+            sectionId={sectionId}
             textLang={textLang}
             refreshKey={historyRefresh}
             restoreBlockedReason={restoreBlockedReason}

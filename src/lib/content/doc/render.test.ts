@@ -1,0 +1,140 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { PLACEHOLDER_DOC, PLACEHOLDER_VERSE_NE } from "./fixtures";
+import { parseLiteraryDoc, type LiteraryDoc } from "./model";
+import { LiteraryText } from "./render";
+
+const labels = {
+  notes: "Notes",
+  backToText: (n: string) => `Back to note ${n} in the text`,
+  noteReference: (n: string) => `Note ${n}`,
+};
+
+function render(doc: unknown, lang = "ne"): string {
+  const parsed = parseLiteraryDoc(doc);
+  if (!parsed.ok) throw new Error(`fixture invalid: ${parsed.issues.join(", ")}`);
+  return renderToStaticMarkup(createElement(LiteraryText, { doc: parsed.doc, lang, labels }));
+}
+
+/** What React's text escaping produces for a string (to find exact text in the markup). */
+const escaped = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;");
+
+describe("LiteraryText (allow-listed renderer)", () => {
+  it("renders every node of the model with its own element", () => {
+    const html = render(PLACEHOLDER_DOC);
+    expect(html).toContain('<div lang="ne" class="literary-text"');
+    expect(html).toContain('<blockquote class="doc-epigraph">');
+    expect(html).toContain('<div class="doc-dedication">');
+    expect(html).toContain("<h2>");
+    expect(html).toContain("<h3>");
+    expect(html).toContain('<div class="verse doc-verse">');
+    expect(html).toContain('<hr class="doc-section-break"/>');
+    expect(html).toContain("<strong>dolor</strong>");
+    expect(html).toContain("<em>Placeholder </em>");
+    expect(html).toContain("<br/>");
+    expect(html).toContain('<blockquote class="doc-pull-quote">');
+    expect(html).toContain('<p class="doc-blank" aria-hidden="true"></p>');
+  });
+
+  it("keeps verse byte for byte: indentation, tabs, blank-line stanzas, trailing spaces, ZWJ/ZWNJ", () => {
+    const html = render({
+      type: "doc",
+      content: [{ type: "verse", content: [{ type: "text", text: PLACEHOLDER_VERSE_NE }] }],
+    });
+    expect(html).toContain(escaped(PLACEHOLDER_VERSE_NE));
+    // Nothing is collapsed or substituted.
+    expect(html).not.toContain("&nbsp;");
+    expect(html).not.toContain("&#160;");
+  });
+
+  it("escapes text: markup typed by the author is shown, never interpreted", () => {
+    const html = render({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: '<img src=x onerror="alert(1)">' }] },
+      ],
+    });
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+  });
+
+  it("re-checks links when rendering and never renders an unsafe one as a link", () => {
+    const unsafe = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "placeholder",
+              marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+            },
+          ],
+        },
+      ],
+    } as unknown as LiteraryDoc; // bypasses validation on purpose
+    const html = renderToStaticMarkup(
+      createElement(LiteraryText, { doc: unsafe, lang: "en", labels }),
+    );
+    expect(html).not.toContain("<a");
+    expect(html).not.toContain("javascript:");
+    expect(html).toContain("placeholder");
+  });
+
+  it("marks external links noopener noreferrer and leaves site links plain", () => {
+    const html = render(
+      {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "a",
+                marks: [{ type: "link", attrs: { href: "https://example.org/" } }],
+              },
+              { type: "text", text: "b", marks: [{ type: "link", attrs: { href: "/ne/poetry" } }] },
+            ],
+          },
+        ],
+      },
+      "en",
+    );
+    expect(html).toContain('<a href="https://example.org/" rel="noopener noreferrer">a</a>');
+    expect(html).toContain('<a href="/ne/poetry">b</a>');
+  });
+
+  it("numbers notes in the work's digits, with links both ways", () => {
+    const html = render(PLACEHOLDER_DOC, "ne");
+    expect(html).toContain('<a id="fnref-1" href="#fn-1" aria-label="Note १">१</a>');
+    expect(html).toContain('<li id="fn-1"><span class="doc-note-number">१.</span>');
+    expect(html).toContain(escaped("नमुना टिप्पणी — placeholder note."));
+    expect(html).toContain('href="#fnref-1" aria-label="Back to note १ in the text"');
+    const english = render(PLACEHOLDER_DOC, "en");
+    expect(english).toContain(">1</a>");
+  });
+
+  it("prefixes note anchors so two documents can share a page", () => {
+    const parsed = parseLiteraryDoc(PLACEHOLDER_DOC);
+    if (!parsed.ok) throw new Error("fixture invalid");
+    const html = renderToStaticMarkup(
+      createElement(LiteraryText, { doc: parsed.doc, lang: "ne", labels, idPrefix: "ch2-" }),
+    );
+    expect(html).toContain('id="ch2-fnref-1"');
+    expect(html).toContain('id="ch2-fn-1"');
+  });
+
+  it("renders an empty document as an empty container without notes", () => {
+    const html = render({ type: "doc", content: [] }, "en");
+    expect(html).toBe('<div lang="en" class="literary-text" data-testid="literary-text"></div>');
+  });
+});

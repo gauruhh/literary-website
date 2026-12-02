@@ -107,5 +107,21 @@
     "thought_provoking": "Thought-provoking",
     "beautiful": "Beautiful",
     "emotional": "Emotional"
+  },
+  "Reading": {
+    "notes": "Notes",
+    "noteReference": "Note {number}",
+    "backToText": "Back to note {number} in the text",
+    "chapters": "Chapters",
+    "chapterNumber": "Chapter {number}",
+    "previous": "Previous chapter",
+    "next": "Next chapter",
+    "backToWork": "Back to the work",
+    "published": "Published {date}",
+    "chapterNav": "Chapters of this work",
+    "works": "Works",
+    "emptyCollection": "No works are published in this collection yet.",
+    "inLanguage": "Written in {lang}",
+    "langMixed": "Nepali and English"
   }
 }
