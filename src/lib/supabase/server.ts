@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { readPublicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
 
@@ -13,6 +14,10 @@ import type { Database } from "./database.types";
  * src/lib/auth/session.ts.
  */
 export async function createSupabaseServerClient() {
+  // Per-user data is never prerendered: wait for the real request before the client reads the
+  // session (supabase-js checks token expiry with Date.now(), which Cache Components refuses
+  // to evaluate in a prerender).
+  await connection();
   const env = readPublicEnv();
   const cookieStore = await cookies();
 

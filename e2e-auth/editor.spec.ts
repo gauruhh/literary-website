@@ -76,7 +76,8 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
   await adminNav(page, "Works").click();
   await expect(page).toHaveURL(/\/admin\/works$/);
   await page.getByRole("link", { name: "New work" }).click();
-  await expect(page.locator("form[data-ready]")).toBeVisible();
+  // Next keeps the previous page (hidden) after client navigation, so match visible forms only.
+  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
   await page.getByLabel("Form").selectOption("poem");
   await page.getByLabel("Language of the text").selectOption("ne");
   await page.getByLabel("Title").fill(title);
