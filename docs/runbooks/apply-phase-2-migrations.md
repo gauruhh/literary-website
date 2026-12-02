@@ -5,8 +5,8 @@
 
 ## 0. Before you start
 - CI is green on the commit you apply from: the **Database** workflow (`database.yml`) applied
-  all seven migrations from scratch, all 154 pgTAP assertions passed, `db lint` was clean and
-  the committed types matched (last verified: run 46872156782, commit d92ef9a).
+  all seven migrations from scratch, all 169 pgTAP assertions passed, `db lint` was clean and
+  the committed types matched (last verified: run 46875889386, commit 431cd87, after the security review).
 - You have read the seven files in `supabase/migrations/` (summary in DATABASE.md §3–§6).
 - The dev project is still empty. Checked read-only on 2026-12-02: no migration history, no
   tables in `public`, no users, no buckets; Postgres 17.12.

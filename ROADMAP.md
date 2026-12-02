@@ -82,11 +82,13 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-12 | Design | Major visual/artistic redesign deferred by owner until core functionality is complete | After Phase 6 |
 | OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
 | OI-14 | Tooling | `next dev` logs "Could not validate `instant`" for the catch-all 404 route (`[...rest]` calls `notFound()` under Cache Components). Dev-only; 404 renders correctly and production E2E passes | Phase 3 (revisit catch-all with `unstable_instant` / not-found handling) |
-| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). ✅ The Phase 2 pgTAP suite (154 assertions) passes in CI run 46866141610. Still open: the suite can't be run against the hosted project, so after the apply only the advisors and read-only checks confirm it | After the owner applies the migrations |
+| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). ✅ The Phase 2 pgTAP suite (169 assertions) passes in CI (Database run 46875889386). Still open: the suite can't be run against the hosted project, so after the apply only the advisors and read-only checks confirm it | After the owner applies the migrations |
 | OI-17 | Accessibility | The mobile Contents menu needs JavaScript to open (it can't open before hydration or with JS off). Tests now wait for hydration (`data-ready`) | Phase 4: consider a native `<details>` disclosure enhanced by JS |
 | OI-18 | Security | HSTS and `upgrade-insecure-requests` are sent only when `VERCEL=1` or `NEXT_PUBLIC_SITE_URL` is https. A non-Vercel HTTPS host must set the https site URL | Phase 7: check headers on the real domain; consider HSTS `preload` |
 | OI-19 | Tooling | TypeScript 7 is blocked: typescript-eslint doesn't support it (Dependabot PR #4 failed lint). Dependabot now ignores TypeScript majors | When typescript-eslint supports TS 7; remove the `ignore` in `.github/dependabot.yml` |
 | OI-20 | Tooling | Dependabot PRs #3, #5 and #6 await the owner's approval (reviewed 2026-12-02, see the Phase 2 status). #1, #2 and #4 were closed by Dependabot | Owner decision |
+| OI-21 | Security | Comment/reaction rate limits count existing rows: delete-and-reinsert churns writes, parallel requests can briefly exceed the limit (SR2-04, Low) | Phase 5: server-side limiter in the comment/reaction actions; CAPTCHA on sign-up |
+| OI-22 | Security | Public media rows expose `private_path` (location in the private bucket; bucket stays admin-only) (SR2-05, Low) | Phase 3: name originals by content hash, never by title |
 | OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc` | Phase 2 apply runbook; re-check via MCP |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)
@@ -108,7 +110,8 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | Item | Result |
 |---|---|
 | Migrations (7 files, `supabase/migrations/`) | ✅ Apply cleanly from scratch in CI (run 46866141610, commit 353be96) |
-| pgTAP (6 files, 154 assertions) | ✅ All pass in CI (ST-01 to ST-07, ST-13). First run failed on a collation error in a test (fixed in 8c97e96, no policy changed) |
+| pgTAP (6 files, 169 assertions) | ✅ All pass in CI (ST-01 to ST-07, ST-13; Database run 46875889386 on 431cd87). First run failed on a collation error in a test (fixed in 8c97e96, no policy changed) |
+| Security review | ✅ `docs/security/phase-2-review.md`: 8 modules, no High findings; 1 Medium (avatar storage quota) and 2 Low fixed with 15 regression assertions; 2 Low accepted (OI-21, OI-22) |
 | `db lint` | ✅ "No schema errors found" at warning level |
 | Cross-browser E2E | ✅ 158 passed, 2 mobile-only skips (Chromium, Firefox, WebKit) in CI run 46866141610 |
 | `supabase/config.jsonc` | ✅ 12-char passwords, email confirmation, TOTP MFA on, token hook, unused services off |
@@ -126,7 +129,7 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 #### Acceptance criteria check (2026-12-02, Database run 46872156782 and CI run 46872156798 on d92ef9a)
 | AC | Result | Evidence |
 |---|---|---|
-| 1. Database CI green | ✅ | All 7 migrations apply from scratch; `supabase test db`: 6 files, **154/154** assertions; ST-01 to ST-07 and ST-13 each have allow and deny cases; `db lint` (warning level): no errors. Per-policy coverage is checked by review, not by an automated tool |
+| 1. Database CI green | ✅ | All 7 migrations apply from scratch; `supabase test db`: 6 files, **169/169** assertions (run 46875889386); ST-01 to ST-07 and ST-13 each have allow and deny cases; `db lint` (warning level): no errors. Per-policy coverage is checked by review, not by an automated tool |
 | 2. Structural guards | ✅ | `010_schema_guards`: RLS and a policy on every table; only the hook is SECURITY DEFINER in `public`; anon executes nothing in `public`; every definer pins `search_path`; every FK indexed; anon has no rights on draft tables |
 | 3. Draft/published separation | ✅ | `030_content`: anon, readers and aal1 admins can't read drafts; draft edits invisible until republished; verse whitespace, tabs and blank lines preserved byte-for-byte |
 | 4. Env validation | ✅ | 8 unit tests (`src/lib/env.test.ts`): missing config fails production builds, development only warns, secret keys rejected |

@@ -57,7 +57,8 @@ Architectural decisions and their reasons are recorded as ADRs in `ARCHITECTURE.
 - Row Level Security on every table, with admin writes requiring both the admin role and
   multi-factor authentication (`aal2`); a custom access token hook; all comments held for
   moderation; rate limits on comments and reactions.
-- 154 pgTAP assertions covering both what each role may do and what it may not.
+- 169 pgTAP assertions covering both what each role may do and what it may not, including
+  regression tests for the Phase 2 security review (`docs/security/phase-2-review.md`).
 - Validated environment configuration (a build fails without valid Supabase settings or if a
   secret key is supplied), typed Supabase clients for server and browser, session refresh in
   the proxy, and server-side admin authorisation helpers.
