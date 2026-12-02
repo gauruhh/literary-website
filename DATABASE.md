@@ -1,7 +1,8 @@
 # Database
 
 > Status (2026-12-03): **Phase 2 migrations applied to the development project by the owner**
-> (`docs/runbooks/apply-phase-2-migrations.md`) and verified read-only; see ROADMAP.md (Phase 2
+> (`docs/runbooks/apply-phase-2-migrations.md`) and verified read-only; the Phase 3 M3 migration
+> (8) likewise applied and verified; see ROADMAP.md (Phase 2
 > status). Production does not exist yet. Supabase MCP stays read-only.
 
 ## 1. State of the development project before the apply (read-only inspection, 2026-12-02)
@@ -48,7 +49,7 @@
 | 5 | `20261202120400_audit` | `audit_log` + audit triggers |
 | 6 | `20261202120500_publishing` | `publish_work`, `unpublish_work`, `publish_section`, search vectors |
 | 7 | `20261202120600_storage` | Buckets and `storage.objects` policies |
-| 8 | `20261203120000_drafts_autosave` (Phase 3 M3; **awaiting the owner's approval to apply**, `docs/runbooks/apply-m3-migration.md`) | `save_work_draft`, `restore_work_revision`, wider `work_revisions.reason`, `editor_recovery_keys` |
+| 8 | `20261203120000_drafts_autosave` (Phase 3 M3; applied to dev by the owner 2026-12-03 and verified read-only, `docs/runbooks/apply-m3-migration.md`) | `save_work_draft`, `restore_work_revision`, wider `work_revisions.reason`, `editor_recovery_keys` |
 
 ### Enums
 `app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·

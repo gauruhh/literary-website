@@ -1,5 +1,8 @@
 # Runbook: apply the Phase 3 milestone 3 migration (owner only)
 
+> **Done 2026-12-03** on the dev project; verified read-only (ROADMAP.md, M3 hosted
+> verification). Section 3 remains the live check.
+
 > Claude never applies migrations: the Supabase MCP is read-only by design (CLAUDE.md rule 7).
 > Apply only **after** you have approved it and the CI **Database** workflow is green on the
 > commit you apply from.
