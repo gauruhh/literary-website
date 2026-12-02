@@ -17,6 +17,13 @@ const supabaseOrigin = (() => {
   }
 })();
 
+// HSTS and `upgrade-insecure-requests` only where the site is really served over HTTPS:
+// Vercel deployments (always HTTPS) or an explicit https:// NEXT_PUBLIC_SITE_URL.
+// Production builds served over plain HTTP (local `next start`, CI E2E) must not send them.
+const httpsOnly =
+  !isDev &&
+  (process.env.VERCEL === "1" || (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://"));
+
 const withNextIntl = createNextIntlPlugin({
   requestConfig: "./src/i18n/request.ts",
   experimental: {
@@ -38,7 +45,7 @@ const baseConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: buildSecurityHeaders({ isDev, connectSrc: origins, imgSrc: origins }),
+        headers: buildSecurityHeaders({ isDev, httpsOnly, connectSrc: origins, imgSrc: origins }),
       },
     ];
   },

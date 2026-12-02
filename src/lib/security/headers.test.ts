@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildContentSecurityPolicy, buildSecurityHeaders } from "./headers";
 
-const byKey = (isDev: boolean) =>
-  Object.fromEntries(buildSecurityHeaders({ isDev }).map(({ key, value }) => [key, value]));
+const byKey = (isDev: boolean, httpsOnly = !isDev) =>
+  Object.fromEntries(
+    buildSecurityHeaders({ isDev, httpsOnly }).map(({ key, value }) => [key, value]),
+  );
 
 describe("security headers (SR-11, ST-14)", () => {
   it("includes the baseline headers in production", () => {
@@ -19,8 +21,22 @@ describe("security headers (SR-11, ST-14)", () => {
     expect(byKey(true)["Strict-Transport-Security"]).toBeUndefined();
   });
 
-  it("locks down framing, plugins and base URI", () => {
-    const csp = buildContentSecurityPolicy({ isDev: false });
+  it("omits HSTS and HTTPS upgrades for production builds served over plain HTTP", () => {
+    // Regression: WebKit honoured both on http://127.0.0.1 in CI and loaded no CSS/JS.
+    const headers = byKey(false, false);
+    expect(headers["Strict-Transport-Security"]).toBeUndefined();
+    expect(headers["Content-Security-Policy"]).not.toContain("upgrade-insecure-requests");
+    // Everything else stays as strict as on HTTPS.
+    expect(headers["Content-Security-Policy"]).not.toContain("'unsafe-eval'");
+    expect(headers["X-Frame-Options"]).toBe("DENY");
+  });
+
+  it("defaults to no HTTPS-only directives unless explicitly enabled", () => {
+    expect(buildContentSecurityPolicy({ isDev: false })).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("locks down framing, plugins and base URI, and upgrades requests on HTTPS deployments", () => {
+    const csp = buildContentSecurityPolicy({ isDev: false, httpsOnly: true });
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");

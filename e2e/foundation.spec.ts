@@ -43,7 +43,9 @@ test.describe("navigation (FR-20)", () => {
     await page.goto("/en");
     for (const name of ["Poetry", "Stories", "Writings", "Manga"]) {
       if (isMobile(testInfo.project.name)) {
-        await page.getByRole("button", { name: "Contents" }).click();
+        const contents = page.getByRole("button", { name: "Contents" });
+        await expect(contents).toHaveAttribute("data-ready", "");
+        await contents.click();
       }
       const nav = page.getByRole("navigation", { name: "Primary" });
       await nav.getByRole("link", { name, exact: true }).click();
@@ -63,6 +65,8 @@ test.describe("navigation (FR-20)", () => {
     test.skip(!isMobile(testInfo.project.name), "mobile only");
     await page.goto("/en");
     const toggle = page.getByRole("button", { name: "Contents" });
+    // Wait for hydration; before it the menu cannot open (OI-17).
+    await expect(toggle).toHaveAttribute("data-ready", "");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(
@@ -77,10 +81,16 @@ test.describe("navigation (FR-20)", () => {
     await expect(toggle).toBeFocused();
   });
 
-  test("the skip link moves focus to the main content", async ({ page }) => {
+  test("the skip link moves focus to the main content", async ({ page, browserName }) => {
     await page.goto("/en");
-    await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to main content" });
+    if (browserName === "webkit") {
+      // Safari's default: Tab skips links (Option+Tab reaches them), and that setting differs
+      // between WebKit builds. Focus the link directly; Enter and the focus move are still tested.
+      await skip.focus();
+    } else {
+      await page.keyboard.press("Tab");
+    }
     await expect(skip).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("main#content")).toBeFocused();
@@ -100,6 +110,8 @@ test.describe("theme (FR-18)", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/en");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    // Wait until the toggle is hydrated; a click before that does nothing (slow engines).
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     await page.getByTestId("theme-toggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.reload();
@@ -178,7 +190,18 @@ test.describe("security headers (SR-11, ST-14)", () => {
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["permissions-policy"]).toContain("camera=()");
-    expect(headers["strict-transport-security"]).toContain("max-age=");
     expect(headers["x-powered-by"]).toBeUndefined();
+    expect(headers["content-security-policy"]).not.toContain("'unsafe-eval'");
+  });
+
+  test("are not HTTPS-only on a plain-HTTP server", async ({ request, baseURL }) => {
+    // The E2E server is a production build on http://127.0.0.1. HSTS and
+    // upgrade-insecure-requests belong only to HTTPS deployments (unit-tested in
+    // src/lib/security/headers.test.ts); sent here, WebKit loaded no CSS or JS (CI run
+    // 46859430099).
+    expect(baseURL).toMatch(/^http:\/\//);
+    const headers = (await request.get("/ne")).headers();
+    expect(headers["strict-transport-security"]).toBeUndefined();
+    expect(headers["content-security-policy"]).not.toContain("upgrade-insecure-requests");
   });
 });

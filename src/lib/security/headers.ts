@@ -13,8 +13,16 @@
 export type SecurityHeader = { key: string; value: string };
 
 export type SecurityHeaderOptions = {
-  /** Development needs 'unsafe-eval' (React debugging) and must not upgrade http://localhost. */
+  /** Development needs 'unsafe-eval' (React debugging). */
   isDev: boolean;
+  /**
+   * True only when the site is served exclusively over HTTPS (a real deployment). Enables HSTS
+   * and `upgrade-insecure-requests`. It must stay false for production builds served over plain
+   * HTTP (local `next start`, CI E2E): there, browsers that honour these directives on loopback
+   * (WebKit) rewrite every script and stylesheet request to an https:// URL that doesn't exist,
+   * and the page loads without CSS or JavaScript.
+   */
+  httpsOnly?: boolean;
   /** Extra origins allowed for fetch/XHR/WebSocket (e.g. the Supabase project URL in Phase 2). */
   connectSrc?: readonly string[];
   /** Extra origins allowed for images (e.g. the public storage bucket in Phase 3). */
@@ -23,6 +31,7 @@ export type SecurityHeaderOptions = {
 
 export function buildContentSecurityPolicy({
   isDev,
+  httpsOnly = false,
   connectSrc = [],
   imgSrc = [],
 }: SecurityHeaderOptions): string {
@@ -44,7 +53,7 @@ export function buildContentSecurityPolicy({
   };
 
   const policy = Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`);
-  if (!isDev) policy.push("upgrade-insecure-requests");
+  if (httpsOnly) policy.push("upgrade-insecure-requests");
   return policy.join("; ");
 }
 
@@ -65,7 +74,7 @@ export function buildSecurityHeaders(options: SecurityHeaderOptions): SecurityHe
   ];
 
   // HSTS only over real HTTPS deployments; `preload` waits until the domain is final.
-  if (!options.isDev) {
+  if (options.httpsOnly) {
     headers.push({
       key: "Strict-Transport-Security",
       value: "max-age=63072000; includeSubDomains",
