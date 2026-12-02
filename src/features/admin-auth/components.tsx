@@ -1,6 +1,11 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useActionState, useId, useRef, useState, useTransition } from "react";
+import {
+  clearRecoveryStore,
+  countRecoveryCopies,
+  recoveryOwner,
+} from "@/features/editor/recovery-store";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
   signIn,
@@ -183,9 +188,41 @@ export function TotpEnrollment() {
   );
 }
 
-export function SignOutButton({ label = "Sign out" }: { label?: string }) {
+/**
+ * Signs out. Given the signed-in administrator's id (aal2 admin pages), it also deletes this
+ * browser's local recovery copies, after warning if unsaved writing would be lost. Without
+ * an id (sign-in and MFA pages, where the session may belong to another account or lack MFA)
+ * the copies are left alone, so no other account can destroy them.
+ */
+export function SignOutButton({ label = "Sign out", userId }: { label?: string; userId?: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const confirmed = useRef(false);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!userId || confirmed.current) return;
+    event.preventDefault();
+    try {
+      if ((await recoveryOwner()) === userId) {
+        const count = await countRecoveryCopies();
+        if (
+          count > 0 &&
+          !window.confirm(
+            `Unsaved writing from ${count === 1 ? "1 work is" : `${count} works are`} kept only on this device. Signing out deletes it. Sign out anyway?`,
+          )
+        ) {
+          return;
+        }
+        await clearRecoveryStore();
+      }
+    } catch {
+      // Local storage unavailable: nothing to delete.
+    }
+    confirmed.current = true;
+    formRef.current?.requestSubmit();
+  }
+
   return (
-    <form action={signOut}>
+    <form ref={formRef} action={signOut} onSubmit={(event) => void onSubmit(event)}>
       <button type="submit" className={secondaryButton}>
         {label}
       </button>

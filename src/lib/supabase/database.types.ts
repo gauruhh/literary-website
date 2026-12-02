@@ -147,6 +147,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"editor_recovery_keys": {
+                  Row: {
+                    "created_at": string,"key": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"manga_pages": {
                   Row: {
                     "alt_text_en": string | null,"alt_text_ne": string | null,"created_at": string,"id": string,"media_id": string,"position": number,"section_id": string,"updated_at": string
@@ -455,6 +469,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"restore_work_revision":
+{ Args: { "p_expected_version": number,"p_revision_id": string,"p_work_id": string }; Returns: {
+              "new_version": number,
+"outcome": string,
+"saved_at": string
+            }[]
+                           },
+"save_work_draft":
+{ Args: { "p_doc": Json,"p_expected_version": number,"p_mode": string,"p_title": string,"p_work_id": string }; Returns: {
+              "new_version": number,
+"outcome": string,
+"saved_at": string
+            }[]
+                           },
 "unpublish_work":
 { Args: { "p_work_id": string }; Returns: {
               "comments_enabled": boolean,

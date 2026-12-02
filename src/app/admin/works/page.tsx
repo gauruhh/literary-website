@@ -14,12 +14,12 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default async function AdminWorksPage() {
-  await requireAdminPage();
+  const viewer = await requireAdminPage();
   const works = await listWorks();
 
   return (
     <>
-      <AdminNav current="/admin/works" />
+      <AdminNav current="/admin/works" userId={viewer.userId} />
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-display text-3xl">Works</h1>

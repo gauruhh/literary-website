@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { EditorLoader } from "@/features/editor/EditorLoader";
-import { getWorkForEditing } from "@/features/works/queries";
+import { getRecoveryKey, getWorkForEditing } from "@/features/works/queries";
 import { EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
 import { requireAdminPage } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Editor" };
 
 export default async function EditWorkPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  const viewer = await requireAdminPage();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const work = await getWorkForEditing(id);
@@ -21,7 +21,7 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <AdminNav current="/admin/works" />
+      <AdminNav current="/admin/works" userId={viewer.userId} />
       <div className="space-y-4">
         <p className="text-sm text-ink-muted">
           <Link href="/admin/works" className="underline underline-offset-4">
@@ -41,6 +41,10 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
             lang={work.lang}
             initialTitle={work.title}
             initialDoc={work.doc}
+            initialVersion={work.version}
+            initialSavedAt={work.updatedAt}
+            userId={viewer.userId}
+            recoveryKey={await getRecoveryKey(viewer.userId)}
           />
         ) : (
           <p>This form is edited with tools that arrive in a later milestone.</p>

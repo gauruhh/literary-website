@@ -1,8 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
-import { msUntilNextStep, totp } from "../tests/support/totp";
-import { env, loadSharedState, quote, saveSharedState, sql } from "./support";
+import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
 
 /**
  * Phase 3 milestone 2 in a real browser against the local stack: create a work, write in the
@@ -11,7 +10,6 @@ import { env, loadSharedState, quote, saveSharedState, sql } from "./support";
  * All text is labelled placeholder (rule 1).
  */
 
-const admin = { email: env("E2E_ADMIN_EMAIL"), password: env("E2E_ADMIN_PASSWORD") };
 const slug = `e2e-placeholder-${Date.now()}`;
 const title = "नमुना कविता (placeholder)";
 // Typed into a prose paragraph: nothing here may be turned into smart quotes or dashes.
@@ -19,40 +17,6 @@ const TYPED_PROSE = `Placeholder "straight" 'quotes' -- dashes ... (c) 1/2`;
 const TYPED_VERSE_TAIL = "\n\n    placeholder typed line";
 
 test.describe.configure({ mode: "serial" });
-
-async function signInWithCode(page: Page) {
-  const state = loadSharedState();
-  let now = Date.now();
-  if (Math.floor(now / 30_000) <= state.lastStep) {
-    await page.waitForTimeout(msUntilNextStep(now) + 1_000);
-    now = Date.now();
-  }
-  saveSharedState({ ...state, lastStep: Math.floor(now / 30_000) });
-
-  await page.goto("/admin/login");
-  await expect(page.locator("form[data-ready]")).toBeVisible();
-  await page.getByLabel("Email address").fill(admin.email);
-  await page.getByLabel("Password").fill(admin.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin\/mfa$/);
-  await page.getByLabel("6-digit code").fill(totp(state.totpSecret, now));
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
-
-const adminNav = (page: Page, name: string) =>
-  page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name, exact: true });
-
-/** Pastes plain text the way a browser does (a ClipboardEvent with text/plain). */
-async function pastePlainText(page: Page, text: string) {
-  await page.locator(".literary-editor-content").evaluate((element, value) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", value);
-    element.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
-}
 
 function storedDraft(): {
   title: string;
@@ -105,7 +69,6 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.keyboard.type("end");
 
-  await expect(page.getByTestId("save-status")).toHaveText("Unsaved changes");
   await expect(page.getByTestId("word-count")).not.toHaveText("0 words");
 
   // Distraction-free mode opens and Escape closes it.
@@ -130,7 +93,8 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
   expect(await page.locator(".literary-editor-content .verse").textContent()).toBe(
     PLACEHOLDER_VERSE_NE + TYPED_VERSE_TAIL,
   );
-  await expect(page.getByTestId("save-status")).toHaveText("No changes yet");
+  await expect(page.getByTestId("save-status")).toHaveAttribute("data-state", "idle");
+  await expect(page.getByTestId("save-status")).toHaveText(/^Saved at /);
 
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((violation) => violation.id)).toEqual([]);
@@ -149,7 +113,7 @@ test("the server refuses an invalid title and keeps the stored draft", async ({ 
   await page.getByLabel("Title").fill(" leading space");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-status")).toHaveText(
-    "Remove spaces at the start or end of the title.",
+    "Save failed: Remove spaces at the start or end of the title.",
   );
   expect(storedDraft().title).toBe(title);
 });

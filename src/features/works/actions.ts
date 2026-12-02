@@ -4,7 +4,16 @@ import { redirect } from "next/navigation";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
-import { createWorkSchema, parseDraftInput } from "./schema";
+import { z } from "zod";
+import { docToPlainText, parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
+import { countWords } from "@/lib/content/reading-time";
+import {
+  createWorkSchema,
+  parseCopyInput,
+  parseDraftInput,
+  restoreRevisionSchema,
+  revisionRefSchema,
+} from "./schema";
 
 /*
  * Admin writes for works and drafts (Phase 3 M2). Each action re-checks the administrator
@@ -82,22 +91,163 @@ export async function createWork(
   redirect(`/admin/works/${work.id}`);
 }
 
-export type SaveDraftResult = { ok: true; savedAt: string } | { ok: false; error: string };
+export type SaveDraftResult =
+  | { kind: "saved"; version: number; savedAt: string }
+  | { kind: "conflict"; version: number; savedAt: string }
+  | { kind: "error"; message: string; retry: boolean };
 
-/** Saves the title and document of a draft. Nothing public changes until publishing (M4). */
+const SAVE_FAILED = "The draft could not be saved.";
+
+/**
+ * Saves the title and document of a draft with an optimistic-concurrency check (the version
+ * the editor last saw). Nothing public changes until publishing (M4).
+ */
 export async function saveDraft(input: unknown): Promise<SaveDraftResult> {
-  if (!(await adminOrNull())) return { ok: false, error: SESSION_EXPIRED };
+  if (!(await adminOrNull())) return { kind: "error", message: SESSION_EXPIRED, retry: false };
 
   const draft = parseDraftInput(input);
-  if (!draft.ok) return draft;
+  if (!draft.ok) return { kind: "error", message: draft.error, retry: false };
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
+    .rpc("save_work_draft", {
+      p_work_id: draft.workId,
+      p_expected_version: draft.expectedVersion,
+      p_title: draft.title,
+      p_doc: draft.doc as unknown as Json,
+      p_mode: draft.mode,
+    })
+    .single();
+  if (error || !data) {
+    // P0002: the work is gone; 42501: the session lost its rights. Retrying can't help.
+    const permanent = error?.code === "P0002" || error?.code === "42501";
+    return {
+      kind: "error",
+      message: error?.code === "42501" ? SESSION_EXPIRED : SAVE_FAILED,
+      retry: !permanent,
+    };
+  }
+  return data.outcome === "conflict"
+    ? { kind: "conflict", version: data.new_version, savedAt: data.saved_at }
+    : { kind: "saved", version: data.new_version, savedAt: data.saved_at };
+}
+
+export type DraftSnapshot = { title: string; doc: LiteraryDoc; version: number; savedAt: string };
+
+/** The stored draft (after a conflict, to show or take the saved version). */
+export async function loadDraft(workId: unknown): Promise<DraftSnapshot | { error: string }> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const id = z.uuid().safeParse(workId);
+  if (!id.success) return { error: "The draft could not be loaded." };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
     .from("work_drafts")
-    .update({ title: draft.title, doc: draft.doc as unknown as NonNullable<Json> })
-    .eq("work_id", draft.workId)
-    .select("updated_at")
+    .select("title, doc, version, updated_at")
+    .eq("work_id", id.data)
     .maybeSingle();
-  if (error || !data) return { ok: false, error: "The draft could not be saved. Try again." };
-  return { ok: true, savedAt: data.updated_at };
+  if (error || !data) return { error: "The draft could not be loaded." };
+  const doc = parseLiteraryDoc(data.doc);
+  if (!doc.ok) return { error: "The stored draft did not pass validation." };
+  return { title: data.title, doc: doc.doc, version: data.version, savedAt: data.updated_at };
+}
+
+/** Keeps the author's unsaved text as a revision before they take the saved version. */
+export async function keepUnsavedCopy(input: unknown): Promise<{ ok: true } | { error: string }> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const copy = parseCopyInput(input);
+  if (!copy.ok) return { error: copy.error };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("work_revisions").insert({
+    work_id: copy.workId,
+    title: copy.title,
+    doc: copy.doc as unknown as NonNullable<Json>,
+    reason: "unsaved_copy",
+  });
+  return error ? { error: "Your text could not be kept, so nothing was changed." } : { ok: true };
+}
+
+export type RevisionSummary = {
+  id: string;
+  reason: string;
+  createdAt: string;
+  title: string | null;
+  words: number;
+};
+
+export async function listRevisions(
+  workId: unknown,
+): Promise<RevisionSummary[] | { error: string }> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const id = z.uuid().safeParse(workId);
+  if (!id.success) return { error: "The history could not be loaded." };
+  const supabase = await createSupabaseServerClient();
+  const [{ data: work }, { data, error }] = await Promise.all([
+    supabase.from("works").select("lang").eq("id", id.data).maybeSingle(),
+    supabase
+      .from("work_revisions")
+      .select("id, reason, created_at, title, doc")
+      .eq("work_id", id.data)
+      .is("section_id", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(100),
+  ]);
+  if (error || !data) return { error: "The history could not be loaded." };
+  const lang = work?.lang === "en" ? "en" : "ne";
+  return data.map((row) => {
+    const doc = parseLiteraryDoc(row.doc);
+    return {
+      id: row.id,
+      reason: row.reason,
+      createdAt: row.created_at,
+      title: row.title,
+      words: doc.ok ? countWords(docToPlainText(doc.doc), lang) : 0,
+    };
+  });
+}
+
+export type RevisionPreview = { title: string | null; text: string; createdAt: string };
+
+export async function previewRevision(
+  input: unknown,
+): Promise<RevisionPreview | { error: string }> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const ref = revisionRefSchema.safeParse(input);
+  if (!ref.success) return { error: "The version could not be loaded." };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("work_revisions")
+    .select("title, doc, created_at")
+    .eq("id", ref.data.revisionId)
+    .eq("work_id", ref.data.workId)
+    .maybeSingle();
+  if (error || !data) return { error: "The version could not be loaded." };
+  const doc = parseLiteraryDoc(data.doc);
+  if (!doc.ok) return { error: "This version did not pass validation." };
+  return { title: data.title, text: docToPlainText(doc.doc), createdAt: data.created_at };
+}
+
+export type RestoreResult =
+  | ({ kind: "restored" } & DraftSnapshot)
+  | { kind: "conflict" }
+  | { kind: "error"; message: string };
+
+/** Restores a revision; the current draft is kept in the history first (by the database). */
+export async function restoreRevision(input: unknown): Promise<RestoreResult> {
+  if (!(await adminOrNull())) return { kind: "error", message: SESSION_EXPIRED };
+  const ref = restoreRevisionSchema.safeParse(input);
+  if (!ref.success) return { kind: "error", message: "The version could not be restored." };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .rpc("restore_work_revision", {
+      p_work_id: ref.data.workId,
+      p_revision_id: ref.data.revisionId,
+      p_expected_version: ref.data.expectedVersion,
+    })
+    .single();
+  if (error || !data) return { kind: "error", message: "The version could not be restored." };
+  if (data.outcome === "conflict") return { kind: "conflict" };
+  const draft = await loadDraft(ref.data.workId);
+  if ("error" in draft) return { kind: "error", message: draft.error };
+  return { kind: "restored", ...draft };
 }

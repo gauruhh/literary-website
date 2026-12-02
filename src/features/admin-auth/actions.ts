@@ -124,6 +124,13 @@ export async function verifyTotp(_previous: FormState, formData: FormData): Prom
 export async function signOut(): Promise<void> {
   if (hasSupabaseEnv()) {
     const supabase = await createSupabaseServerClient();
+    // Delete this admin's local-recovery key, so any copy left in a browser can never be
+    // decrypted again (RLS: only the owner's aal2 session can; otherwise this does nothing).
+    const { data } = await supabase.auth.getClaims();
+    const userId = data?.claims?.sub;
+    if (typeof userId === "string") {
+      await supabase.from("editor_recovery_keys").delete().eq("user_id", userId);
+    }
     await supabase.auth.signOut({ scope: "local" });
   }
   redirect(ADMIN_LOGIN);

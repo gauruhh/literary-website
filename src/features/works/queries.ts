@@ -47,6 +47,8 @@ export type WorkForEditing = {
   title: string;
   doc: LiteraryDoc;
   updatedAt: string;
+  /** The draft's version for the optimistic-concurrency check. */
+  version: number;
   /** False when the stored draft no longer passes validation (it is then not loaded). */
   docValid: boolean;
 };
@@ -55,7 +57,9 @@ export async function getWorkForEditing(id: string): Promise<WorkForEditing | nu
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("works")
-    .select("id, kind, lang, status, slug, deleted_at, work_drafts(title, doc, updated_at)")
+    .select(
+      "id, kind, lang, status, slug, deleted_at, work_drafts(title, doc, version, updated_at)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("Could not load the work");
@@ -72,5 +76,28 @@ export async function getWorkForEditing(id: string): Promise<WorkForEditing | nu
     doc: parsed.ok ? parsed.doc : { type: "doc", content: [] },
     docValid: parsed.ok,
     updatedAt: data.work_drafts.updated_at,
+    version: data.work_drafts.version,
   };
+}
+
+/**
+ * The signed-in administrator's local-recovery key (base64), created on first use by the
+ * database. RLS returns it only to its own aal2 admin. Null if it can't be had, in which case
+ * the editor works without local recovery and says so.
+ */
+export async function getRecoveryKey(userId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  await supabase
+    .from("editor_recovery_keys")
+    .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
+  const { data, error } = await supabase
+    .from("editor_recovery_keys")
+    .select("key")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  // PostgREST returns bytea as a backslash, "x", then hex.
+  const hex = data.key.startsWith("\\x") ? data.key.slice(2) : null;
+  if (!hex || !/^[0-9a-f]{64}$/i.test(hex)) return null;
+  return Buffer.from(hex, "hex").toString("base64");
 }

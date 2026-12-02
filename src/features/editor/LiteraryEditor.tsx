@@ -2,84 +2,182 @@
 
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
-import { saveDraft } from "@/features/works/actions";
+  keepUnsavedCopy,
+  loadDraft,
+  restoreRevision,
+  saveDraft,
+  type RevisionSummary,
+} from "@/features/works/actions";
 import type { WorkLang } from "@/features/works/schema";
-import { docToPlainText, isSafeHref, type LiteraryDoc } from "@/lib/content/doc/model";
+import {
+  canonicalJson,
+  docToPlainText,
+  isSafeHref,
+  parseLiteraryDoc,
+  type LiteraryDoc,
+} from "@/lib/content/doc/model";
 import { countWords } from "@/lib/content/reading-time";
+import { AutosaveController, type AutosaveState } from "./autosave";
+import {
+  ConflictBanner,
+  HistoryPanel,
+  RecoveryBanner,
+  StatusBar,
+  buttonClass as button,
+  primaryClass as primary,
+} from "./EditorPanels";
 import { editorExtensions } from "./extensions";
+import { base64ToBytes, importRecoveryKey } from "./recovery-crypto";
+import {
+  claimRecoveryStore,
+  deleteRecoveryCopy,
+  readRecoveryCopy,
+  recoveryAvailable,
+  writeRecoveryCopy,
+  type RecoveryCopy,
+} from "./recovery-store";
 
 /*
- * The literary editor (Phase 3 M2). English interface; the text itself carries the work's
- * language (`lang`), so Nepali renders in Noto Serif Devanagari and spell-checks as Nepali.
- * Input and paste rules are off: what the author types or pastes is what is stored.
- * Saving is manual here (button or Ctrl/⌘+S); autosave, conflict checks, local recovery and
- * revisions arrive in milestone 3.
+ * The literary editor (Phase 3 M2–M3). English interface; the text carries the work's
+ * language (`lang`). Input and paste rules are off: what the author types or pastes is what
+ * is stored.
+ *
+ * Saving (M3): autosave with a version check (autosave.ts); Save / Ctrl+S also records a
+ * revision. Conflicts stop autosave until the author chooses; the version not chosen is kept
+ * in the history. Unsaved text is also kept, encrypted, in this browser (recovery-store.ts)
+ * until the server confirms it, and offered back after a crash or lost connection.
  */
 
 type Props = {
   workId: string;
+  userId: string;
   lang: WorkLang;
   initialTitle: string;
   initialDoc: LiteraryDoc;
+  initialVersion: number;
+  initialSavedAt: string;
+  /** Base64 AES-256 key for local recovery, or null when it is unavailable. */
+  recoveryKey: string | null;
 };
 
-type SaveState =
-  | { kind: "saved"; at: string | null }
-  | { kind: "dirty" }
-  | { kind: "saving" }
-  | { kind: "error"; message: string };
-
-const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-const numberFormat = new Intl.NumberFormat("en-GB");
-
-const button =
-  "inline-flex min-h-9 min-w-9 items-center justify-center rounded px-2 text-sm " +
-  "hover:bg-surface aria-pressed:bg-ink aria-pressed:text-paper disabled:opacity-40 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sepia-text";
-const primary =
-  "inline-flex min-h-10 items-center justify-center rounded bg-ink px-4 text-sm font-medium " +
-  "text-paper hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 " +
-  "focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
 const field =
   "block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
 
-function initialContent(doc: LiteraryDoc) {
-  // The schema needs at least one block; a new draft starts with an empty paragraph.
+const RECOVERY_WRITE_DELAY_MS = 300;
+
+function editorContent(doc: LiteraryDoc) {
+  // The schema needs at least one block; an empty draft shows an empty paragraph.
   return doc.content && doc.content.length > 0
     ? doc
     : { type: "doc", content: [{ type: "paragraph" }] };
 }
 
-export function LiteraryEditor({ workId, lang, initialTitle, initialDoc }: Props) {
-  const [title, setTitle] = useState(initialTitle);
-  const [save, setSave] = useState<SaveState>({ kind: "saved", at: null });
+/** Comparable form of a title and document (key order and empty-draft shape ignored). */
+function fingerprint(title: string, doc: unknown): string {
+  const parsed = parseLiteraryDoc(doc);
+  const blocks = parsed.ok ? (parsed.doc.content ?? []) : doc;
+  const isEmptyParagraphOnly =
+    Array.isArray(blocks) &&
+    blocks.length === 1 &&
+    canonicalJson(blocks[0]) === canonicalJson({ type: "paragraph" });
+  return canonicalJson({ title, blocks: isEmptyParagraphOnly ? [] : blocks });
+}
+
+type Recovery =
+  | { status: "checking" }
+  | { status: "ready" }
+  | { status: "unavailable"; reason: string }
+  | { status: "found"; copy: RecoveryCopy & { doc: LiteraryDoc } };
+
+export function LiteraryEditor({
+  workId,
+  userId,
+  lang,
+  initialTitle,
+  initialDoc,
+  initialVersion,
+  initialSavedAt,
+  recoveryKey,
+}: Props) {
+  const [title, setTitleState] = useState(initialTitle);
+  const titleRef = useRef(initialTitle);
+  const [saveState, setSaveState] = useState<AutosaveState>({
+    kind: "idle",
+    savedAt: initialSavedAt,
+  });
+  const [recovery, setRecovery] = useState<Recovery>({ status: "checking" });
+  const [conflictBusy, setConflictBusy] = useState(false);
+  const [conflictError, setConflictError] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [panel, setPanel] = useState<"link" | "footnote" | null>(null);
   const [revision, setRevision] = useState(0);
-  const [, startSaving] = useTransition();
   const textLang = lang === "mixed" ? undefined : lang;
   const titleId = useId();
   const statusId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
+
+  const editorRef = useRef<Editor | null>(null);
+  const controllerRef = useRef<AutosaveController | null>(null);
+  const keyRef = useRef<CryptoKey | null>(null);
+  const recoveryQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const recoveryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryActive = useRef(false);
+
+  /* ── Local recovery copies ─────────────────────────────────────────────────────────── */
+
+  const enqueueRecovery = useCallback((operation: () => Promise<unknown>) => {
+    recoveryQueue.current = recoveryQueue.current.then(operation).catch(() => {
+      // A failed local write must never interrupt writing; autosave still runs.
+    });
+  }, []);
+
+  const scheduleRecoveryWrite = useCallback(() => {
+    if (!recoveryActive.current) return;
+    if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
+    recoveryTimer.current = setTimeout(() => {
+      recoveryTimer.current = null;
+      enqueueRecovery(async () => {
+        const controller = controllerRef.current;
+        const editor = editorRef.current;
+        const key = keyRef.current;
+        if (!controller || !editor || !key || !controller.hasUnsavedChanges) return;
+        await writeRecoveryCopy(
+          key,
+          userId,
+          workId,
+          { title: titleRef.current, doc: editor.getJSON() },
+          controller.currentVersion,
+        );
+      });
+    }, RECOVERY_WRITE_DELAY_MS);
+  }, [enqueueRecovery, userId, workId]);
+
+  const forgetRecoveryCopy = useCallback(() => {
+    if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
+    recoveryTimer.current = null;
+    if (recoveryActive.current) enqueueRecovery(() => deleteRecoveryCopy(workId));
+  }, [enqueueRecovery, workId]);
+
+  /* ── Editor and autosave ───────────────────────────────────────────────────────────── */
+
+  const markChanged = useCallback(() => {
+    setRevision((value) => value + 1);
+    controllerRef.current?.change();
+    scheduleRecoveryWrite();
+  }, [scheduleRecoveryWrite]);
 
   const editor = useEditor({
     extensions: editorExtensions("Start writing…"),
-    content: initialContent(initialDoc),
+    content: editorContent(initialDoc),
     immediatelyRender: false,
     injectCSS: false,
     enableInputRules: false,
     enablePasteRules: false,
+    editable: false, // enabled once any recovery copy has been checked
     editorProps: {
       attributes: {
         class: "literary-editor-content font-body",
@@ -91,50 +189,218 @@ export function LiteraryEditor({ workId, lang, initialTitle, initialDoc }: Props
         ...(textLang ? { lang: textLang } : {}),
       },
     },
-    onUpdate: () => {
-      setRevision((value) => value + 1);
-      setSave({ kind: "dirty" });
-    },
+    onUpdate: () => markChanged(),
   });
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
-  // Word count follows the text without slowing typing (deferred).
-  const deferredRevision = useDeferredValue(revision);
-  const words = useMemo(() => {
-    void deferredRevision;
-    if (!editor) return 0;
-    return countWords(docToPlainText(editor.getJSON() as LiteraryDoc), lang === "en" ? "en" : "ne");
-  }, [editor, deferredRevision, lang]);
+  useEffect(() => {
+    const controller = new AutosaveController(
+      {
+        save: (mode, expectedVersion) => {
+          const current = editorRef.current;
+          if (!current) return Promise.reject(new Error("Editor not ready"));
+          return saveDraft({
+            workId,
+            title: titleRef.current,
+            doc: JSON.stringify(current.getJSON()),
+            expectedVersion,
+            mode,
+          });
+        },
+        onState: setSaveState,
+        onSaved: (seq) => {
+          if (seq === controllerRef.current?.currentSeq) forgetRecoveryCopy();
+        },
+        isOnline: () => navigator.onLine,
+      },
+      initialVersion,
+    );
+    controller.reset(initialVersion, initialSavedAt);
+    controllerRef.current = controller;
+    const onOnline = () => controller.retry();
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      controller.dispose();
+      controllerRef.current = null;
+    };
+    // The controller lives for the page; later props never change for the same work.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workId]);
 
-  const doSave = useCallback(() => {
-    if (!editor || save.kind === "saving") return;
-    const doc = JSON.stringify(editor.getJSON());
-    setSave({ kind: "saving" });
-    startSaving(async () => {
-      const result = await saveDraft({ workId, title, doc });
-      setSave(
-        result.ok
-          ? { kind: "saved", at: result.savedAt }
-          : { kind: "error", message: result.error },
+  // Check for a recovery copy before allowing edits, so a found copy is never overwritten.
+  useEffect(() => {
+    if (!editor) return;
+    let cancelled = false;
+    (async () => {
+      if (!recoveryKey || !recoveryAvailable()) {
+        setRecovery({
+          status: "unavailable",
+          reason:
+            "Local recovery is unavailable in this browser; autosave still protects your text.",
+        });
+        return;
+      }
+      try {
+        keyRef.current = await importRecoveryKey(base64ToBytes(recoveryKey));
+        await claimRecoveryStore(userId);
+        const copy = await readRecoveryCopy(keyRef.current, userId, workId);
+        if (cancelled) return;
+        recoveryActive.current = true;
+        if (copy && copy !== "unreadable") {
+          const parsed = parseLiteraryDoc(copy.doc);
+          if (!parsed.ok) {
+            await deleteRecoveryCopy(workId);
+          } else if (
+            fingerprint(copy.title, parsed.doc) === fingerprint(initialTitle, initialDoc)
+          ) {
+            await deleteRecoveryCopy(workId); // identical to the saved draft
+          } else {
+            setRecovery({ status: "found", copy: { ...copy, doc: parsed.doc } });
+            return;
+          }
+        }
+        setRecovery({ status: "ready" });
+      } catch {
+        if (!cancelled) {
+          setRecovery({
+            status: "unavailable",
+            reason:
+              "Local recovery could not start in this browser; autosave still protects your text.",
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [editor, recoveryKey, userId, workId, initialTitle, initialDoc]);
+
+  // Editing is allowed once there is no recovery decision pending.
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(recovery.status === "ready" || recovery.status === "unavailable");
+  }, [editor, recovery.status]);
+
+  const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {
+    editorRef.current?.commands.setContent(editorContent(doc), { emitUpdate: false });
+    titleRef.current = nextTitle;
+    setTitleState(nextTitle);
+    setRevision((value) => value + 1);
+  }, []);
+
+  const setTitle = (value: string) => {
+    titleRef.current = value;
+    setTitleState(value);
+    markChanged();
+  };
+
+  /* ── Recovery decisions ────────────────────────────────────────────────────────────── */
+
+  function restoreRecovered() {
+    if (recovery.status !== "found") return;
+    const { copy } = recovery;
+    replaceText(copy.title, copy.doc);
+    setRecovery({ status: "ready" });
+    controllerRef.current?.adopt(copy.baseVersion);
+    scheduleRecoveryWrite();
+  }
+
+  function discardRecovered() {
+    if (recovery.status !== "found") return;
+    if (
+      !window.confirm("Discard the unsaved writing found on this device? This cannot be undone.")
+    ) {
+      return;
+    }
+    enqueueRecovery(() => deleteRecoveryCopy(workId));
+    setRecovery({ status: "ready" });
+  }
+
+  /* ── Conflict decisions ────────────────────────────────────────────────────────────── */
+
+  function keepMine() {
+    setConflictError(null);
+    controllerRef.current?.keepMine();
+  }
+
+  async function takeSavedVersion() {
+    const current = editorRef.current;
+    if (!current) return;
+    setConflictBusy(true);
+    setConflictError(null);
+    try {
+      const kept = await keepUnsavedCopy({
+        workId,
+        title: titleRef.current,
+        doc: JSON.stringify(current.getJSON()),
+      });
+      if ("error" in kept) throw new Error(kept.error);
+      const draft = await loadDraft(workId);
+      if ("error" in draft) throw new Error(draft.error);
+      replaceText(draft.title, draft.doc);
+      controllerRef.current?.reset(draft.version, draft.savedAt);
+      forgetRecoveryCopy();
+      setHistoryRefresh((value) => value + 1);
+    } catch (error) {
+      setConflictError(
+        error instanceof Error && error.message !== "Failed to fetch"
+          ? error.message
+          : "The connection failed, so nothing was changed. Try again.",
       );
-    });
-  }, [editor, save.kind, title, workId]);
+    } finally {
+      setConflictBusy(false);
+    }
+  }
 
-  // Ctrl/⌘+S saves; Escape leaves distraction-free mode.
+  /* ── History ───────────────────────────────────────────────────────────────────────── */
+
+  const restoreBlockedReason =
+    saveState.kind === "saved" || saveState.kind === "idle"
+      ? null
+      : "Restoring is available once your changes are saved.";
+
+  async function restoreFromHistory(item: RevisionSummary): Promise<string | null> {
+    const controller = controllerRef.current;
+    if (!controller) return "The editor is not ready.";
+    try {
+      const result = await restoreRevision({
+        workId,
+        revisionId: item.id,
+        expectedVersion: controller.currentVersion,
+      });
+      if (result.kind === "conflict") {
+        return "This draft was changed in another window. Reload the page, then try again.";
+      }
+      if (result.kind === "error") return result.message;
+      replaceText(result.title, result.doc);
+      controller.reset(result.version, result.savedAt);
+      forgetRecoveryCopy();
+      setHistoryRefresh((value) => value + 1);
+      return null;
+    } catch {
+      return "The connection failed, so nothing was restored. Try again.";
+    }
+  }
+
+  /* ── Keyboard, leaving the page, focus mode ────────────────────────────────────────── */
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        doSave();
+        controllerRef.current?.saveNow();
       } else if (event.key === "Escape" && focusMode && !panel) {
         setFocusMode(false);
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [doSave, focusMode, panel]);
+  }, [focusMode, panel]);
 
-  // Warn before leaving with unsaved text.
-  const unsaved = save.kind === "dirty" || save.kind === "error";
+  const unsaved = saveState.kind !== "saved" && saveState.kind !== "idle";
   useEffect(() => {
     if (!unsaved) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -146,25 +412,41 @@ export function LiteraryEditor({ workId, lang, initialTitle, initialDoc }: Props
     if (focusMode) editor?.commands.focus();
   }, [focusMode, editor]);
 
-  const status =
-    save.kind === "saving"
-      ? "Saving…"
-      : save.kind === "dirty"
-        ? "Unsaved changes"
-        : save.kind === "error"
-          ? save.message
-          : save.at
-            ? `Saved at ${timeFormat.format(new Date(save.at))}`
-            : "No changes yet";
+  // Word count follows the text without slowing typing (deferred).
+  const deferredRevision = useDeferredValue(revision);
+  const words = useMemo(() => {
+    void deferredRevision;
+    if (!editor) return 0;
+    return countWords(docToPlainText(editor.getJSON() as LiteraryDoc), lang === "en" ? "en" : "ne");
+  }, [editor, deferredRevision, lang]);
+
+  const editable = recovery.status === "ready" || recovery.status === "unavailable";
 
   return (
     <div
-      ref={rootRef}
-      data-ready={editor ? "" : undefined}
+      data-ready={editor && editable ? "" : undefined}
       data-focus-mode={focusMode ? "" : undefined}
       className={focusMode ? "fixed inset-0 z-50 overflow-y-auto bg-paper px-4 py-6" : "space-y-4"}
     >
       <div className={focusMode ? "mx-auto max-w-3xl space-y-4" : "space-y-4"}>
+        {recovery.status === "found" ? (
+          <RecoveryBanner
+            writtenAt={recovery.copy.writtenAt}
+            olderBase={recovery.copy.baseVersion !== initialVersion}
+            onRestore={restoreRecovered}
+            onDiscard={discardRecovered}
+          />
+        ) : null}
+        {saveState.kind === "conflict" ? (
+          <ConflictBanner
+            serverSavedAt={saveState.serverSavedAt}
+            busy={conflictBusy}
+            error={conflictError}
+            onKeepMine={keepMine}
+            onUseSaved={() => void takeSavedVersion()}
+          />
+        ) : null}
+
         <Toolbar
           editor={editor}
           focusMode={focusMode}
@@ -188,10 +470,8 @@ export function LiteraryEditor({ workId, lang, initialTitle, initialDoc }: Props
             lang={textLang}
             maxLength={300}
             aria-label="Title"
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setSave({ kind: "dirty" });
-            }}
+            readOnly={!editable}
+            onChange={(event) => setTitle(event.target.value)}
           />
         </label>
 
@@ -199,29 +479,31 @@ export function LiteraryEditor({ workId, lang, initialTitle, initialDoc }: Props
           <EditorContent editor={editor} />
         </div>
 
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-parchment bg-paper py-3 text-sm">
-          <p id={statusId} className="text-ink-muted">
-            <span data-testid="word-count">
-              {numberFormat.format(words)} {words === 1 ? "word" : "words"}
-            </span>
-            <span aria-hidden="true"> · </span>
-            <span
-              role="status"
-              data-testid="save-status"
-              className={save.kind === "error" ? "font-medium text-danger" : undefined}
-            >
-              {status}
-            </span>
-          </p>
-          <button
-            type="button"
-            className={primary}
-            onClick={doSave}
-            disabled={!editor || save.kind === "saving"}
-          >
-            Save
-          </button>
-        </div>
+        {historyOpen ? (
+          <HistoryPanel
+            workId={workId}
+            textLang={textLang}
+            refreshKey={historyRefresh}
+            restoreBlockedReason={restoreBlockedReason}
+            onRestore={restoreFromHistory}
+            onClose={() => setHistoryOpen(false)}
+          />
+        ) : null}
+
+        <StatusBar
+          statusId={statusId}
+          words={words}
+          state={saveState}
+          recoveryNote={recovery.status === "unavailable" ? recovery.reason : null}
+          canSave={Boolean(editor) && editable && saveState.kind !== "conflict"}
+          onSave={() => controllerRef.current?.saveNow()}
+          onRetry={() => controllerRef.current?.retry()}
+          historyOpen={historyOpen}
+          onToggleHistory={() => {
+            setHistoryOpen((value) => !value);
+            setHistoryRefresh((value) => value + 1);
+          }}
+        />
       </div>
     </div>
   );

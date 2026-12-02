@@ -6,10 +6,10 @@ import { requireAdminPage } from "@/lib/auth/session";
 export const metadata: Metadata = { title: "New work" };
 
 export default async function NewWorkPage() {
-  await requireAdminPage();
+  const viewer = await requireAdminPage();
   return (
     <>
-      <AdminNav current="/admin/works" />
+      <AdminNav current="/admin/works" userId={viewer.userId} />
       <div className="space-y-6">
         <h1 className="font-display text-3xl">New work</h1>
         <p className="text-ink-muted">

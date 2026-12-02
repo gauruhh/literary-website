@@ -61,16 +61,55 @@ export const createWorkSchema = z.object({
   slug: slugSchema,
 });
 
+export const SAVE_MODES = ["autosave", "manual", "overwrite"] as const;
+
+const versionSchema = z.number().int().min(1).max(2_147_483_647);
+
 export const saveDraftSchema = z.object({
+  workId: z.uuid(),
+  title: titleSchema,
+  doc: z.string(),
+  expectedVersion: versionSchema,
+  mode: z.enum(SAVE_MODES),
+});
+
+export type SaveDraftInput = z.input<typeof saveDraftSchema>;
+
+/** Keeping the author's unsaved text as a revision (they chose the saved version instead). */
+export const keepCopySchema = z.object({
   workId: z.uuid(),
   title: titleSchema,
   doc: z.string(),
 });
 
-export type SaveDraftInput = z.input<typeof saveDraftSchema>;
+export const restoreRevisionSchema = z.object({
+  workId: z.uuid(),
+  revisionId: z.uuid(),
+  expectedVersion: versionSchema,
+});
+
+export const revisionRefSchema = z.object({ workId: z.uuid(), revisionId: z.uuid() });
+
+export const REVISION_REASON_LABELS: Record<string, string> = {
+  autosave: "Autosave checkpoint",
+  manual: "Saved",
+  publish: "Published",
+  restore: "Restored",
+  before_restore: "Before restoring an earlier version",
+  replaced: "Replaced by another window's text",
+  unsaved_copy: "Unsaved text from another window",
+};
 
 export type ParsedDraft =
-  { ok: true; workId: string; title: string; doc: LiteraryDoc } | { ok: false; error: string };
+  | {
+      ok: true;
+      workId: string;
+      title: string;
+      doc: LiteraryDoc;
+      expectedVersion: number;
+      mode: (typeof SAVE_MODES)[number];
+    }
+  | { ok: false; error: string };
 
 /**
  * Everything the save action accepts, checked in one place (ST-12): the work id, the title,
@@ -92,5 +131,16 @@ export function parseDraftInput(input: unknown): ParsedDraft {
           : "The text contains content the editor does not allow, so it was not saved.",
     };
   }
+  return { ...fields.data, ok: true, doc: doc.doc };
+}
+
+/** Title and document only (keeping a copy): the same checks as a save. */
+export function parseCopyInput(
+  input: unknown,
+): { ok: true; workId: string; title: string; doc: LiteraryDoc } | { ok: false; error: string } {
+  const fields = keepCopySchema.safeParse(input);
+  if (!fields.success) return { ok: false, error: "The text could not be read." };
+  const doc = parseLiteraryDoc(fields.data.doc);
+  if (!doc.ok) return { ok: false, error: "The text contains content the editor does not allow." };
   return { ok: true, workId: fields.data.workId, title: fields.data.title, doc: doc.doc };
 }

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import type { BrowserContext } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { msUntilNextStep, totp } from "../tests/support/totp";
 
 /** Settings exported by the admin-auth workflow from the local Supabase stack. */
 export function env(name: string): string {
@@ -92,4 +93,40 @@ export function loadSharedState(): SharedState {
   } catch {
     throw new Error("Run admin-auth.spec.ts first: it enrols the test administrator's TOTP.");
   }
+}
+
+/** Signs the test administrator in with a fresh TOTP code (codes are single-use). */
+export async function signInWithCode(page: Page) {
+  const admin = { email: env("E2E_ADMIN_EMAIL"), password: env("E2E_ADMIN_PASSWORD") };
+  const state = loadSharedState();
+  let now = Date.now();
+  if (Math.floor(now / 30_000) <= state.lastStep) {
+    await page.waitForTimeout(msUntilNextStep(now) + 1_000);
+    now = Date.now();
+  }
+  saveSharedState({ ...state, lastStep: Math.floor(now / 30_000) });
+
+  await page.goto("/admin/login");
+  await expect(page.locator("form[data-ready]")).toBeVisible();
+  await page.getByLabel("Email address").fill(admin.email);
+  await page.getByLabel("Password").fill(admin.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin\/mfa$/);
+  await page.getByLabel("6-digit code").fill(totp(state.totpSecret, now));
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+export const adminNav = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name, exact: true });
+
+/** Pastes plain text the way a browser does (a ClipboardEvent with text/plain). */
+export async function pastePlainText(page: Page, text: string) {
+  await page.locator(".literary-editor-content").evaluate((element, value) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", value);
+    element.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, text);
 }

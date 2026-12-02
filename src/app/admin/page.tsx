@@ -46,7 +46,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <>
-      <AdminNav current="/admin" />
+      <AdminNav current="/admin" userId={viewer.userId} />
       <div className="space-y-10">
         <h1 className="font-display text-3xl">Dashboard</h1>
 

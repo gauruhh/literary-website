@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLACEHOLDER_DOC, PLACEHOLDER_VERSE_EN, PLACEHOLDER_VERSE_NE } from "./fixtures";
 import {
   LIMITS,
+  canonicalJson,
   docFootnotes,
   docToPlainText,
   isSafeHref,
@@ -186,5 +187,21 @@ describe("literary document model: allow-list (ST-12)", () => {
 describe("docToPlainText", () => {
   it("separates blocks with a blank line and turns hard breaks into line feeds", () => {
     expect(docToPlainText(expectOk(PLACEHOLDER_DOC))).toMatchSnapshot();
+  });
+});
+
+describe("canonicalJson", () => {
+  it("ignores key order but keeps array order and text exactly", () => {
+    const a = {
+      type: "doc",
+      content: [{ type: "verse", content: [{ type: "text", text: "  x\n\ny " }] }],
+    };
+    const b = {
+      content: [{ content: [{ text: "  x\n\ny ", type: "text" }], type: "verse" }],
+      type: "doc",
+    };
+    expect(canonicalJson(a)).toBe(canonicalJson(b));
+    expect(canonicalJson({ content: [1, 2] })).not.toBe(canonicalJson({ content: [2, 1] }));
+    expect(canonicalJson({ text: "x " })).not.toBe(canonicalJson({ text: "x" }));
   });
 });

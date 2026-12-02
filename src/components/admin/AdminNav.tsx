@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SignOutButton } from "@/features/admin-auth/components";
+import { RecoveryOwnerGuard } from "./RecoveryOwnerGuard";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard" },
@@ -7,7 +8,14 @@ const LINKS = [
 ] as const;
 
 /** Navigation for signed-in admin pages (each page renders it after its own access check). */
-export function AdminNav({ current }: { current: (typeof LINKS)[number]["href"] }) {
+export function AdminNav({
+  current,
+  userId,
+}: {
+  current: (typeof LINKS)[number]["href"];
+  /** The signed-in aal2 administrator (owner of local recovery copies). */
+  userId: string;
+}) {
   return (
     <nav aria-label="Admin" className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <ul className="flex gap-4">
@@ -23,7 +31,8 @@ export function AdminNav({ current }: { current: (typeof LINKS)[number]["href"] 
           </li>
         ))}
       </ul>
-      <SignOutButton />
+      <RecoveryOwnerGuard userId={userId} />
+      <SignOutButton userId={userId} />
     </nav>
   );
 }

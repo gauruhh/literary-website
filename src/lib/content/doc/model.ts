@@ -256,3 +256,19 @@ export function docFootnotes(doc: LiteraryDoc): string[] {
   (doc.content ?? []).forEach(walk);
   return notes;
 }
+
+/**
+ * JSON with object keys sorted, so two documents can be compared regardless of key order
+ * (Postgres jsonb reorders keys; the editor does not). Array order and all text are kept.
+ */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(
+          Object.entries(inner as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : inner,
+  );
+}
