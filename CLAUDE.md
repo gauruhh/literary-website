@@ -36,12 +36,14 @@ npm run build        # production build (must pass before PR)
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint
 npm test             # vitest
-npm run test:e2e     # playwright
+npm run test:e2e     # playwright, Chromium only and 1 worker locally; Firefox/WebKit run in CI
 # DB/pgTAP, integration and full E2E run in GitHub Actions only (no local Docker, ADR-016):
-#   CI job "database": npx supabase@3.5.0 start → test db → db lint → gen types --local
+#   Workflow database.yml (only on supabase/** or types changes): npx supabase@3.5.0 start → test db
+#   → db lint → gen types --local, diffed against the committed database.types.ts
 # NEVER run `supabase test db --linked` or `supabase db reset --linked`.
 node scripts/ne-review.mjs   # regenerate docs/i18n/ne-ui-review.md after editing messages
-# Types are generated from the dev project schema after the owner applies migrations:
+# Types: download the `database-types` artifact from the database.yml run (or, after the owner
+# applies the migrations, generate from the dev project) and commit it unchanged:
 npx supabase gen types typescript --project-id <ref> > src/lib/supabase/database.types.ts
 ```
 

@@ -1,7 +1,7 @@
 # Runbook: apply the Phase 2 migrations (owner only)
 
 > Claude never applies migrations: the Supabase MCP is read-only by design (CLAUDE.md rule 7).
-> Apply only **after** the owner has reviewed the SQL and the CI `database` job is green.
+> Apply only **after** the owner has reviewed the SQL and the CI `Database` workflow (`database.yml`) is green.
 
 ## 0. Before you start
 - CI on the branch is green, including **Database · migrations · pgTAP** (all migrations applied

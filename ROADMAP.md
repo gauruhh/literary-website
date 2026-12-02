@@ -71,7 +71,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-01 | Performance | `/ne` LCP 2.29 s vs 1.5 s shell target (Slow 4G, 4× CPU); Devanagari variable font ≈124 KB is the LCP element's font | Phase 4 (font subsetting / static weights / `size-adjust` fallback) |
 | OI-02 | Performance | Initial JS ≈166 KB vs 120 KB reader budget (React/Next runtime ≈150 KB; `@formatjs` ICU parser ≈12 KB in client islands) | Phase 4 (pass strings to islands as props; measure again) |
 | OI-03 | Performance | Lora italic not loaded (cut for weight); display italics are synthesised | Phase 4 (load italic on reading pages only) |
-| OI-04 | Browser compat | First CI run (46859430099): Firefox passed; mobile WebKit failed because HSTS/`upgrade-insecure-requests` were sent over plain HTTP (no CSS/JS loaded). Fixed (headers now only on HTTPS deployments), which then surfaced a header overflow at 393 px and skip-link focus in WebKit, both fixed. WebKit now also runs locally | Phase 2: confirm on the next CI run |
+| OI-04 | Browser compat | First CI run (46859430099): Firefox passed; mobile WebKit failed because HSTS/`upgrade-insecure-requests` were sent over plain HTTP (no CSS/JS loaded). Fixed (headers now only on HTTPS deployments), which then surfaced a header overflow at 393 px and skip-link focus in WebKit, both fixed. ✅ **Closed**: CI run 46866141610 passed on Chromium, Firefox and WebKit. Locally only Chromium runs (one worker); Firefox and WebKit are left to CI | Closed 2026-12-02 |
 | OI-05 | Browser compat | Node vs browser ICU differ for Nepali digits; client islands must use `toLocaleDigits` (`src/lib/i18n/digits.ts`) | Ongoing rule; lint rule candidate in Phase 3 |
 | OI-06 | Security | CSP allows `'unsafe-inline'` scripts on public pages (ADR-013) | Phase 3 (nonce CSP on admin routes); re-evaluate for public pages in Phase 7 |
 | OI-07 | Security | `next-intl` transitive install scripts (`@swc/core`, `@parcel/watcher`) not explicitly approved by npm | Phase 7 (supply-chain review) |
@@ -82,9 +82,11 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-12 | Design | Major visual/artistic redesign deferred by owner until core functionality is complete | After Phase 6 |
 | OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
 | OI-14 | Tooling | `next dev` logs "Could not validate `instant`" for the catch-all 404 route (`[...rest]` calls `notFound()` under Cache Components). Dev-only; 404 renders correctly and production E2E passes | Phase 3 (revisit catch-all with `unstable_instant` / not-found handling) |
-| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). The Phase 2 pgTAP suite has **not run yet**; it runs when `develop` is pushed | Phase 2 (before applying migrations) |
+| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). ✅ The Phase 2 pgTAP suite (154 assertions) passes in CI run 46866141610. Still open: the suite can't be run against the hosted project, so after the apply only the advisors and read-only checks confirm it | After the owner applies the migrations |
 | OI-17 | Accessibility | The mobile Contents menu needs JavaScript to open (it can't open before hydration or with JS off). Tests now wait for hydration (`data-ready`) | Phase 4: consider a native `<details>` disclosure enhanced by JS |
 | OI-18 | Security | HSTS and `upgrade-insecure-requests` are sent only when `VERCEL=1` or `NEXT_PUBLIC_SITE_URL` is https. A non-Vercel HTTPS host must set the https site URL | Phase 7: check headers on the real domain; consider HSTS `preload` |
+| OI-19 | Tooling | TypeScript 7 is blocked: typescript-eslint doesn't support it (Dependabot PR #4 failed lint). Dependabot now ignores TypeScript majors | When typescript-eslint supports TS 7; remove the `ignore` in `.github/dependabot.yml` |
+| OI-20 | Tooling | Open Dependabot PRs #1–#3 await the owner's approval (reviewed 2026-12-02, see the Phase 2 status). PR #4 is incompatible | Owner decision |
 | OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc` | Phase 2 apply runbook; re-check via MCP |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)
@@ -92,7 +94,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 Migrations for enums, profiles, settings, user_roles, works + drafts, sections + drafts, manga pages, collections/series, media, revisions, comments, reactions, reports, engagement counters and audit, plus all RLS, helper functions, the access-token hook, storage buckets and policies. Supabase server/browser clients, proxy session refresh, env validation, auth guards, CI database job, backup workflow and runbooks. **Claude writes and tests the migrations; the owner applies them** (MCP is read-only).
 
 **AC**
-1. CI `database` job green: all 7 migrations apply from scratch; `supabase test db` passes with positive **and** negative tests for every policy; ST-01 to ST-07 and ST-13 pass; `db lint` clean.
+1. CI `Database` workflow (`database.yml`) green: all 7 migrations apply from scratch; `supabase test db` passes with positive **and** negative tests for every policy; ST-01 to ST-07 and ST-13 pass; `db lint` clean.
 2. Structural guards pass: RLS + a policy on every table, no exposed SECURITY DEFINER functions besides the hook, pinned `search_path`, every FK indexed.
 3. Draft/published separation proven: readers and aal1 admins can't read drafts; editing a published work's draft changes nothing public until republished; verse whitespace survives publishing byte-for-byte.
 4. Env validation: `next build` fails with a clear message when Supabase settings are missing or a secret key is used; dev and typecheck only warn (unit tested).
@@ -101,19 +103,24 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 7. Admin bootstrap documented (one-off SQL, audited); admin rights require aal2 in the database (ST-04). TOTP enrolment UI and its E2E test move to Phase 3, which first needs a sign-in screen.
 8. Backup workflow and restore runbook exist; the first backup runs once the owner adds the two secrets; restore drill before launch (Phase 7).
 
-### Phase 2 status (2026-12-02): prepared, awaiting owner review. **Nothing applied to the database.**
+### Phase 2 status (2026-12-02): CI green, awaiting owner review. **Nothing applied to the database.**
 
 | Item | Result |
 |---|---|
-| Migrations (7 files, `supabase/migrations/`) | ✅ Written. ⏳ CI verification needs the branch pushed |
-| pgTAP (6 files, ~150 assertions) | ✅ Written. ⏳ First run in CI after push; any failures fixed before asking to apply |
+| Migrations (7 files, `supabase/migrations/`) | ✅ Apply cleanly from scratch in CI (run 46866141610, commit 353be96) |
+| pgTAP (6 files, 154 assertions) | ✅ All pass in CI (ST-01 to ST-07, ST-13). First run failed on a collation error in a test (fixed in 8c97e96, no policy changed) |
+| `db lint` | ✅ "No schema errors found" at warning level |
+| Cross-browser E2E | ✅ 158 passed, 2 mobile-only skips (Chromium, Firefox, WebKit) in CI run 46866141610 |
 | `supabase/config.jsonc` | ✅ 12-char passwords, email confirmation, TOTP MFA on, token hook, unused services off |
 | Env validation (`src/lib/env.ts`) | ✅ 8 unit tests; build fails without config (verified locally) |
 | Supabase clients + proxy refresh + auth guards | ✅ `src/lib/supabase/*`, `src/lib/auth/*`; 5 unit tests for claim parsing and admin checks |
 | Phase 1 regression | ✅ typecheck, lint, format, 57 unit tests, production build, 77 E2E + axe pass with the Phase 2 wiring |
 | Backups | ✅ `.github/workflows/backup.yml` (inactive until secrets) + `docs/runbooks/backup-restore.md` |
 | Apply procedure | ✅ `docs/runbooks/apply-phase-2-migrations.md` |
-| Advisors 0 lints, generated types | ⏳ After the owner applies the migrations |
+| CI cost | ✅ Database tests moved to `database.yml` (runs only on database changes); docs-only changes skip CI; Dependabot monthly, grouped, 7-day cooldown; local Playwright limited to one worker |
+| Dependabot PRs | #1 upload-artifact 4→7 and #2 checkout 5→7: compatible (we don't use `pull_request_target`; inputs unchanged). #3 React 19.3.0→19.3.1: typecheck, unit and Chromium/WebKit E2E pass locally. All three failed CI only because they branched before the fixes. #4 TypeScript 7 + ESLint 10: incompatible, don't merge. **Awaiting owner approval** |
+| Generated types | ✅ `src/lib/supabase/database.types.ts` from the CI-migrated schema; clients typed; CI fails if it drifts from the migrations |
+| Advisors 0 lints | ⏳ After the owner applies the migrations |
 | New dependencies | `@supabase/supabase-js` 2.120.0 (MIT, 686 KB unpacked, updated 2026-11-30), `@supabase/ssr` 0.12.7 (MIT, 324 KB, 2026-09-08), `zod` 4.6.7 (MIT, already transitive), `server-only` 0.0.1 (MIT, empty marker). All pinned exactly |
 
 **Design changes from the Phase 0 plan** (recorded as ADR-020 to ADR-023): drafts in separate tables; `series` merged into `collections` (`kind`); reactions private with public totals in `work_engagement`; reader preferences split into `profile_settings`; rate limits counted from existing rows (the `rate_limits` table was dropped); analytics tables deferred to Phase 6.

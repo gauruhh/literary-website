@@ -9,12 +9,12 @@
 | Static | `tsc --noEmit` (strict), ESLint, Prettier check | Whole repo | Pre-commit (lint-staged) + CI |
 | Unit | Vitest 5 (node + jsdom) | Pure logic: content schema, verse normalisation, reading time, slugging, env validation, JWT-claim parsing and admin checks, upload sniffing, i18n message completeness | CI on every push |
 | Component | Vitest + Testing Library | Reader blocks, reaction bar, comment form, save indicator | CI |
-| Database | pgTAP via `supabase test db` | RLS policies, triggers, functions (publish, rate limit, column protection) | **CI only** (GitHub Actions, ephemeral `supabase start`; ADR-016) |
+| Database | pgTAP via `supabase test db` | RLS policies, triggers, functions (publish, rate limit, column protection) | **CI only**: workflow `database.yml`, ephemeral `supabase start`, runs when `supabase/**` or the generated types change (ADR-016) |
 | Integration | Vitest + a real Supabase (local) | Server actions end-to-end with real RLS: autosave, publish, comment flow | CI (local stack) |
 | E2E | Playwright 1.65 (Chromium, WebKit, Firefox; mobile viewports) | Critical user journeys | CI on PRs |
 | Accessibility | @axe-core/playwright + manual keyboard/screen-reader passes | Every page template, both themes, both locales | CI + manual before each release |
 | Performance | Lighthouse CI (budgets) + `web-vitals` RUM | Home, poem, story chapter, manga, essay | CI on PRs (lab); RUM after launch |
-| Security | Dependency audit (`npm audit`, Dependabot), secret scanning, RLS negative tests, header checks, upload fuzz cases | — | CI + weekly |
+| Security | Dependency audit (`npm audit`, Dependabot), secret scanning, RLS negative tests, header checks, upload fuzz cases | — | CI + Dependabot (monthly version updates; security updates immediately) |
 
 Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|actions.ts`. **100% of RLS policies** have both a positive and a negative pgTAP test.
 
