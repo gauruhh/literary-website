@@ -1,0 +1,116 @@
+# Requirements
+
+> Status: **Draft for approval** · Last updated: 2026-12-02
+> Working name: *(undecided)*. Use the placeholder `{{SITE_NAME}}` in code and copy until a name is chosen.
+
+## 1. Product statement
+
+An independent literary publishing platform where **the literature is the centre of the experience**. Only the administrator (the author) publishes original work. Anyone may read published work. Registered readers may comment and react.
+
+It is **not** a portfolio, a conventional blog or a social network: there are no follower graphs, no reader-generated publications and no author-centric landing page.
+
+## 2. Roles
+
+| Role | Can do | Cannot do |
+|---|---|---|
+| **Visitor** (anonymous) | **No account needed to read.** Read published works, browse collections/series, switch language/theme, view public comments | Comment, react, see drafts |
+| **Reader** (registered, email-verified) | Everything a visitor can, plus comment, react, edit own profile, delete own comments | Publish, see drafts, moderate |
+| **Administrator** (single account, MFA required) | Create/edit/publish/unpublish/delete works, upload media, moderate comments, view analytics | Bypass audit logging |
+
+There is exactly one administrator in v1. The role is assigned by migration/manual SQL, never through the UI or signup.
+
+## 3. Functional requirements
+
+IDs are referenced by ROADMAP.md and TESTING.md.
+
+### Content & reading
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-01 | Homepage shows **selected** (admin-curated, ordered) and **recent** publications; literature is visually dominant over author identity. | Must |
+| FR-02 | **Poetry**: single poems and poetry collections; book-like reading layout; original line breaks, stanza breaks and indentation preserved exactly. | Must |
+| FR-03 | **Stories**: short stories (single page) and multi-chapter stories with chapter navigation, previous/next and table of contents. | Must |
+| FR-04 | **Personal writings**: essays and reflections in a clean editorial layout. | Must |
+| FR-05 | **Manga & illustrated stories**: sequential image reading (vertical scroll and paged modes), keyboard/swipe navigation, preloading of the next pages, alt text per page. | Must |
+| FR-21 | Works are organised into **collections** (curated groups, e.g. a poetry book) and **series** (ordered, e.g. a multi-part saga); a work may belong to several collections and at most one series. | Must |
+| FR-17 | **Reading time** estimated automatically on save, language-aware (Nepali and English rates differ); image works use a per-page estimate. | Must |
+| FR-11 | **Integrated PDF viewer** for works or attachments published as PDF, with page navigation, zoom and a download control **configured individually for each publication** (`pdf_download_allowed`, default off). | Must |
+
+### Administration
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-06 | Private administrator dashboard (works, collections, series, media, comments, analytics). | Must |
+| FR-07 | Rich-text editor (TipTap) with literary blocks: verse/stanza, section break, epigraph, dedication, footnote, image with caption, pull quote. | Must |
+| FR-08 | Private drafts with **automatic saving** (debounced, plus on blur/visibility change) and visible save state; recoverable revision history. | Must |
+| FR-09 | Publish, edit (without affecting the live version until republished), unpublish, schedule (Should) and delete (soft delete then purge). | Must |
+| FR-10 | Image and PDF uploads with validation, size limits, metadata stripping and responsive variants. | Must |
+
+### Readers & community
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-12 | Reader registration (email + password, email verification), login, logout, password recovery. | Must |
+| FR-13 | Reader profile: display name, optional avatar, preferred language/theme; account deletion (self-service). | Must |
+| FR-14 | A fixed set of five reactions per work: **Loved it · Heartbreaking · Thought-provoking · Beautiful · Emotional** (each reader may give each kind once; "Loved it" serves as the like). Provisional Nepali labels (owner, 2026-12-02): मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो. | Must |
+| FR-15 | Comments by readers (plain text). **Every comment is held for approval** before it is public; the author sees their own pending comment marked "awaiting approval". Admin moderation queue (approve / hide / mark spam / delete); per-work comment toggle. | Must |
+
+### Platform
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-16 | Privacy-conscious first-party visitor analytics and per-publication statistics (views, reads, reactions, comments). | Must |
+| FR-18 | Dark and light modes, defaulting to the OS preference, persisted per device (and per account when signed in). | Must |
+| FR-19 | Nepali (**default**) and English **interface** localisation; each work declares its own content language; works may be linked as translations of each other. | Must |
+| FR-20 | Responsive design for mobile, tablet and desktop. | Must |
+| FR-22 | Search across published works (title, excerpt, body) in Nepali and English. | Should |
+| FR-23 | RSS/Atom feed of published works. | Could |
+
+## 4. Non-functional requirements
+
+| ID | Area | Requirement (measurable) |
+|---|---|---|
+| NFR-01 | Performance | LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75 on a mid-range mobile on 4G (Lighthouse "Slow 4G" + real-user Web Vitals). |
+| NFR-02 | Performance | Reading pages ship ≤ 120 KB compressed JS on first load; the editor and PDF viewer are lazy-loaded and excluded from reader bundles. |
+| NFR-03 | Accessibility | WCAG 2.2 AA: zero serious/critical axe violations on all page templates; full keyboard operation; visible focus; contrast ≥ 4.5:1 for body text in both themes. |
+| NFR-04 | Typography | Nepali text renders in Noto Serif Devanagari with correct conjuncts; no line-break or whitespace normalisation of verse. |
+| NFR-05 | SEO | Server-rendered HTML, per-page metadata, canonical URLs, `hreflang` alternates, sitemap, robots, JSON-LD (`CreativeWork` subtypes). |
+| NFR-06 | Reliability | Autosave never loses more than 5 s of typing under normal network conditions; failed saves are surfaced and retried. |
+| NFR-07 | Maintainability | Strict TypeScript, no `any` in application code, generated DB types, modular feature folders, documented ADRs. |
+| NFR-08 | Privacy | No third-party trackers or advertising cookies; no raw IP storage; GDPR-style data export/deletion for readers. |
+| NFR-09 | Cost | Runs on free tiers (Vercel Hobby, Supabase Free) during development; no paid service is created without explicit approval. |
+| NFR-10 | Browser support | Last 2 versions of evergreen browsers + Safari iOS 16+. |
+
+## 5. Security requirements
+
+| ID | Requirement |
+|---|---|
+| SR-01 | All authentication and authorisation checks happen server-side; client checks are UX only. |
+| SR-02 | Only the administrator can create, modify or publish works — enforced by **PostgreSQL RLS**, not only by the app. |
+| SR-03 | Unpublished works, drafts and revisions are invisible to everyone except the admin at the database level. |
+| SR-04 | Draft media lives in a **private** storage bucket; only published media is public. |
+| SR-05 | Secure sessions: Supabase SSR cookie sessions, `Secure`, `SameSite=Lax`, short-lived access tokens, server-side verification. |
+| SR-06 | All inputs validated with schemas at the server boundary; rich content validated against an allow-listed document schema; comments plain text only. |
+| SR-07 | Upload validation: MIME sniffing by magic bytes, extension allow-list, size limits, image re-encoding (strips EXIF/GPS), PDF size/page limits. |
+| SR-08 | Comment spam protection: rate limits, honeypot, CAPTCHA (free tier, e.g. Cloudflare Turnstile) on signup/comment, pre-moderation of all comments. |
+| SR-09 | Secrets only in environment variables; `.env*` git-ignored; service-role key never shipped to the browser or used in reader-facing code paths. |
+| SR-10 | Admin account requires MFA (TOTP); admin database writes require an `aal2` session. |
+| SR-11 | Security headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. |
+| SR-12 | Versioned SQL migrations; documented backup and restore procedure tested at least once before launch. |
+| SR-13 | Audit log of admin actions (publish, unpublish, delete, moderation). |
+
+## 6. Content-integrity rules (non-negotiable)
+
+1. Claude/automation never invents, edits or publishes literary content on the author's behalf. Seed and test data use clearly labelled placeholder text (e.g. "Lorem ipsum", "परीक्षण पाठ").
+2. Nepali characters, punctuation (।, ॥, etc.), paragraphs and verse line breaks are stored and rendered byte-for-byte as authored (Unicode NFC normalisation only).
+3. Deleting a work requires confirmation and is a soft delete for 30 days.
+
+## 7. Out of scope (v1)
+
+Multiple authors · paid subscriptions/paywalls · reader-submitted works · native mobile apps · newsletters · real-time chat · machine translation.
+
+## 8. Open questions for the owner
+
+1. Site name and domain: **undecided**. The UI uses a clearly marked placeholder name from `src/config/site.ts` until it is chosen.
+2. ~~Default interface language~~: **Nepali** (decided 2026-12-02, ADR-017).
+3. ~~Comment moderation~~: **all comments held for approval** (decided 2026-12-02, ADR-018).
+4. ~~Reactions~~: Loved it, Heartbreaking, Thought-provoking, Beautiful, Emotional (decided 2026-12-02). Provisional Nepali labels set by the owner (FR-14).
+5. ~~Commercial use~~: **non-commercial initially** (decided 2026-12-02), so Vercel Hobby is acceptable. Revisit before any monetisation.
+6. Transactional email provider: **deferred to the authentication phase (Phase 5)** (decided 2026-12-02).
+7. ~~PDF downloads~~: **configurable individually per publication** (decided 2026-12-02); the default for a new upload is off.

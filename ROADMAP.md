@@ -1,0 +1,153 @@
+# Roadmap & Phased Implementation Plan
+
+> Status: **Phase 1 approved by the owner 2026-12-02** (technical foundation; visual redesign deferred until core features are done). **Phase 2 in preparation**: migrations are written and tested in CI, and nothing is applied to the database without owner approval.
+> Each phase ends with a review gate: the owner approves before the next phase begins. Acceptance criteria (AC) are measurable and map to the REQUIREMENTS.md IDs.
+
+## Phase 0: Prerequisites (owner actions, no code)
+
+| # | Task | Status (2026-12-02) |
+|---|---|---|
+| 0.1 | Free disk space on C: | ✅ 17.7 GB free; npm registry, cache and download verified |
+| 0.2 | Set git identity for this repo | ✅ Repo-local, GitHub noreply address |
+| 0.3 | DB testing strategy without Docker | ✅ GitHub Actions ephemeral stack (ADR-016) |
+| 0.4a | Default interface locale | ✅ Nepali (ADR-017) |
+| 0.4b | Comment moderation policy | ✅ All comments held (ADR-018) |
+| 0.4c | Reaction set | ✅ Loved it · Heartbreaking · Thought-provoking · Beautiful · Emotional (provisional Nepali labels: मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो) |
+| 0.4d | Production SMTP provider | ⏸ Deferred to Phase 5 (authentication), by owner decision |
+| 0.4e | Commercial use | ✅ Non-commercial initially |
+| 0.4f | PDF downloads | ✅ Configured individually per publication |
+| 0.4g | Site name | ⏸ Undecided; placeholder in `src/config/site.ts` |
+| 0.5 | Owner approval of plan & stack | ✅ Approved 2026-12-02 |
+| 0.6 | Initial docs commit on a branch + push (needs owner OK) | ⏳ |
+
+**AC:** `node -v` = 26.x, `npm view next version` succeeds, free space ≥ 15 GB, decisions recorded in `docs/adr/`.
+
+## Phase 1: Foundation (≈ 1 week)
+
+Scaffold Next.js 16.4 (TS strict, Tailwind 4, ESLint), folder structure, `.nvmrc`, `engines`, env schema validation (zod, fails fast), Supabase server/browser clients, `proxy.ts` (next-intl + session refresh + security headers), design tokens, fonts, theme script, base layout, error/not-found pages, Vitest + Playwright + axe harness, GitHub Actions CI (typecheck, lint, unit, e2e smoke, secret grep), Dependabot.
+
+**AC**
+- `npm run build` passes with 0 type errors and 0 lint errors; CI is green on a PR.
+- `/en` and `/ne` render the layout shell; `<html lang>` is correct; the locale switch preserves the path.
+- Theme toggle persists across reloads, with no flash of the wrong theme (Playwright screenshot at first paint).
+- Security headers present (ST-14), and a missing required env var fails the build with a clear message.
+- axe: 0 serious/critical violations on the shell in both themes and both locales.
+- Lighthouse (shell): LCP ≤ 1.5 s, CLS ≤ 0.05.
+
+### Phase 1 status: ✅ approved 2026-12-02
+
+| AC / item | Result |
+|---|---|
+| Build, typecheck, lint, format | ✅ `npm run build` (21 static routes), `tsc` 0 errors, ESLint 0 warnings, Prettier clean |
+| Unit tests (Vitest) | ✅ 44 pass: reading time, security headers, message key parity and ICU formatting, token contrast, placeholder labelling, locale digits |
+| E2E + axe (Playwright, Chromium desktop 1366 px + Pixel 7) | ✅ 77 pass, 1 skipped by design. Covers locale routing, `lang`, locale switch keeps path, nav + mobile Contents menu (Escape, focus return), skip link, theme persistence and no flash, verse whitespace, no horizontal overflow, headers, 404 |
+| axe: 0 serious/critical | ✅ 9 pages × 2 themes, both locales (WCAG 2.2 AA tags) |
+| Security headers (ST-14) | ✅ CSP, nosniff, frame DENY, Referrer-Policy, Permissions-Policy, COOP/CORP; HSTS in production only |
+| Performance (Slow 4G + 4× CPU, Pixel 7, median of 3) | ⚠️ CLS ≤ 0.033 ✅. LCP 1.46–1.67 s on English/form pages, **2.29 s on `/ne`** (target 1.5 s): the Devanagari variable font (~124 KB) is the LCP text. Initial JS ≈ 166 KB transferred, mostly the Next/React runtime |
+| CI workflow | ✅ Written (`.github/workflows/ci.yml`, plus Dependabot); ⏳ runs only once the repo is pushed (needs owner OK) |
+| Env schema validation (zod) | ⏸ Deferred to Phase 2: Phase 1 has no required env vars, and zod isn't installed yet |
+| Supabase server/browser clients, session refresh in `proxy.ts` | ⏸ Deferred to Phase 2 (no DB use in Phase 1; keeps dependencies minimal) |
+
+**Decisions and notes made during Phase 1**
+- `cacheComponents` is on. Every public route is prerendered static. Client islands: SiteNav, LocaleSwitch, ThemeToggle, error boundary.
+- CSP allows `'unsafe-inline'` scripts on public pages so they stay static (ADR-013). A nonce-based CSP comes with the admin routes in Phase 3.
+- Client Components must not use `useFormatter().number`. Node and Chromium ICU disagree on Nepali digits (१ vs 1), which broke hydration. Use `toLocaleDigits` (`src/lib/i18n/digits.ts`).
+- `/` always redirects to `/ne`. There is no cookie or Accept-Language memory (`localeDetection: false`). ADR-017's mention of a cookie should be revisited if the owner wants one.
+- Dates are Gregorian only; Bikram Sambat display is a candidate for Phase 4.
+- Fonts are trimmed to the Latin + Devanagari subsets and Lora roman only. Lora italic must be loaded on reading pages in Phase 4 (for `em` in prose). Display italics are currently synthesised.
+- The site is `noindex` while in preview.
+
+**Open items for the owner**
+- Review the draft Nepali UI strings (`messages/ne.json`) and the proposed reaction labels.
+- Approve the push of the docs and foundation to a branch (item 0.6). CI first runs then.
+- Phase 4 performance work: subset or self-host a smaller Devanagari font for `/ne` LCP, and drop the ICU parser from client islands (pass strings as props) to approach the 120 KB JS budget.
+
+## Open issues register (carried forward; owner instruction 2026-12-02)
+
+Every outstanding performance, accessibility, browser-compatibility and security issue stays here until it is closed. Each one names the phase that closes it.
+
+| ID | Area | Issue | Close in |
+|---|---|---|---|
+| OI-01 | Performance | `/ne` LCP 2.29 s vs 1.5 s shell target (Slow 4G, 4× CPU); Devanagari variable font ≈124 KB is the LCP element's font | Phase 4 (font subsetting / static weights / `size-adjust` fallback) |
+| OI-02 | Performance | Initial JS ≈166 KB vs 120 KB reader budget (React/Next runtime ≈150 KB; `@formatjs` ICU parser ≈12 KB in client islands) | Phase 4 (pass strings to islands as props; measure again) |
+| OI-03 | Performance | Lora italic not loaded (cut for weight); display italics are synthesised | Phase 4 (load italic on reading pages only) |
+| OI-04 | Browser compat | Local E2E covers Chromium only; Firefox/WebKit run only in CI (`FULL_BROWSERS`) and have not passed yet | Phase 2 (first CI run) |
+| OI-05 | Browser compat | Node vs browser ICU differ for Nepali digits; client islands must use `toLocaleDigits` (`src/lib/i18n/digits.ts`) | Ongoing rule; lint rule candidate in Phase 3 |
+| OI-06 | Security | CSP allows `'unsafe-inline'` scripts on public pages (ADR-013) | Phase 3 (nonce CSP on admin routes); re-evaluate for public pages in Phase 7 |
+| OI-07 | Security | `next-intl` transitive install scripts (`@swc/core`, `@parcel/watcher`) not explicitly approved by npm | Phase 7 (supply-chain review) |
+| OI-08 | Accessibility | Nepali UI strings and reaction labels are drafts/provisional (`docs/i18n/ne-ui-review.md`) | Owner review; before launch |
+| OI-09 | Accessibility | Screen-reader pass (NVDA + TalkBack) not yet done; only axe automated checks | Phase 4 |
+| OI-10 | Tooling | ESLint 9 (plugins don't support 10 yet): deprecation warnings | When plugins support ESLint 10 |
+| OI-11 | i18n | Dates are Gregorian only (no Bikram Sambat); `/` always goes to `/ne`, with no remembered locale (ADR-017 mentions a cookie) | Phase 4 |
+| OI-12 | Design | Major visual/artistic redesign deferred by owner until core functionality is complete | After Phase 6 |
+| OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
+
+## Phase 2: Data model & security core (≈ 1–1.5 weeks)
+
+Migrations for enums, profiles, user_roles, works, sections, collections, series, media, revisions, audit, plus all RLS, helper functions, the access-token hook, storage buckets and policies, and generated types. **Claude writes and tests the migrations; the owner applies them** (MCP is read-only).
+
+**AC**
+- `supabase test db`: every policy has positive and negative pgTAP tests; ST-01 to ST-07 pass.
+- Supabase security and performance advisors report 0 lints after applying to dev.
+- `database.types.ts` is generated and committed; the app compiles against it.
+- The admin is assigned via a documented one-off SQL command; MFA enrolment works, and admin writes fail without aal2 (ST-04).
+
+## Phase 3: Authoring (≈ 2 weeks)
+
+Admin dashboard shell, TipTap editor with literary nodes (verse/stanza, epigraph, section break, footnote, figure), content schema validation, autosave with optimistic concurrency and IndexedDB backup, revisions, publish/unpublish/schedule/soft-delete, collections and series management, media upload pipeline (signed upload, sniffing, sharp variants, promotion to the public bucket), PDF upload, audit log.
+
+**AC**
+- Autosave: after typing stops, "Saved" appears within ≤ 3 s at p95 (local); killing the tab loses ≤ 5 s of typing (NFR-06, E2E journey 4).
+- Verse with leading spaces, blank-line stanzas and `।`/`॥` round-trips byte-identical (golden tests).
+- Editing a published work does not change the public page until republish.
+- ST-09, ST-10 and ST-12 pass; uploads > 4.5 MB succeed via the signed URL.
+- The editor bundle is absent from reader routes (bundle analyser check).
+
+## Phase 4: Reading experiences (≈ 2 weeks)
+
+Homepage (selected and recent), form listings, the poem reader (book layout, prev/next in collection), the story reader (chapters, TOC, resume), the essay layout (side-notes), the manga reader (scroll/paged/spread, RTL, preload, gestures), the PDF viewer (lazy react-pdf), collections and series pages, reading-time display, SEO (metadata, JSON-LD, sitemap, robots, hreflang, OG images with Devanagari), and tag-based cache invalidation.
+
+**AC**
+- Lighthouse mobile, Slow 4G, on poem, chapter, essay and manga pages: LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, reader JS ≤ 120 KB gzip.
+- The manga reader is fully keyboard operable, has alt text on every page and preloads the next 3 pages; no CLS on page change.
+- Publishing a work updates the home, listing and work pages within 5 s without a redeploy.
+- axe 0 serious/critical on every template; reflow at 320 px.
+- The reading-time estimate is within ±20% of a measured baseline for sample Nepali and English texts.
+
+## Phase 5: Readers & community (≈ 1.5 weeks)
+
+Sign up, login, verification, recovery, profile, account deletion and data export; reactions; comments with pre-moderation (all comments held) and a moderation queue, rate limiting, honeypot and Turnstile; notification of pending comments in the dashboard.
+
+**AC**
+- E2E journeys 3 and 6 pass in Chromium, WebKit and Firefox.
+- ST-05, ST-06, ST-11 and ST-13 pass.
+- Comments and reactions do not make work pages dynamic (cache headers verified).
+- Deleting an account removes the profile, reactions and comments, or anonymises comments per the owner's decision.
+
+## Phase 6: Analytics & insights (≈ 1 week)
+
+Beacon endpoint, daily hashing, bot filtering, DNT/GPC, the `analytics_daily` aggregation, and a dashboard (views, uniques, reads, read-through rate, top works, referrer hosts, reactions and comments per work) with accessible charts and table equivalents.
+
+**AC**
+- ST-16 passes: no IP or UA persisted anywhere (schema and log review).
+- Counts are accurate within ±2% against a scripted Playwright traffic run.
+- The beacon adds ≤ 1 KB JS and is sent with `sendBeacon` after load (no LCP impact).
+
+## Phase 7: Hardening & launch readiness (≈ 1 week)
+
+Full security review (RLS audit, headers, dependency audit, secret scan), backup GitHub Action plus a **restore drill**, production Supabase project and environment separation, custom SMTP, error monitoring (free tier, owner approval), runbooks, accessibility manual audit (NVDA + VoiceOver), and a content-fidelity review with real texts supplied by the owner.
+
+**AC**
+- Every ST-xx test is green in CI; `npm audit` shows no high/critical vulnerabilities.
+- A restore from backup into a scratch project is verified, with the procedure documented.
+- Production and development use different projects and keys; no dev keys in Vercel production env.
+- The owner signs off the content-fidelity review.
+- **Deployment happens only after explicit owner approval.**
+
+## Later (post-v1 candidates)
+
+Search improvements (pgroonga if needed) · RSS/Atom · scheduled publishing via pg_cron · audio readings · print stylesheet / EPUB export · newsletter (opt-in) · reader bookmarks/highlights.
+
+## Indicative timeline
+
+About 10–12 weeks of focused work after Phase 0. The estimates are for planning only and are re-baselined at each review gate.

@@ -1,0 +1,185 @@
+# Architecture
+
+> Status: **Proposed — awaiting approval** · Last updated: 2026-12-02
+> Versions were verified on 2026-12-02 against GitHub releases, the npm registry and Context7 docs. Re-verify at scaffold time.
+
+## 1. System overview
+
+```
+ Browser (reader / admin)
+   │  HTTPS
+   ▼
+ Vercel (Next.js 16 App Router, Node.js 26 runtime)
+   ├─ proxy.ts ............ i18n routing · Supabase session refresh · optimistic /admin gate · security headers
+   ├─ Server Components ... public reading pages (cached; invalidated by tag on publish)
+   ├─ Server Actions ...... admin mutations, comments, reactions, autosave (zod-validated)
+   ├─ Route Handlers ...... analytics beacon, upload finalisation, RSS, sitemap, OG images
+   └─ Client islands ...... editor (lazy), PDF viewer (lazy), manga reader, theme toggle, reactions
+   │
+   ▼
+ Supabase (one project per environment)
+   ├─ Postgres 17 ......... schema + RLS (the security boundary) + SQL functions
+   ├─ Auth ................ email/password, email verification, recovery, TOTP MFA for admin
+   └─ Storage ............. `media-private` (drafts, originals) · `media-public` (published variants)
+```
+
+**Guiding principle:** the database is the security boundary. Every rule that matters (who can see drafts, who can write works, who can comment) is enforced by RLS, so a bug in the Next.js layer cannot leak unpublished work.
+
+## 2. Confirmed technology stack
+
+| Layer | Choice | Version (2026-12-02) | Licence | Notes |
+|---|---|---|---|---|
+| Runtime | Node.js | **26.x LTS** ("Lithium", Active LTS since 2026-10-28, EOL 2029-04-30) | MIT | Local machine has 26.14.0. It is also Vercel's default. Pin via `.nvmrc` + `engines`. |
+| Framework | Next.js App Router | **16.4.x** (stable; 16.5 is still RC) | MIT | `engines.node >=20.9`. Uses `proxy.ts` (the replacement for `middleware.ts`). |
+| UI | React / React DOM | 19.x (as pinned by `create-next-app`) | MIT | |
+| Language | TypeScript | **6.0.x** | Apache-2.0 | TS 7.0 (native compiler) is out, but Next 16.4 itself builds with 6.0.2. Adopt 7 once Next's TS plugin officially supports it (ADR-012). |
+| Styling | Tailwind CSS | 4.3.x | MIT | CSS-first `@theme` tokens; no component kit. |
+| Backend | Supabase (Postgres 17.12, Auth, Storage) | `@supabase/supabase-js` 2.120, `@supabase/ssr` 0.12.7 | MIT / Apache-2.0 | |
+| Editor | TipTap (open-source packages only) | 3.35.x | MIT | No TipTap Pro/Cloud (paid). |
+| PDF | react-pdf → pdfjs-dist | 11.1.0 → 6.5.438 | MIT / Apache-2.0 | react-pdf pins the latest pdf.js. Lazy-loaded. |
+| i18n | next-intl | latest 4.x | MIT | Actively maintained; supports composition inside `proxy.ts`. |
+| Validation | zod | 4.x | MIT | Shared schemas for forms, actions and content documents. |
+| Images | sharp (server) + `next/image` with a custom loader | — | Apache-2.0 | Variants are generated at upload time, so there's no dependency on paid image transformations. |
+| Unit/integration tests | Vitest | 5.1.x | MIT | |
+| E2E / a11y | Playwright + @axe-core/playwright | 1.65.x | Apache-2.0 / MPL-2.0 | |
+| DB tests | pgTAP (available on Supabase) via Supabase CLI | — | PostgreSQL | Runs in **GitHub Actions**: the CI runner starts a throwaway local Supabase stack (ADR-016). |
+| Tooling | ESLint 9 flat config + eslint-config-next, Prettier | — | MIT | `next lint` was removed in v16, so ESLint runs directly. |
+| Package manager | npm 11 (bundled) | — | — | Avoids installing extra tools; lockfile committed. |
+| Hosting | Vercel (Hobby during development) | — | — | Not deployed until approved. |
+
+Rejected or deferred: Prisma/Drizzle (supabase-js plus generated types is sufficient, and RLS needs requests made as the user); next-themes (a ~20-line inline script does the job); DOMPurify/sanitize-html (not needed on the render path because content is rendered from a validated JSON schema, never as raw HTML; see ADR-005); Upstash (an extra account; Postgres-backed rate limiting is enough for this traffic).
+
+## 3. Application structure (planned)
+
+```
+src/
+  app/
+    [locale]/                     # 'en' | 'ne' — public site
+      (reading)/                  # home, poetry, stories, writings, manga, collections, series, works/[slug]
+      (account)/                  # login, signup, reset, profile
+    admin/                        # NOT localised; noindex; requires admin + aal2
+    api/                          # beacon, upload finalize, rss
+    sitemap.ts  robots.ts
+  features/                       # vertical slices; each has components/, actions.ts, queries.ts, schema.ts
+    works/  collections/  editor/  reader-poem/  reader-story/  reader-manga/  pdf/
+    comments/  reactions/  analytics/  auth/  media/  i18n/  theme/
+  lib/
+    supabase/ (server.ts, browser.ts, admin.ts[server-only])
+    content/  (document schema, renderer, reading-time, normalise)
+    security/ (headers, rate-limit, upload-sniff)
+  styles/ (tokens.css, typography.css)
+  messages/ (en.json, ne.json)
+supabase/
+  migrations/  seed.sql (placeholder text only)  tests/ (pgTAP)
+e2e/  (Playwright)
+docs/adr/ (one file per decision, starting from §6 below)
+```
+
+Server-only modules import `server-only` so they fail the build if bundled for the client.
+
+## 4. Key flows
+
+### 4.1 Reading (public, cached)
+1. `proxy.ts` resolves the locale and refreshes the session cookie if present (no DB query).
+2. The page Server Component fetches the **published snapshot** with the anon key (RLS allows `status='published'` only), caches it with a tag `work:{id}` and renders the content JSON to React.
+3. Per-user state (my reactions, comment form) is in client islands or a Suspense-streamed dynamic hole, so the article shell stays cacheable for LCP.
+4. A `navigator.sendBeacon` view event goes to `/api/v` (see §4.5).
+
+### 4.2 Authoring with autosave
+1. The editor loads `works.draft_doc` (admin only via RLS).
+2. Changes are debounced (2 s), then sent through a server action `saveDraft(workId, doc, baseVersion)`. It validates the doc against the content schema, checks optimistic concurrency (`draft_version`) and writes. A revision row is written at most every 5 minutes or on demand.
+3. A local IndexedDB backup of unsaved changes survives tab crashes; status shows "Saved · Saving… · Offline — will retry".
+4. **Publish** copies `draft_doc` into `published_doc`, computes reading time, word count and search vectors, promotes referenced media to the public bucket, sets `published_at`, writes an audit row, and calls `revalidateTag`/`updateTag` for the work, its collections and the home page.
+5. Editing a published work only changes the draft; the live version changes on republish.
+
+### 4.3 Media upload
+1. Admin requests an upload: a server action checks admin+aal2 and returns a **signed upload URL** into `media-private/incoming/…`. This avoids Vercel's ~4.5 MB function body limit.
+2. The browser uploads directly to Storage.
+3. `finalizeUpload` (server) downloads the object, **sniffs magic bytes**, enforces size/dimension/page limits, re-encodes images with sharp (stripping EXIF/GPS) into AVIF/WebP at 480/960/1600/2400 widths, and writes variants under `media-private/works/{id}/…`. It records a `media` row and deletes the incoming original.
+4. On publish, the variants referenced by the work are copied to `media-public/works/{id}/…`. On unpublish they are removed from the public bucket.
+
+### 4.4 Auth
+- `@supabase/ssr` cookie sessions; server client built with `cookies().getAll/setAll`.
+- Authorisation on the server uses `supabase.auth.getClaims()`, which verifies the JWT signature with the project's asymmetric signing keys. Sensitive admin actions use `getUser()`, which also confirms the session hasn't been revoked. `getSession()` is never trusted on the server.
+- The admin role lives in `public.user_roles`. A **Custom Access Token Hook** copies it into the JWT (`user_role`) for cheap optimistic checks in `proxy.ts`. RLS checks the **table** through `public.is_admin()` (security definer, `search_path=''`), so revoking the role takes effect immediately.
+- Admin writes additionally require `(auth.jwt()->>'aal') = 'aal2'` (TOTP MFA).
+- Public signup creates readers only. Signup and comments are protected by Turnstile, and Supabase Auth's built-in rate limits apply.
+
+### 4.5 Analytics (privacy-first, first-party)
+- The beacon sends `{workId?, path, referrerHost?, event: 'view'|'read'}`. `'read'` fires after 60% scroll depth plus a minimum dwell time.
+- The server derives `visitor_hash = sha256(daily_secret ‖ ip ‖ ua ‖ date)` in memory, uses it only to dedupe within the day, and **never stores IP or UA**. The daily secret rotates and is not retained, so hashes can't be linked across days.
+- Bots are filtered by UA heuristics. `DNT`/`Sec-GPC` are honoured, which skips the unique-visitor counting.
+- Events are aggregated into `analytics_daily (day, work_id, path, views, uniques, reads)` and raw events are not kept.
+
+## 5. Rendering & caching strategy
+
+| Page | Strategy |
+|---|---|
+| Home, listings, work pages, collections, series | Static/cached at the data layer with tag-based invalidation on publish/unpublish/edit |
+| Comments list | Cached per work, tag `comments:{workId}`, invalidated on moderation |
+| Reactions counts | Cached with short revalidation (60 s); my-reaction state is client-side |
+| Account pages, /admin | Dynamic, `noindex`, `Cache-Control: private, no-store` |
+
+Next 16's Cache Components (`'use cache'`, `cacheTag`) is the intended mechanism. The exact API surface is verified in Phase 1 against the v16.4 docs before use.
+
+## 6. Architecture Decision Records (summary)
+
+Full ADRs go in `docs/adr/NNN-title.md` once implementation starts.
+
+| ADR | Decision | Rationale | Status |
+|---|---|---|---|
+| 001 | Next.js 16.4 App Router on Node 26 LTS, deployed to Vercel | Stable, supported, matches proposal; Node 26 is current Active LTS and Vercel default | Proposed |
+| 002 | Supabase is the system of record; RLS is the authorisation boundary | Defence in depth: app bugs cannot leak drafts | Proposed |
+| 003 | Single-admin model via `user_roles` + `is_admin()`; JWT claim only for optimistic routing | Immediate revocation; avoids stale-JWT trust | Proposed |
+| 004 | Store content as **validated TipTap/ProseMirror JSON**; separate `draft_doc` and `published_doc` | Lossless verse formatting; safe rendering; edit-without-unpublish | Proposed |
+| 005 | Render content JSON → React elements on the server with an allow-listed node/mark map; never `dangerouslySetInnerHTML` for content | Eliminates stored-XSS class without a sanitiser dependency | Proposed |
+| 006 | Custom `verse` node (lines and stanzas) with `white-space: pre-wrap` in addition to TipTap's paragraph | Exact preservation of line breaks/indentation in poems | Proposed |
+| 007 | Interface i18n with next-intl, `/en` and `/ne` prefixes; content language is a per-work attribute, translations linked by `translation_group` | A work is authored in one language; UI chrome is translated | Proposed |
+| 008 | Two storage buckets (private drafts / public published); media is promoted on publish | Satisfies "private draft media" while keeping public images CDN-cacheable | Proposed |
+| 009 | Image variants generated with sharp at upload time; `next/image` custom loader | Avoids Supabase paid image transforms and Vercel image-optimisation quotas; strips metadata | Proposed |
+| 010 | First-party, cookieless, aggregate-only analytics | Privacy requirement; no third-party scripts | Proposed |
+| 011 | Postgres-backed rate limiting (SQL function over recent rows) plus Turnstile | No extra paid services; sufficient for expected scale | Proposed |
+| 012 | TypeScript 6.0 now; re-evaluate 7.x after Next officially supports it | Toolchain stability | Proposed |
+| 013 | CSP: nonce-based strict CSP on `/admin` and auth pages (dynamic anyway); static CSP without nonces on cached public pages | Nonces force dynamic rendering, which would hurt LCP on reading pages; public pages render no untrusted HTML | Proposed — see Risk R-05 |
+| 014 | react-pdf for the PDF viewer, pdf.js worker self-hosted, `isEvalSupported:false` | Maintained, MIT, pins current pdf.js; avoids eval-based font attacks | Proposed |
+| 015 | No reuse of code from unlicensed repositories; reference-only study | Licence compliance | Accepted |
+| 016 | No local Docker. DB, integration and full E2E tests run in GitHub Actions against an ephemeral `supabase start` stack; locally we run typecheck, lint, unit/component tests and E2E for flows that need no database writes | Owner decision (2026-12-02): no Docker on the dev machine; keeps the second free Supabase slot for production | Accepted |
+| 017 | Default interface locale is **Nepali** (`ne`); `en` is the secondary locale; both URLs are prefixed (`/ne`, `/en`), and `/` redirects to `/ne` unless a locale cookie exists | Owner decision (2026-12-02) | Accepted |
+| 019 | Reactions: `loved`, `heartbreaking`, `thought_provoking`, `beautiful`, `emotional`; PDF download is a per-publication flag; reading never requires an account; site name stays a config placeholder | Owner decisions (2026-12-02) | Accepted |
+| 018 | **Every comment is held for moderation** (`pending` until the admin approves); there is no trusted-reader auto-approval | Owner decision (2026-12-02) | Accepted |
+
+## 7. Open-source research summary
+
+| Project | Licence | Maintenance | Verdict |
+|---|---|---|---|
+| vercel/next.js `examples/with-supabase` | MIT | Example is stale (Tailwind 3, eslint-config-next 15.3) | Reference for the cookie/auth pattern only; don't scaffold from it |
+| supabase/ssr | MIT | Active (0.12.7, Sep 2026; pushes Nov 2026) | **Use** |
+| ueberdosis/tiptap | MIT | Very active (3.35.1, 27 Nov 2026; 39k★) | **Use** core and open extensions only |
+| wojtekmaj/react-pdf | MIT | Active (11.1.0; pins pdfjs-dist 6.5.438) | **Use** |
+| mozilla/pdf.js | Apache-2.0 | Very active (6.5.438, 1 Nov 2026) | Via react-pdf |
+| amannn/next-intl | MIT | Active (pushed 1 Dec 2026) | **Use** |
+| cure53/DOMPurify | Apache-2.0 / MPL-2.0 | Active | Not needed (ADR-005); keep as fallback if HTML import is added |
+| hiretimsf/Next.js-Blog-App (469★) | **No licence** | Last push Jan 2026 | Study only; **must not copy code** |
+| jianglai520/my-blog | **No licence** | Small, recent | Study only (RLS + Playwright layout ideas) |
+| thepracticalengineer/nextjs-blog-cms | MIT | New, 0★, 48 open issues | Low trust; ideas only, no wholesale reuse |
+| Manga readers (Yomikiru, Houdoku, Adolla) | Various | Active | Desktop/RN apps built around third-party scraping, so not reusable. Borrow UX concepts only (webtoon scroll vs paged mode, preloading) |
+
+**Conclusion:** no existing project matches the literary, bilingual, single-author model closely enough to fork. We build on well-maintained libraries and write the domain code ourselves.
+
+## 8. Risks & mitigations
+
+| ID | Risk | Impact | Mitigation |
+|---|---|---|---|
+| R-01 | ~~C: drive had 0 bytes free; `npm` failed with ENOSPC~~ | — | **Resolved 2026-12-02:** 17.7 GB free; npm registry and cache verified. Watch for regressions: `node_modules`, `.next` and Playwright browsers need roughly 3–4 GB |
+| R-02 | Supabase free projects **pause after inactivity**, and free plan has **no downloadable backups/PITR** | Downtime; data loss | Scheduled `supabase db dump` + storage export via GitHub Actions to an encrypted artifact; restore drill before launch; consider Pro before launch |
+| R-03 | Supabase built-in SMTP is rate-limited (not for production) | Signups/password resets fail | Configure a custom SMTP provider before launch (owner decision; free tiers exist) |
+| R-04 | Vercel Hobby is non-commercial only, with function/body limits | Uploads >4.5 MB | Owner confirmed **non-commercial initially** (2026-12-02). Direct-to-storage signed uploads; move to Pro before any monetisation |
+| R-05 | Nonce CSP forces dynamic rendering | LCP regression | ADR-013 split policy; revisit Next's SRI support |
+| R-06 | No Docker locally, so no local Supabase stack for RLS/pgTAP tests | Slower feedback: DB tests only run in CI | ADR-016: CI runs `supabase start` + `supabase test db` on every PR; PRs touching `supabase/` cannot merge unless that job is green. Keep migrations small so CI round-trips stay quick |
+| R-13 | GitHub Actions minutes (free: unlimited on public repos, 2,000 min/month on private) | CI could hit its quota on a private repo | Cache npm and Playwright browsers; run the Supabase job only when `supabase/**` or data-access code changes; nightly full run |
+| R-07 | MCP Supabase access is read-only (by design) | Claude can't apply migrations | Owner applies migrations with `npx supabase db push` after review; Claude writes and tests migration files locally |
+| R-08 | Devanagari font weight (Noto Serif Devanagari is large) | LCP/CLS | `next/font` subsetting (`devanagari`), `display: swap`, size-adjusted fallback, only 2 weights |
+| R-09 | TipTap paste from Word/Google Docs may mangle verse | Content fidelity | Custom paste rules + "paste as plain verse" mode; fixture tests with real Nepali text supplied by the owner |
+| R-10 | pdf.js security history (e.g. CVE-2024-4367) | XSS via crafted PDFs | Admin-only uploads, `isEvalSupported:false`, keep pdfjs current, Dependabot |
+| R-11 | Single admin account is a high-value target | Full compromise | MFA (aal2 in RLS), no admin signup path, audit log, short sessions, alerting on admin login |
+| R-12 | Supabase SSR auth cookies are readable by JS (needed by the browser client) | Token theft if XSS | Strong XSS posture (ADR-005, CSP), short JWT expiry, refresh-token rotation (Supabase default) |
