@@ -1,0 +1,111 @@
+{
+  "Meta": {
+    "description": "An independent house for poetry, stories, personal writings and illustrated works in Nepali and English.",
+    "placeholderName": "placeholder name"
+  },
+  "Preview": {
+    "notice": "Preview. Every title and text on this site is a placeholder."
+  },
+  "Nav": {
+    "primary": "Primary",
+    "footer": "Forms",
+    "home": "Home",
+    "poetry": "Poetry",
+    "stories": "Stories",
+    "writings": "Writings",
+    "manga": "Manga",
+    "menu": "Contents",
+    "skip": "Skip to main content"
+  },
+  "Locale": {
+    "label": "Language",
+    "ne": "नेपाली",
+    "en": "English"
+  },
+  "Theme": {
+    "label": "Theme",
+    "toDark": "Switch to dark theme",
+    "toLight": "Switch to light theme"
+  },
+  "Home": {
+    "title": "Home",
+    "issue": "Preview issue · No. {number, number}",
+    "forms": "Poetry · Stories · Writings · Manga",
+    "selected": "Selected",
+    "recent": "Recently published",
+    "recentCaption": "The ten most recent publications",
+    "byForm": "Browse by form",
+    "collections": "Collections & series",
+    "shelfLabel": "Collections and series shelf (scroll sideways)",
+    "worksInForm": "{count, plural, =0 {Nothing yet} one {# work} other {# works}}"
+  },
+  "Forms": {
+    "poetry": {
+      "title": "Poetry",
+      "otherName": "कविता",
+      "description": "Single poems and collections, set like the pages of a book."
+    },
+    "stories": {
+      "title": "Stories",
+      "otherName": "कथा",
+      "description": "Short stories and stories told in chapters."
+    },
+    "writings": {
+      "title": "Writings",
+      "otherName": "लेखन",
+      "description": "Essays, reflections and personal writing."
+    },
+    "manga": {
+      "title": "Manga",
+      "otherName": "चित्रकथा",
+      "description": "Manga and illustrated stories, read panel by panel."
+    }
+  },
+  "Work": {
+    "minutes": "{minutes, plural, one {# min read} other {# min read}}",
+    "chapters": "{count, plural, one {# chapter} other {# chapters}}",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "placeholder": "Placeholder",
+    "lang": "In {lang}",
+    "langNe": "Nepali",
+    "langEn": "English",
+    "comingSoon": "Reading pages open in a later phase.",
+    "number": "No."
+  },
+  "Collection": {
+    "collection": "Collection",
+    "series": "Series",
+    "works": "{count, plural, one {# work} other {# works}}"
+  },
+  "FormPage": {
+    "works": "Works",
+    "collections": "Collections & series",
+    "empty": "Nothing has been published here yet."
+  },
+  "Specimen": {
+    "title": "Typesetting specimen",
+    "note": "Placeholder lines showing how verse is set: indentation and line breaks are preserved exactly as authored, and long lines wrap with a hanging indent."
+  },
+  "Footer": {
+    "colophon": "Colophon",
+    "typeset": "Set in Playfair Display, Lora and Noto Serif Devanagari.",
+    "preview": "Foundation preview. No real works have been published yet."
+  },
+  "NotFound": {
+    "title": "This page is not in the catalogue",
+    "body": "The page you were looking for doesn't exist, or hasn't been published.",
+    "home": "Return to the home page"
+  },
+  "Error": {
+    "title": "Something went wrong",
+    "body": "The page could not be shown. Please try again.",
+    "retry": "Try again"
+  },
+  "Reactions": {
+    "loved": "Loved it",
+    "heartbreaking": "Heartbreaking",
+    "thought_provoking": "Thought-provoking",
+    "beautiful": "Beautiful",
+    "emotional": "Emotional"
+  }
+}

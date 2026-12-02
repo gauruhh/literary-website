@@ -1,0 +1,56 @@
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import en from "../../messages/en.json";
+import ne from "../../messages/ne.json";
+
+type Tree = { [key: string]: string | Tree };
+
+function flatten(tree: Tree, prefix = ""): Record<string, string> {
+  return Object.entries(tree).reduce<Record<string, string>>((acc, [key, value]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof value === "string") acc[path] = value;
+    else Object.assign(acc, flatten(value, path));
+    return acc;
+  }, {});
+}
+
+const flatEn = flatten(en);
+const flatNe = flatten(ne);
+
+describe("interface messages (FR-19)", () => {
+  it("Nepali and English define exactly the same keys", () => {
+    expect(Object.keys(flatNe).sort()).toEqual(Object.keys(flatEn).sort());
+  });
+
+  it("has no empty strings", () => {
+    for (const [key, value] of [...Object.entries(flatEn), ...Object.entries(flatNe)]) {
+      expect(value.trim(), key).not.toBe("");
+    }
+  });
+
+  // Sample values for every placeholder argument used in the message files.
+  const SAMPLE = { minutes: 3, count: 2, number: 0, lang: "x" };
+
+  it("every message formats without error in its locale", () => {
+    for (const [locale, tree, flat] of [
+      ["en", en, flatEn],
+      ["ne", ne, flatNe],
+    ] as const) {
+      const errors: string[] = [];
+      const t = createTranslator({
+        locale,
+        messages: tree,
+        onError: (error) => errors.push(`${locale}: ${error.message}`),
+      });
+      for (const key of Object.keys(flat)) {
+        (t as unknown as (key: string, values: object) => string)(key, SAMPLE);
+      }
+      expect(errors).toEqual([]);
+    }
+  });
+
+  it("formats counts with Devanagari digits in Nepali", () => {
+    const t = createTranslator({ locale: "ne", messages: ne, namespace: "Work" });
+    expect(t("minutes", { minutes: 12 })).toBe("१२ मिनेट पठन");
+  });
+});

@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+/* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── Colour tokens (DESIGN.md §2; contrast verified in tests/unit/contrast.test.ts) ───────── */
+:root {
+  color-scheme: light;
+  --paper: #f5f0e6;
+  --surface: #efe8da;
+  --parchment: #d8cebc;
+  --ink: #302c28;
+  --ink-muted: #5e554b;
+  --sepia: #8a7054;
+  --sepia-text: #76603f;
+  --night: #141414;
+  --on-night: #e9e2d4;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #141414;
+  --surface: #1c1b19;
+  --parchment: #3a352e;
+  --ink: #e9e2d4;
+  --ink-muted: #b3a894;
+  --sepia: #c4a27e;
+  --sepia-text: #c4a27e;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-parchment: var(--parchment);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-sepia: var(--sepia);
+  --color-sepia-text: var(--sepia-text);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+
+  /* Latin faces first; Devanagari glyphs fall through to Noto Serif Devanagari. */
+  --font-display: var(--font-playfair), var(--font-deva), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-lora), var(--font-deva), Georgia, "Times New Roman", serif;
+  --font-deva: var(--font-noto-deva), serif;
+
+  --breakpoint-xs: 26rem;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    line-height: 1.65;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+    /* Paper grain (light theme only): a tiny SVG noise tile at ~3% opacity. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.19 0 0 0 0 0.17 0 0 0 0 0.16 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  [data-theme="dark"] body {
+    background-image: none;
+  }
+
+  /* Devanagari: slightly larger with more leading for matras and conjuncts (DESIGN.md §3). */
+  body:lang(ne),
+  .text-body:lang(ne) {
+    font-size: clamp(1.125rem, 1.06rem + 0.27vw, 1.25rem);
+    line-height: 1.75;
+  }
+  :lang(ne) {
+    hyphens: manual; /* never auto-hyphenate Devanagari */
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.15;
+    text-wrap: balance;
+    letter-spacing: -0.005em;
+  }
+  h1:lang(ne),
+  h2:lang(ne),
+  h3:lang(ne),
+  h4:lang(ne) {
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: var(--sepia);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--sepia) 30%, transparent);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sepia-text);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  hr {
+    border-color: var(--parchment);
+  }
+}
+
+/* ── Literary components ────────────────────────────────────────────────────────────────── */
+@layer components {
+  /* Small capitals used for form labels, folios and running heads. */
+  .smallcaps {
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+    font-feature-settings: "c2sc", "smcp";
+  }
+  .smallcaps:lang(ne) {
+    font-variant-caps: normal;
+    letter-spacing: 0;
+    font-size: 0.95em;
+  }
+
+  /* Hairline + thick rule, as in a magazine masthead. */
+  .rule-double {
+    border-top: 3px solid var(--ink);
+    box-shadow: 0 4px 0 -3px var(--ink);
+    padding-top: 6px;
+  }
+
+  /* Verse: authored line breaks and indentation are preserved; wrapped continuations hang. */
+  .verse {
+    white-space: pre-wrap;
+    text-align: start;
+    hyphens: none;
+  }
+  .verse-line {
+    display: block;
+    padding-inline-start: 2em;
+    text-indent: -2em;
+    min-height: 1lh;
+  }
+  .verse-stanza + .verse-stanza {
+    margin-top: 1lh;
+  }
+
+  /* Dotted leaders for table-of-contents rows. */
+  .leader {
+    flex: 1 1 auto;
+    min-width: 1.5rem;
+    border-bottom: 1px dotted var(--ink-muted);
+    transform: translateY(-0.3em);
+    margin-inline: 0.5rem;
+  }
+
+  /* Book spines: vertical titles. */
+  .spine-title {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: none;
+  }
+}

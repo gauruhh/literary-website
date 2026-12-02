@@ -1,0 +1,184 @@
+import { expect, test } from "@playwright/test";
+
+const isMobile = (projectName: string) => projectName.startsWith("mobile");
+
+test.describe("locale routing (FR-19, ADR-017)", () => {
+  test("the root redirects to Nepali, ignoring an English browser language", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ locale: "en-US" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/ne$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ne");
+    await context.close();
+  });
+
+  test("English pages declare lang=en", async ({ page }) => {
+    await page.goto("/en/stories");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1, name: "Stories" })).toBeVisible();
+  });
+
+  test("the language switch keeps the current page", async ({ page }) => {
+    await page.goto("/ne/poetry");
+    await page.getByRole("link", { name: "English" }).click();
+    await expect(page).toHaveURL(/\/en\/poetry$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Poetry" })).toBeVisible();
+    await page.getByRole("link", { name: "नेपाली" }).click();
+    await expect(page).toHaveURL(/\/ne\/poetry$/);
+  });
+
+  test("unknown pages return a localised 404", async ({ page }) => {
+    const response = await page.goto("/en/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "This page is not in the catalogue",
+    );
+  });
+});
+
+test.describe("navigation (FR-20)", () => {
+  test("reaches every form page and marks the current one", async ({ page }, testInfo) => {
+    await page.goto("/en");
+    for (const name of ["Poetry", "Stories", "Writings", "Manga"]) {
+      if (isMobile(testInfo.project.name)) {
+        await page.getByRole("button", { name: "Contents" }).click();
+      }
+      const nav = page.getByRole("navigation", { name: "Primary" });
+      await nav.getByRole("link", { name, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      if (!isMobile(testInfo.project.name)) {
+        await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute(
+          "aria-current",
+          "page",
+        );
+      }
+    }
+  });
+
+  test("mobile contents menu opens, closes with Escape and restores focus", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "mobile only");
+    await page.goto("/en");
+    const toggle = page.getByRole("button", { name: "Contents" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Poetry" }),
+    ).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+  });
+
+  test("the skip link moves focus to the main content", async ({ page }) => {
+    await page.goto("/en");
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to main content" });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main#content")).toBeFocused();
+  });
+});
+
+test.describe("theme (FR-18)", () => {
+  test("defaults to the system preference", async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: "dark" });
+    const page = await context.newPage();
+    await page.goto("/ne");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await context.close();
+  });
+
+  test("the reader's choice persists across reloads and pages", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/en");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByTestId("theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.goto("/en/manga");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("the theme is applied before first paint (no flash)", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+    let themeAtDomReady: string | undefined;
+    page.on("domcontentloaded", async () => {
+      themeAtDomReady = await page.evaluate(() => document.documentElement.dataset.theme);
+    });
+    await page.goto("/en", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => themeAtDomReady).toBe("dark");
+  });
+});
+
+test.describe("literary content", () => {
+  test("home shows selected, recent, forms and the collection shelf", async ({ page }) => {
+    await page.goto("/en");
+    await expect(page.getByRole("heading", { level: 2, name: "Selected" })).toBeVisible();
+    await expect(page.getByTestId("index-row")).toHaveCount(10);
+    await expect(page.getByRole("heading", { level: 2, name: "Browse by form" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Collections and series shelf/ })).toBeVisible();
+  });
+
+  test("every work is visibly labelled as a placeholder", async ({ page }) => {
+    await page.goto("/en");
+    await expect(page.getByRole("note")).toContainText("placeholder");
+    const cards = page.getByTestId("publication-card");
+    const count = await cards.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i += 1) {
+      await expect(cards.nth(i)).toContainText("Placeholder");
+    }
+  });
+
+  test("verse keeps authored indentation and line breaks", async ({ page }) => {
+    await page.goto("/en/poetry");
+    const specimen = page.getByTestId("verse-specimen");
+    const lines = specimen.locator('[lang="en"] .verse-line');
+    await expect(lines.nth(1)).toHaveText("    consectetur adipiscing elit,", {
+      useInnerText: false,
+    });
+    const whiteSpace = await lines.nth(1).evaluate((el) => getComputedStyle(el).whiteSpace);
+    expect(whiteSpace).toBe("pre-wrap");
+    await expect(specimen.locator('[lang="ne"] .verse-line').first()).toHaveText("नमुना पङ्क्ति एक।");
+  });
+
+  test("work titles carry their own content language", async ({ page }) => {
+    await page.goto("/en");
+    await expect(page.locator('h3[lang="ne"]').first()).toBeVisible();
+  });
+});
+
+test.describe("responsive layout (FR-20)", () => {
+  for (const path of ["/ne", "/en", "/ne/poetry", "/en/stories", "/ne/writings", "/en/manga"]) {
+    test(`${path} has no horizontal overflow`, async ({ page }) => {
+      await page.goto(path);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+test.describe("security headers (SR-11, ST-14)", () => {
+  test("are present on public pages", async ({ request }) => {
+    const response = await request.get("/ne");
+    const headers = response.headers();
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["permissions-policy"]).toContain("camera=()");
+    expect(headers["strict-transport-security"]).toContain("max-age=");
+    expect(headers["x-powered-by"]).toBeUndefined();
+  });
+});
