@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import type { BrowserContext } from "@playwright/test";
 
@@ -70,4 +71,25 @@ export async function restSelect(table: string, token: string): Promise<unknown[
   });
   if (!response.ok) throw new Error(`${table}: HTTP ${response.status}`);
   return (await response.json()) as unknown[];
+}
+
+/*
+ * State shared between spec files of one run (files run in order on one worker): the test
+ * administrator's TOTP secret and the last 30-second step used, since codes are single-use.
+ * The file is git-ignored and holds only the throw-away local test account's secret.
+ */
+const STATE_FILE = new URL("./.state.json", import.meta.url);
+
+export type SharedState = { totpSecret: string; lastStep: number };
+
+export function saveSharedState(state: SharedState): void {
+  writeFileSync(STATE_FILE, JSON.stringify(state), { mode: 0o600 });
+}
+
+export function loadSharedState(): SharedState {
+  try {
+    return JSON.parse(readFileSync(STATE_FILE, "utf8")) as SharedState;
+  } catch {
+    throw new Error("Run admin-auth.spec.ts first: it enrols the test administrator's TOTP.");
+  }
 }

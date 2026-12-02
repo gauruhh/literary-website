@@ -33,7 +33,13 @@ function forgedSessionCookie(): string {
 }
 
 test.describe("admin gate (ST-08)", () => {
-  for (const path of ["/admin", "/admin/mfa", "/admin/works/new"]) {
+  for (const path of [
+    "/admin",
+    "/admin/mfa",
+    "/admin/works",
+    "/admin/works/new",
+    "/admin/works/11111111-1111-4111-8111-111111111111",
+  ]) {
     test(`${path} redirects a signed-out visitor to sign-in`, async ({ request }) => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(303);

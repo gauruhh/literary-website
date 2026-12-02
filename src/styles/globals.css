@@ -185,6 +185,111 @@
   }
 }
 
+/* ── Admin editor (Phase 3 M2) ──────────────────────────────────────────────────────────
+   ProseMirror's required base rules, written here because TipTap's own injected <style> is
+   switched off: the admin area's CSP allows no style element without the request nonce. */
+@layer components {
+  .ProseMirror {
+    position: relative;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    white-space: break-spaces;
+  }
+  .ProseMirror [contenteditable="false"] {
+    white-space: normal;
+  }
+  .ProseMirror-hideselection *::selection {
+    background: transparent;
+  }
+  .ProseMirror-hideselection {
+    caret-color: transparent;
+  }
+  .ProseMirror-gapcursor {
+    display: none;
+    pointer-events: none;
+    position: absolute;
+  }
+  .ProseMirror-gapcursor::after {
+    content: "";
+    display: block;
+    position: absolute;
+    top: -2px;
+    width: 20px;
+    border-top: 1px solid var(--ink);
+  }
+  .ProseMirror-focused .ProseMirror-gapcursor {
+    display: block;
+  }
+  .ProseMirror-selectednode {
+    outline: 2px solid var(--sepia-text);
+    outline-offset: 2px;
+  }
+
+  .literary-editor-content {
+    min-height: 50vh;
+    outline: none;
+    line-height: 1.75;
+  }
+  .literary-editor-content > * + * {
+    margin-top: 1em;
+  }
+  .literary-editor-content h2 {
+    font-family: var(--font-display);
+    font-size: 1.5em;
+    line-height: 1.3;
+  }
+  .literary-editor-content h3 {
+    font-family: var(--font-display);
+    font-size: 1.25em;
+    line-height: 1.3;
+  }
+  /* Verse: every space, tab and line break is shown exactly as stored. */
+  .literary-editor-content .verse {
+    white-space: pre-wrap;
+    tab-size: 4;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--parchment);
+  }
+  .literary-editor-content .epigraph {
+    margin-inline-start: 2rem;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px dashed var(--parchment);
+    font-style: italic;
+  }
+  .literary-editor-content .dedication {
+    text-align: center;
+    font-style: italic;
+  }
+  .literary-editor-content .pull-quote {
+    font-size: 1.2em;
+    padding-block: 0.5rem;
+    border-block: 1px solid var(--parchment);
+  }
+  .literary-editor-content .section-break {
+    border: 0;
+    border-top: 1px dotted var(--ink-muted);
+    width: 6rem;
+    margin-inline: auto;
+    margin-block: 2rem;
+  }
+  .literary-editor-content .footnote-ref {
+    color: var(--sepia-text);
+    cursor: pointer;
+    padding-inline: 0.1em;
+  }
+  .literary-editor-content a {
+    color: var(--sepia-text);
+    text-decoration: underline;
+  }
+  .literary-editor-content .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--ink-muted);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

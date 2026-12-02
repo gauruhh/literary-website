@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { SignOutButton } from "@/features/admin-auth/components";
+
+const LINKS = [
+  { href: "/admin", label: "Dashboard" },
+  { href: "/admin/works", label: "Works" },
+] as const;
+
+/** Navigation for signed-in admin pages (each page renders it after its own access check). */
+export function AdminNav({ current }: { current: (typeof LINKS)[number]["href"] }) {
+  return (
+    <nav aria-label="Admin" className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <ul className="flex gap-4">
+        {LINKS.map((link) => (
+          <li key={link.href}>
+            <Link
+              href={link.href}
+              aria-current={link.href === current ? "page" : undefined}
+              className="inline-flex min-h-6 items-center underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+            >
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <SignOutButton />
+    </nav>
+  );
+}

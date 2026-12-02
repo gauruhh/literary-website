@@ -38,6 +38,8 @@ supabase/.branches/
 .mcp.json
 
 # ── Testing ──────────────────────────────────
+# State shared between e2e-auth spec files in one run (holds a local test TOTP secret).
+e2e-auth/.state.json
 coverage/
 playwright-report/
 blob-report/

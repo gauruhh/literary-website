@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { SignOutButton } from "@/features/admin-auth/components";
+import Link from "next/link";
+import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdminPage } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -44,73 +45,79 @@ export default async function AdminDashboardPage() {
   const claims = claimsData?.claims as Record<string, unknown> | undefined;
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <>
+      <AdminNav current="/admin" />
+      <div className="space-y-10">
         <h1 className="font-display text-3xl">Dashboard</h1>
-        <SignOutButton />
-      </div>
 
-      <section aria-labelledby="session-heading" className="space-y-3">
-        <h2 id="session-heading" className="font-display text-xl">
-          Session
-        </h2>
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2" data-testid="session">
-          <dt className="text-ink-muted">Administrator role (database)</dt>
-          <dd>confirmed</dd>
-          <dt className="text-ink-muted">Assurance level</dt>
-          <dd data-testid="session-aal">
-            {viewer.aal === "aal2" ? "aal2 (two-factor verified)" : viewer.aal}
-          </dd>
-          <dt className="text-ink-muted">Role claim in access token</dt>
-          <dd data-testid="session-role-claim">
-            {typeof claims?.user_role === "string" ? claims.user_role : "none"}
-          </dd>
-          <dt className="text-ink-muted">Sign-in methods</dt>
-          <dd data-testid="session-amr">{authMethods(claims)}</dd>
-        </dl>
-      </section>
+        <section aria-labelledby="session-heading" className="space-y-3">
+          <h2 id="session-heading" className="font-display text-xl">
+            Session
+          </h2>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2" data-testid="session">
+            <dt className="text-ink-muted">Administrator role (database)</dt>
+            <dd>confirmed</dd>
+            <dt className="text-ink-muted">Assurance level</dt>
+            <dd data-testid="session-aal">
+              {viewer.aal === "aal2" ? "aal2 (two-factor verified)" : viewer.aal}
+            </dd>
+            <dt className="text-ink-muted">Role claim in access token</dt>
+            <dd data-testid="session-role-claim">
+              {typeof claims?.user_role === "string" ? claims.user_role : "none"}
+            </dd>
+            <dt className="text-ink-muted">Sign-in methods</dt>
+            <dd data-testid="session-amr">{authMethods(claims)}</dd>
+          </dl>
+        </section>
 
-      <section aria-labelledby="audit-heading" className="space-y-3">
-        <h2 id="audit-heading" className="font-display text-xl">
-          Recent activity
-        </h2>
-        {auditError ? (
-          <p role="alert" className="text-danger">
-            The audit log could not be loaded.
-          </p>
-        ) : audit && audit.length > 0 ? (
-          <table className="w-full text-left text-sm" data-testid="audit-log">
-            <thead className="text-ink-muted">
-              <tr>
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  When (UTC)
-                </th>
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  Action
-                </th>
-                <th scope="col" className="py-1 font-medium">
-                  Record
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {audit.map((entry) => (
-                <tr key={entry.id} className="border-t border-parchment">
-                  <td className="py-1 pr-4">{dateTime.format(new Date(entry.created_at))}</td>
-                  <td className="py-1 pr-4 font-mono">{entry.action}</td>
-                  <td className="py-1 font-mono">{entry.entity}</td>
+        <section aria-labelledby="audit-heading" className="space-y-3">
+          <h2 id="audit-heading" className="font-display text-xl">
+            Recent activity
+          </h2>
+          {auditError ? (
+            <p role="alert" className="text-danger">
+              The audit log could not be loaded.
+            </p>
+          ) : audit && audit.length > 0 ? (
+            <table className="w-full text-left text-sm" data-testid="audit-log">
+              <thead className="text-ink-muted">
+                <tr>
+                  <th scope="col" className="py-1 pr-4 font-medium">
+                    When (UTC)
+                  </th>
+                  <th scope="col" className="py-1 pr-4 font-medium">
+                    Action
+                  </th>
+                  <th scope="col" className="py-1 font-medium">
+                    Record
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-ink-muted">No activity recorded yet.</p>
-        )}
-      </section>
+              </thead>
+              <tbody>
+                {audit.map((entry) => (
+                  <tr key={entry.id} className="border-t border-parchment">
+                    <td className="py-1 pr-4">{dateTime.format(new Date(entry.created_at))}</td>
+                    <td className="py-1 pr-4 font-mono">{entry.action}</td>
+                    <td className="py-1 font-mono">{entry.entity}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-ink-muted">No activity recorded yet.</p>
+          )}
+        </section>
 
-      <p className="text-ink-muted">
-        Works, collections and media management arrive in the next milestones.
-      </p>
-    </div>
+        <p>
+          <Link href="/admin/works" className="underline underline-offset-4">
+            Go to your works
+          </Link>
+          <span className="text-ink-muted">
+            {" "}
+            · Collections and media arrive in later milestones.
+          </span>
+        </p>
+      </div>
+    </>
   );
 }

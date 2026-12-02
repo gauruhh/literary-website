@@ -7,6 +7,7 @@ import {
   passwordToken,
   quote,
   restSelect,
+  saveSharedState,
   sql,
 } from "./support";
 
@@ -38,6 +39,7 @@ async function freshCode(page: Page, lastStep: { value: number }): Promise<strin
     now = Date.now();
   }
   lastStep.value = Math.floor(now / 30_000);
+  saveSharedState({ totpSecret, lastStep: lastStep.value });
   return totp(totpSecret, now);
 }
 

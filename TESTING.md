@@ -34,7 +34,7 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 | ST-09 | Upload a `.png` whose bytes are HTML/SVG/PDF | Rejected |
 | ST-10 | Upload an image with EXIF GPS | Stored variants contain no EXIF |
 | ST-11 | Comment body containing `<script>` / `javascript:` link | Rendered as inert text |
-| ST-12 | Content doc containing an unknown node type or `javascript:` href | Rejected by schema on save |
+| ST-12 | Content doc containing an unknown node type or `javascript:` href | Rejected by schema on save. **Implemented Phase 3 M2**: `src/lib/content/doc/model.test.ts` (unknown nodes/marks/keys, `javascript:`/`data:`/protocol-relative links, control characters, oversize) and `src/features/works/schema.test.ts` (the save action's input check) |
 | ST-13 | 11 comments in 1 minute from one account | 11th rejected with `PT429` (PostgREST → HTTP 429) · `040_community` |
 | ST-14 | Response headers on public and admin pages | CSP, HSTS (HTTPS only), nosniff, Referrer-Policy, frame-ancestors present; admin pages: per-request nonce CSP without `'unsafe-inline'` scripts, `no-store`, `noindex`, and no CSP violations at runtime · `headers.test.ts`, `e2e/foundation.spec.ts`, `e2e/admin.spec.ts` |
 | ST-15 | Built client bundles | Contain no service-role key or other secrets (grep in CI); the env check also refuses secret/service-role keys in `NEXT_PUBLIC_*` (`src/lib/env.test.ts`) |
@@ -61,6 +61,14 @@ sign-out; wrong code rejected; role revocation effective while the old token is 
 It runs when admin, auth, session, security or proxy code, shared dependencies
 (`package*.json`) or database migrations and Auth config change.
 
+`e2e-auth/editor.spec.ts` (Phase 3 M2) runs next in the same workflow, reusing the enrolled
+TOTP secret (git-ignored `e2e-auth/.state.json`): create a poem, type prose (no smart quotes or
+dash substitution), paste placeholder Nepali verse and type more lines, check the word count and
+distraction-free mode, save, then read the draft back **from Postgres** and compare it byte for
+byte, reopen it, run axe, and assert no CSP violations; a padded title is refused and the stored
+draft kept. The workflow also runs on changes to `src/lib/content/**`, `src/components/admin/**`
+and `src/styles/**`.
+
 ## 3. Critical E2E journeys
 
 1. **Reader**: visit home → open a poem → switch to Nepali UI → toggle dark mode → reload (preference persists) → reach a chapter of a story via the TOC → next chapter.
@@ -77,6 +85,14 @@ The `tests/fixtures/content/` folder holds **owner-supplied or clearly placehold
 - Mixed-script lines (Nepali + English).
 - A long line that wraps (checks the hanging indent).
 - Pasted HTML from Word/Google Docs.
+
+Implemented so far (Phase 3 M2): `src/lib/content/doc/fixtures.ts` holds the labelled
+placeholder verse (leading spaces, a tab, trailing spaces, one and two blank lines, `।`, `॥१॥`,
+conjuncts with ZWJ/ZWNJ, mixed Nepali/English) and a document using every node and mark. Unit
+tests check validator → plain text and ProseMirror `fromJSON → toJSON` round-trips are exact;
+the editor E2E checks browser → database. Pasted Word/Google Docs HTML is parsed only through
+the editor's own rules (unknown elements and all styles are dropped); a dedicated paste fixture
+is added in M3.
 
 Golden tests: `doc → render → text` round-trip equals the source byte-for-byte (after NFC). Visual regression snapshots (Playwright `toHaveScreenshot`) for poem, chapter and manga templates in both themes and both locales.
 

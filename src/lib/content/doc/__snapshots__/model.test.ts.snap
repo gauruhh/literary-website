@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`docToPlainText > separates blocks with a blank line and turns hard breaks into line feeds 1`] = `
+"नमुना उद्धरण (placeholder)
+
+— नमुना स्रोत
+
+नमुना समर्पण
+
+नमुना शीर्षक
+
+नमुना पङ्क्ति १ — यहाँ लेखकको पाठ आउनेछ ।
+    नमुना पङ्क्ति २ (चार खाली ठाउँ) ।
+	नमुना पङ्क्ति ३ (ट्याब) ॥
+
+नमुना पङ्क्ति ४: क्‍ष, द्‌व, श्र, त्र ।  
+        नमुना पङ्क्ति ५ (आठ खाली ठाउँ) ॥१॥
+
+
+नमुना पङ्क्ति ६ — placeholder line in English, mixed ।
+
+Placeholder line one,
+  placeholder line two (two spaces),
+
+    placeholder line three — after a stanza break.
+
+Lorem ipsum dolor sit amet
+consectetur
+
+Placeholder
+
+नमुना उद्धरण"
+`;
