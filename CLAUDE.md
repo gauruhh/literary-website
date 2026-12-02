@@ -2,7 +2,7 @@
 
 Independent literary publishing platform (name TBD: use `{{SITE_NAME}}`). Single administrator-author publishes poetry, stories, essays, manga/illustrated works and PDFs; visitors read; registered readers comment and react. Bilingual (Nepali/English).
 
-**Current phase:** Planning. Implementation has **not** been approved. Do not scaffold or write application code until the owner approves ROADMAP.md.
+**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) is prepared and awaits owner review; **no migration is applied** until the owner approves and applies it. Do not start Phase 3 before Phase 2 is approved. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
 
 ## Read first
 - REQUIREMENTS.md: what we build (IDs FR-xx, NFR-xx, SR-xx)
@@ -37,7 +37,10 @@ npm run typecheck    # tsc --noEmit
 npm run lint         # eslint
 npm test             # vitest
 npm run test:e2e     # playwright
-# DB/pgTAP, integration and full E2E run in GitHub Actions only (no local Docker, ADR-016).
+# DB/pgTAP, integration and full E2E run in GitHub Actions only (no local Docker, ADR-016):
+#   CI job "database": npx supabase@3.5.0 start → test db → db lint → gen types --local
+# NEVER run `supabase test db --linked` or `supabase db reset --linked`.
+node scripts/ne-review.mjs   # regenerate docs/i18n/ne-ui-review.md after editing messages
 # Types are generated from the dev project schema after the owner applies migrations:
 npx supabase gen types typescript --project-id <ref> > src/lib/supabase/database.types.ts
 ```
@@ -50,6 +53,9 @@ npx supabase gen types typescript --project-id <ref> > src/lib/supabase/database
 - Design tokens only (no raw hex in components). Sepia `#8A7054` is not for body-size text (contrast 4.08:1).
 - Accessibility: native elements first, 24 px targets, visible focus, axe clean.
 - Migrations: `supabase/migrations/<timestamp>_<name>.sql`, forward-only, with pgTAP tests in `supabase/tests/`.
+- DB patterns (ADR-020/021): drafts in admin-only tables; helpers in the `private` schema; revoke-then-grant privileges; one permissive policy per role+command; admin checks use `(select private.is_admin_aal2())`; new tables must pass `010_schema_guards`.
+- Client Components never format numbers with `useFormatter().number` (Node/browser ICU differ → hydration mismatch); use `toLocaleDigits`.
+- Env: read via `src/lib/env.ts` only; never put a secret key in `NEXT_PUBLIC_*`.
 - Commits: small, conventional (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). Branch from `main`; no direct commits to `main` once CI exists.
 - Record architectural changes as ADRs in `docs/adr/`.
 
@@ -61,4 +67,5 @@ npx supabase gen types typescript --project-id <ref> > src/lib/supabase/database
 ## Owner decisions
 - Default UI locale: **Nepali** (`/ne`); English secondary (ADR-017).
 - **All comments are held for moderation**; no auto-trust (ADR-018).
-- Git remote `origin` → GitHub `gauruhh/literary-website`. No commits yet.
+- Git remote `origin` → GitHub `gauruhh/literary-website`. Integration branch `develop` (no `main` yet); CI runs on pushes to `develop`/`main` and on PRs.
+- Reaction labels (provisional): मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो. Nepali UI strings await owner review (`docs/i18n/ne-ui-review.md`).

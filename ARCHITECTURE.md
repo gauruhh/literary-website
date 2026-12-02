@@ -34,11 +34,11 @@
 | UI | React / React DOM | 19.x (as pinned by `create-next-app`) | MIT | |
 | Language | TypeScript | **6.0.x** | Apache-2.0 | TS 7.0 (native compiler) is out, but Next 16.4 itself builds with 6.0.2. Adopt 7 once Next's TS plugin officially supports it (ADR-012). |
 | Styling | Tailwind CSS | 4.3.x | MIT | CSS-first `@theme` tokens; no component kit. |
-| Backend | Supabase (Postgres 17.12, Auth, Storage) | `@supabase/supabase-js` 2.120, `@supabase/ssr` 0.12.7 | MIT / Apache-2.0 | |
+| Backend | Supabase (Postgres 17.12, Auth, Storage) | `@supabase/supabase-js` 2.120.0, `@supabase/ssr` 0.12.7, CLI `supabase@3.5.0` via npx | MIT | Clients added in Phase 2; `server-only` 0.0.1 (MIT, 0 deps) marks server modules. CLI is pinned and not a dependency. |
 | Editor | TipTap (open-source packages only) | 3.35.x | MIT | No TipTap Pro/Cloud (paid). |
 | PDF | react-pdf → pdfjs-dist | 11.1.0 → 6.5.438 | MIT / Apache-2.0 | react-pdf pins the latest pdf.js. Lazy-loaded. |
 | i18n | next-intl | latest 4.x | MIT | Actively maintained; supports composition inside `proxy.ts`. |
-| Validation | zod | 4.x | MIT | Shared schemas for forms, actions and content documents. |
+| Validation | zod | 4.6.7 | MIT | Shared schemas for forms, actions, env and content documents. Already a transitive dependency (eslint-plugin-react-hooks). |
 | Images | sharp (server) + `next/image` with a custom loader | — | Apache-2.0 | Variants are generated at upload time, so there's no dependency on paid image transformations. |
 | Unit/integration tests | Vitest | 5.1.x | MIT | |
 | E2E / a11y | Playwright + @axe-core/playwright | 1.65.x | Apache-2.0 / MPL-2.0 | |
@@ -131,7 +131,7 @@ Full ADRs go in `docs/adr/NNN-title.md` once implementation starts.
 | 001 | Next.js 16.4 App Router on Node 26 LTS, deployed to Vercel | Stable, supported, matches proposal; Node 26 is current Active LTS and Vercel default | Proposed |
 | 002 | Supabase is the system of record; RLS is the authorisation boundary | Defence in depth: app bugs cannot leak drafts | Proposed |
 | 003 | Single-admin model via `user_roles` + `is_admin()`; JWT claim only for optimistic routing | Immediate revocation; avoids stale-JWT trust | Proposed |
-| 004 | Store content as **validated TipTap/ProseMirror JSON**; separate `draft_doc` and `published_doc` | Lossless verse formatting; safe rendering; edit-without-unpublish | Proposed |
+| 004 | Store content as **validated TipTap/ProseMirror JSON**; separate draft and published copies (refined by ADR-020) | Lossless verse formatting; safe rendering; edit-without-unpublish | Accepted |
 | 005 | Render content JSON → React elements on the server with an allow-listed node/mark map; never `dangerouslySetInnerHTML` for content | Eliminates stored-XSS class without a sanitiser dependency | Proposed |
 | 006 | Custom `verse` node (lines and stanzas) with `white-space: pre-wrap` in addition to TipTap's paragraph | Exact preservation of line breaks/indentation in poems | Proposed |
 | 007 | Interface i18n with next-intl, `/en` and `/ne` prefixes; content language is a per-work attribute, translations linked by `translation_group` | A work is authored in one language; UI chrome is translated | Proposed |
@@ -145,8 +145,12 @@ Full ADRs go in `docs/adr/NNN-title.md` once implementation starts.
 | 015 | No reuse of code from unlicensed repositories; reference-only study | Licence compliance | Accepted |
 | 016 | No local Docker. DB, integration and full E2E tests run in GitHub Actions against an ephemeral `supabase start` stack; locally we run typecheck, lint, unit/component tests and E2E for flows that need no database writes | Owner decision (2026-12-02): no Docker on the dev machine; keeps the second free Supabase slot for production | Accepted |
 | 017 | Default interface locale is **Nepali** (`ne`); `en` is the secondary locale; both URLs are prefixed (`/ne`, `/en`), and `/` redirects to `/ne` unless a locale cookie exists | Owner decision (2026-12-02) | Accepted |
-| 019 | Reactions: `loved`, `heartbreaking`, `thought_provoking`, `beautiful`, `emotional`; PDF download is a per-publication flag; reading never requires an account; site name stays a config placeholder | Owner decisions (2026-12-02) | Accepted |
 | 018 | **Every comment is held for moderation** (`pending` until the admin approves); there is no trusted-reader auto-approval | Owner decision (2026-12-02) | Accepted |
+| 019 | Reactions: `loved`, `heartbreaking`, `thought_provoking`, `beautiful`, `emotional` (provisional Nepali labels: मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो); PDF download is a per-publication flag; reading never requires an account; site name stays a config placeholder | Owner decisions (2026-12-02) | Accepted |
+| 020 | Draft content lives in **separate admin-only tables** (`work_drafts`, `work_section_drafts`); `works`/`work_sections` hold only the published snapshot | Postgres column privileges are per role, and the admin shares the `authenticated` role with readers, so draft *columns* could not be hidden from readers while visible to the admin. Separate tables make "drafts are private" a plain RLS rule with no view tricks | Accepted (Phase 2) |
+| 021 | Policy helpers in a non-exposed `private` schema; explicit revoke-then-grant privileges (column-level for comments/profiles/reactions); one permissive policy per role and command; admin = `private.is_admin_aal2()` | Definer helpers can't be called as RPCs; privileges are deterministic regardless of project defaults; avoids the multiple-permissive-policies lint | Accepted (Phase 2) |
+| 022 | Environment validated with zod: `next build`/`next start` fail on missing or invalid Supabase settings; `next dev`/`typegen` only warn; secret or service-role keys in `NEXT_PUBLIC_*` are always rejected | Fails fast in production without blocking the preview or CI type checks; stops the most damaging misconfiguration (ST-15) | Accepted (Phase 2) |
+| 023 | Backups: nightly `supabase db dump` (roles, schema, data) in GitHub Actions, encrypted with the owner's `age` public key, 30-day artifacts; restore drill before launch | Free plan has no downloadable backups; no new paid service or account; plaintext never leaves the runner | Accepted (Phase 2), inactive until the owner adds 2 secrets |
 
 ## 7. Open-source research summary
 

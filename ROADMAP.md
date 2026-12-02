@@ -18,7 +18,7 @@
 | 0.4f | PDF downloads | ✅ Configured individually per publication |
 | 0.4g | Site name | ⏸ Undecided; placeholder in `src/config/site.ts` |
 | 0.5 | Owner approval of plan & stack | ✅ Approved 2026-12-02 |
-| 0.6 | Initial docs commit on a branch + push (needs owner OK) | ⏳ |
+| 0.6 | Initial docs commit on a branch + push (needs owner OK) | ✅ Committed on `develop` 2026-12-02; ⏳ push awaits the owner (blocked by the tool's permission check) |
 
 **AC:** `node -v` = 26.x, `npm view next version` succeeds, free space ≥ 15 GB, decisions recorded in `docs/adr/`.
 
@@ -81,16 +81,40 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-11 | i18n | Dates are Gregorian only (no Bikram Sambat); `/` always goes to `/ne`, with no remembered locale (ADR-017 mentions a cookie) | Phase 4 |
 | OI-12 | Design | Major visual/artistic redesign deferred by owner until core functionality is complete | After Phase 6 |
 | OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
+| OI-14 | Tooling | `next dev` logs "Could not validate `instant`" for the catch-all 404 route (`[...rest]` calls `notFound()` under Cache Components). Dev-only; 404 renders correctly and production E2E passes | Phase 3 (revisit catch-all with `unstable_instant` / not-found handling) |
+| OI-15 | Security | Database security is verified only in CI: no local Postgres (ADR-016). The Phase 2 pgTAP suite has **not run yet**; it runs when `develop` is pushed | Phase 2 (before applying migrations) |
+| OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc` | Phase 2 apply runbook; re-check via MCP |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)
 
-Migrations for enums, profiles, user_roles, works, sections, collections, series, media, revisions, audit, plus all RLS, helper functions, the access-token hook, storage buckets and policies, and generated types. **Claude writes and tests the migrations; the owner applies them** (MCP is read-only).
+Migrations for enums, profiles, settings, user_roles, works + drafts, sections + drafts, manga pages, collections/series, media, revisions, comments, reactions, reports, engagement counters and audit, plus all RLS, helper functions, the access-token hook, storage buckets and policies. Supabase server/browser clients, proxy session refresh, env validation, auth guards, CI database job, backup workflow and runbooks. **Claude writes and tests the migrations; the owner applies them** (MCP is read-only).
 
 **AC**
-- `supabase test db`: every policy has positive and negative pgTAP tests; ST-01 to ST-07 pass.
-- Supabase security and performance advisors report 0 lints after applying to dev.
-- `database.types.ts` is generated and committed; the app compiles against it.
-- The admin is assigned via a documented one-off SQL command; MFA enrolment works, and admin writes fail without aal2 (ST-04).
+1. CI `database` job green: all 7 migrations apply from scratch; `supabase test db` passes with positive **and** negative tests for every policy; ST-01 to ST-07 and ST-13 pass; `db lint` clean.
+2. Structural guards pass: RLS + a policy on every table, no exposed SECURITY DEFINER functions besides the hook, pinned `search_path`, every FK indexed.
+3. Draft/published separation proven: readers and aal1 admins can't read drafts; editing a published work's draft changes nothing public until republished; verse whitespace survives publishing byte-for-byte.
+4. Env validation: `next build` fails with a clear message when Supabase settings are missing or a secret key is used; dev and typecheck only warn (unit tested).
+5. Supabase clients: server client uses `getClaims()` (never `getSession()` on the server); the proxy refreshes sessions only when an auth cookie exists; anonymous public pages stay static.
+6. After the **owner** applies the migrations: Supabase security and performance advisors report 0 lints (checked by Claude via the read-only MCP), and `database.types.ts` is generated from the dev schema, committed and kept in sync by CI.
+7. Admin bootstrap documented (one-off SQL, audited); admin rights require aal2 in the database (ST-04). TOTP enrolment UI and its E2E test move to Phase 3, which first needs a sign-in screen.
+8. Backup workflow and restore runbook exist; the first backup runs once the owner adds the two secrets; restore drill before launch (Phase 7).
+
+### Phase 2 status (2026-12-02): prepared, awaiting owner review. **Nothing applied to the database.**
+
+| Item | Result |
+|---|---|
+| Migrations (7 files, `supabase/migrations/`) | ✅ Written. ⏳ CI verification needs the branch pushed |
+| pgTAP (6 files, ~150 assertions) | ✅ Written. ⏳ First run in CI after push; any failures fixed before asking to apply |
+| `supabase/config.jsonc` | ✅ 12-char passwords, email confirmation, TOTP MFA on, token hook, unused services off |
+| Env validation (`src/lib/env.ts`) | ✅ 8 unit tests; build fails without config (verified locally) |
+| Supabase clients + proxy refresh + auth guards | ✅ `src/lib/supabase/*`, `src/lib/auth/*`; 5 unit tests for claim parsing and admin checks |
+| Phase 1 regression | ✅ typecheck, lint, format, 57 unit tests, production build, 77 E2E + axe pass with the Phase 2 wiring |
+| Backups | ✅ `.github/workflows/backup.yml` (inactive until secrets) + `docs/runbooks/backup-restore.md` |
+| Apply procedure | ✅ `docs/runbooks/apply-phase-2-migrations.md` |
+| Advisors 0 lints, generated types | ⏳ After the owner applies the migrations |
+| New dependencies | `@supabase/supabase-js` 2.120.0 (MIT, 686 KB unpacked, updated 2026-11-30), `@supabase/ssr` 0.12.7 (MIT, 324 KB, 2026-09-08), `zod` 4.6.7 (MIT, already transitive), `server-only` 0.0.1 (MIT, empty marker). All pinned exactly |
+
+**Design changes from the Phase 0 plan** (recorded as ADR-020 to ADR-023): drafts in separate tables; `series` merged into `collections` (`kind`); reactions private with public totals in `work_engagement`; reader preferences split into `profile_settings`; rate limits counted from existing rows (the `rate_limits` table was dropped); analytics tables deferred to Phase 6.
 
 ## Phase 3: Authoring (≈ 2 weeks)
 

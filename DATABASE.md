@@ -1,140 +1,181 @@
 # Database
 
-> Status: **Proposed schema — not applied.** No database modifications have been made.
-> Inspected 2026-12-02 via the Supabase MCP (read-only, project-scoped).
+> Status (2026-12-02): **Phase 2 migrations written and tested in CI. Not applied.**
+> The dev project is unchanged; the owner applies the migrations after review
+> (`docs/runbooks/apply-phase-2-migrations.md`). Supabase MCP stays read-only.
 
-## 1. Current state of the development project (read-only inspection)
+## 1. State of the development project (read-only inspection, 2026-12-02)
 
 | Item | Finding |
 |---|---|
-| Postgres | 17.12 (aarch64) |
-| `public` schema | **Empty**: no tables, views or functions |
+| Postgres | 17.12 |
+| `public` schema | Empty: no tables, views or functions |
 | Migrations | None recorded |
 | Storage buckets | None |
-| Edge Functions | None |
-| Branches | None (branching is a paid feature; not used) |
-| Installed extensions | `pgcrypto`, `uuid-ossp`, `pg_stat_statements`, `supabase_vault`, `plpgsql` (defaults) |
-| Available, relevant | `pg_trgm` (fuzzy search), `pgroonga` (multilingual FTS), `pg_cron` (scheduled publishing/purge), `pgtap` (DB tests), `citext`, `moddatetime` |
-| Text-search configs | Includes **`nepali`** (Snowball) and `english`; `simple` as fallback |
-| Security advisors | 0 lints |
-| Performance advisors | 0 lints |
+| Installed extensions | `pgcrypto`, `uuid-ossp`, `pg_stat_statements`, `supabase_vault`, `plpgsql` |
+| Available, used by Phase 2 | `moddatetime`, `pg_trgm` (installed into `extensions` by migration 1); `pgtap` (tests only) |
+| Text-search configs | `nepali` and `english` present |
+| Advisors | 0 security, 0 performance lints |
 
 ## 2. Conventions
+- **RLS is the security boundary.** Every table in `public` has RLS enabled and explicit
+  policies; a pgTAP guard fails the build if a table lacks either.
+- **Privileges are explicit.** Each migration revokes everything from `anon` and `authenticated`,
+  then grants exactly what is needed, down to the column where it matters (comments, profiles,
+  reactions). RLS then decides which rows.
+- **One permissive policy per role and command** (avoids the multiple-permissive-policies lint and
+  keeps each rule readable). Admin access is ORed into the same policy.
+- **Helpers live in the `private` schema**, which the Data API does not expose, so SECURITY
+  DEFINER helpers can't be called as RPCs. Every definer function pins `search_path = ''` and is
+  fully schema-qualified (tested).
+- Auth calls in policies are wrapped as `(select auth.uid())` / `(select private.is_admin_aal2())`
+  so they're evaluated once per statement.
+- **Every foreign key is indexed** (tested).
+- **Text is stored exactly as written**, NFC-normalised by the app; check constraints reject
+  non-NFC titles, names and comments. Nothing trims or reflows verse (tested with indented,
+  tab and blank-line placeholder verse).
+- UUID primary keys (`gen_random_uuid()`), `timestamptz`, `updated_at` via `moddatetime`.
+- Migrations: `supabase/migrations/YYYYMMDDHHMMSS_name.sql`, forward-only.
 
-- All tables in `public` have RLS **enabled** and default-deny; policies are explicit per operation.
-- Primary keys are `uuid` (`gen_random_uuid()`). Timestamps are `timestamptz` with `created_at` and `updated_at` (via `moddatetime`).
-- Helper functions are `security definer`, `set search_path = ''`, and fully schema-qualified. Execute is revoked from `public`/`anon` where it isn't needed.
-- RLS predicates wrap auth calls as `(select auth.uid())` / `(select public.is_admin())` so they're evaluated once per statement (Supabase performance guidance).
-- Every FK used in a policy or join is indexed.
-- Text is stored NFC-normalised (normalised in the app before write; a check constraint verifies `normalize(x, NFC) = x` on titles).
-- Migrations: `supabase/migrations/YYYYMMDDHHMMSS_name.sql`, forward-only, reviewed in PRs, applied by the owner.
+## 3. Schema (implemented in `supabase/migrations/`)
 
-## 3. Proposed schema (v1)
+| # | Migration | Contents |
+|---|---|---|
+| 1 | `20261202120000_foundation` | Extensions, `private` schema, enums |
+| 2 | `20261202120100_identity` | `profiles`, `profile_settings`, `user_roles`, role helpers, new-user trigger, access-token hook |
+| 3 | `20261202120200_content` | `media`, `collections`, `works`, `work_drafts`, `work_sections`, `work_section_drafts`, `manga_pages`, `collection_items`, `work_revisions`, visibility predicates |
+| 4 | `20261202120300_community` | `comments`, `reactions`, `comment_reports`, `work_engagement` + triggers |
+| 5 | `20261202120400_audit` | `audit_log` + audit triggers |
+| 6 | `20261202120500_publishing` | `publish_work`, `unpublish_work`, `publish_section`, search vectors |
+| 7 | `20261202120600_storage` | Buckets and `storage.objects` policies |
 
 ### Enums
-```sql
-create type public.app_role       as enum ('admin');
-create type public.work_kind      as enum ('poem','story','essay','manga','illustrated','pdf');
-create type public.work_status    as enum ('draft','scheduled','published','archived');
-create type public.content_lang   as enum ('ne','en','mixed');
-create type public.reaction_kind  as enum ('loved','heartbreaking','thought_provoking','beautiful','emotional'); -- owner decision 2026-12-02
-create type public.comment_status as enum ('pending','approved','hidden','spam');
-```
+`app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·
+`work_status (draft, scheduled, published, archived)` · `publish_state (draft, published)` ·
+`collection_kind (collection, series)` · `content_lang (ne, en, mixed)` · `media_kind (image, pdf)` ·
+`reaction_kind (loved, heartbreaking, thought_provoking, beautiful, emotional)` ·
+`comment_status (pending, approved, hidden, spam)`
 
 ### Identity
-| Table | Key columns | Notes |
+| Table | Columns | Notes |
 |---|---|---|
-| `profiles` | `id uuid pk → auth.users`, `display_name`, `avatar_path`, `preferred_locale`, `preferred_theme`, `created_at` | Created by trigger on `auth.users` insert. Readers update their own row only. |
-| `user_roles` | `user_id pk → auth.users`, `role app_role` | No RLS access for `anon`/`authenticated`; read only by `supabase_auth_admin` (hook) and `is_admin()`. |
+| `profiles` | `id → auth.users`, `display_name` (1–60, NFC), `avatar_path` (must be `{id}/…`), timestamps | Created by `on_auth_user_created`. Public only once the reader has an approved comment. |
+| `profile_settings` | `user_id`, `preferred_locale` (`ne` default), `preferred_theme` | Private to the reader. |
+| `user_roles` | `user_id`, `role`, `granted_at` | Not writable through the API, even by the admin. The owner grants it with SQL (runbook); changes are audited. |
 
-### Literature
-| Table | Key columns | Notes |
-|---|---|---|
-| `works` | `id`, `kind`, `status`, `slug unique`, `lang`, `title`, `subtitle`, `excerpt`, `cover_media_id`, `series_id`, `series_position`, `translation_group uuid`, `draft_doc jsonb`, `draft_version int`, `published_doc jsonb`, `published_at`, `scheduled_for`, `reading_minutes`, `word_count`, `featured_rank int null`, `comments_enabled bool`, `pdf_download_allowed bool`, `search_tsv tsvector`, `deleted_at` | `published_*` columns are only written by the publish function. Single-page works keep their body here; multi-chapter works use `work_sections`. |
-| `work_sections` | `id`, `work_id`, `position`, `title`, `slug`, `draft_doc`, `published_doc`, `status`, `reading_minutes` | Chapters, or the pages of a manga chapter group. Unique `(work_id, position)`. |
-| `manga_pages` | `id`, `section_id`, `position`, `media_id`, `alt_text`, `alt_text_ne` | Ordered images for sequential reading. |
-| `collections` | `id`, `slug`, `title`, `title_ne`, `description_doc`, `cover_media_id`, `status`, `published_at` | Curated groups (e.g. a poetry book). |
-| `collection_items` | `collection_id`, `work_id`, `position` | PK `(collection_id, work_id)`. |
-| `series` | `id`, `slug`, `title`, `title_ne`, `description_doc`, `status` | Ordered sequence; order lives in `works.series_position`. |
-| `work_revisions` | `id`, `work_id`, `section_id null`, `doc jsonb`, `created_at`, `reason` | Admin-only; pruned to the last 50 per work. |
-| `tags` / `work_tags` | | Optional (Should). |
+### Literature: draft/published separation (ADR-020)
+`works` and `work_sections` hold catalogue metadata plus the **published snapshot**. Draft text
+lives in **separate admin-only tables** (`work_drafts`, `work_section_drafts`). Readers therefore
+cannot reach a draft by any column, view or join: RLS on the draft tables admits only an aal2
+administrator. Editing a published work's draft changes nothing public until `publish_work` runs
+(tested).
 
-### Media
 | Table | Key columns | Notes |
 |---|---|---|
-| `media` | `id`, `kind ('image','pdf')`, `private_path`, `public_path null`, `mime`, `bytes`, `width`, `height`, `pages`, `sha256`, `variants jsonb`, `alt_text`, `alt_text_ne`, `owner_work_id`, `created_at` | `public_path` is set only while a referencing work is published. |
+| `works` | `kind`, `status`, `slug` (unique), `lang`, `translation_group`; snapshot: `title`, `subtitle`, `excerpt`, `published_doc`, `published_version`, `search_tsv`, `word_count`, `reading_minutes`, `published_at`; live: `cover_media_id`, `pdf_media_id`, `pdf_download_allowed` (default **false**, per work, ADR-019), `comments_enabled`, `featured_rank`, `scheduled_for`, `deleted_at` | `published` requires a complete snapshot (check). |
+| `work_drafts` | `work_id`, `title`, `subtitle`, `excerpt`, `doc`, `version` | `version` supports optimistic concurrency in the editor (Phase 3). |
+| `work_sections` | `work_id`, `position` (unique, deferrable), `slug`, `status`, `title`, `published_doc`, `published_at` | Chapters / manga chapter groups. |
+| `work_section_drafts` | `section_id`, `title`, `doc`, `version` | Admin only. |
+| `manga_pages` | `section_id`, `position` (unique, deferrable), `media_id`, `alt_text_ne`, `alt_text_en` | |
+| `collections` | `kind` (collection/series), `status`, `slug`, `lang`, `title`, `description`, `cover_media_id`, `published_at` | Series order is `collection_items.position`. |
+| `collection_items` | `collection_id`, `work_id`, `position` | Public only if both sides are public. |
+| `work_revisions` | `work_id`, `section_id`, `title`, `doc`, `reason`, `created_by` | Admin only; every publish writes one. |
+| `media` | `kind`, `private_path`, `public_path`, `mime` (allow-list), `bytes`, `width`, `height`, `pages`, `sha256`, `variants`, alt texts | Public only while `public_path` is set. |
 
 ### Community
-| Table | Key columns | Notes |
-|---|---|---|
-| `reactions` | `work_id`, `user_id`, `kind`, `created_at` | PK `(work_id, user_id, kind)`. Readers insert/delete their own rows, on published works only. |
-| `comments` | `id`, `work_id`, `section_id null`, `user_id`, `parent_id null` (one level), `body text check (char_length between 1 and 4000)`, `status`, `created_at`, `edited_at`, `ip_hash null` (rate limiting only, purged after 7 days) | Plain text only. |
-| `comment_reports` | `comment_id`, `reporter_id`, `reason`, `created_at` | Should. |
-
-### Analytics & audit
-| Table | Key columns | Notes |
-|---|---|---|
-| `analytics_daily` | `day date`, `work_id null`, `path`, `views`, `uniques`, `reads` | PK `(day, path)`. Written only by a security-definer RPC called from the beacon route. |
-| `audit_log` | `id`, `actor_id`, `action`, `entity`, `entity_id`, `meta jsonb`, `created_at` | Insert via triggers/RPC only; admin-read; never updated. |
-| `rate_limits` | `key text`, `window_start`, `count` | Used by `public.check_rate_limit(key, max, window)`. |
-
-### Views (public read model)
-- `published_works`: a security-invoker view exposing only `status='published' and deleted_at is null` with `published_*` columns. **Never** exposes `draft_doc`.
-- `work_reaction_counts`, `work_comment_counts`: aggregate views.
-
-## 4. Key functions
-
-| Function | Purpose |
+| Table | Notes |
 |---|---|
-| `public.is_admin() returns boolean` | `exists(select 1 from public.user_roles where user_id = auth.uid() and role='admin')`; security definer. |
-| `public.is_admin_aal2()` | `is_admin() and (auth.jwt()->>'aal') = 'aal2'`; used for all admin **write** policies. |
-| `public.custom_access_token_hook(event jsonb)` | Adds the `user_role` claim (optimistic routing only). |
-| `public.publish_work(work_id)` | Atomically copies draft → published, computes `search_tsv`, sets timestamps, writes `audit_log`. Admin-aal2 only. |
-| `public.unpublish_work(work_id)` / `soft_delete_work` / `purge_deleted_works()` | Lifecycle (`pg_cron` purges after 30 days). |
-| `public.check_rate_limit(key, max, window)` | Fixed-window counter; used by comment/reaction actions. |
-| `public.record_view(...)` | Upserts into `analytics_daily`. |
-| `handle_new_user()` trigger | Creates the `profiles` row. |
+| `comments` | Plain text, 1–4000 chars, NFC. Readers can insert only `id, work_id, section_id, parent_id, body`; a trigger forces `pending` and the author, and caps comments at **10 per minute** (`PT429`). One reply level, only to approved comments. If a parent is deleted, its replies become top-level. |
+| `reactions` | PK `(work_id, user_id, kind)`. Who reacted is private; at most 30 per minute. |
+| `comment_reports` | A reader may report a visible approved comment once; the admin reads and resolves. |
+| `work_engagement` | Public totals per work (five reactions + approved comments), kept by triggers. No identities. |
 
-## 5. RLS policy matrix
+### Audit
+`audit_log` is append-only: written only by SECURITY DEFINER triggers (`work.created`,
+`work.status`, `work.republished`, `work.deleted/restored/purged`, `role.*`,
+`comment.moderated`), readable by the aal2 admin, never updatable or deletable through the API.
 
-| Table | anon | authenticated reader | admin (aal2) |
-|---|---|---|---|
-| `works`, `work_sections`, `manga_pages`, `collections`, `series` | SELECT published & not deleted (prefer the view) | same | ALL |
-| `work_revisions`, `audit_log`, `rate_limits`, `user_roles` | — | — | SELECT (revisions: ALL; audit: SELECT only) |
-| `media` | SELECT where `public_path is not null` | same | ALL |
-| `profiles` | SELECT public fields of commenters | SELECT; UPDATE own row | ALL |
-| `reactions` | SELECT | INSERT/DELETE own, on published works only | ALL |
-| `comments` | SELECT `approved` | SELECT approved + own; INSERT own (status **always** forced to `pending` by trigger; ADR-018); UPDATE own body only while `pending` (an edit after approval is not allowed, so approved text can't be changed silently); DELETE own | ALL (moderation) |
-| `analytics_daily` | — (writes via RPC) | — | SELECT |
+### Deferred to later phases
+`analytics_daily` and the view RPC (Phase 6), tags (Should), scheduled-publishing cron and
+revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avatar upload UI
+(Phase 5).
 
-**Column protection:** readers must not be able to set `comments.status`, `user_id`, `work_id` (on update), etc. This is enforced with `before insert/update` triggers that overwrite protected columns, plus column-level `grant update (display_name, avatar_path, preferred_locale, preferred_theme)`.
+## 4. Functions
 
-## 6. Storage
-
-| Bucket | Public | Policies |
+| Function | Kind | Purpose |
 |---|---|---|
-| `media-private` | No | Admin-aal2 ALL; nobody else. Served to the admin via short-lived signed URLs. |
-| `media-public` | Yes (CDN-cacheable, immutable filenames by content hash) | Read: everyone. Write/delete: admin-aal2 only (server performs promotion). |
-| `avatars` | Yes | Readers write only `avatars/{uid}/…`; size ≤ 1 MB, images only. |
+| `private.is_admin()` | definer | Caller holds `admin` in `user_roles` |
+| `private.is_admin_aal2()` | invoker | `is_admin()` **and** JWT `aal = aal2`. Used by every admin policy (rule 4) |
+| `private.is_work_public(id)` / `is_section_public` / `is_collection_public` | definer | The single definition of "publicly visible" (published, not deleted, `published_at <= now()`) |
+| `private.can_comment_on(id)` | definer | Public and `comments_enabled` |
+| `public.custom_access_token_hook(event)` | definer | Adds `user_role` (or strips a forged one). Executable only by `supabase_auth_admin` |
+| `public.publish_work(id)` / `publish_section(id)` | invoker | Copy draft → snapshot atomically, build `search_tsv` (Nepali/English), write a revision |
+| `public.unpublish_work(id)` | invoker | Hide again; snapshot kept |
+| triggers | | new user → profile; comment/reaction guards; engagement counters; audit |
 
-Allowed types: `image/jpeg`, `image/png`, `image/webp`, `image/avif`, `application/pdf`. Bucket-level `file_size_limit` is set (images 15 MB raw, PDFs 50 MB), and the server re-validates.
+## 5. RLS policy matrix (as implemented and tested)
+
+| Table | anon | reader (authenticated) | admin aal1 | admin **aal2** |
+|---|---|---|---|---|
+| `works`, `work_sections`, `manga_pages`, `collections`, `collection_items` | SELECT public | SELECT public | SELECT public | ALL |
+| `work_drafts`, `work_section_drafts`, `work_revisions` | no grant | 0 rows | 0 rows | ALL |
+| `media` | SELECT where `public_path` set | same | same | ALL |
+| `profiles` | SELECT name/avatar of approved commenters | + own row; UPDATE own name/avatar | as reader | SELECT/UPDATE all |
+| `profile_settings` | no grant | own row | own row | own row |
+| `user_roles` | no grant | 0 rows | 0 rows | SELECT (no writes) |
+| `comments` | SELECT approved on public works | + own; INSERT pending on open public works; UPDATE own **pending** body; DELETE own | as reader | ALL (moderation) |
+| `reactions` | no grant | own; INSERT on public works; DELETE own | as reader | SELECT all |
+| `comment_reports` | no grant | own; INSERT on visible approved comments | as reader | SELECT, DELETE |
+| `work_engagement` | SELECT for public works | same | same | SELECT all |
+| `audit_log` | no grant | 0 rows | 0 rows | SELECT only |
+
+## 6. Storage (migration 7)
+
+| Bucket | Public URL | Limit | Types | Policies |
+|---|---|---|---|---|
+| `media-private` | no | 50 MiB | jpeg, png, webp, avif, pdf | aal2 admin only (read/write); served via signed URLs |
+| `media-public` | yes | 50 MiB | jpeg, png, webp, avif, pdf | Download by URL for anyone; API list/write aal2 admin only |
+| `avatars` | yes | 1 MiB | jpeg, png, webp | A reader manages only `avatars/{own id}/…` |
+
+SVG and HTML are not accepted (XSS via uploads); the server also sniffs bytes (ST-09, Phase 3).
+`anon` has no policy on `storage.objects`, so it cannot list any bucket or read private objects (ST-07).
 
 ## 7. Search
-- `works.search_tsv` is built at publish time: `setweight(to_tsvector(cfg, title),'A') || setweight(to_tsvector(cfg, excerpt),'B') || to_tsvector(cfg, body_text)`, where `cfg` is `nepali` for `ne`, `english` for `en`, and both concatenated for `mixed`.
-- GIN index on `search_tsv`, plus a `pg_trgm` index on `title` for fuzzy matching. Evaluate `pgroonga` only if Nepali stemming quality is poor in tests.
+`publish_work` builds `search_tsv`: weighted title (A) and excerpt (B) plus body text, extracted
+from the ProseMirror JSON (`$.**.text`), using the `nepali` config, `english`, or both for `mixed`.
+GIN index on `search_tsv`; trigram index on `title`.
 
-## 8. Environments, migrations & backups
+## 8. Environments, testing, types and backups
 
-| Env | Supabase project | Notes |
+| Env | Where | Notes |
 |---|---|---|
-| CI (ephemeral) | `npx supabase start` on the GitHub Actions runner (Docker is preinstalled there) | Applies all migrations from scratch + runs pgTAP on every relevant PR (ADR-016). No Docker on the dev machine. |
-| development | Existing project (inspected above) | MCP read-only for Claude |
-| production | Separate free project, created by the owner later | Never shares keys with dev |
+| CI (ephemeral) | `npx supabase@3.5.0 start` on the GitHub runner | Applies all migrations from scratch, runs pgTAP (`supabase/tests/`), lints functions, generates types. No secrets. |
+| development | existing project | MCP read-only for Claude; owner applies migrations |
+| production | separate free project (owner, later) | never shares keys with dev |
 
-**Migration workflow:** write the migration and pgTAP tests, open a PR, and let CI apply it to the ephemeral stack and run the tests. After review, the owner runs `npx supabase db push` against dev, checks the advisors, then runs it against prod.
-**Type generation:** `npx supabase gen types typescript` into `src/lib/supabase/database.types.ts` (committed).
+**Tests:** `supabase/tests/000_setup.test.sql` installs helpers (`tests.authenticate_as(uid, aal)`,
+`tests.as_anon()`, …) into the CI database only. Each other file runs in a transaction that rolls
+back. **Never** run `supabase test db --linked`.
 
-**Backups (free plan has none downloadable):**
-1. Nightly GitHub Action: `supabase db dump --data-only` and `--schema-only`, encrypted with `age` (key held by the owner), uploaded as a 30-day-retention workflow artifact or to a private location the owner chooses.
-2. Weekly storage export of `media-private` (the originals are the source of truth).
-3. Restore drill into a scratch project before launch and quarterly afterwards. The procedure goes in `docs/runbooks/restore.md`.
+**Types:** generated from the applied dev schema (MCP, read-only) into
+`src/lib/supabase/database.types.ts` after the owner applies the migrations. From then on, CI
+fails if the committed file differs from types generated from the migrations.
+
+**Backups and recovery:** see `docs/runbooks/backup-restore.md`. In short: a nightly encrypted
+(`age`) logical dump via `.github/workflows/backup.yml` (inactive until the owner adds two
+secrets), 30-day retention, RPO ≤ 24 h, a restore drill before launch, `work_revisions` for
+content mistakes, and soft delete for works.
+
+## 9. Administrator bootstrap
+No API path can create an administrator. The owner signs up (dashboard → Add user), then runs
+the one-off SQL in the runbook to insert their `user_roles` row (audited). Admin rights in the
+database require an **aal2** (MFA) session; TOTP enrolment UI arrives in Phase 3.
+
+## 10. Known limitations
+| ID | Limitation | Plan |
+|---|---|---|
+| L-1 | Collection titles/descriptions have no separate draft copy (edits are live) | Acceptable: metadata only; revisit if needed |
+| L-2 | Manga page order and images are live metadata of a section (no draft copy) | Phase 3: edit pages while the section is in draft, or add a page-draft table |
+| L-3 | Rate limits count rows in the same table (per reader, per minute); anonymous endpoints are not covered | Phase 6 analytics beacon gets its own limiter |
+| L-4 | `nepali` Snowball stemming quality unverified on real text | Evaluate with owner-supplied sample text in Phase 4; `pgroonga` fallback |
+| L-5 | Hosted Auth settings must be mirrored by hand from `config.jsonc` | Runbook step 3; re-checked by Claude via MCP |

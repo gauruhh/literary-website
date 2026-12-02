@@ -1,13 +1,13 @@
 # Testing Strategy
 
-> Status: **Proposed** · Last updated: 2026-12-02
+> Status: **In use** (Phase 1 unit/E2E/axe; Phase 2 pgTAP in CI) · Last updated: 2026-12-02
 
 ## 1. Test pyramid
 
 | Layer | Tool | Scope | Runs |
 |---|---|---|---|
 | Static | `tsc --noEmit` (strict), ESLint, Prettier check | Whole repo | Pre-commit (lint-staged) + CI |
-| Unit | Vitest 5 (node + jsdom) | Pure logic: content schema, verse normalisation, reading time, slugging, rate-limit maths, upload sniffing, i18n message completeness | CI on every push |
+| Unit | Vitest 5 (node + jsdom) | Pure logic: content schema, verse normalisation, reading time, slugging, env validation, JWT-claim parsing and admin checks, upload sniffing, i18n message completeness | CI on every push |
 | Component | Vitest + Testing Library | Reader blocks, reaction bar, comment form, save indicator | CI |
 | Database | pgTAP via `supabase test db` | RLS policies, triggers, functions (publish, rate limit, column protection) | **CI only** (GitHub Actions, ephemeral `supabase start`; ADR-016) |
 | Integration | Vitest + a real Supabase (local) | Server actions end-to-end with real RLS: autosave, publish, comment flow | CI (local stack) |
@@ -22,23 +22,33 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 
 | ID | Test | Expected |
 |---|---|---|
-| ST-01 | Anon selects from `works` where `status='draft'` | 0 rows |
-| ST-02 | Reader selects `draft_doc` of a published work | Column not exposed / 0 rows via view; direct table select denied for draft columns |
-| ST-03 | Reader inserts/updates/deletes a `works` row | Permission denied |
-| ST-04 | Admin **without aal2** updates a work | Denied |
-| ST-05 | Reader inserts a comment with `status='approved'`, or updates own comment's status | Stored as `pending`; status update denied |
-| ST-05b | Anon/other reader lists comments of a work that has a pending comment | Pending comment not visible; the author sees it marked "awaiting approval" |
-| ST-06 | Reader updates another user's comment/profile | Denied |
-| ST-07 | Anon lists `media-private` objects / fetches a private path | 403 |
+| ST-01 | Anon selects from `works` where `status='draft'` | 0 rows · `030_content` |
+| ST-02 | Reader/anon reads the draft of a (published) work | Drafts live in `work_drafts` (ADR-020): anon → permission denied; reader and aal1 admin → 0 rows · `030_content` |
+| ST-03 | Reader inserts/updates/deletes a `works` row | Insert denied (42501); update/delete affect 0 rows and the row is unchanged · `030_content` |
+| ST-04 | Admin **without aal2** updates a work | Denied (0 rows / 42501), also for drafts, publishing, moderation and storage · `030`, `040`, `050` |
+| ST-05 | Reader inserts a comment with `status='approved'`, or updates own comment's status | Naming `status` is denied (no column privilege, 42501); a normal insert is stored `pending`; a status change is rejected by trigger (42501) · `040_community` |
+| ST-05b | Anon/other reader lists comments of a work that has a pending comment | Pending comment not visible; the author sees it as `pending` · `040_community` |
+| ST-06 | Reader updates another user's comment/profile | 0 rows affected, rows intact · `020_identity`, `040_community` |
+| ST-07 | Anon lists `media-private` objects / fetches a private path | 0 rows via the API (no anon policy); bucket is not public · `050_storage_audit` |
 | ST-08 | Request `/admin` as anon or reader | Redirect to login / 404; server action calls return 403 |
 | ST-09 | Upload a `.png` whose bytes are HTML/SVG/PDF | Rejected |
 | ST-10 | Upload an image with EXIF GPS | Stored variants contain no EXIF |
 | ST-11 | Comment body containing `<script>` / `javascript:` link | Rendered as inert text |
 | ST-12 | Content doc containing an unknown node type or `javascript:` href | Rejected by schema on save |
-| ST-13 | 11 comments in 1 minute from one account | 11th rejected (429) |
+| ST-13 | 11 comments in 1 minute from one account | 11th rejected with `PT429` (PostgREST → HTTP 429) · `040_community` |
 | ST-14 | Response headers on public and admin pages | CSP, HSTS, nosniff, Referrer-Policy, frame-ancestors present |
-| ST-15 | Built client bundles | Contain no service-role key or other secrets (grep in CI) |
+| ST-15 | Built client bundles | Contain no service-role key or other secrets (grep in CI); the env check also refuses secret/service-role keys in `NEXT_PUBLIC_*` (`src/lib/env.test.ts`) |
 | ST-16 | Analytics tables | Contain no IP addresses or user agents |
+
+### Database test files (Phase 2)
+| File | Covers |
+|---|---|
+| `000_setup.test.sql` | Installs helpers in the CI database (committed there only) |
+| `010_schema_guards.test.sql` | RLS on every table, a policy on every table, no exposed definer functions, pinned `search_path`, every FK indexed, audit log not writable, comment column privileges |
+| `020_identity.test.sql` | Sign-up trigger, profiles and settings isolation, NFC/length/avatar-path checks, roles not grantable via API, aal1 vs aal2, access-token hook (incl. forged claim) |
+| `030_content.test.sql` | ST-01–04, visibility of sections/pages/media/collections, publish/republish/unpublish, draft edits invisible until republish, **verse whitespace preserved**, integrity checks |
+| `040_community.test.sql` | ST-05, 05b, 06, 13; moderation + audit; replies; reports; reactions and counters |
+| `050_storage_audit.test.sql` | Buckets and limits, ST-07, avatar folders, aal1/aal2 storage, audit log contents and immutability |
 
 ## 3. Critical E2E journeys
 
