@@ -8,7 +8,7 @@ experience: this is not a portfolio, a blog or a social network.
 > **Status (2026-12-03):** Phases 1 (foundation) and 2 (database and security) are complete.
 > The Phase 2 migrations are applied to the development database only; nothing is deployed.
 > Phase 3 (authoring) is in progress: milestone 1 (administrator sign-in with two-factor
-> authentication) is complete and verified live; milestone 2 (the literary editor) is complete. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
+> authentication) is complete and verified live; milestone 2 (the literary editor) is complete; milestone 3 (autosave, recovery, history) is implemented and awaits its database migration. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
 > the repository is clearly labelled placeholder text.
 
 ## Contents

@@ -2,7 +2,7 @@
 
 Independent literary publishing platform (name TBD: use `{{SITE_NAME}}`). Single administrator-author publishes poetry, stories, essays, manga/illustrated works and PDFs; visitors read; registered readers comment and react. Bilingual (Nepali/English).
 
-**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) complete 2026-12-03. **Phase 3 (authoring) in progress**: plan approved 2026-12-03 (ROADMAP.md, Phase 3); milestone 1 (admin sign-in + TOTP) complete, verified live by the owner 2026-12-03; milestone 2 (content schema + editor) complete 2026-12-03; milestone 3 (autosave, recovery, revisions) next. Real literature only after backups are configured and verified. New migrations are still applied only by the owner. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
+**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) complete 2026-12-03. **Phase 3 (authoring) in progress**: plan approved 2026-12-03 (ROADMAP.md, Phase 3); milestone 1 (admin sign-in + TOTP) complete, verified live by the owner 2026-12-03; milestone 2 (content schema + editor) complete 2026-12-03; milestone 3 (autosave, recovery, revisions) implemented and CI-green, its migration awaiting the owner's approval to apply; milestone 4 only after the owner's M3 review. Real literature only after backups are configured and verified. New migrations are still applied only by the owner. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
 
 ## Read first
 - REQUIREMENTS.md: what we build (IDs FR-xx, NFR-xx, SR-xx)
