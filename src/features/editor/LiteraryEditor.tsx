@@ -281,7 +281,9 @@ export function LiteraryEditor({
   // Editing is allowed once there is no recovery decision pending.
   useEffect(() => {
     if (!editor) return;
-    editor.setEditable(recovery.status === "ready" || recovery.status === "unavailable");
+    // emitUpdate: false — switching editing on is not a change to the text (it would otherwise
+    // trigger an autosave and a recovery copy on every page load).
+    editor.setEditable(recovery.status === "ready" || recovery.status === "unavailable", false);
   }, [editor, recovery.status]);
 
   const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {

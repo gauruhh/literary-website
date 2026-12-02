@@ -191,13 +191,18 @@ test.describe("with the admin session", () => {
     context,
   }) => {
     await openWork(page);
+    // This tab can never save (its route dies with it), so the crash is deterministic even if
+    // the closing tab briefly sees the connection come back.
+    await page.route(workUrl, (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
     await context.setOffline(true);
     await typeAtEnd(page, " नमुना दुर्घटना पङ्क्ति (placeholder crash line)");
     await expect(status(page)).toHaveAttribute("data-state", "offline", { timeout: 10_000 });
     await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
     await page.close({ runBeforeUnload: false }); // the tab is gone without saving
-    await context.setOffline(false);
     expect(storedDraft().text).not.toContain("दुर्घटना");
+    await context.setOffline(false);
 
     const reopened = await context.newPage();
     await reopened.goto(workUrl);

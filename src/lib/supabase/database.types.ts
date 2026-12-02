@@ -471,16 +471,12 @@ isOneToOne: false
       } },
 "restore_work_revision":
 { Args: { "p_expected_version": number,"p_revision_id": string,"p_work_id": string }; Returns: {
-              "new_version": number,
-"outcome": string,
-"saved_at": string
+              "new_version": number,"outcome": string,"saved_at": string
             }[]
                            },
 "save_work_draft":
 { Args: { "p_doc": Json,"p_expected_version": number,"p_mode": string,"p_title": string,"p_work_id": string }; Returns: {
-              "new_version": number,
-"outcome": string,
-"saved_at": string
+              "new_version": number,"outcome": string,"saved_at": string
             }[]
                            },
 "unpublish_work":
