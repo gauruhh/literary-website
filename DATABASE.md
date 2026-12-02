@@ -50,6 +50,7 @@
 | 6 | `20261202120500_publishing` | `publish_work`, `unpublish_work`, `publish_section`, search vectors |
 | 7 | `20261202120600_storage` | Buckets and `storage.objects` policies |
 | 8 | `20261203120000_drafts_autosave` (Phase 3 M3; applied to dev by the owner 2026-12-03 and verified read-only, `docs/runbooks/apply-m3-migration.md`) | `save_work_draft`, `restore_work_revision`, wider `work_revisions.reason`, `editor_recovery_keys` |
+| 9 | `20261203130000_publishing_workflow` (Phase 3 M4; **awaiting the owner's approval to apply**, `docs/runbooks/apply-m4-migration.md`) | `work_sections.deleted_at`; version-checked `publish_work`/`publish_section`; `create_work`; chapter, Trash and collection functions; delete policies limited to Trash; audit of chapters and collections (ADR-027) |
 
 ### Enums
 `app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·
@@ -112,17 +113,21 @@ revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avat
 | `private.is_work_public(id)` / `is_section_public` / `is_collection_public` | definer | The single definition of "publicly visible" (published, not deleted, `published_at <= now()`) |
 | `private.can_comment_on(id)` | definer | Public and `comments_enabled` |
 | `public.custom_access_token_hook(event)` | definer | Adds `user_role` (or strips a forged one). Executable only by `supabase_auth_admin` |
-| `public.publish_work(id)` / `publish_section(id)` | invoker | Copy draft → snapshot atomically, build `search_tsv` (Nepali/English), write a revision |
+| `public.publish_work(id, expected_version)` / `publish_section(id, expected_version)` (M4; replace the one-argument versions of migration 6) | invoker | Copy draft → snapshot atomically, build `search_tsv` (Nepali/English), write a revision. Refused with `PT409` if the draft is newer than the previewed version, `22023` if there is no text, `P0002` in Trash |
 | `public.unpublish_work(id)` | invoker | Hide again; snapshot kept |
 | `public.save_work_draft(work, expected_version, title, doc, mode)` (M3) | invoker | aal2 admin only. Saves if `expected_version` is still current (`version` + 1), else returns `conflict` and the stored version without writing. `mode`: `autosave` / `manual` / `overwrite` (keeps the replaced text as a `replaced` revision first). Unchanged text keeps the version. Writes the checkpoints described above |
 | `public.restore_work_revision(work, revision, expected_version)` (M3) | invoker | aal2 admin only. Same conflict check; keeps the current draft as `before_restore`, then copies the revision's title and document into the draft |
+| `public.create_work(kind, lang, slug, title)` (M4) | invoker | Work and draft in one transaction |
+| `public.create_section` · `save_section_draft` · `restore_section_revision` · `unpublish_section` · `move_section` (M4) | invoker | Chapters of stories and essays: same version/revision rules as M3; new chapters at the end; move up/down swaps with the nearest chapter not in Trash, under row locks |
+| `public.trash_work` / `restore_work` / `purge_work(id, slug)` · `trash_section` / `restore_section` / `purge_section(id, slug)` (M4) | invoker | Trash hides and unpublishes (snapshot kept); restore returns a draft (a chapter goes to the end); permanent deletion only from Trash with the web address repeated |
+| `public.publish_collection` / `unpublish_collection` · `add_collection_item` / `remove_collection_item` / `move_collection_item` (M4) | invoker | Collections and series; entries appended, removed with renumbering, moved by swapping with the nearest neighbour; collection row locked |
 | triggers | | new user → profile; comment/reaction guards; engagement counters; audit |
 
 ## 5. RLS policy matrix (as implemented and tested)
 
 | Table | anon | reader (authenticated) | admin aal1 | admin **aal2** |
 |---|---|---|---|---|
-| `works`, `work_sections`, `manga_pages`, `collections`, `collection_items` | SELECT public | SELECT public | SELECT public | ALL |
+| `works`, `work_sections`, `manga_pages`, `collections`, `collection_items` | SELECT public | SELECT public | SELECT public | ALL, except DELETE: works and chapters only in Trash, collections only unpublished (M4) |
 | `work_drafts`, `work_section_drafts`, `work_revisions` | no grant | 0 rows | 0 rows | ALL |
 | `editor_recovery_keys` (M3) | no grant | 0 rows | 0 rows | own row: SELECT, INSERT (`user_id` only), DELETE |
 | `media` | SELECT where `public_path` set | same | same | ALL |
@@ -185,3 +190,4 @@ database require an **aal2** (MFA) session; TOTP enrolment UI arrives in Phase 3
 | L-3 | Rate limits count rows in the same table (per reader, per minute); anonymous endpoints are not covered | Phase 6 analytics beacon gets its own limiter |
 | L-4 | `nepali` Snowball stemming quality unverified on real text | Evaluate with owner-supplied sample text in Phase 4; `pgroonga` fallback |
 | L-5 | Hosted Auth settings must be mirrored by hand from `config.jsonc` | Runbook step 3; re-checked by Claude via MCP |
+| L-6 | Comments check only that the **work** is public; a comment attached to an unpublished or trashed chapter of a public work stays visible (and new ones can be added) | Comments phase: check `is_section_public` when `section_id` is set |
