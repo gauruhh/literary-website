@@ -49,6 +49,7 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 | `030_content.test.sql` | ST-01–04, visibility of sections/pages/media/collections, publish/republish/unpublish, draft edits invisible until republish, **verse whitespace preserved**, integrity checks |
 | `040_community.test.sql` | ST-05, 05b, 06, 13; moderation + audit; replies; reports; reactions and counters |
 | `050_storage_audit.test.sql` | Buckets and limits, ST-07, avatar folders, aal1/aal2 storage, audit log contents and immutability |
+| `060_autosave.test.sql` (Phase 3 M3) | Save and restore functions: no `anon` execute; reader and aal1 admin refused; version bump; verse stored exactly; checkpoints at most every 10 min; a stale version returns `conflict` and writes nothing; manual saves always recorded (unchanged text not duplicated); overwrite keeps `replaced`; restore keeps `before_restore` and refuses a stale version or another work's revision; unknown modes, non-NFC titles and non-documents refused. Recovery keys: created only by their own aal2 admin, key chosen by the database, invisible to aal1, other accounts and anon; deletable only by the owner. Readers cannot write revisions |
 
 ### Signed-in admin tests (Phase 3 M1, OI-25)
 Workflow `admin-auth.yml` (CI only) starts the local Supabase stack, creates a test admin and a
@@ -68,6 +69,19 @@ distraction-free mode, save, then read the draft back **from Postgres** and comp
 byte, reopen it, run axe, and assert no CSP violations; a padded title is refused and the stored
 draft kept. The workflow also runs on changes to `src/lib/content/**`, `src/components/admin/**`
 and `src/styles/**`.
+
+`e2e-auth/autosave.spec.ts` (Phase 3 M3, runs between the two above) signs in once and then,
+reading Postgres directly to check what was stored: autosave within 3 s of typing stopping;
+**Offline** when the connection drops (encrypted local copy with no readable text), saved on
+reconnect; **Save failed** on a server error, saved on **Retry now**; a tab closed while
+offline, then **recovered** from the local copy (editing paused until the choice); **two
+windows** editing at once (conflict shown, nothing overwritten, both texts kept in the history
+whichever is chosen); **history** preview and restore of placeholder verse byte for byte, with
+the replaced draft kept; another account's local copies deleted; **sign-out** warns about
+unsaved writing, then deletes local copies and the server-side key. Unit tests cover the
+autosave controller with fake timers (`src/features/editor/autosave.test.ts`) and the
+encryption (`recovery-crypto.test.ts`: round trip, no readable text, fresh IVs, wrong key,
+owner, work or tampering refused).
 
 ## 3. Critical E2E journeys
 
