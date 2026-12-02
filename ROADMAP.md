@@ -77,7 +77,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-07 | Security | `next-intl` transitive install scripts (`@swc/core`, `@parcel/watcher`) not explicitly approved by npm | Phase 7 (supply-chain review) |
 | OI-08 | Accessibility | Nepali UI strings and reaction labels are drafts/provisional (`docs/i18n/ne-ui-review.md`) | Owner review; before launch |
 | OI-09 | Accessibility | Screen-reader pass (NVDA + TalkBack) not yet done; only axe automated checks | Phase 4 |
-| OI-10 | Tooling | ESLint 9 (plugins don't support 10 yet): deprecation warnings | When plugins support ESLint 10 |
+| OI-10 | Tooling | ESLint 9 is deprecated. ESLint 10 (Dependabot #6) passes lint, typecheck and E2E in CI | Owner approves #6 |
 | OI-11 | i18n | Dates are Gregorian only (no Bikram Sambat); `/` always goes to `/ne`, with no remembered locale (ADR-017 mentions a cookie) | Phase 4 |
 | OI-12 | Design | Major visual/artistic redesign deferred by owner until core functionality is complete | After Phase 6 |
 | OI-13 | SEO | Site is `noindex` during preview | Phase 7 |
@@ -86,7 +86,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-17 | Accessibility | The mobile Contents menu needs JavaScript to open (it can't open before hydration or with JS off). Tests now wait for hydration (`data-ready`) | Phase 4: consider a native `<details>` disclosure enhanced by JS |
 | OI-18 | Security | HSTS and `upgrade-insecure-requests` are sent only when `VERCEL=1` or `NEXT_PUBLIC_SITE_URL` is https. A non-Vercel HTTPS host must set the https site URL | Phase 7: check headers on the real domain; consider HSTS `preload` |
 | OI-19 | Tooling | TypeScript 7 is blocked: typescript-eslint doesn't support it (Dependabot PR #4 failed lint). Dependabot now ignores TypeScript majors | When typescript-eslint supports TS 7; remove the `ignore` in `.github/dependabot.yml` |
-| OI-20 | Tooling | Open Dependabot PRs #1–#3 await the owner's approval (reviewed 2026-12-02, see the Phase 2 status). PR #4 is incompatible | Owner decision |
+| OI-20 | Tooling | Dependabot PRs #3, #5 and #6 await the owner's approval (reviewed 2026-12-02, see the Phase 2 status). #1, #2 and #4 were closed by Dependabot | Owner decision |
 | OI-16 | Security | Hosted Auth settings (password policy, email confirmation, MFA, hook) are mirrored by hand from `supabase/config.jsonc` | Phase 2 apply runbook; re-check via MCP |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)
@@ -118,7 +118,7 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | Backups | ✅ `.github/workflows/backup.yml` (inactive until secrets) + `docs/runbooks/backup-restore.md` |
 | Apply procedure | ✅ `docs/runbooks/apply-phase-2-migrations.md` |
 | CI cost | ✅ Database tests moved to `database.yml` (runs only on database changes); docs-only changes skip CI; Dependabot monthly, grouped, 7-day cooldown; local Playwright limited to one worker |
-| Dependabot PRs | #1 upload-artifact 4→7 and #2 checkout 5→7: compatible (we don't use `pull_request_target`; inputs unchanged). #3 React 19.3.0→19.3.1: typecheck, unit and Chromium/WebKit E2E pass locally. All three failed CI only because they branched before the fixes. #4 TypeScript 7 + ESLint 10: incompatible, don't merge. **Awaiting owner approval** |
+| Dependabot PRs | After the config change Dependabot regrouped them. **#3** React 19.3.0→19.3.1: CI green (all browsers) and passed locally. **#5** (replaces #1, #2) checkout 5→7 + upload-artifact 4→7: compatible by review (we don't use `pull_request_target`; same inputs; Node 24 runtime), but GitHub started no CI run for it; needs `@dependabot rebase` to get checks. **#6** (replaces #4) ESLint 9→10 alone: CI green. #4's TypeScript 7 is incompatible (typescript-eslint) and now ignored. **None merged; awaiting owner approval** |
 | Generated types | ✅ `src/lib/supabase/database.types.ts` from the CI-migrated schema; clients typed; CI fails if it drifts from the migrations |
 | Advisors 0 lints | ⏳ After the owner applies the migrations |
 | New dependencies | `@supabase/supabase-js` 2.120.0 (MIT, 686 KB unpacked, updated 2026-11-30), `@supabase/ssr` 0.12.7 (MIT, 324 KB, 2026-09-08), `zod` 4.6.7 (MIT, already transitive), `server-only` 0.0.1 (MIT, empty marker). All pinned exactly |
