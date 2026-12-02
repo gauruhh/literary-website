@@ -217,7 +217,6 @@ export function LiteraryEditor({
       },
       initialVersion,
     );
-    controller.reset(initialVersion, initialSavedAt);
     controllerRef.current = controller;
     const onOnline = () => controller.retry();
     window.addEventListener("online", onOnline);
