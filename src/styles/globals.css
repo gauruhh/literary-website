@@ -15,6 +15,7 @@
   --sepia-text: #76603f;
   --night: #141414;
   --on-night: #e9e2d4;
+  --danger: #9b1c1c; /* form errors (admin area) */
 }
 
 [data-theme="dark"] {
@@ -26,6 +27,7 @@
   --ink-muted: #b3a894;
   --sepia: #c4a27e;
   --sepia-text: #c4a27e;
+  --danger: #f2a7a7;
 }
 
 @theme inline {
@@ -38,6 +40,7 @@
   --color-sepia-text: var(--sepia-text);
   --color-night: var(--night);
   --color-on-night: var(--on-night);
+  --color-danger: var(--danger);
 
   /* Latin faces first; Devanagari glyphs fall through to Noto Serif Devanagari. */
   --font-display: var(--font-playfair), var(--font-deva), Georgia, "Times New Roman", serif;

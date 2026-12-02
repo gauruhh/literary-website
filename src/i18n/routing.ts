@@ -10,6 +10,9 @@ export const routing = defineRouting({
   defaultLocale: "ne",
   localePrefix: "always",
   localeDetection: false,
+  // No remembered locale (OI-11), so no cookie: public responses must stay cookie-free and
+  // cacheable now that the proxy runs on every page.
+  localeCookie: false,
 });
 
 export type AppLocale = (typeof routing.locales)[number];

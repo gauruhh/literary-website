@@ -48,6 +48,7 @@ const PAIRS: [string, string, number][] = [
   ["paper", "sepia-text", 4.5], // sepia spine
   ["ink", "parchment", 4.5], // parchment spine
   ["on-night", "night", 4.5], // manga covers, night spine
+  ["danger", "paper", 4.5], // form errors
 ];
 
 describe.each([

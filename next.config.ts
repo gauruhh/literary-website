@@ -2,27 +2,20 @@ import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
 import { assertEnvAtBuild } from "./src/lib/env";
-import { buildSecurityHeaders } from "./src/lib/security/headers";
+import {
+  buildCommonSecurityHeaders,
+  buildContentSecurityPolicy,
+  isHttpsOnly,
+  originOf,
+} from "./src/lib/security/headers";
 
 const isDev = process.env.NODE_ENV !== "production";
 
 // The browser talks to Supabase (auth, data) and loads public images from its Storage CDN.
-const supabaseOrigin = (() => {
-  try {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL
-      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
-      : null;
-  } catch {
-    return null;
-  }
-})();
+const supabaseOrigin = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
-// HSTS and `upgrade-insecure-requests` only where the site is really served over HTTPS:
-// Vercel deployments (always HTTPS) or an explicit https:// NEXT_PUBLIC_SITE_URL.
-// Production builds served over plain HTTP (local `next start`, CI E2E) must not send them.
-const httpsOnly =
-  !isDev &&
-  (process.env.VERCEL === "1" || (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://"));
+// HSTS and `upgrade-insecure-requests` only where the site is really served over HTTPS.
+const httpsOnly = isHttpsOnly(process.env, isDev);
 
 const withNextIntl = createNextIntlPlugin({
   requestConfig: "./src/i18n/request.ts",
@@ -42,10 +35,14 @@ const baseConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     const origins = supabaseOrigin ? [supabaseOrigin] : [];
+    const options = { isDev, httpsOnly, connectSrc: origins, imgSrc: origins };
     return [
+      { source: "/:path*", headers: buildCommonSecurityHeaders(options) },
+      // The static CSP covers everything except the admin area, whose strict per-request nonce
+      // policy is set by the proxy (src/proxy.ts). Two policies would both be enforced.
       {
-        source: "/:path*",
-        headers: buildSecurityHeaders({ isDev, httpsOnly, connectSrc: origins, imgSrc: origins }),
+        source: "/((?!admin(?:/|$)).*)",
+        headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
       },
     ];
   },

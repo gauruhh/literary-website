@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type FakeClient = { auth: { getClaims: () => Promise<{ data: null; error: null }> } };
+type ClaimsResult = { data: { claims: Record<string, unknown> } | null; error: Error | null };
+type FakeClient = { auth: { getClaims: () => Promise<ClaimsResult> } };
 
-const getClaims = vi.fn(async () => ({ data: null, error: null }));
+const getClaims = vi.fn(async (): Promise<ClaimsResult> => ({ data: null, error: null }));
 const createServerClient = vi.fn<(url: string, key: string, options: unknown) => FakeClient>(
   () => ({ auth: { getClaims } }),
 );
@@ -40,16 +41,29 @@ describe("proxy session refresh (Phase 2 AC5)", () => {
 
   it("does no auth work for anonymous visitors, so public pages stay cacheable", async () => {
     const response = NextResponse.next();
-    const result = await refreshSession(requestWith("theme=dark"), response);
-    expect(result).toBe(response);
+    const claims = await refreshSession(requestWith("theme=dark"), response);
+    expect(claims).toBeNull();
     expect(createServerClient).not.toHaveBeenCalled();
-    expect(result.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBeNull();
   });
 
   it("validates and refreshes the session with getClaims when an auth cookie exists", async () => {
     await refreshSession(requestWith("sb-abcd-auth-token=x"), NextResponse.next());
     expect(createServerClient).toHaveBeenCalledOnce();
     expect(getClaims).toHaveBeenCalledOnce();
+  });
+
+  it("returns the verified claims for the admin gate, and null when verification fails", async () => {
+    const claims = { sub: "11111111-1111-4111-8111-111111111111", aal: "aal2" };
+    getClaims.mockResolvedValueOnce({ data: { claims }, error: null });
+    await expect(
+      refreshSession(requestWith("sb-abcd-auth-token=x"), NextResponse.next()),
+    ).resolves.toEqual(claims);
+
+    getClaims.mockResolvedValueOnce({ data: null, error: new Error("invalid JWT") });
+    await expect(
+      refreshSession(requestWith("sb-abcd-auth-token=forged"), NextResponse.next()),
+    ).resolves.toBeNull();
   });
 
   it("writes refreshed cookies and Supabase's no-store headers onto the response", async () => {
@@ -82,7 +96,9 @@ describe("proxy session refresh (Phase 2 AC5)", () => {
 
   it("skips refresh when Supabase is not configured", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-    await refreshSession(requestWith("sb-abcd-auth-token=x"), NextResponse.next());
+    await expect(
+      refreshSession(requestWith("sb-abcd-auth-token=x"), NextResponse.next()),
+    ).resolves.toBeNull();
     expect(createServerClient).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,130 @@
+name: Admin auth
+
+# Signed-in admin flows (Phase 3 M1, OI-25) against an ephemeral LOCAL Supabase stack:
+# real sign-in, TOTP enrolment and step-up, access-token claims, MFA enforcement in RLS,
+# sign-out and role revocation. Never connects to a hosted project; uses no secrets and no
+# service-role key (test users sign up through the public API like anyone else).
+# Runs when authoring code, auth/session code, shared dependencies or database policies change.
+on:
+  pull_request:
+    paths:
+      - "src/app/admin/**"
+      - "src/features/**"
+      - "src/lib/auth/**"
+      - "src/lib/supabase/**"
+      - "src/lib/security/**"
+      - "src/lib/env.ts"
+      - "src/proxy.ts"
+      - "next.config.ts"
+      - "e2e-auth/**"
+      - "tests/support/**"
+      - "playwright.auth.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "supabase/migrations/**"
+      - "supabase/config.jsonc"
+      - ".github/workflows/admin-auth.yml"
+  push:
+    branches: [main, develop]
+    paths:
+      - "src/app/admin/**"
+      - "src/features/**"
+      - "src/lib/auth/**"
+      - "src/lib/supabase/**"
+      - "src/lib/security/**"
+      - "src/lib/env.ts"
+      - "src/proxy.ts"
+      - "next.config.ts"
+      - "e2e-auth/**"
+      - "tests/support/**"
+      - "playwright.auth.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "supabase/migrations/**"
+      - "supabase/config.jsonc"
+      - ".github/workflows/admin-auth.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-auth-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  admin-auth:
+    name: Admin sign-in · MFA · claims (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      SUPABASE_CLI: supabase@3.5.0
+      E2E_PORT: "3200"
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3200
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Start local Supabase and apply migrations
+        run: npx -y "$SUPABASE_CLI" start
+
+      - name: Export local stack settings
+        run: |
+          npx -y "$SUPABASE_CLI" status -o env > "$RUNNER_TEMP/supabase.env"
+          get() { grep -E "^$1=" "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+          api="$(get API_URL)"; key="$(get PUBLISHABLE_KEY)"; db="$(get DB_URL)"
+          if [ -z "$api" ] || [ -z "$key" ] || [ -z "$db" ]; then
+            echo "::error::Could not read API_URL, PUBLISHABLE_KEY and DB_URL from supabase status"
+            cut -d= -f1 "$RUNNER_TEMP/supabase.env"
+            exit 1
+          fi
+          case "$key" in sb_publishable_*) ;; *) echo "::error::Expected a publishable key"; exit 1 ;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key"
+            echo "E2E_DB_URL=$db"
+          } >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/supabase.env"
+
+      - name: Create test users (public sign-up API, then confirm and grant as postgres)
+        run: |
+          admin_pw="Aa1$(openssl rand -hex 12)"; reader_pw="Aa1$(openssl rand -hex 12)"
+          echo "::add-mask::$admin_pw"; echo "::add-mask::$reader_pw"
+          signup() {
+            curl -sS -f -o /dev/null -X POST "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/signup" \
+              -H "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+              --data "{\"email\":\"$1\",\"password\":\"$2\",\"data\":{\"display_name\":\"$3\"}}"
+          }
+          signup e2e-admin@example.com "$admin_pw" "Test Admin"
+          signup e2e-reader@example.com "$reader_pw" "Test Reader"
+          psql "$E2E_DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          update auth.users set email_confirmed_at = now()
+            where email in ('e2e-admin@example.com', 'e2e-reader@example.com');
+          insert into public.user_roles (user_id, role)
+            select id, 'admin' from auth.users where email = 'e2e-admin@example.com';
+          SQL
+          {
+            echo "E2E_ADMIN_EMAIL=e2e-admin@example.com"
+            echo "E2E_ADMIN_PASSWORD=$admin_pw"
+            echo "E2E_READER_EMAIL=e2e-reader@example.com"
+            echo "E2E_READER_PASSWORD=$reader_pw"
+          } >> "$GITHUB_ENV"
+
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.auth.config.ts
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: admin-auth-report
+          path: playwright-report
+          retention-days: 7
+      - name: Stop Supabase
+        if: always()
+        run: npx -y "$SUPABASE_CLI" stop --no-backup

@@ -7,7 +7,8 @@ experience: this is not a portfolio, a blog or a social network.
 
 > **Status (2026-12-03):** Phases 1 (foundation) and 2 (database and security) are complete.
 > The Phase 2 migrations are applied to the development database only; nothing is deployed.
-> Phase 3 (authoring) awaits the owner's approval of its plan. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
+> Phase 3 (authoring) is in progress: milestone 1 (administrator sign-in with two-factor
+> authentication) is done. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
 > the repository is clearly labelled placeholder text.
 
 ## Contents
@@ -67,6 +68,12 @@ Architectural decisions and their reasons are recorded as ADRs in `ARCHITECTURE.
 - An encrypted nightly backup workflow (inactive until the owner adds its secrets) and
   restore runbooks.
 
+**Phase 3: authoring (in progress)**
+- Milestone 1: an English-only admin area at `/admin` with email/password sign-in, TOTP
+  two-factor set-up and verification, sign-out, and a dashboard; a strict per-request nonce
+  CSP; access checked in the proxy, on every page and action, and by RLS
+  (`docs/runbooks/admin-mfa.md`).
+
 ## Getting started
 ### Prerequisites
 - Node 26 and npm (see `.nvmrc`).
@@ -114,6 +121,7 @@ Database tests (pgTAP), SQL lint and type generation run only in CI (`TESTING.md
 |---|---|---|
 | `ci.yml` | Pushes to `develop`/`main` and PRs that change app code | Typecheck · lint · format · unit, then build, client-bundle secret scan, E2E and axe on Chromium, Firefox and WebKit |
 | `database.yml` | Changes under `supabase/`, the generated types, or the workflow itself | Ephemeral local Supabase: apply all migrations, pgTAP, `db lint`, type generation and a diff against the committed types |
+| `admin-auth.yml` | Changes to admin, auth, session, security or proxy code, dependencies, migrations or Auth config | Ephemeral local Supabase: real sign-in, TOTP enrolment and step-up, token claims, MFA enforcement in RLS, role revocation (Chromium) |
 | `backup.yml` | Nightly and on demand | Encrypted logical dump (inactive until secrets exist) |
 
 Docs-only changes don't trigger CI. A newer push cancels the older run on the same branch.
@@ -129,7 +137,7 @@ Dependabot opens grouped update PRs monthly, after a cooldown.
 | `TESTING.md` | Test layers, security tests (ST IDs), Definition of Done |
 | `ROADMAP.md` | Phases, acceptance criteria, open-issues register |
 | `CLAUDE.md` | Working rules for the AI coding assistant |
-| `docs/runbooks/` | Applying migrations, backup and restore |
+| `docs/runbooks/` | Applying migrations, admin sign-in and MFA, backup and restore |
 | `docs/i18n/ne-ui-review.md` | Nepali interface strings awaiting the owner's review |
 
 ## Roadmap
@@ -138,7 +146,7 @@ Dependabot opens grouped update PRs monthly, after a cooldown.
 | 0 | Prerequisites | ✅ Done |
 | 1 | Foundation: shell, i18n, theme, security headers, test harness, CI | ✅ Approved 2026-12-02 |
 | 2 | Data model and security core | ✅ Complete 2026-12-03 (dev project) |
-| 3 | Authoring: sign-in, MFA, editor, media, publishing | ⏸ Not started (plan awaits owner approval) |
+| 3 | Authoring: sign-in, MFA, editor, media, publishing | 🚧 In progress (milestone 1 of 6 done) |
 | 4 | Reading experiences: poetry, prose, manga and PDF readers | Planned |
 | 5 | Readers and community: accounts, comments, reactions, moderation | Planned |
 | 6 | Analytics and insights | Planned |

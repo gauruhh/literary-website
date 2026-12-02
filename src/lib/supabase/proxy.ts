@@ -8,18 +8,22 @@ export function hasAuthCookie(request: Pick<NextRequest, "cookies">): boolean {
 }
 
 /**
- * Refreshes an expiring session and writes the new cookies onto `response`.
+ * Refreshes an expiring session, writes the new cookies onto `response`, and returns the
+ * session's *verified* JWT claims (or null when signed out, invalid or unconfigured).
  *
  * Anonymous visitors (no auth cookie) skip this entirely, so public reading pages do no auth
  * work and stay cacheable. When a session cookie is present, getClaims() validates the JWT and
  * refreshes it if needed; Supabase also supplies no-store cache headers so a CDN never caches
  * a response carrying someone's session.
+ *
+ * The claims are for routing only (the admin gate); authorisation happens again on the page,
+ * in Server Actions and in Postgres RLS.
  */
 export async function refreshSession(
   request: NextRequest,
   response: NextResponse,
-): Promise<NextResponse> {
-  if (!hasAuthCookie(request) || !hasSupabaseEnv()) return response;
+): Promise<unknown> {
+  if (!hasAuthCookie(request) || !hasSupabaseEnv()) return null;
 
   const env = readPublicEnv();
   const supabase = createServerClient(
@@ -43,6 +47,6 @@ export async function refreshSession(
   );
 
   // Do not put code between client creation and getClaims(): it is what refreshes the token.
-  await supabase.auth.getClaims();
-  return response;
+  const { data, error } = await supabase.auth.getClaims();
+  return error || !data ? null : data.claims;
 }

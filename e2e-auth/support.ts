@@ -1,0 +1,73 @@
+import { execFileSync } from "node:child_process";
+import type { BrowserContext } from "@playwright/test";
+
+/** Settings exported by the admin-auth workflow from the local Supabase stack. */
+export function env(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set (run via .github/workflows/admin-auth.yml)`);
+  return value;
+}
+
+export const supabaseUrl = () => env("NEXT_PUBLIC_SUPABASE_URL");
+export const publishableKey = () => env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+
+/** Runs SQL on the LOCAL test database as `postgres` (the role the SQL Editor uses). */
+export function sql(statement: string): string {
+  const url = env("E2E_DB_URL");
+  if (!/@(127\.0\.0\.1|localhost):54322\//.test(url)) {
+    throw new Error("E2E_DB_URL must be the local Supabase database");
+  }
+  return execFileSync("psql", [url, "-v", "ON_ERROR_STOP=1", "-tAc", statement], {
+    encoding: "utf8",
+  }).trim();
+}
+
+export const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+
+export type JwtClaims = {
+  sub?: string;
+  role?: string;
+  aal?: string;
+  user_role?: string;
+  amr?: { method: string }[];
+};
+
+export function decodeJwt(token: string): JwtClaims {
+  const payload = token.split(".")[1];
+  if (!payload) throw new Error("Not a JWT");
+  return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as JwtClaims;
+}
+
+/** Reads the access token from @supabase/ssr's (possibly chunked) session cookie. */
+export async function accessTokenFromCookies(context: BrowserContext): Promise<string | null> {
+  const chunks = (await context.cookies())
+    .map((cookie) => ({ cookie, match: /^sb-.+-auth-token(?:\.(\d+))?$/.exec(cookie.name) }))
+    .filter((entry) => entry.match)
+    .sort((a, b) => Number(a.match![1] ?? 0) - Number(b.match![1] ?? 0))
+    .map((entry) => entry.cookie.value);
+  if (chunks.length === 0) return null;
+  let raw = chunks.join("");
+  if (raw.startsWith("base64-")) raw = Buffer.from(raw.slice(7), "base64url").toString("utf8");
+  const session = JSON.parse(decodeURIComponent(raw)) as { access_token?: string };
+  return session.access_token ?? null;
+}
+
+/** A password sign-in through the public Auth API (no browser), as any client could do. */
+export async function passwordToken(email: string, password: string): Promise<string> {
+  const response = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: publishableKey(), "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) throw new Error(`Password grant failed: ${response.status}`);
+  return ((await response.json()) as { access_token: string }).access_token;
+}
+
+/** Reads a table through the Data API with a given access token; RLS decides the rows. */
+export async function restSelect(table: string, token: string): Promise<unknown[]> {
+  const response = await fetch(`${supabaseUrl()}/rest/v1/${table}?select=*`, {
+    headers: { apikey: publishableKey(), Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`${table}: HTTP ${response.status}`);
+  return (await response.json()) as unknown[];
+}

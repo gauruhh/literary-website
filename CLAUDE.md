@@ -2,7 +2,7 @@
 
 Independent literary publishing platform (name TBD: use `{{SITE_NAME}}`). Single administrator-author publishes poetry, stories, essays, manga/illustrated works and PDFs; visitors read; registered readers comment and react. Bilingual (Nepali/English).
 
-**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) complete 2026-12-03: the owner applied the 7 migrations to the dev project and the read-only check passed. **Phase 3 (authoring) starts only after the owner approves its plan.** New migrations are still applied only by the owner. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
+**Current phase:** Phase 1 approved (2026-12-02). Phase 2 (database & security) complete 2026-12-03. **Phase 3 (authoring) in progress**: plan approved 2026-12-03 (ROADMAP.md, Phase 3); milestone 1 (admin sign-in + TOTP) done; milestone 2 starts only after the owner's live TOTP check. New migrations are still applied only by the owner. Major visual redesign is deferred until core features are done (owner, 2026-12-02).
 
 ## Read first
 - REQUIREMENTS.md: what we build (IDs FR-xx, NFR-xx, SR-xx)
@@ -40,6 +40,8 @@ npm run test:e2e     # playwright, Chromium only and 1 worker locally; Firefox/W
 # DB/pgTAP, integration and full E2E run in GitHub Actions only (no local Docker, ADR-016):
 #   Workflow database.yml (only on supabase/** or types changes): npx supabase@3.5.0 start → test db
 #   → db lint → gen types --local, diffed against the committed database.types.ts
+# Workflow admin-auth.yml (admin/auth/proxy/security code, deps, migrations): local Supabase
+#   stack + `playwright test -c playwright.auth.config.ts` (e2e-auth/: sign-in, TOTP, claims)
 # NEVER run `supabase test db --linked` or `supabase db reset --linked`.
 node scripts/ne-review.mjs   # regenerate docs/i18n/ne-ui-review.md after editing messages
 # Types: download the `database-types` artifact from the database.yml run (or, after the owner

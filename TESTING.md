@@ -30,13 +30,13 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 | ST-05b | Anon/other reader lists comments of a work that has a pending comment | Pending comment not visible; the author sees it as `pending` · `040_community` |
 | ST-06 | Reader updates another user's comment/profile | 0 rows affected, rows intact · `020_identity`, `040_community` |
 | ST-07 | Anon lists `media-private` objects / fetches a private path | 0 rows via the API (no anon policy); bucket is not public · `050_storage_audit` |
-| ST-08 | Request `/admin` as anon or reader | Redirect to login / 404; server action calls return 403 |
+| ST-08 | Request `/admin` as anon or reader | Redirect to sign-in (303 from the proxy); a reader who signs in is refused and signed out; a forged admin token is rejected; aal1 admins are held at MFA · `e2e/admin.spec.ts`, `e2e-auth/admin-auth.spec.ts`, `src/lib/auth/admin-gate.test.ts` |
 | ST-09 | Upload a `.png` whose bytes are HTML/SVG/PDF | Rejected |
 | ST-10 | Upload an image with EXIF GPS | Stored variants contain no EXIF |
 | ST-11 | Comment body containing `<script>` / `javascript:` link | Rendered as inert text |
 | ST-12 | Content doc containing an unknown node type or `javascript:` href | Rejected by schema on save |
 | ST-13 | 11 comments in 1 minute from one account | 11th rejected with `PT429` (PostgREST → HTTP 429) · `040_community` |
-| ST-14 | Response headers on public and admin pages | CSP, HSTS, nosniff, Referrer-Policy, frame-ancestors present |
+| ST-14 | Response headers on public and admin pages | CSP, HSTS (HTTPS only), nosniff, Referrer-Policy, frame-ancestors present; admin pages: per-request nonce CSP without `'unsafe-inline'` scripts, `no-store`, `noindex`, and no CSP violations at runtime · `headers.test.ts`, `e2e/foundation.spec.ts`, `e2e/admin.spec.ts` |
 | ST-15 | Built client bundles | Contain no service-role key or other secrets (grep in CI); the env check also refuses secret/service-role keys in `NEXT_PUBLIC_*` (`src/lib/env.test.ts`) |
 | ST-16 | Analytics tables | Contain no IP addresses or user agents |
 
@@ -49,6 +49,17 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 | `030_content.test.sql` | ST-01–04, visibility of sections/pages/media/collections, publish/republish/unpublish, draft edits invisible until republish, **verse whitespace preserved**, integrity checks |
 | `040_community.test.sql` | ST-05, 05b, 06, 13; moderation + audit; replies; reports; reactions and counters |
 | `050_storage_audit.test.sql` | Buckets and limits, ST-07, avatar folders, aal1/aal2 storage, audit log contents and immutability |
+
+### Signed-in admin tests (Phase 3 M1, OI-25)
+Workflow `admin-auth.yml` (CI only) starts the local Supabase stack, creates a test admin and a
+test reader through the public sign-up API (confirmed and granted as `postgres`; no
+service-role key), builds the app against it and runs `e2e-auth/` on Chromium:
+reader refused and no session kept; real access-token claims (`user_role` only for the admin);
+aal1 admin held at MFA and given **no rows** by RLS with its real token; TOTP enrolment (codes
+from `tests/support/totp.ts`, RFC 6238-tested) → aal2 with `amr` totp and audit rows visible;
+sign-out; wrong code rejected; role revocation effective while the old token is still valid.
+It runs when admin, auth, session, security or proxy code, shared dependencies
+(`package*.json`) or database migrations and Auth config change.
 
 ## 3. Critical E2E journeys
 

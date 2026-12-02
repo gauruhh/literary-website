@@ -1,6 +1,6 @@
 # Roadmap & Phased Implementation Plan
 
-> Status: **Phase 1 approved by the owner 2026-12-02** (technical foundation; visual redesign deferred until core features are done). **Phase 2 complete 2026-12-03**: the owner applied the migrations to the dev project and Claude's read-only check passed. **Phase 3 not started**: it begins only after the owner approves its plan.
+> Status: **Phase 1 approved by the owner 2026-12-02** (technical foundation; visual redesign deferred until core features are done). **Phase 2 complete 2026-12-03**: the owner applied the migrations to the dev project and Claude's read-only check passed. **Phase 3 in progress** (plan approved 2026-12-03): milestone 1 (admin sign-in and MFA) implemented; the owner's live TOTP check comes before milestone 2.
 > Each phase ends with a review gate: the owner approves before the next phase begins. Acceptance criteria (AC) are measurable and map to the REQUIREMENTS.md IDs.
 
 ## Phase 0: Prerequisites (owner actions, no code)
@@ -73,7 +73,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-03 | Performance | Lora italic not loaded (cut for weight); display italics are synthesised | Phase 4 (load italic on reading pages only) |
 | OI-04 | Browser compat | First CI run (46859430099): Firefox passed; mobile WebKit failed because HSTS/`upgrade-insecure-requests` were sent over plain HTTP (no CSS/JS loaded). Fixed (headers now only on HTTPS deployments), which then surfaced a header overflow at 393 px and skip-link focus in WebKit, both fixed. ✅ **Closed**: CI run 46866141610 passed on Chromium, Firefox and WebKit. Locally only Chromium runs (one worker); Firefox and WebKit are left to CI | Closed 2026-12-02 |
 | OI-05 | Browser compat | Node vs browser ICU differ for Nepali digits; client islands must use `toLocaleDigits` (`src/lib/i18n/digits.ts`) | Ongoing rule; lint rule candidate in Phase 3 |
-| OI-06 | Security | CSP allows `'unsafe-inline'` scripts on public pages (ADR-013) | Phase 3 (nonce CSP on admin routes); re-evaluate for public pages in Phase 7 |
+| OI-06 | Security | CSP allows `'unsafe-inline'` scripts on public pages (ADR-013). ✅ The admin area now has a strict per-request nonce CSP (Phase 3 M1) | Public pages: re-evaluate in Phase 7 |
 | OI-07 | Security | `next-intl` transitive install scripts (`@swc/core`, `@parcel/watcher`) not explicitly approved by npm | Phase 7 (supply-chain review) |
 | OI-08 | Accessibility | Nepali UI strings and reaction labels are drafts/provisional (`docs/i18n/ne-ui-review.md`) | Owner review; before launch |
 | OI-09 | Accessibility | Screen-reader pass (NVDA + TalkBack) not yet done; only axe automated checks | Phase 4 |
@@ -159,6 +159,39 @@ Admin dashboard shell, TipTap editor with literary nodes (verse/stanza, epigraph
 - The editor bundle is absent from reader routes (bundle analyser check).
 - **Access-token claims (OI-25):** a signed-in session's JWT carries `user_role: "admin"` only for the admin and no `user_role` for a reader; revoking the role removes admin rights on the next query even while the old token still carries the claim (the database reads `user_roles`, never the claim).
 - **MFA enforcement (OI-25):** an aal1 admin session is redirected to TOTP enrolment/verification and every admin action fails; after a TOTP step-up (aal2) the same actions succeed; ST-08 passes (anon and readers get no admin page or action). Tested by E2E against the local Supabase stack in CI and confirmed once by the owner on the dev project.
+
+### Phase 3 plan (approved by the owner 2026-12-03)
+Six milestones, each committed and CI-green before the next: **M1** admin sign-in and MFA · **M2** content schema and editor · **M3** drafts, autosave, revisions · **M4** publishing · **M5** media pipeline · **M6** hardening and review. Owner reports after M1, M3 and M5; the owner verifies M1 live before M2 starts.
+
+**Owner decisions:** TipTap 3 open-source packages and `sharp` approved, subject to licence, maintenance, compatibility and bundle checks at the time they are added; Supabase's own TOTP QR image is used (no `qrcode` package). Admin interface English-only; the editor must fully support Nepali and English literature. Scheduled publishing deferred ("Later"). Test texts are clearly labelled placeholders; the owner's own literature is used for the fidelity review later (Phase 7). Dependabot updates, site name, licence and the final Nepali translation review are deferred. **Backups must be configured and a backup verified before real literature is stored** (needs the owner's two secrets, `docs/runbooks/backup-restore.md`).
+
+**Additional owner requirements (2026-12-03) and where they land:**
+| Requirement | Decision |
+|---|---|
+| Manual save alongside autosave | M3 |
+| Visible word count; distraction-free writing mode | M2 |
+| Publication preview before publishing | M4 (admin-only preview rendered by the same allow-listed renderer as the public page; the full reader layouts arrive in Phase 4) |
+| Reorder poems in collections, chapters (sections) and manga pages | M4 (collections, sections), M5 (manga pages); keyboard-operable move up/down, not drag-only |
+| Preserve Nepali characters, punctuation, indentation, blank lines and stanzas | M2/M3 golden round-trip tests (already a Phase 3 AC) |
+| Export original writings in a portable format | M4: per-work export of the document JSON plus a plain-text rendering that keeps verse exactly. A whole-site archive (all works plus media) is **deferred to Phase 7**, alongside the backup restore drill |
+| Individual PDF download permissions | M5: `pdf_download_allowed` editable per work (column exists since Phase 2); the viewer enforces it in Phase 4 |
+| Local draft recovery protected from other accounts on the same browser, and cleared safely | M3: recovery copies are bound to the signed-in admin, encrypted at rest in IndexedDB, and cleared on sign-out, on a different user signing in, and after a confirmed server save. Design recorded as an ADR in M3 |
+| CI also runs when shared dependencies or database policies affecting authoring change | Done in M1: `admin-auth.yml` also triggers on `package*.json`, `supabase/migrations/**` and `supabase/config.jsonc` |
+
+### Phase 3 status
+| Milestone | Status |
+|---|---|
+| M1 admin sign-in and MFA | ✅ Implemented 2026-12-03 (below); ⏳ owner's live TOTP enrolment and Claude's read-only check |
+| M2–M6 | ⏸ Not started (M2 waits for the M1 live check) |
+
+**M1 delivered**
+- `/admin` area (English, own root layout, never indexed or cached): sign-in, TOTP set-up with Supabase's QR code, TOTP challenge on later sign-ins, sign-out, a dashboard showing the verified session (aal, role claim, methods) and recent audit entries read through RLS.
+- No sign-up or password reset in the admin area. Sign-in errors are generic (only rate limiting is distinguished). Signed-in readers are refused and signed out.
+- Optimistic gate in `src/proxy.ts` from verified claims (signed out/reader → sign-in, aal1 admin → MFA); every page and action re-checks with `checkAdminSession()`, which also requires the database role (`user_roles` is visible only to an aal2 admin under RLS), so revocation applies on the next request.
+- TOTP enrolment only while no factor is verified; replacing a factor needs the dashboard (`docs/runbooks/admin-mfa.md`).
+- Strict per-request nonce CSP on `/admin` (no `'unsafe-inline'` scripts, `'strict-dynamic'`, `base-uri 'none'`); the admin routes render fully at request time (`instant = false` + `connection()`), because a prerendered shell can't carry a nonce. Public pages keep the static policy and stay prerendered.
+- **Bug found and fixed:** the proxy matcher was written with a single backslash (`"…|.*\..*"`), which a JavaScript string turns into `.*..*` (any path), so since Phase 1 the proxy ran only on `/` and the Phase 2 session refresh never ran on other pages (its unit tests called the function directly). Fixed; next-intl's locale cookie is turned off (`localeCookie: false`, consistent with OI-11) so public pages stay cookie-free and static, which E2E now asserts.
+- Tests: 26 new unit tests (admin gate, nonce CSP, schemas, claims refresh, RFC 6238 TOTP helper); `e2e/admin.spec.ts` (gate, forged token, headers, CSP without violations, generic errors, axe) on all CI browsers; `e2e-auth/admin-auth.spec.ts` in the new **Admin auth** workflow against the local Supabase stack: reader refused, aal1 admin held at MFA with **no rows** from RLS using its real token, enrolment → aal2 with `user_role: admin` and `amr` totp, sign-out, wrong-code rejection, and revocation taking effect while the old token is still valid.
 
 ## Phase 4: Reading experiences (≈ 2 weeks)
 
