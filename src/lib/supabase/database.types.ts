@@ -363,14 +363,14 @@ isOneToOne: true
                   ]
                 },"work_sections": {
                   Row: {
-                    "created_at": string,"id": string,"position": number,"published_at": string | null,"published_doc": Json | null,"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
+                    "created_at": string,"deleted_at": string | null,"id": string,"position": number,"published_at": string | null,"published_doc": Json | null,"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -413,12 +413,48 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "custom_access_token_hook":
+            "add_collection_item":
+{ Args: { "p_collection_id": string,"p_work_id": string }; Returns: number
+                           },
+"create_section":
+{ Args: { "p_slug": string,"p_title": string,"p_work_id": string }; Returns: string
+                           },
+"create_work":
+{ Args: { "p_kind": Database["public"]['Enums']["work_kind"],"p_lang": Database["public"]['Enums']["content_lang"],"p_slug": string,"p_title": string }; Returns: string
+                           },
+"custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
                            },
+"move_collection_item":
+{ Args: { "p_collection_id": string,"p_direction": number,"p_work_id": string }; Returns: boolean
+                           },
+"move_section":
+{ Args: { "p_direction": number,"p_section_id": string }; Returns: boolean
+                           },
+"publish_collection":
+{ Args: { "p_collection_id": string }; Returns: {
+              "cover_media_id": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"kind": Database["public"]['Enums']["collection_kind"],
+"lang": Database["public"]['Enums']["content_lang"],
+"published_at": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["publish_state"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "collections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "publish_section":
-{ Args: { "p_section_id": string }; Returns: {
+{ Args: { "p_expected_version": number,"p_section_id": string }; Returns: {
               "created_at": string,
+"deleted_at": string | null,
 "id": string,
 "position": number,
 "published_at": string | null,
@@ -437,6 +473,74 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "publish_work":
+{ Args: { "p_expected_version": number,"p_work_id": string }; Returns: {
+              "comments_enabled": boolean,
+"cover_media_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"excerpt": string | null,
+"featured_rank": number | null,
+"id": string,
+"kind": Database["public"]['Enums']["work_kind"],
+"lang": Database["public"]['Enums']["content_lang"],
+"pdf_download_allowed": boolean,
+"pdf_media_id": string | null,
+"published_at": string | null,
+"published_doc": Json | null,
+"published_version": number | null,
+"reading_minutes": number | null,
+"scheduled_for": string | null,
+"search_tsv": unknown,
+"slug": string,
+"status": Database["public"]['Enums']["work_status"],
+"subtitle": string | null,
+"title": string | null,
+"translation_group": string | null,
+"updated_at": string,
+"word_count": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "works"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"purge_section":
+{ Args: { "p_confirm_slug": string,"p_section_id": string }; Returns: string
+                           },
+"purge_work":
+{ Args: { "p_confirm_slug": string,"p_work_id": string }; Returns: string
+                           },
+"remove_collection_item":
+{ Args: { "p_collection_id": string,"p_work_id": string }; Returns: undefined
+                           },
+"restore_section":
+{ Args: { "p_section_id": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"position": number,
+"published_at": string | null,
+"published_doc": Json | null,
+"reading_minutes": number | null,
+"slug": string,
+"status": Database["public"]['Enums']["publish_state"],
+"title": string | null,
+"updated_at": string,
+"work_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_sections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"restore_section_revision":
+{ Args: { "p_expected_version": number,"p_revision_id": string,"p_section_id": string }; Returns: {
+              "new_version": number,"outcome": string,"saved_at": string
+            }[]
+                           },
+"restore_work":
 { Args: { "p_work_id": string }; Returns: {
               "comments_enabled": boolean,
 "cover_media_id": string | null,
@@ -474,11 +578,111 @@ isOneToOne: false
               "new_version": number,"outcome": string,"saved_at": string
             }[]
                            },
+"save_section_draft":
+{ Args: { "p_doc": Json,"p_expected_version": number,"p_mode": string,"p_section_id": string,"p_title": string }; Returns: {
+              "new_version": number,"outcome": string,"saved_at": string
+            }[]
+                           },
 "save_work_draft":
 { Args: { "p_doc": Json,"p_expected_version": number,"p_mode": string,"p_title": string,"p_work_id": string }; Returns: {
               "new_version": number,"outcome": string,"saved_at": string
             }[]
                            },
+"trash_section":
+{ Args: { "p_section_id": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"position": number,
+"published_at": string | null,
+"published_doc": Json | null,
+"reading_minutes": number | null,
+"slug": string,
+"status": Database["public"]['Enums']["publish_state"],
+"title": string | null,
+"updated_at": string,
+"work_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_sections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"trash_work":
+{ Args: { "p_work_id": string }; Returns: {
+              "comments_enabled": boolean,
+"cover_media_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"excerpt": string | null,
+"featured_rank": number | null,
+"id": string,
+"kind": Database["public"]['Enums']["work_kind"],
+"lang": Database["public"]['Enums']["content_lang"],
+"pdf_download_allowed": boolean,
+"pdf_media_id": string | null,
+"published_at": string | null,
+"published_doc": Json | null,
+"published_version": number | null,
+"reading_minutes": number | null,
+"scheduled_for": string | null,
+"search_tsv": unknown,
+"slug": string,
+"status": Database["public"]['Enums']["work_status"],
+"subtitle": string | null,
+"title": string | null,
+"translation_group": string | null,
+"updated_at": string,
+"word_count": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "works"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"unpublish_collection":
+{ Args: { "p_collection_id": string }; Returns: {
+              "cover_media_id": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"kind": Database["public"]['Enums']["collection_kind"],
+"lang": Database["public"]['Enums']["content_lang"],
+"published_at": string | null,
+"slug": string,
+"status": Database["public"]['Enums']["publish_state"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "collections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"unpublish_section":
+{ Args: { "p_section_id": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"position": number,
+"published_at": string | null,
+"published_doc": Json | null,
+"reading_minutes": number | null,
+"slug": string,
+"status": Database["public"]['Enums']["publish_state"],
+"title": string | null,
+"updated_at": string,
+"work_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_sections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "unpublish_work":
 { Args: { "p_work_id": string }; Returns: {
               "comments_enabled": boolean,
