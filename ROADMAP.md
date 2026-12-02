@@ -128,7 +128,7 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | Generated types | ✅ `src/lib/supabase/database.types.ts` from the CI-migrated schema; clients typed; CI fails if it drifts from the migrations |
 | Hosted dev project (read-only check, 2026-12-03) | ✅ 7 migrations in order; RLS on 17/17 public tables; 44 table + 4 storage policies (= migrations); anon has `SELECT` only on the 7 public-content tables; `comments.moderated_by` not granted to readers; 0 definer functions without a pinned `search_path`; no function executable by `PUBLIC`; hook executable only by `supabase_auth_admin` (+ owner); 3 buckets with the migrated limits; 1 confirmed user with a trigger-created profile; 0 anonymous users; hosted types = committed types (138 columns, 4 functions, 9 enums) |
 | Admin bootstrap | ✅ One `admin` row for the owner's confirmed account; audit log holds exactly one `role.insert` entry (actor empty because the SQL Editor has no signed-in user, as designed). No MFA factor enrolled yet, so the account has no admin rights until Phase 3's TOTP enrolment |
-| Advisors | ✅ Accepted by the owner: security 1 WARN (leaked-password protection needs the Pro plan, OI-23); performance 23 INFO unused indexes on an empty database (OI-24). No other findings |
+| Advisors | ✅ Accepted by the owner: security 1 WARN (leaked-password protection needs the Pro plan, OI-23); performance 23 INFO unused indexes on an empty database (OI-24; 22 after M1). No other findings |
 | New dependencies | `@supabase/supabase-js` 2.120.0 (MIT, 686 KB unpacked, updated 2026-11-30), `@supabase/ssr` 0.12.7 (MIT, 324 KB, 2026-09-08), `zod` 4.6.7 (MIT, already transitive), `server-only` 0.0.1 (MIT, empty marker). All pinned exactly |
 
 #### Acceptance criteria check (2026-12-02, Database run 46872156782 and CI run 46872156798 on d92ef9a)
@@ -181,8 +181,11 @@ Six milestones, each committed and CI-green before the next: **M1** admin sign-i
 ### Phase 3 status
 | Milestone | Status |
 |---|---|
-| M1 admin sign-in and MFA | ✅ Implemented 2026-12-03 (below); ⏳ owner's live TOTP enrolment and Claude's read-only check |
-| M2–M6 | ⏸ Not started (M2 waits for the M1 live check) |
+| M1 admin sign-in and MFA | ✅ **Complete 2026-12-03**: CI green, owner's live check and Claude's read-only check passed (below) |
+| M2 content schema and editor | 🔄 In progress |
+| M3–M6 | ⏸ Not started |
+
+**M1 live verification (2026-12-03).** The owner enrolled an authenticator on the dev project and reached the dashboard, which showed: administrator role confirmed; `aal2`; role claim `admin`; methods `totp`, `password`; recent activity `role.insert` on `user_roles`. The owner also tested sign-out, sign-in again, rejection of a wrong code and acceptance of the right one. Claude's read-only check (Supabase MCP) agreed: exactly one **verified** TOTP factor and no unverified ones; three MFA challenges (enrolment and sign-in verified; the wrong code left unverified); the audit log and `user_roles` unchanged (one `role.insert`, one admin); security advisor unchanged (only the accepted OI-23 WARN); performance advisor now 22 unused-index INFO (OI-24; `audit_log_created_at_idx` is now used by the dashboard). One leftover **aal1** session (password only, from the wrong-code test) still exists; it grants nothing (every admin read and write needs aal2) and ends when it expires or on the next sign-out. Recommended: sign out once in that browser.
 
 **M1 delivered**
 - `/admin` area (English, own root layout, never indexed or cached): sign-in, TOTP set-up with Supabase's QR code, TOTP challenge on later sign-ins, sign-out, a dashboard showing the verified session (aal, role claim, methods) and recent audit entries read through RLS.
