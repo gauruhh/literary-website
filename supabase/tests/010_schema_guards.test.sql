@@ -1,0 +1,82 @@
+-- Structural guards: properties that must hold for every table and function, including
+-- ones added in later phases.
+begin;
+select no_plan();
+
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
+  'RLS is enabled on every table in public'
+);
+
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and not exists (select 1 from pg_policy p where p.polrelid = c.oid) $$,
+  'every table in public has at least one explicit policy'
+);
+
+select results_eq(
+  $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef order by 1 $$,
+  array['custom_access_token_hook'],
+  'the only SECURITY DEFINER function exposed in public is the auth hook'
+);
+
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
+  'anon cannot execute any function in public'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'public.custom_access_token_hook(jsonb)', 'execute'),
+  'readers cannot call the access token hook'
+);
+select ok(
+  has_function_privilege('supabase_auth_admin', 'public.custom_access_token_hook(jsonb)', 'execute'),
+  'Supabase Auth can call the access token hook'
+);
+
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'private') and p.prosecdef
+       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) cfg
+                       where cfg like 'search_path=%') $$,
+  'every SECURITY DEFINER function pins search_path'
+);
+
+select is_empty(
+  $$ select c.conrelid::regclass::text || '.' || c.conname
+     from pg_constraint c join pg_namespace n on n.oid = c.connamespace
+     where c.contype = 'f' and n.nspname = 'public'
+       and not exists (
+         select 1 from pg_index i
+         where i.indrelid = c.conrelid
+           and array(select unnest((i.indkey::int2[])[0:array_length(c.conkey, 1) - 1])) = c.conkey
+       ) $$,
+  'every foreign key is covered by an index'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.work_drafts', 'select')
+  and not has_table_privilege('anon', 'public.work_section_drafts', 'select'),
+  'anon has no privileges on draft tables'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.audit_log', 'insert')
+  and not has_table_privilege('authenticated', 'public.audit_log', 'update')
+  and not has_table_privilege('authenticated', 'public.audit_log', 'delete'),
+  'the audit log cannot be written through the Data API'
+);
+
+select ok(
+  not has_column_privilege('authenticated', 'public.comments', 'status', 'insert')
+  and not has_column_privilege('authenticated', 'public.comments', 'user_id', 'insert')
+  and not has_column_privilege('authenticated', 'public.comments', 'user_id', 'update'),
+  'readers cannot supply comment status or author'
+);
+
+select * from finish();
+rollback;
