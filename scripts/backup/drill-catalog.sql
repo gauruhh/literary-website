@@ -48,7 +48,7 @@ lines as (
   select 'schema-privilege|' || n || '|' || r || '|' || has_schema_privilege(r, n, 'USAGE')
   from unnest(array['public', 'private']) n cross join app_roles
   union all
-  select 'role|' || rolname || '|' || rolsuper || rolinherit || rolcreaterole || rolcreatedb || rolcanlogin || rolbypassrls
+  select 'role|' || rolname || '|' || concat_ws(',', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolbypassrls)
   from pg_roles where rolname in (select r from app_roles)
   union all
   select 'membership|' || m.rolname || '<-' || g.rolname
@@ -56,7 +56,7 @@ lines as (
   where m.rolname in (select r from app_roles) or g.rolname in (select r from app_roles)
   union all
   select 'default-privilege|' || pg_get_userbyid(d.defaclrole) || '|' || coalesce(n.nspname, '*') || '|'
-         || d.defaclobjtype || '|' || array_to_string(array(select unnest(d.defaclacl)::text order by 1), ',')
+         || d.defaclobjtype::text || '|' || array_to_string(array(select unnest(d.defaclacl)::text order by 1), ',')
   from pg_default_acl d left join pg_namespace n on n.oid = d.defaclnamespace
   where pg_get_userbyid(d.defaclrole) = 'postgres' and n.nspname in ('public', 'private')
 )
