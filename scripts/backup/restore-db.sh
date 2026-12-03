@@ -2,20 +2,21 @@
 # Restore an opened database backup into a NEW, empty Supabase project (never over production).
 #   restore-db.sh <opened-backup-dir> <target-db-url>
 #
-# pg_dump writes ALTER DEFAULT PRIVILEGES at the END of schema.sql, so a plain restore would
-# create every table and function under a fresh project's permissive defaults (ALL to anon and
-# authenticated) and the dump's GRANTs would only add to them. Applying the dump's own
-# default-privilege statements for "public" first makes the restored privileges identical to
-# the source (checked by the restore test). Everything runs in one transaction.
+# A fresh Supabase project gives anon, authenticated and service_role ALL privileges on every
+# table, sequence and function that postgres creates in "public". pg_dump records each
+# object's privileges only as GRANTs on top of "owner only", so a plain load would keep those
+# extra privileges and silently undo our revoke-then-grant layer (ADR-021). So, in the same
+# transaction: switch those defaults off, create the objects with exactly the dumped GRANTs,
+# and let the dump's own ALTER DEFAULT PRIVILEGES (at the end of schema.sql) set the final
+# defaults. The restore test checks that the restored privileges equal the source's.
 set -euo pipefail
 dir="$1"; url="$2"
-pre="$(mktemp)"; trap 'rm -f "$pre"' EXIT
-awk '
-  /^ALTER DEFAULT PRIVILEGES/ { buf = ""; collecting = 1 }
-  collecting { buf = buf $0 "\n"; if ($0 ~ /;[[:space:]]*$/) { collecting = 0; if (buf ~ /IN SCHEMA "?public"?[[:space:]]/) printf "%s", buf } }
-' "$dir/schema.sql" > "$pre"
-echo "default-privilege statements applied first: $(grep -c '^ALTER DEFAULT PRIVILEGES' "$pre" || true)"
 psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
-  --file "$dir/roles.sql" --file "$pre" --file "$dir/schema.sql" \
+  --file "$dir/roles.sql" \
+  --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role' \
+  --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role' \
+  --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role' \
+  --file "$dir/schema.sql" \
   --command 'SET session_replication_role = replica' \
   --file "$dir/data.sql" --dbname "$url"
+echo "restored into the target database"

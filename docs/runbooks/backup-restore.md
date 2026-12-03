@@ -139,10 +139,11 @@ Restore into a **new, empty** project first, never over production.
 scripts/backup/open.sh db-backup-<stamp>.tar.gz.age backup-key.txt restore
 scripts/backup/restore-db.sh restore "<new project's session-pooler URL>"
 ```
-Do not load the three files by hand with `psql`: `pg_dump` puts the default-privilege
-statements at the end of `schema.sql`, so a plain load would give `anon` and `authenticated`
-ALL privileges on every public table and function. `restore-db.sh` applies them first; the
-restore test proves the restored privileges are identical to the source.
+Do not load the three files by hand with `psql`: a fresh Supabase project gives `anon`,
+`authenticated` and `service_role` ALL privileges on every new table and function in
+`public`, and the dump can only add GRANTs, so a plain load would silently undo our
+revoke-then-grant privileges. `restore-db.sh` switches those defaults off for the restore,
+in the same transaction; the restore test proves the restored privileges equal the source's.
 Then re-upload `originals/` to the new project's `media-private` bucket under the same names
 (`aws s3 cp --recursive` against its S3 endpoint), compare row counts with the drill log, and
 open a few works in the app pointed at the new project. Processed media are rebuilt from the
