@@ -27,7 +27,11 @@ jobs:
         run: |
           # Patterns only; matches print the file and line number, never the value.
           pattern='AGE-SECRET-KEY-1[0-9A-Z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{20,}|eyJhbGciOi[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]*cm9sZSI6InNlcnZpY2Vfcm9sZS|postgres(ql)?://[^:@/[:space:]]+:[^@/$<{[:space:]]{8,}@[a-z0-9.-]+\.supabase\.(co|com)|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}'
-          if git grep -nIE "$pattern" -- . ':!package-lock.json' | cut -d: -f1,2; then
+          # git grep exits 1 when nothing matches; capture first so the pipe cannot hide it.
+          hits=$(git grep -nIE "$pattern" -- . ':!package-lock.json' || true)
+          if [ -n "$hits" ]; then
+            printf '%s
+' "$hits" | cut -d: -f1,2
             echo "::error::Possible secret committed (file:line above). Remove it, rotate the secret, and rewrite history if pushed."
             exit 1
           fi

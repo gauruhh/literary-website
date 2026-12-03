@@ -364,18 +364,22 @@ test.describe("with the admin session", () => {
     await expect(status(page)).toHaveAttribute("data-state", "error", { timeout: 10_000 });
     await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
 
-    // Declining keeps everything.
-    page.once("dialog", (dialog) => {
-      expect(dialog.message()).toContain("kept only on this device");
-      void dialog.dismiss();
-    });
+    // Declining keeps everything. The warning appears only after an asynchronous check, so
+    // wait for this dialog itself: otherwise the next step's handler can receive it too.
+    const warning = page.waitForEvent("dialog");
     await page.getByRole("button", { name: "Sign out" }).click();
+    const declined = await warning;
+    expect(declined.message()).toContain("kept only on this device");
+    await declined.dismiss();
     await expect(page).toHaveURL(workUrl);
     expect((await readRecovery(page)).count).toBe(1);
 
     // Accepting deletes the copies, the owner record and the server-side key.
-    page.once("dialog", (dialog) => void dialog.accept());
+    const again = page.waitForEvent("dialog");
     await page.getByRole("button", { name: "Sign out" }).click();
+    const accepted = await again;
+    expect(accepted.message()).toContain("kept only on this device");
+    await accepted.accept();
     await expect(page).toHaveURL(/\/admin\/login$/);
     const local = await readRecovery(page);
     expect(local.count).toBe(0);
