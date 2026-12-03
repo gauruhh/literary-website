@@ -21,8 +21,14 @@ jobs:
         run: |
           bad=$(git ls-files | grep -iE '\.age$|\.agekey$|backup-key|(^|/)keys\.txt$|\.dump$|\.sql\.gz$|\.tar\.gz$|\.pem$|\.p12$|\.pfx$|(^|/)\.env($|\.)' | grep -v '^\.env\.example$' || true)
           [ -z "$bad" ] || { echo "::error::Files that must never be committed:"; echo "$bad"; exit 1; }
-          sql=$(git ls-files '*.sql' | grep -vE '^supabase/(migrations|tests)/|^scripts/backup/(fingerprint|test-seed)\.sql$' || true)
+          sql=$(git ls-files '*.sql' | grep -vE '^supabase/(migrations|tests)/|^scripts/backup/(fingerprint|test-seed|drill-fingerprint|drill-catalog|drill-seed|access-probes)\.sql$' || true)
           [ -z "$sql" ] || { echo "::error::Unexpected SQL files (possible dump):"; echo "$sql"; exit 1; }
+      - name: Restore workflows upload nothing (they handle plaintext data)
+        run: |
+          if grep -nE 'upload-artifact|actions/cache' .github/workflows/backup-restore-drill.yml .github/workflows/backup-restore-test.yml; then
+            echo "::error::The restore drill and restore test must never upload artifacts or use caches."; exit 1
+          fi
+          echo "no upload or cache steps in the restore workflows"
       - name: No secrets in tracked files
         run: |
           # Patterns only; matches print the file and line number, never the value.

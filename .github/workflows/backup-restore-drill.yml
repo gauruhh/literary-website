@@ -1,0 +1,175 @@
+name: Backup restore drill
+
+# Restore drill (docs/runbooks/backup-restore.md, "Restore drill (option A)").
+#
+#   source: fabricated  (default; also runs on every change to the drill code)
+#     Placeholder data and a fake administrator in a throwaway local Supabase stack.
+#   source: hosted-dev  (manual only, on develop, owner-approved, typed confirmation)
+#     Reads the hosted DEV database READ-ONLY (catalog and fingerprints in READ ONLY
+#     transactions; pg_dump only reads) and restores the dump into a throwaway local stack.
+#
+# Either way: fresh dump -> sealed with a throwaway post-quantum key made in this run -> opened
+# and verified -> restored into an EMPTY LOCAL database (restore-db.sh refuses any other target)
+# -> compared with the source: data (tables incl. auth users/identities/MFA factors), RLS,
+# policies, constraints, indexes, triggers, functions, privileges, roles, default privileges,
+# schema, then access-control probes on the restored copy. Only aggregate results are printed.
+# Nothing is uploaded (checked at the end); plaintext is shredded on success, failure or cancel.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "scripts/backup/**"
+      - ".github/workflows/backup-restore-drill.yml"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "fabricated (test data) or hosted-dev (owner-approved, read-only)"
+        type: choice
+        options: [fabricated, hosted-dev]
+        default: fabricated
+      confirm:
+        description: "For hosted-dev only: type  drill-dev-readonly"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read # final check: this run uploaded no artifacts
+
+concurrency:
+  group: backup-restore-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_CLI: supabase@3.5.0
+      LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime,postgres-meta
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.source || 'fabricated' }}
+      W: ${{ github.workspace }}/../drill # private work area outside the checkout
+    steps:
+      - name: Choose the source
+        env:
+          CONFIRM: ${{ inputs.confirm }} # passed as data, never pasted into the script
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$MODE" = hosted-dev ]; then
+            if [ "$REF" != refs/heads/develop ] || [ "$CONFIRM" != drill-dev-readonly ]; then
+              echo "::error::hosted-dev needs the develop branch and the typed confirmation."; exit 1
+            fi
+          elif [ "$MODE" != fabricated ]; then echo "::error::unknown source"; exit 1; fi
+          echo "source: $MODE"
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6 # no dependency cache: nothing is cached between runs
+        with:
+          node-version: 26
+      - name: Install age
+        run: scripts/backup/install-age.sh
+      - name: Private work area
+        run: umask 077 && mkdir -p "$W" && chmod 700 "$W"
+
+      # ── Source: hosted dev (read-only) ───────────────────────────────────────────────────
+      - name: Hosted source - check the URL, catalog and fingerprint (read-only)
+        if: env.MODE == 'hosted-dev'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          scripts/backup/check-db-url.sh # masks the password and user; refuses a malformed URL
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::SUPABASE_DB_URL is not set"; exit 1; }
+          ro() { psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q \
+                   -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
+          ro scripts/backup/drill-catalog.sql > "$W/catalog-source.txt"
+          ro scripts/backup/drill-fingerprint.sql > "$W/data-before.txt"
+          echo "source catalog: $(wc -l < "$W/catalog-source.txt") items; data: $(wc -l < "$W/data-before.txt") tables"
+      - name: Hosted source - dump (read-only) and check the snapshot was consistent
+        if: env.MODE == 'hosted-dev'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          scripts/backup/check-db-url.sh
+          scripts/backup/dump-db.sh "$SUPABASE_DB_URL" "$W/dump"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q \
+            -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' \
+            -f scripts/backup/drill-fingerprint.sql -c 'COMMIT' > "$W/data-after.txt"
+          scripts/backup/compare-fingerprints.sh "source unchanged during the dump" "$W/data-before.txt" "$W/data-after.txt"
+
+      # ── Source: fabricated (local stack A) ───────────────────────────────────────────────
+      - name: Fabricated source - local stack with placeholder data and a fake administrator
+        if: env.MODE == 'fabricated'
+        run: |
+          npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
+          npx -y "$SUPABASE_CLI" status -o env > "$W/local.env"
+          . "$W/local.env"
+          curl -fsS -o /dev/null -X POST "${API_URL:?}/auth/v1/signup" -H "apikey: ${ANON_KEY:?}" \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"drill-fabricated-admin@example.com","password":"FakeDrillPassword1234"}'
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/drill-seed.sql
+          ro() { psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q \
+                   -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
+          ro scripts/backup/drill-catalog.sql > "$W/catalog-source.txt"
+          ro scripts/backup/drill-fingerprint.sql > "$W/data-before.txt"
+          scripts/backup/dump-db.sh "$LOCAL_DB" "$W/dump"
+          ro scripts/backup/drill-fingerprint.sql > "$W/data-after.txt"
+          scripts/backup/compare-fingerprints.sh "source unchanged during the dump" "$W/data-before.txt" "$W/data-after.txt"
+          echo "source catalog: $(wc -l < "$W/catalog-source.txt") items; data: $(wc -l < "$W/data-before.txt") tables"
+          npx -y "$SUPABASE_CLI" stop --no-backup
+
+      # ── Seal, open, restore into an empty LOCAL database ─────────────────────────────────
+      - name: Seal with a throwaway post-quantum key, then open and verify
+        run: |
+          age-keygen -pq -o "$W/throwaway-key.txt" 2>/dev/null
+          recipient=$(age-keygen -y "$W/throwaway-key.txt")
+          scripts/backup/seal.sh "$W/dump" "$W/drill.tar.gz.age" "$recipient"
+          test ! -e "$W/dump"
+          scripts/backup/open.sh "$W/drill.tar.gz.age" "$W/throwaway-key.txt" "$W/opened"
+      - name: Restore into an empty local stack (destination checks enforced)
+        env:
+          # Only in hosted mode: lets restore-db.sh refuse the source project as a target.
+          SUPABASE_DB_URL: ${{ env.MODE == 'hosted-dev' && secrets.SUPABASE_DB_URL || '' }}
+        run: |
+          scripts/backup/check-db-url.sh # masks again in this step (no-op when empty)
+          mv supabase/migrations "$W/migrations-aside" # the restore must recreate everything
+          npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
+          RESTORE_TARGET_LOCAL_ONLY=1 SOURCE_DB_URL="$SUPABASE_DB_URL" \
+            scripts/backup/restore-db.sh "$W/opened" "$LOCAL_DB"
+
+      # ── Compare and probe the restored copy ──────────────────────────────────────────────
+      - name: Compare the restored copy with the source (aggregate results only)
+        run: |
+          ro() { psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q \
+                   -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
+          ro scripts/backup/drill-fingerprint.sql > "$W/data-restored.txt"
+          ro scripts/backup/drill-catalog.sql > "$W/catalog-restored.txt"
+          ok=0
+          scripts/backup/compare-fingerprints.sh "data" "$W/data-before.txt" "$W/data-restored.txt" || ok=1
+          scripts/backup/compare-fingerprints.sh "structure and security" "$W/catalog-source.txt" "$W/catalog-restored.txt" || ok=1
+          npx -y "$SUPABASE_CLI" db dump --db-url "$LOCAL_DB" -f "$W/schema-restored.sql" >/dev/null 2>&1
+          if cmp -s "$W/opened/schema.sql" "$W/schema-restored.sql"; then echo "schema dump: identical"
+          else echo "schema dump: DIFFERENT ($(diff "$W/opened/schema.sql" "$W/schema-restored.sql" | grep -c '^[<>]') lines; not printed)"; ok=1; fi
+          npx -y "$SUPABASE_CLI" db dump --db-url "$LOCAL_DB" --role-only -f "$W/roles-restored.sql" >/dev/null 2>&1
+          if cmp -s "$W/opened/roles.sql" "$W/roles-restored.sql"; then echo "roles dump: identical"
+          else echo "roles dump: DIFFERENT (not printed)"; ok=1; fi
+          [ "$ok" = 0 ] || { echo "::error::The restored copy differs from the source"; exit 1; }
+      - name: Access-control probes on the restored copy
+        run: psql "$LOCAL_DB" -q -f scripts/backup/access-probes.sql
+      - name: Credentials never reach the log (fake values, simulated failures)
+        run: scripts/backup/test-credential-hiding.sh 127.0.0.1:54322
+
+      # ── Cleanup (also on failure and cancellation) ───────────────────────────────────────
+      - name: Shred plaintext and keys, stop the local stack
+        if: always()
+        run: |
+          if [ -d "$W" ]; then find "$W" -type f -exec shred -u {} + 2>/dev/null || true; rm -rf "$W"; fi
+          test ! -e "$W" && echo "work area removed"
+          npx -y "$SUPABASE_CLI" stop --no-backup >/dev/null 2>&1 || true
+      - name: This run uploaded no artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq .total_count)
+          [ "$n" = 0 ] || { echo "::error::$n artifact(s) found on this run"; exit 1; }
+          echo "no artifacts uploaded"
