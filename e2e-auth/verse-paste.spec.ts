@@ -140,6 +140,9 @@ type Layout = {
 
 /** What the browser actually rendered: computed CSS and measured line positions. */
 async function layoutOf(block: Locator): Promise<Layout> {
+  // Measure only once the block is laid out: streamed content can be in the document before
+  // it is visible (Admin auth run 47129129937 measured an indent of exactly 0 that way).
+  await expect(block).toBeVisible();
   return block.evaluate((element) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const chars: { node: Text; offset: number }[] = [];

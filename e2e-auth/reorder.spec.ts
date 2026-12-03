@@ -136,8 +136,8 @@ const collection: Target & { collectionId: string } = {
     ),
   vanish: (id) => {
     const position = sql(
-      `delete from public.collection_items where collection_id = ${quote(collection.collectionId)}
-       and work_id = ${quote(id)} returning position`,
+      `with d as (delete from public.collection_items where collection_id = ${quote(collection.collectionId)}
+       and work_id = ${quote(id)} returning position) select position from d`,
     );
     return () =>
       sql(
@@ -269,10 +269,11 @@ test("sign in once and create placeholder chapters and a collection", async ({ p
   chapters.workId = seedWork(`e2e-reorder-story-${run}`, "नमुना क्रम कथा (placeholder)", "story");
   chapters.ids = TITLES.map((title, i) => seedChapter(chapters.workId, i + 1, title, i === 0));
 
+  // A CTE, so psql prints only the id (a bare INSERT … RETURNING also prints "INSERT 0 1").
   collection.collectionId = sql(
-    `insert into public.collections (kind, slug, lang, title, status, published_at)
+    `with c as (insert into public.collections (kind, slug, lang, title, status, published_at)
      values ('series', ${quote(`e2e-reorder-series-${run}`)}, 'ne', 'नमुना क्रम शृङ्खला (placeholder)', 'published', now())
-     returning id`,
+     returning id) select id from c`,
   );
   collection.ids = TITLES.map((title, i) =>
     seedWork(`e2e-reorder-poem-${i}-${run}`, title, "poem"),
