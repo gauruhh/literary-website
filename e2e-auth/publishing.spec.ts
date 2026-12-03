@@ -76,16 +76,16 @@ async function publicPage(page: Page, path: string) {
 
 async function openEditor(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+  await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
 }
 
 async function save(page: Page) {
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toHaveText(/^Saved at /);
+  await expect(page.locator("[data-testid=save-status]:visible")).toHaveText(/^Saved at /);
 }
 
 async function typeAtEnd(page: Page, text: string) {
-  await page.locator(".literary-editor-content").click();
+  await page.locator(".literary-editor-content:visible").click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(text);
 }
@@ -120,8 +120,8 @@ test("sign in and write a story with verse", async ({ page, context }) => {
   page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
   await createWork(page, story, "story");
-  await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
-  await page.locator(".literary-editor-content").click();
+  await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
+  await page.locator(".literary-editor-content:visible").click();
   await page.getByRole("button", { name: "Verse" }).click();
   await pastePlainText(page, PLACEHOLDER_VERSE_NE);
   await save(page);
@@ -199,7 +199,7 @@ test.describe("with the admin session", () => {
     context,
   }) => {
     await openEditor(page, `/admin/works/${story.id}`);
-    await page.locator(".literary-editor-content").click();
+    await page.locator(".literary-editor-content:visible").click();
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.press("ControlOrMeta+Enter");
     await page.keyboard.type("Placeholder first edit.");
@@ -244,7 +244,9 @@ test.describe("with the admin session", () => {
       await expect(page).toHaveURL(/\/chapters\/[0-9a-f-]{36}$/);
       const id = new URL(page.url()).pathname.split("/").pop()!;
       chapters.push({ slug, id });
-      await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+      // A fresh load, so the work page's editor is not kept (hidden) in the document.
+      await page.goto(new URL(page.url()).pathname);
+      await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
       await typeAtEnd(page, `Placeholder text of ${slug}.`);
       await save(page);
     }
@@ -309,7 +311,7 @@ test.describe("with the admin session", () => {
 
   test("a series lists its published works in the chosen order", async ({ page }) => {
     await createWork(page, poem, "poem");
-    await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+    await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
     await typeAtEnd(page, "Placeholder poem line.");
     await save(page);
 
