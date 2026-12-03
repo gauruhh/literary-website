@@ -479,7 +479,7 @@ test.describe("with the admin session", () => {
         "collection.item_added",
       ]),
     );
-    await adminNav(page, "Dashboard").click();
+    await page.goto("/admin");
     await expect(page.getByTestId("audit-log")).toContainText("Work deleted permanently");
   });
 });
