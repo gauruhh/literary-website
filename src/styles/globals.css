@@ -188,6 +188,12 @@
 /* ── Reading text (Phase 3 M4: public pages and admin preview, one renderer) ─────────────
    Minimal reading styles in the current design; the full reading experience is Phase 4. */
 @layer components {
+  /* Text is shown exactly as stored, as in the editor (.ProseMirror below): spaces, tabs and
+     line breaks are never collapsed, in prose as in verse (owner decision 2026-12-03, M4). */
+  .literary-text {
+    white-space: break-spaces;
+    tab-size: 4;
+  }
   .literary-text > * + * {
     margin-top: 1em;
   }
@@ -270,6 +276,7 @@
     word-wrap: break-word;
     white-space: pre-wrap;
     white-space: break-spaces;
+    tab-size: 4; /* the same tab width as the reading pages */
   }
   .ProseMirror [contenteditable="false"] {
     white-space: normal;

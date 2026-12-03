@@ -1,7 +1,10 @@
 "use client";
 
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { closeHistory } from "@tiptap/pm/history";
+import type { Node as PMNode, Slice } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   keepUnsavedCopy,
@@ -29,6 +32,8 @@ import {
   primaryClass as primary,
 } from "./EditorPanels";
 import { editorExtensions } from "./extensions";
+import { PasteFormattingDialog, type PasteChoice } from "./PasteFormattingDialog";
+import { formattingAtRisk, normalizeLineEnds, type PasteRisk } from "./paste-formatting";
 import { base64ToBytes, importRecoveryKey } from "./recovery-crypto";
 import {
   claimRecoveryStore,
@@ -49,6 +54,15 @@ import {
  * in the history. Unsaved text is also kept, encrypted, in this browser (recovery-store.ts)
  * until the server confirms it, and offered back after a crash or lost connection.
  */
+
+/** A paste waiting for the author's choice: the clipboard text as copied, untransformed. */
+type PasteRequest = {
+  text: string;
+  slice: Slice;
+  doc: PMNode;
+  risks: PasteRisk[];
+  lines: number;
+};
 
 type Props = {
   workId: string;
@@ -119,6 +133,8 @@ export function LiteraryEditor({
   const [focusMode, setFocusMode] = useState(false);
   const [panel, setPanel] = useState<"link" | "footnote" | null>(null);
   const [revision, setRevision] = useState(0);
+  const [pasteRequest, setPasteRequest] = useState<PasteRequest | null>(null);
+  const [pasteError, setPasteError] = useState<string | null>(null);
   const textLang = lang === "mixed" ? undefined : lang;
   // Local recovery copies are kept per document: the work's own text or one chapter.
   const docId = sectionId ?? workId;
@@ -184,6 +200,8 @@ export function LiteraryEditor({
     enablePasteRules: false,
     editable: false, // enabled once any recovery copy has been checked
     editorProps: {
+      // OI-27: a paste outside Verse that could lose formatting waits for the author's choice.
+      handlePaste: (view, event, slice) => pasteGuardRef.current(view, event, slice),
       attributes: {
         class: "literary-editor-content font-body",
         role: "textbox",
@@ -199,6 +217,74 @@ export function LiteraryEditor({
   useEffect(() => {
     editorRef.current = editor;
   }, [editor]);
+
+  /* ── Paste guard (OI-27) ───────────────────────────────────────────────────────────── */
+
+  // Read through a ref: useEditor keeps the editorProps it was created with.
+  const pasteGuardRef = useRef((view: EditorView, event: ClipboardEvent, slice: Slice): boolean => {
+    // Inside Verse the clipboard's plain text is inserted exactly: nothing to ask.
+    if (view.state.selection.$from.parent.type.spec.code) return false;
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    const risks = formattingAtRisk(text);
+    if (risks.length === 0) return false; // ordinary paste: the editor's default
+    const original = normalizeLineEnds(text);
+    setPasteError(null);
+    setPasteRequest({
+      text: original,
+      slice,
+      doc: view.state.doc,
+      risks,
+      lines: original.replace(/\n$/, "").split("\n").length,
+    });
+    return true; // nothing is inserted until the author chooses
+  });
+
+  function choosePaste(choice: PasteChoice) {
+    const request = pasteRequest;
+    const view = editor?.view;
+    if (!request || !view) return;
+    if (choice === "cancel") {
+      setPasteRequest(null);
+      view.focus();
+      return;
+    }
+    if (view.state.doc !== request.doc) {
+      setPasteError("The text changed while this question was open, so nothing was pasted.");
+      return;
+    }
+    const { state } = view;
+    const tr = state.tr;
+    if (choice === "prose") {
+      tr.replaceSelection(request.slice);
+    } else {
+      const verse = state.schema.nodes.verse!.create(null, state.schema.text(request.text));
+      const matching = (doc: PMNode) => {
+        let n = 0;
+        doc.descendants((node) => {
+          if (node.type.name === "verse" && node.textContent === request.text) n += 1;
+        });
+        return n;
+      };
+      const { $from, empty } = state.selection;
+      if (empty && $from.parent.type.name === "paragraph" && $from.parent.content.size === 0) {
+        tr.replaceRangeWith($from.before(), $from.after(), verse); // an empty line becomes the verse
+      } else {
+        tr.replaceSelectionWith(verse, false);
+      }
+      if (matching(tr.doc) !== matching(state.doc) + 1) {
+        setPasteError(
+          "A Verse block cannot be placed here (for example inside a heading or pull quote). " +
+            "Cancel, move to an empty line and paste again, or paste as prose.",
+        );
+        return;
+      }
+    }
+    closeHistory(tr); // one undo step reverses exactly this paste
+    tr.setMeta("paste", true).setMeta("uiEvent", "paste").scrollIntoView();
+    view.dispatch(tr);
+    setPasteRequest(null);
+    view.focus();
+  }
 
   useEffect(() => {
     const controller = new AutosaveController(
@@ -401,13 +487,13 @@ export function LiteraryEditor({
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         controllerRef.current?.saveNow();
-      } else if (event.key === "Escape" && focusMode && !panel) {
+      } else if (event.key === "Escape" && focusMode && !panel && !pasteRequest) {
         setFocusMode(false);
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [focusMode, panel]);
+  }, [focusMode, panel, pasteRequest]);
 
   const unsaved = saveState.kind !== "saved" && saveState.kind !== "idle";
   useEffect(() => {
@@ -487,6 +573,14 @@ export function LiteraryEditor({
         <div className="mx-auto max-w-[42rem] text-lg">
           <EditorContent editor={editor} />
         </div>
+        {pasteRequest ? (
+          <PasteFormattingDialog
+            risks={pasteRequest.risks}
+            lines={pasteRequest.lines}
+            error={pasteError}
+            onChoose={choosePaste}
+          />
+        ) : null}
 
         {historyOpen ? (
           <HistoryPanel
