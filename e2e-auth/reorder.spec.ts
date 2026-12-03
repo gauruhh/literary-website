@@ -195,7 +195,15 @@ type Box = {
   width: number;
   height: number;
 };
-type RowLayout = { row: Box; title: Box; up: Box; down: Box; action: Box; overflow: boolean };
+type RowLayout = {
+  text: string;
+  row: Box;
+  title: Box;
+  up: Box;
+  down: Box;
+  action: Box;
+  overflow: boolean;
+};
 
 function layout(page: Page, t: Target): Promise<RowLayout[]> {
   return page.locator(`[data-testid="${t.row}"]`).evaluateAll((rows) =>
@@ -212,6 +220,7 @@ function layout(page: Page, t: Target): Promise<RowLayout[]> {
         };
       };
       return {
+        text: row.querySelector("[data-testid=reorder-title]")!.textContent ?? "",
         row: box(row),
         title: box(row.querySelector("[data-testid=reorder-title]")),
         up: box(row.querySelector("[data-control=up]")),
@@ -253,9 +262,12 @@ function checkLayout(rows: RowLayout[], mobile: boolean) {
     const offsets = rows.map((row) => row.up.top - row.row.top);
     for (const value of offsets) expect(value).toBeCloseTo(offsets[0]!, 0);
   }
-  // The two long titles really wrap (several lines), they are not cut off or overflowing.
-  expect(rows[0]!.title.height).toBeGreaterThan(40);
-  expect(rows[1]!.title.height).toBeGreaterThan(40);
+  // The two long titles, wherever they are now, really wrap (several lines): not cut off.
+  for (const long of [LONG_NE, LONG_EN]) {
+    const row = rows.find((candidate) => candidate.text.includes(long));
+    expect(row, long).toBeDefined();
+    expect(row!.title.height).toBeGreaterThan(40);
+  }
   return rows.map((row) => ({ up: row.up.left, down: row.down.left, action: row.action.left }));
 }
 
