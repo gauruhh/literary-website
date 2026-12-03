@@ -218,7 +218,10 @@ test.describe("with the admin session", () => {
     await save(page);
 
     await preview.getByRole("button", { name: "Publish this version" }).click();
-    await expect(preview.getByRole("alert")).toContainText("The draft changed after this preview");
+    // (Next.js adds its own empty role="alert" route announcer, so match the message.)
+    await expect(
+      preview.getByRole("alert").filter({ hasText: "The draft changed after this preview" }),
+    ).toBeVisible();
     expect((await anonymous(`/ne/works/${story.slug}`)).body).not.toContain("first edit");
 
     // Previewing again shows the current draft, and publishing it works.
