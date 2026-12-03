@@ -43,6 +43,23 @@ async function anonymous(path: string) {
   }
 }
 
+/**
+ * The address shows a visitor nothing: the not-found page, no work content, never indexed and
+ * never stored by a shared cache. Next.js streams the not-found page with status 200 for
+ * addresses unknown at build time (Cache Components fallback shell; open item OI-26), so the
+ * status may be 404 or 200; everything else is asserted exactly.
+ */
+async function expectNotPublic(path: string) {
+  const visitor = await anonymous(path);
+  expect([200, 404], path).toContain(visitor.status);
+  expect(visitor.body, path).toContain('data-testid="not-found"');
+  for (const marker of ["work", "chapter", "collection", "literary-text"]) {
+    expect(visitor.body, path).not.toContain(`data-testid="${marker}"`);
+  }
+  expect(visitor.body, path).toMatch(/<meta name="robots" content="noindex/);
+  expect(visitor.headers["cache-control"], path).toContain("no-store");
+}
+
 /** Opens a public page in a fresh, signed-out browser context and returns it. */
 async function publicPage(page: Page, path: string) {
   const context = await page.context().browser()!.newContext({ storageState: NO_SESSION });
@@ -137,7 +154,7 @@ test.describe("with the admin session", () => {
       expect(visitor.body, path).not.toContain("नमुना पङ्क्ति");
     }
     // Unpublished: the public address does not exist.
-    expect((await anonymous(`/ne/works/${story.slug}`)).status).toBe(404);
+    await expectNotPublic(`/ne/works/${story.slug}`);
 
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
@@ -226,13 +243,13 @@ test.describe("with the admin session", () => {
     const [one, two] = chapters as [{ slug: string; id: string }, { slug: string; id: string }];
     const chapterPath = (slug: string) => `/ne/works/${story.slug}/${slug}`;
 
-    expect((await anonymous(chapterPath(one.slug))).status).toBe(404);
+    await expectNotPublic(chapterPath(one.slug));
     await publishFromPreview(page, `/admin/works/${story.id}/chapters/${one.id}/preview`);
     const published = await anonymous(chapterPath(one.slug));
     expect(published.status).toBe(200);
     expect(published.body).toContain("Placeholder text of chapter-one.");
     // The unpublished chapter: no page, and not listed on the work page.
-    expect((await anonymous(chapterPath(two.slug))).status).toBe(404);
+    await expectNotPublic(chapterPath(two.slug));
     const workBody = (await anonymous(`/en/works/${story.slug}`)).body;
     expect(workBody).toContain("chapter-one");
     expect(workBody).not.toContain("chapter-two");
@@ -241,8 +258,8 @@ test.describe("with the admin session", () => {
     await page.goto(`/admin/works/${story.id}`);
     await page.getByRole("button", { name: "Unpublish" }).click();
     await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
-    expect((await anonymous(`/ne/works/${story.slug}`)).status).toBe(404);
-    expect((await anonymous(chapterPath(one.slug))).status).toBe(404);
+    await expectNotPublic(`/ne/works/${story.slug}`);
+    await expectNotPublic(chapterPath(one.slug));
     expect(sql(`select status from public.work_sections where id = ${quote(one.id)}`)).toBe(
       "published",
     );
@@ -271,7 +288,7 @@ test.describe("with the admin session", () => {
     await page.goto(`/admin/works/${story.id}/chapters/${two.id}`);
     await page.getByRole("button", { name: "Move to Trash" }).click();
     await expect(page).toHaveURL(/chapterTrashed=1$/);
-    expect((await anonymous(chapterPath(two.slug))).status).toBe(404);
+    await expectNotPublic(chapterPath(two.slug));
     await adminNav(page, "Trash").click();
     const entry = page.getByTestId("trash-entry").filter({ hasText: "chapter-two" });
     await entry.getByRole("button", { name: "Restore as draft" }).click();
@@ -279,7 +296,7 @@ test.describe("with the admin session", () => {
     expect(sql(`select status from public.work_sections where id = ${quote(two.id)}`)).toBe(
       "draft",
     );
-    expect((await anonymous(chapterPath(two.slug))).status).toBe(404);
+    await expectNotPublic(chapterPath(two.slug));
   });
 
   test("a series lists its published works in the chosen order", async ({ page }) => {
@@ -303,7 +320,7 @@ test.describe("with the admin session", () => {
       await page.getByRole("button", { name: "Add", exact: true }).click();
       await expect(page.getByTestId("entry").filter({ hasText: work.title })).toHaveCount(1);
     }
-    expect((await anonymous(`/ne/collections/${series.slug}`)).status).toBe(404);
+    await expectNotPublic(`/ne/collections/${series.slug}`);
     await page.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByTestId("publication-status")).toHaveAttribute(
       "data-status",
@@ -333,14 +350,14 @@ test.describe("with the admin session", () => {
     await page.goto(`/admin/works/${poem.id}`);
     await page.getByRole("button", { name: "Move to Trash" }).click();
     await expect(page).toHaveURL(/\/admin\/trash$/);
-    expect((await anonymous(`/ne/works/${poem.slug}`)).status).toBe(404);
+    await expectNotPublic(`/ne/works/${poem.slug}`);
     expect((await anonymous(`/ne/collections/${series.slug}`)).body).not.toContain(poem.slug);
 
     const entry = () => page.getByTestId("trash-entry").filter({ hasText: poem.slug });
     await entry().getByRole("button", { name: "Restore as draft" }).click();
     await expect(entry()).toHaveCount(0);
     expect(workStatus(poem.slug)).toMatch(/^draft:/);
-    expect((await anonymous(`/ne/works/${poem.slug}`)).status).toBe(404);
+    await expectNotPublic(`/ne/works/${poem.slug}`);
 
     await page.goto(`/admin/works/${poem.id}`);
     await page.getByRole("button", { name: "Move to Trash" }).click();

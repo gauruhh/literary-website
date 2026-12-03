@@ -13,8 +13,10 @@ import { textLang, WorkText } from "@/features/reading/WorkText";
  * experience is Phase 4). Only what RLS shows `anon` exists here, read from the published
  * snapshot, so draft edits never appear before republishing.
  *
- * Rendered per request from cached data (`instant = false`): an unpublished address answers
- * with a real 404 rather than a streamed "not found".
+ * Rendered per request from cached data (`instant = false` opts the route out of
+ * instant-navigation validation). An unknown or unpublished address shows the not-found page,
+ * noindex and no-store; Next.js streams it with status 200 because the layout shell is sent
+ * first (open item OI-26).
  */
 export const instant = false;
 

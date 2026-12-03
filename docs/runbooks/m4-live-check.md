@@ -1,0 +1,93 @@
+# Phase 3 M4 live check (dev project)
+
+Run on **literary-website-dev** after migration 9 is applied (done 2026-12-03) and the M4 code
+is CI-green. Use **placeholder text only** (no real literature until backups are verified).
+Sign in at `http://localhost:3000/admin/login` with `npm run dev`; use a second, private
+browser window as the "visitor" (never signed in). Note the time of each step; Claude then
+checks the database read-only and compares.
+
+Suggested placeholder text (paste it, don't retype it):
+
+```
+नमुना पङ्क्ति १ (placeholder)
+    नमुना पङ्क्ति २ — चार खाली ठाउँ
+	नमुना पङ्क्ति ३ — ट्याब ॥
+
+placeholder line four
+```
+
+## A. Outstanding M3 step: two tabs editing at once
+
+1. Open any placeholder work in **tab A** and wait until it shows "Saved at …".
+2. Open the **same work in tab B** (a second tab of the same window) *now*, before changing
+   anything.
+3. In tab A type "placeholder A", wait for "Saved at …".
+4. In tab B (which still shows the old text) type "placeholder B" and wait 3 seconds.
+   **Expected:** tab B shows "This draft was changed somewhere else".
+5. Choose **Keep the text in this window**. **Expected:** "Saved at …"; History lists a
+   "Replaced by another window's text" entry holding tab A's text.
+6. Repeat 3–4 once more and choose **Use the saved version**. **Expected:** tab B shows tab A's
+   text; History lists an "Unsaved text from another window" entry holding tab B's text.
+
+## B. Preview and publish
+
+7. Works → New work → Form *Story*, language *Nepali*, a placeholder title, web address
+   `live-m4-story`. In the editor choose **Verse**, paste the text above, **Save**.
+8. The Publication box shows "Draft (not public)". In the visitor window open
+   `/ne/works/live-m4-story`. **Expected:** "not found".
+9. Click **Preview and publish**. **Expected:** the verse looks exactly as pasted (spaces, tab,
+   blank line). Note the draft version shown. Click **Publish this version**.
+10. Visitor window, reload `/ne/works/live-m4-story` and open `/en/works/live-m4-story`.
+    **Expected:** both show the verse exactly; the interface language differs, the text does not.
+
+## C. Drafts stay private; stale previews cannot publish
+
+11. In the editor add a line "placeholder edit one", **Save**. The Publication box now says
+    the draft has unpublished changes. **Expected:** the visitor page is unchanged.
+12. Open **Preview and publish** in a new tab (tab P) but do not publish. In the editor add
+    "placeholder edit two", **Save**. In tab P click **Publish this version**.
+    **Expected:** "The draft changed after this preview, so nothing was published." Visitor
+    page still unchanged.
+13. Reload tab P (it now shows both edits) and publish. **Expected:** visitor page shows both.
+
+## D. Chapters
+
+14. On the work page, Chapters: add `live-chapter-one` and `live-chapter-two`, each with a
+    placeholder line, saved.
+15. Publish chapter one only (open it → **Preview and publish** → publish). Visitor:
+    `/ne/works/live-m4-story/live-chapter-one` works; `…/live-chapter-two` is "not found"; the
+    work page lists only chapter one.
+16. Work page → **Unpublish**. **Expected:** the visitor gets "not found" for the work **and**
+    chapter one. Then publish the work again from its preview: both return.
+17. Publish chapter two. On the work page press **Tab** to chapter one's **↓** button and press
+    **Enter**. **Expected:** the order changes in the admin list and on the visitor's work page.
+
+## E. Series
+
+18. Collections → New: kind *Series*, language *Nepali*, placeholder title, address
+    `live-m4-series`. Add the story. Create a second placeholder work (*Poem*,
+    `live-m4-poem`, one line saved, not published) and add it too.
+19. **Publish** the series. Visitor `/ne/collections/live-m4-series`: only the story is listed.
+    Publish the poem: it appears. Move it **↑**: the visitor order changes.
+
+## F. Trash, restore, permanent deletion
+
+20. Open the poem → **Move to Trash**. **Expected:** it is gone for the visitor (work page and
+    series). Trash lists it. **Restore as draft**: it returns as a draft (still not public).
+21. Move the poem to Trash again. In Trash, the **Delete permanently** button stays disabled
+    until the exact web address `live-m4-poem` is typed; a final confirmation follows.
+    **Expected:** the poem is gone; the story, its chapters and the series are untouched.
+
+## G. Export
+
+22. Open the story → **Export (ZIP)**. Open the file with Windows Explorer (right-click →
+    Extract All). **Expected:** `README.txt`, `manifest.json`, `draft/`, `published/` and a
+    folder per chapter; `published/work.txt` shows the verse exactly (open it in Notepad).
+
+## H. Privacy
+
+23. In the visitor window open `/admin/works/<id>/preview` and `/admin/works/<id>/export`
+    (copy the id from the admin address bar). **Expected:** the sign-in page, never the text.
+
+Report "all steps matched" or the step numbers that differed. Clean-up is optional: the
+placeholder works can be moved to Trash and deleted permanently.

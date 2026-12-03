@@ -84,6 +84,22 @@ autosave controller with fake timers (`src/features/editor/autosave.test.ts`) an
 encryption (`recovery-crypto.test.ts`: round trip, no readable text, fresh IVs, wrong key,
 owner, work or tampering refused).
 
+`e2e-auth/publishing.spec.ts` (Phase 3 M4, runs last) checks, against Postgres and with
+cookie-less requests as a visitor: previews and exports are no-store, noindex and refused
+without a session (303 to sign-in); an unpublished address shows only the not-found page, noindex and no-store, with no content (status 200 or 404, OI-26); publishing the previewed version shows the
+placeholder verse **exactly** on `/ne` and `/en` (axe clean); draft edits stay invisible until
+republished, and a preview made stale by a later save is refused; a chapter is public only
+when both it and the work are published (unpublishing the work hides every chapter);
+keyboard reordering changes the public order; a series lists only published works, in the
+chosen order, refreshed when a listed work is published or trashed; Trash unpublishes, restore
+returns a draft, and permanent deletion (disabled until the exact web address is typed)
+removes only that work; the ZIP export passes `unzip -t` and Python's `zipfile`, its JSON
+equals the stored draft (`jsonb` comparison) and its text copy holds the verse byte for byte;
+the audit log records every step. Unit tests: the renderer (`render.test.ts`), the ZIP writer
+(`src/lib/zip/index.test.ts`, also read by Python when available), the export contents
+(`export.test.ts`) and audit labels for every action the migrations write. The workflow now
+also runs on changes to public routes (`src/app/**`), `src/lib/**`, components and messages.
+
 ## 3. Critical E2E journeys
 
 1. **Reader**: visit home → open a poem → switch to Nepali UI → toggle dark mode → reload (preference persists) → reach a chapter of a story via the TOC → next chapter.

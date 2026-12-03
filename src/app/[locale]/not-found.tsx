@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 export default function NotFound() {
   const t = useTranslations("NotFound");
   return (
-    <div className="mx-auto max-w-2xl px-5 py-24 text-center sm:px-8">
+    <div className="mx-auto max-w-2xl px-5 py-24 text-center sm:px-8" data-testid="not-found">
       <Ornament className="mx-auto mb-8 text-sepia" />
       <h1 className="text-4xl text-ink sm:text-5xl">{t("title")}</h1>
       <p className="mt-5 text-ink-muted">{t("body")}</p>
