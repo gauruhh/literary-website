@@ -244,8 +244,7 @@ export function LiteraryEditor({
     const view = editor?.view;
     if (!request || !view) return;
     if (choice === "cancel") {
-      setPasteRequest(null);
-      view.focus();
+      setPasteRequest(null); // focus returns to the editor once the dialog is gone (below)
       return;
     }
     if (view.state.doc !== request.doc) {
@@ -283,8 +282,18 @@ export function LiteraryEditor({
     tr.setMeta("paste", true).setMeta("uiEvent", "paste").scrollIntoView();
     view.dispatch(tr);
     setPasteRequest(null);
-    view.focus();
   }
+
+  // After the question closes, the caret goes back to the editor. This runs after the dialog
+  // has been removed (closing a modal dialog moves focus itself, so focusing earlier is lost).
+  const pasteWasOpen = useRef(false);
+  useEffect(() => {
+    if (pasteRequest) pasteWasOpen.current = true;
+    else if (pasteWasOpen.current) {
+      pasteWasOpen.current = false;
+      editor?.view.focus();
+    }
+  }, [pasteRequest, editor]);
 
   useEffect(() => {
     const controller = new AutosaveController(
