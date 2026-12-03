@@ -30,7 +30,11 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | FR-02 | **Poetry**: single poems and poetry collections; book-like reading layout; original line breaks, stanza breaks and indentation preserved exactly. | Must |
 | FR-03 | **Stories**: short stories (single page) and multi-chapter stories with chapter navigation, previous/next and table of contents. | Must |
 | FR-04 | **Personal writings**: essays and reflections in a clean editorial layout. | Must |
-| FR-05 | **Manga & illustrated stories**: sequential image reading (vertical scroll and paged modes), keyboard/swipe navigation, preloading of the next pages, alt text per page. | Must |
+| FR-05 | **Manga & illustrated stories**: sequential image reading (vertical scroll and paged modes), keyboard/swipe navigation, preloading of the next pages, alt text per page. Extended by FR-24 to FR-27 and SR-14 (owner, 2026-12-03). | Must |
+| FR-24 | **Manga formats** (owner, 2026-12-03): (a) traditional image-based manga (one image per page); (b) PDF-based manga (a PDF read page by page in the manga reader); (c) **interactive HTML manga**, such as the owner's existing comic *Dui Dhukur*, uploaded as the author's own HTML/CSS/JS/SVG package and shown sandboxed (SR-14). A work declares its format; all three share the reader chrome, navigation and chapters. | Must |
+| FR-25 | **Illustration layers** (owner, 2026-12-03): SVG illustrations, speech bubbles and narrative captions. Bubble and caption text is stored as real text (selectable, searchable, readable by screen readers, carrying its own `lang`), positioned over the page artwork; the author's wording, line breaks and placement are kept exactly. | Must |
+| FR-26 | **Manga structure and navigation** (owner, 2026-12-03): parts → chapters → pages; a cover image per work (and optionally per part or chapter); page navigation by buttons, **swipe gestures** and **keyboard** (arrows, Page Up/Down, Home/End, with a right-to-left option); page order editable with keyboard-operable controls. | Must |
+| FR-27 | **Original files preserved** (owner, 2026-12-03): every uploaded original (image, PDF, SVG, HTML package) is kept byte-for-byte in private storage, separate from the processed copies served to readers, and is included in backups and in the work's export. Processing never replaces or discards an original. | Must |
 | FR-21 | Works are organised into **collections** (curated groups, e.g. a poetry book) and **series** (ordered, e.g. a multi-part saga); a work may belong to several collections and at most one series. | Must |
 | FR-17 | **Reading time** estimated automatically on save, language-aware (Nepali and English rates differ); image works use a per-page estimate. | Must |
 | FR-11 | **Integrated PDF viewer** for works or attachments published as PDF, with page navigation, zoom and a download control **configured individually for each publication** (`pdf_download_allowed`, default off). | Must |
@@ -94,6 +98,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | SR-11 | Security headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. |
 | SR-12 | Versioned SQL migrations; documented backup and restore procedure tested at least once before launch. |
 | SR-13 | Audit log of admin actions (publish, unpublish, delete, moderation). |
+| SR-14 | **Untrusted rich media** (owner, 2026-12-03): interactive HTML manga runs only in a sandboxed context that cannot reach the site's cookies, storage, session or APIs (separate origin or opaque-origin sandbox, its own restrictive CSP, no network access beyond its own files). SVG shown inline is sanitised to an allow-list (no scripts, event handlers, external references or `foreignObject`); otherwise SVG is shown only as an image. Unpublished media and previews are reachable only by the aal2 administrator (private bucket, short-lived signed URLs), never cached publicly or indexed. |
 
 ## 6. Content-integrity rules (non-negotiable)
 
