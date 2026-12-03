@@ -16,7 +16,7 @@ lines as (
   select 'rls|' || nspname || '.' || relname || '|' || relrowsecurity || '|' || relforcerowsecurity as l from app_tables
   union all
   select 'policy|' || schemaname || '.' || tablename || '|' || policyname || '|' || permissive || '|' || cmd
-         || '|' || array_to_string(roles, ',') || '|' || coalesce(qual, '') || '|' || coalesce(with_check, '')
+         || '|' || array_to_string(roles, ',') || '|' || md5(coalesce(qual, '')) || '|' || md5(coalesce(with_check, ''))
   from pg_policies where schemaname in ('public', 'private', 'storage')
   union all
   select 'constraint|' || t.nspname || '.' || t.relname || '|' || co.conname || '|' || pg_get_constraintdef(co.oid)
@@ -60,4 +60,4 @@ lines as (
   from pg_default_acl d left join pg_namespace n on n.oid = d.defaclnamespace
   where pg_get_userbyid(d.defaclrole) = 'postgres' and n.nspname in ('public', 'private')
 )
-select l from lines order by l;
+select regexp_replace(l, '\s+', ' ', 'g') from lines order by 1; -- one line per item

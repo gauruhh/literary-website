@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Logical dump in Supabase's documented restore format (roles, schema, data).
+# Logical dump in Supabase's documented restore format (roles, schema, data), plus the
+# storage policies, which that format leaves out.
 #   dump-db.sh <db-url> <output-dir>      (SUPABASE_CLI pins the CLI version)
 set -euo pipefail
 umask 077
@@ -18,4 +19,17 @@ mkdir -p "$out"
 npx -y "$cli" db dump --db-url "$url" --role-only -f "$out/roles.sql"
 npx -y "$cli" db dump --db-url "$url" -f "$out/schema.sql"
 npx -y "$cli" db dump --db-url "$url" --data-only --use-copy -x "$platform_only" -f "$out/data.sql"
-for f in schema data; do [[ -s "$out/$f.sql" ]] || { echo "::error::$f.sql is empty"; exit 1; }; done
+# `supabase db dump` leaves out the platform-managed storage schema, including the policies
+# our migrations create on storage.objects. Save them as SQL (names fully qualified: empty
+# search_path), so a restore recreates them. Read-only query.
+psql "$url" -v ON_ERROR_STOP=1 -At -q -o "$out/storage-policies.sql" <<'SQL'
+set search_path = '';
+select '-- storage policies (' || count(*) || ')' from pg_catalog.pg_policies where schemaname = 'storage';
+select format('create policy %I on %I.%I as %s for %s to %s%s%s;',
+         policyname, schemaname, tablename, permissive, cmd,
+         array_to_string(array(select quote_ident(r) from unnest(roles) r), ', '),
+         case when qual is not null then ' using (' || qual || ')' else '' end,
+         case when with_check is not null then ' with check (' || with_check || ')' else '' end)
+from pg_catalog.pg_policies where schemaname = 'storage' order by tablename, policyname;
+SQL
+for f in schema data storage-policies; do [[ -s "$out/$f.sql" ]] || { echo "::error::$f.sql is empty"; exit 1; }; done

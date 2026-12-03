@@ -47,6 +47,11 @@ if [[ "$tables" != 0 ]]; then
   exit 1
 fi
 
+# Backups made before 2026-12-03 have no storage-policies.sql: recreate those policies from
+# supabase/migrations/20261202120600_storage.sql after the restore (runbook section 6).
+policies=(); if [[ -f "$dir/storage-policies.sql" ]]; then policies=(--file "$dir/storage-policies.sql")
+else echo "::warning::This backup has no storage-policies.sql; recreate the storage policies (runbook)."; fi
+
 psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
   --file "$dir/roles.sql" \
   --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role' \
@@ -54,5 +59,5 @@ psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
   --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role' \
   --file "$dir/schema.sql" \
   --command 'SET session_replication_role = replica' \
-  --file "$dir/data.sql" --dbname "$url"
+  --file "$dir/data.sql"   --command 'SET session_replication_role = origin'   "${policies[@]}" --dbname "$url"
 echo "restored into the target database"
