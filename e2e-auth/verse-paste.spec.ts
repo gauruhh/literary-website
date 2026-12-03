@@ -72,7 +72,7 @@ async function save(page: Page) {
 function report(name: string, blocks: Block[], versePressed?: string | null) {
   const types = blocks.map((block) => block.type).join(",");
   const exact = blocks.length === 1 && blocks[0]!.content?.[0]?.text === TEXT;
-  console.log(
+  console.warn(
     `VERSE-PASTE ${name}: blocks=[${types}] exact=${exact} versePressed=${versePressed ?? "-"}`,
   );
   return exact;
