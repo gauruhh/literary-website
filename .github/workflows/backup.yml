@@ -1,70 +1,121 @@
-name: Database backup
+name: Backup
 
-# Nightly logical backup of the hosted database (DATABASE.md §8, docs/runbooks/backup-restore.md).
-# Inactive until the owner adds two repository secrets:
-#   SUPABASE_DB_URL       session-pooler connection string of the project to back up
-#   BACKUP_AGE_RECIPIENT  the owner's `age` PUBLIC key (age1…); the private key stays offline
-# Dumps are encrypted before they leave the runner and kept as 30-day workflow artifacts.
+# Encrypted backups of the hosted database (nightly) and of original media files (weekly),
+# kept as workflow artifacts (docs/runbooks/backup-restore.md). Every file is checksummed and
+# age-encrypted on the runner before upload; plaintext is shredded and never uploaded. The
+# private key never touches GitHub.
+#
+# Inactive until the owner adds the repository secrets (runbook, "One-time setup"):
+#   BACKUP_AGE_RECIPIENT   the owner's age PUBLIC key (age1…)
+#   SUPABASE_DB_URL        session-pooler connection string of the project to back up
+#   SUPABASE_S3_ENDPOINT, SUPABASE_S3_REGION, SUPABASE_S3_ACCESS_KEY_ID,
+#   SUPABASE_S3_SECRET_ACCESS_KEY   storage S3 access key (originals only; optional until M5)
+#
+# Storage limits: database backups kept 30 days, originals 15 days (two or three weekly copies); the upload is refused if the
+# repository's artifacts would exceed BACKUP_STORAGE_CAP_MB (free plan: 500 MB in total).
 
 on:
   schedule:
-    - cron: "30 20 * * *" # 02:15 Nepal time
+    - cron: "30 20 * * *" # database, daily 02:15 Nepal time
+    - cron: "45 20 * * 0" # originals, weekly (Monday 02:30 Nepal time)
   workflow_dispatch:
+    inputs:
+      originals:
+        description: "Also back up original media now"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read # storage guard: read the size of existing artifacts
 
 concurrency:
-  group: database-backup
+  group: backup
   cancel-in-progress: false
+
+env:
+  SUPABASE_CLI: supabase@3.5.0
+  BACKUP_STORAGE_CAP_MB: "400"
 
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
-      SUPABASE_CLI: supabase@3.5.0
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+      S3_ENDPOINT: ${{ secrets.SUPABASE_S3_ENDPOINT }}
+      S3_REGION: ${{ secrets.SUPABASE_S3_REGION }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check configuration
         id: config
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Backups are not configured yet (see docs/runbooks/backup-restore.md)."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+          db=false; media=false
+          if [ -n "$SUPABASE_DB_URL" ] && [ -n "$BACKUP_AGE_RECIPIENT" ]; then db=true; fi
+          wanted=false
+          if [ "${{ github.event.schedule }}" = "45 20 * * 0" ] || [ "${{ inputs.originals }}" = "true" ]; then wanted=true; fi
+          if [ "$db" = true ] && [ "$wanted" = true ]; then
+            if [ -n "$S3_ENDPOINT" ] && [ -n "$S3_REGION" ] && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ]; then
+              media=true
+            else
+              echo "::notice::Original media is not backed up: the storage S3 secrets are not set."
+            fi
           fi
+          [ "$db" = true ] || echo "::notice::Backups are not configured yet (docs/runbooks/backup-restore.md)."
+          # On the weekly originals schedule the database is not dumped twice.
+          dump=$db
+          if [ "${{ github.event.schedule }}" = "45 20 * * 0" ]; then dump=false; fi
+          echo "db=$dump" >> "$GITHUB_OUTPUT"; echo "media=$media" >> "$GITHUB_OUTPUT"
 
-      - if: steps.config.outputs.configured == 'true'
+      - if: steps.config.outputs.db == 'true' || steps.config.outputs.media == 'true'
+        uses: actions/checkout@v5
+      - if: steps.config.outputs.db == 'true' || steps.config.outputs.media == 'true'
         uses: actions/setup-node@v6
         with:
           node-version: 26
+      - name: Install age
+        if: steps.config.outputs.db == 'true' || steps.config.outputs.media == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends age >/dev/null
+      - name: Stamp
+        run: echo "STAMP=$(date -u +%Y%m%dT%H%M%SZ)" >> "$GITHUB_ENV"
 
-      - name: Dump roles, schema and data
-        if: steps.config.outputs.configured == 'true'
+      # ── Database ──────────────────────────────────────────────────────────────────────
+      - name: Dump, seal and check the database backup
+        if: steps.config.outputs.db == 'true'
         run: |
-          umask 077
-          mkdir -p dump
-          npx -y "$SUPABASE_CLI" db dump --db-url "$SUPABASE_DB_URL" --role-only -f dump/roles.sql
-          npx -y "$SUPABASE_CLI" db dump --db-url "$SUPABASE_DB_URL" -f dump/schema.sql
-          npx -y "$SUPABASE_CLI" db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f dump/data.sql
-          sha256sum dump/*.sql > dump/SHA256SUMS
-
-      - name: Encrypt (age) and remove plaintext
-        if: steps.config.outputs.configured == 'true'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends age >/dev/null
-          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-          tar -C dump -czf - . | age -r "$BACKUP_AGE_RECIPIENT" -o "db-backup-$stamp.tar.gz.age"
-          shred -u dump/* && rmdir dump
-          echo "BACKUP_FILE=db-backup-$stamp.tar.gz.age" >> "$GITHUB_ENV"
-
-      - if: steps.config.outputs.configured == 'true'
+          scripts/backup/dump-db.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/db"
+          scripts/backup/seal.sh "$RUNNER_TEMP/db" "db-backup-$STAMP.tar.gz.age" "$BACKUP_AGE_RECIPIENT" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/backup/storage-guard.sh "db-backup-$STAMP.tar.gz.age"
+      - if: steps.config.outputs.db == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.BACKUP_FILE }}
-          path: ${{ env.BACKUP_FILE }}
+          name: db-backup-${{ env.STAMP }}.tar.gz.age
+          path: db-backup-${{ env.STAMP }}.tar.gz.age
           retention-days: 30
+          compression-level: 0
           if-no-files-found: error
+
+      # ── Original media ────────────────────────────────────────────────────────────────
+      - name: Fetch, verify, seal and check the originals backup
+        if: steps.config.outputs.media == 'true'
+        run: |
+          scripts/backup/fetch-originals.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/media"
+          scripts/backup/seal.sh "$RUNNER_TEMP/media" "media-backup-$STAMP.tar.gz.age" "$BACKUP_AGE_RECIPIENT" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/backup/storage-guard.sh "media-backup-$STAMP.tar.gz.age"
+      - if: steps.config.outputs.media == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: media-backup-${{ env.STAMP }}.tar.gz.age
+          path: media-backup-${{ env.STAMP }}.tar.gz.age
+          retention-days: 15
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: No plaintext left behind
+        if: always()
+        run: |
+          left=$(find "$RUNNER_TEMP" -maxdepth 1 \( -name db -o -name media \) | wc -l)
+          [ "$left" -eq 0 ] || { find "$RUNNER_TEMP/db" "$RUNNER_TEMP/media" -type f -exec shred -u {} + 2>/dev/null; rm -rf "$RUNNER_TEMP/db" "$RUNNER_TEMP/media"; }

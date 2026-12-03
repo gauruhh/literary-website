@@ -128,7 +128,7 @@ jobs:
         with:
           name: admin-auth-report
           path: playwright-report
-          retention-days: 7
+          retention-days: 3
       - name: Stop Supabase
         if: always()
         run: npx -y "$SUPABASE_CLI" stop --no-backup

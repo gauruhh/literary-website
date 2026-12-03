@@ -1,58 +1,175 @@
 # Runbook: backup and recovery
 
-## What is protected, and how
-| Asset | Primary protection | Backup | RPO | RTO target |
+Decision D2 (owner, 2026-12-03): encrypted automated backups of the database **and** original
+media as GitHub Actions artifacts, plus periodic local copies; integrity verification and a
+tested restore. Cloudflare R2 and Backblaze B2 are deferred until more storage is needed.
+
+## 1. What is protected, and how
+
+| Asset | Primary | Automated backup | Kept | RPO |
 |---|---|---|---|---|
-| Database (works, drafts, comments, roles, audit) | Supabase managed Postgres | Nightly encrypted logical dump (`.github/workflows/backup.yml`), kept 30 days as a workflow artifact | ≤ 24 h | ≤ 4 h |
-| Migrations, tests, app code | Git (GitHub, private) | Every clone | 0 | minutes |
-| Original media (`media-private` bucket) | Supabase Storage | Owner keeps the original files (source of truth). Automated export: Phase 7 | owner copy | ≤ 1 day |
-| Derived media (`media-public`, variants) | Regenerated from originals | Not backed up | n/a | rebuild |
+| Database (works, drafts, revisions, collections, roles, audit) | Supabase Postgres | Nightly logical dump, checksummed and age-encrypted (`.github/workflows/backup.yml`) | 30 days | ≤ 24 h |
+| Original media (`media-private/originals/`, from M5) | Supabase Storage | Weekly byte-for-byte copy, checked against `media.sha256`, checksummed and age-encrypted | 15 days (2–3 copies) | ≤ 7 days |
+| Processed and public media (variants, public copies) | Supabase Storage | Not backed up: rebuilt from the originals | – | rebuild |
+| Code, migrations, tests | Git (GitHub) | Every clone | – | 0 |
+| Everything above, by hand | – | Owner's **local copies** (section 6) | owner | per copy |
 
-The free plan offers no downloadable backups or point-in-time recovery, so the nightly dump is
-the database safety net. Because the content is irreplaceable literary work, the author should
-also keep their own copies of manuscripts and originals.
+The free plan has no downloadable Supabase backups or point-in-time recovery, so these
+backups are the safety net.
 
-## One-time setup (owner)
-1. Install `age` (https://age-encryption.org, BSD-3-Clause) and create a key pair **offline**:
+## 2. How a backup is made (all on the GitHub runner)
+
+1. `scripts/backup/dump-db.sh` writes `roles.sql`, `schema.sql`, `data.sql` (Supabase's
+   documented restore format); `fetch-originals.sh` copies every original through Storage's
+   S3 endpoint and fails if any original recorded in `public.media` is missing or its SHA-256
+   differs.
+2. `seal.sh` writes `SHA256SUMS` for every file, packs and **encrypts with age to the owner's
+   public key**, checks that the result is an age file and not a readable archive, then shreds
+   the plaintext. Only the `.age` file is uploaded; a final step removes any leftover.
+3. `storage-guard.sh` refuses the upload if the repository's artifacts would pass **400 MB**
+   (free plan: 500 MB, shared with CI reports and Packages). The run then fails visibly; nothing
+   is charged.
+4. The job summary records each backup's size, file count and SHA-256.
+
+The private key never touches GitHub, so a GitHub compromise cannot read old backups.
+
+## 3. Cost and limits (GitHub Free, checked 2026-12-03)
+
+| Limit | Allowance | Our use |
+|---|---|---|
+| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. CI reports kept 3 days. Leaves ≈ 100 MB per weekly originals copy |
+| Actions minutes | 2,000 min/month for private repos (≈ $12 credit); unlimited for public | ≈ 340 billable min in the first two (setup-heavy) days; backups add ≈ 60 min/month |
+| Charges | None without a payment method; with one, only above the allowance unless a budget stops usage | See section 4, step 1 |
+
+When originals approach **≈ 100 MB** (about 200 HTML manga parts, or 20–40 image pages), the
+guard will start refusing them: that is the signal to decide on R2 or B2 (each free up to
+10 GB, but a new account) or to rely more on local copies.
+
+## 4. One-time setup (owner)
+
+### Step 1. Make the repository private, without surprises
+1. **Billing guard first.** github.com → your profile picture → *Settings* → *Billing and
+   licensing*. If *Payment information* has no payment method, GitHub cannot charge you: at
+   the limit, Actions and uploads simply stop until the next month. If a payment method is
+   saved, open *Budgets and alerts* → *New budget* → product **Actions** → amount **$0** →
+   tick **Stop usage when budget limit is reached**; repeat for **Packages** (artifact storage
+   is billed with it).
+2. Repository → *Settings* → *General* → *Danger Zone* → **Change repository visibility** →
+   **Make private** → confirm with the repository name.
+3. Nothing else changes: the remote URL, your clone, `git push`, `gh`, and Claude's access
+   (it acts as you) keep working. CI keeps running on pushes to `develop`.
+4. What you lose on the free plan: GitHub secret scanning and push protection for private
+   repositories. `.github/workflows/guard.yml` replaces them for this project (blocks
+   backups, dumps, keys, env files and common secret formats on every push).
+
+Checked before switching (2026-12-03): the repository had 0 forks, 0 stars, 0 watchers; the
+full history (55 commits) contains no secrets, no dumps, no backups and no key files; workflow
+artifacts held only placeholder test reports and generated types. While public, those were
+downloadable by any GitHub user; none contained secrets or literature.
+
+### Step 2. Create the backup key (offline)
+1. Install age on your computer: `winget install FiloSottile.age` (open source, BSD-3-Clause).
+2. In a folder **outside** the project and outside OneDrive/Google Drive:
    ```powershell
-   age-keygen -o backup-key.txt   # keep this file OFF the computer used daily (e.g. USB + paper)
+   age-keygen -o backup-key.txt
    ```
-   The line beginning `# public key: age1…` is the **recipient**.
-2. GitHub → repository → Settings → Secrets and variables → Actions → *New repository secret*:
-   - `BACKUP_AGE_RECIPIENT` = the `age1…` public key
-   - `SUPABASE_DB_URL` = Dashboard → Connect → **Session pooler** connection string, with the
-     database password. Use the dev project now and the production project at launch.
-3. Actions → **Database backup** → *Run workflow*, and check that an artifact
-   `db-backup-<timestamp>.tar.gz.age` appears.
+   The line `# public key: age1…` is the **recipient** (safe to share). The line
+   `AGE-SECRET-KEY-1…` is the **private key**: anyone holding it can read every backup, and
+   without it no backup can ever be read.
+3. Store the private key in **two separate places**, for example:
+   - a USB drive kept at home, holding a passphrase-protected copy:
+     `age -p -o backup-key.txt.age backup-key.txt` (remember the passphrase; age will ask for
+     it when restoring);
+   - a paper copy of the `AGE-SECRET-KEY-1…` line in a sealed envelope elsewhere (a trusted
+     family member's home or a safe deposit), or a password manager you already use.
+4. Delete the plain `backup-key.txt` from the computer (`Remove-Item backup-key.txt`) once both
+   copies exist and you have checked one of them (step 5).
+5. Never paste the private key into GitHub, Claude, chat, email or the project. Claude never
+   needs it.
 
-Until both secrets exist the workflow just prints a notice and succeeds.
+### Step 3. Add the repository secrets
+Repository → *Settings* → *Secrets and variables* → *Actions* → **New repository secret**:
 
-## Restore drill (before launch, then quarterly)
-Restore into a **scratch** project (or the CI-style local stack), never over production first.
-```powershell
-# 1. Download the artifact from the workflow run, then decrypt:
-age -d -i backup-key.txt db-backup-<stamp>.tar.gz.age | tar -xzf - -C restore
-cd restore; sha256sum -c SHA256SUMS
-# 2. Load into the scratch database (Supabase's documented order):
-psql --single-transaction --variable ON_ERROR_STOP=1 `
-  --file roles.sql --file schema.sql `
-  --command 'SET session_replication_role = replica' `
-  --file data.sql --dbname "<scratch session-pooler URL>"
+| Name | Value | Where to find it |
+|---|---|---|
+| `BACKUP_AGE_RECIPIENT` | the `age1…` public key | step 2 |
+| `SUPABASE_DB_URL` | the Session pooler connection string, with the database password | Supabase dashboard → *Connect* → *Session pooler* (dev project now; production at launch) |
+| `SUPABASE_S3_ENDPOINT` | e.g. `https://<ref>.storage.supabase.co/storage/v1/s3` | Dashboard → *Project Settings* → *Storage* → *S3 Connection* |
+| `SUPABASE_S3_REGION` | the region shown there | same |
+| `SUPABASE_S3_ACCESS_KEY_ID` / `SUPABASE_S3_SECRET_ACCESS_KEY` | a new access key | same → *New access key* (name it `github-backup`) |
+
+The S3 secrets can wait until M5 stores originals; until then only the database is backed up.
+Both the database URL and the S3 key give **full access** to their service, which is why they
+live only in GitHub's encrypted secrets, are used only by the backup workflow (scheduled or
+started by you, never by pull requests), and are never printed. If one may have leaked: reset
+the database password or revoke the S3 key in the dashboard, update the secret, and check
+`audit_log`.
+
+### Step 4. First run
+*Actions* → **Backup** → *Run workflow* (tick "Also back up original media" once the S3
+secrets exist). Expect artifacts `db-backup-<time>.tar.gz.age` (and `media-backup-…`), and
+the sizes and SHA-256 in the run summary. Then do the restore check (section 5, B).
+
+## 5. Restore
+
+### A. Automated restore test (every week and whenever the backup code changes)
+`.github/workflows/backup-restore-test.yml` runs the **same scripts** on placeholder data and
+placeholder files in a throwaway local Supabase stack on the GitHub runner, with a throwaway
+key: dump → seal → open → restore into a fresh stack (procedure C) → re-upload originals →
+compare every table's row count and content hash, the schema, and every original byte for
+byte. It also checks that the wrong key and a tampered file are rejected. No secrets, no
+hosted project.
+
+### B. Owner's check of a real backup (after setup, then monthly)
+1. Download the newest `db-backup-…` artifact from the Backup run (and `media-backup-…`).
+   Compare its SHA-256 with the run summary: `Get-FileHash <file>`.
+2. Plug in the key USB drive and run, with an output folder **outside** the project:
+   ```powershell
+   .\scripts\backup\Open-Backup.ps1 -Backup <file.tar.gz.age> -Identity E:\backup-key.txt.age `
+     -Output $env:USERPROFILE\restore-check
+   ```
+   Expected: "Verified: N files, every checksum matches." This proves the key, the
+   encryption and the integrity of that backup.
+3. Delete the output folder when done (it is plaintext).
+4. Record the check in the drill log below.
+
+### C. Full restore (disaster recovery, or the drill before launch)
+Restore into a **new, empty** project first, never over production.
+```bash
+scripts/backup/open.sh db-backup-<stamp>.tar.gz.age backup-key.txt restore
+cd restore
+psql --single-transaction --variable ON_ERROR_STOP=1 \
+  --file roles.sql --file schema.sql \
+  --command 'SET session_replication_role = replica' \
+  --file data.sql --dbname "<new project's session-pooler URL>"
 ```
-3. Check row counts of `works`, `work_drafts`, `comments`, `user_roles` against production and
-   open a few works in the app pointed at the scratch project.
-4. Record the date, duration and any problems in the table below.
+Then re-upload `originals/` to the new project's `media-private` bucket under the same names
+(`aws s3 cp --recursive` against its S3 endpoint), compare row counts with the drill log, and
+open a few works in the app pointed at the new project. Processed media are rebuilt from the
+originals.
 
-## Recovery scenarios
+**Gate (owner, 2026-12-03):** valuable original literature is stored only after a real backup
+has passed B, and a full restore of a real backup (C) has succeeded once.
+
+## 6. Local copies (owner, monthly and after important changes)
+- Download the newest backup artifacts to an external drive (they are encrypted; safe to keep
+  anywhere). Artifacts expire after 30 or 15 days, so the local drive keeps the history.
+- Use each work's **Export (ZIP)** for a readable copy of your texts (and, from M5, of your
+  original files, byte-for-byte). Keep those on the external drive too.
+- Keep your own manuscripts and the source files of your artwork, as always.
+
+## 7. Recovery scenarios
 | Situation | Action |
 |---|---|
-| A work or draft edited by mistake | `work_revisions` holds every publish (and autosaves from Phase 3): restore from there |
-| A work deleted | Soft delete: clear `deleted_at`. Purged: restore the row from the latest dump |
-| Bad migration on dev | Forward-fix migration, or recreate dev and `db push` (no real data yet) |
-| Project lost or corrupted | New project → `db push` migrations → restore data from the latest dump → re-upload originals |
-| Leaked database password | Reset it in the dashboard, update `SUPABASE_DB_URL`, review `audit_log` |
+| A work or draft edited by mistake | History (revisions) in the editor |
+| A work moved to Trash | Trash → Restore |
+| A work deleted permanently | Restore its rows from the latest dump into a scratch project and copy them back |
+| An original file damaged or deleted | Take it from the latest media backup or a local copy; check its SHA-256 against `media.sha256` |
+| Project lost or corrupted | New project → restore (C) → re-upload originals → rebuild processed media |
+| Leaked database password or S3 key | Reset or revoke it in the dashboard, update the GitHub secret, review `audit_log` |
+| Lost backup key | Old backups are unreadable: create a new key at once, update `BACKUP_AGE_RECIPIENT`, run a backup |
 
-## Drill log
-| Date | Backup used | Duration | Result / notes |
-|---|---|---|---|
-| — | — | — | Not yet run (due before launch, Phase 7) |
+## 8. Drill log
+| Date | Backup used | Check | Duration | Result / notes |
+|---|---|---|---|---|
+| — | — | — | — | Not yet run |

@@ -1,0 +1,132 @@
+name: Backup restore test
+
+# Proves the backup scripts round-trip: placeholder data and placeholder original files in an
+# ephemeral LOCAL Supabase stack are dumped, checksummed, encrypted with a throwaway age key,
+# decrypted, verified, restored into a fresh stack, re-uploaded, and compared. Uses no secrets
+# and never connects to a hosted project. The owner's real restore drill is in the runbook.
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "scripts/backup/**"
+      - ".github/workflows/backup.yml"
+      - ".github/workflows/backup-restore-test.yml"
+      - "supabase/migrations/**"
+  schedule:
+    - cron: "0 22 * * 3" # weekly, Thursday 03:45 Nepal time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  restore-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_CLI: supabase@3.5.0
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime,postgres-meta
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends age >/dev/null
+
+      - name: Start a local stack with the S3 protocol on
+        run: |
+          sed -i '/"s3_protocol": {/,/}/ s/"enabled": false/"enabled": true/' supabase/config.jsonc
+          npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
+      - name: S3 settings of the local stack
+        run: |
+          npx -y "$SUPABASE_CLI" status -o env > "$RUNNER_TEMP/local.env"
+          cut -d= -f1 "$RUNNER_TEMP/local.env"
+          . "$RUNNER_TEMP/local.env"
+          {
+            echo "S3_ENDPOINT=${STORAGE_S3_URL:?}"
+            echo "S3_REGION=${S3_PROTOCOL_REGION:?}"
+            echo "AWS_ACCESS_KEY_ID=${S3_PROTOCOL_ACCESS_KEY_ID:?}"
+            echo "AWS_SECRET_ACCESS_KEY=${S3_PROTOCOL_ACCESS_KEY_SECRET:?}"
+          } >> "$GITHUB_ENV"
+
+      - name: Placeholder data and placeholder originals
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/test-seed.sql
+          mkdir -p "$RUNNER_TEMP/source"
+          for i in 1 2 3; do
+            id=$(cat /proc/sys/kernel/random/uuid)
+            head -c $((4096 * i)) /dev/urandom > "$RUNNER_TEMP/source/$id"
+            aws s3 cp "$RUNNER_TEMP/source/$id" "s3://media-private/originals/$id" \
+              --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" --content-type image/png --only-show-errors
+            sha=$(sha256sum "$RUNNER_TEMP/source/$id" | cut -d' ' -f1)
+            psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into public.media (kind, private_path, mime, bytes, sha256)
+              values ('image', 'originals/$id', 'image/png', $((4096 * i)), '$sha')"
+          done
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/before.txt"
+          wc -l "$RUNNER_TEMP/before.txt"
+
+      - name: Back up with the real scripts and a throwaway key
+        run: |
+          age-keygen -o "$RUNNER_TEMP/throwaway-key.txt" 2>/dev/null
+          recipient=$(age-keygen -y "$RUNNER_TEMP/throwaway-key.txt")
+          scripts/backup/dump-db.sh "$DB" "$RUNNER_TEMP/db"
+          cp "$RUNNER_TEMP/db/schema.sql" "$RUNNER_TEMP/schema-before.sql"
+          scripts/backup/seal.sh "$RUNNER_TEMP/db" db.tar.gz.age "$recipient"
+          scripts/backup/fetch-originals.sh "$DB" "$RUNNER_TEMP/media"
+          scripts/backup/seal.sh "$RUNNER_TEMP/media" media.tar.gz.age "$recipient"
+          test ! -e "$RUNNER_TEMP/db" && test ! -e "$RUNNER_TEMP/media"
+
+      - name: Negative checks (tampering and the wrong key are detected)
+        run: |
+          age-keygen -o "$RUNNER_TEMP/wrong-key.txt" 2>/dev/null
+          if scripts/backup/open.sh db.tar.gz.age "$RUNNER_TEMP/wrong-key.txt" "$RUNNER_TEMP/x1" 2>/dev/null; then
+            echo "::error::Opened with the wrong key"; exit 1; fi
+          cp db.tar.gz.age tampered.age
+          printf '\x00' | dd of=tampered.age bs=1 seek=$(( $(stat -c %s tampered.age) - 40 )) conv=notrunc 2>/dev/null
+          if scripts/backup/open.sh tampered.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/x2" 2>/dev/null; then
+            echo "::error::A tampered backup was accepted"; exit 1; fi
+          echo "wrong key and tampering rejected"
+
+      - name: Open and verify
+        run: |
+          scripts/backup/open.sh db.tar.gz.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/restore-db"
+          scripts/backup/open.sh media.tar.gz.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/restore-media"
+          for f in "$RUNNER_TEMP"/source/*; do cmp "$f" "$RUNNER_TEMP/restore-media/originals/$(basename "$f")"; done
+          echo "originals byte-identical"
+
+      - name: Restore into a fresh stack (runbook procedure)
+        run: |
+          npx -y "$SUPABASE_CLI" stop --no-backup
+          mv supabase/migrations "$RUNNER_TEMP/migrations-aside"
+          npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
+          cd "$RUNNER_TEMP/restore-db"
+          psql --single-transaction --variable ON_ERROR_STOP=1 \
+            --file roles.sql --file schema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file data.sql --dbname "$DB"
+          for f in "$RUNNER_TEMP"/restore-media/originals/*; do
+            aws s3 cp "$f" "s3://media-private/originals/$(basename "$f")" \
+              --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" --content-type image/png --only-show-errors
+          done
+
+      - name: Compare the restored copy with the original
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/after.txt"
+          diff -u "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt"
+          echo "all $(wc -l < "$RUNNER_TEMP/after.txt") tables identical (row counts and content hashes)"
+          npx -y "$SUPABASE_CLI" db dump --db-url "$DB" -f "$RUNNER_TEMP/schema-after.sql"
+          diff -u "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-after.sql"
+          echo "schema identical"
+          scripts/backup/fetch-originals.sh "$DB" "$RUNNER_TEMP/again"
+          for f in "$RUNNER_TEMP"/source/*; do cmp "$f" "$RUNNER_TEMP/again/originals/$(basename "$f")"; done
+          echo "re-uploaded originals byte-identical"
+
+      - name: Stop Supabase
+        if: always()
+        run: npx -y "$SUPABASE_CLI" stop --no-backup

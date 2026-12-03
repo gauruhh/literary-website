@@ -59,7 +59,14 @@ pnpm-debug.log*
 # ── Database dumps & backups (may contain personal data) ─
 *.dump
 *.sql.gz
+*.age
+*.tar.gz
 backups/
+restore/
+# age private keys ("AGE-SECRET-KEY-1…"): keep offline, never in the project
+*backup-key*
+*.agekey
+keys.txt
 !supabase/migrations/
 
 # ── Deployment ───────────────────────────────

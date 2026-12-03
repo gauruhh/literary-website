@@ -1,0 +1,34 @@
+name: Repository guard
+
+# Blocks commits that contain backups, dumps, private keys or obvious secrets. GitHub's own
+# secret scanning and push protection are not available for private repositories on the free
+# plan, so this check stands in for them (and adds project-specific rules). Fast: no install.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: No backups, dumps, keys or env files in the tree
+        run: |
+          bad=$(git ls-files | grep -iE '\.age$|\.agekey$|backup-key|(^|/)keys\.txt$|\.dump$|\.sql\.gz$|\.tar\.gz$|\.pem$|\.p12$|\.pfx$|(^|/)\.env($|\.)' | grep -v '^\.env\.example$' || true)
+          [ -z "$bad" ] || { echo "::error::Files that must never be committed:"; echo "$bad"; exit 1; }
+          sql=$(git ls-files '*.sql' | grep -vE '^supabase/(migrations|tests)/|^scripts/backup/(fingerprint|test-seed)\.sql$' || true)
+          [ -z "$sql" ] || { echo "::error::Unexpected SQL files (possible dump):"; echo "$sql"; exit 1; }
+      - name: No secrets in tracked files
+        run: |
+          # Patterns only; matches print the file and line number, never the value.
+          pattern='AGE-SECRET-KEY-1[0-9A-Z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{20,}|eyJhbGciOi[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]*cm9sZSI6InNlcnZpY2Vfcm9sZS|postgres(ql)?://[^:@/[:space:]]+:[^@/$<{[:space:]]{8,}@[a-z0-9.-]+\.supabase\.(co|com)|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}'
+          if git grep -nIE "$pattern" -- . ':!package-lock.json' | cut -d: -f1,2; then
+            echo "::error::Possible secret committed (file:line above). Remove it, rotate the secret, and rewrite history if pushed."
+            exit 1
+          fi
+          echo "no secrets found"

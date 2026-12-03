@@ -55,7 +55,7 @@ jobs:
         with:
           name: database-types
           path: database.types.generated.ts
-          retention-days: 7
+          retention-days: 3
       - name: Stop Supabase
         if: always()
         run: npx -y "$SUPABASE_CLI" stop --no-backup
