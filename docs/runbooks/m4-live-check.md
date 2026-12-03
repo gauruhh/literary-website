@@ -96,3 +96,8 @@ placeholder line four
 
 Report "all steps matched" or the step numbers that differed. Clean-up is optional: the
 placeholder works can be moved to Trash and deleted permanently.
+
+## Results log
+| Date | Step | Result |
+|---|---|---|
+| 2026-12-03 | 1 (part B, steps 7–10) on `live-m4-story` | First attempt: publication worked but the text was stored as paragraphs and the reader collapsed indentation (OI-27). After the fixes, the owner's repeat passed all 10 checks plus the optional direct Verse paste. Read-only check: one Verse block, exact bytes (4 spaces, tab, blank line), NFC, published version 20, current draft identical to it. **Passed** |
