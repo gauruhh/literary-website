@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { quote, signInWithCode, sql } from "./support";
 
 /**
@@ -178,6 +178,10 @@ async function settled(page: Page, t: Target, ids: string[]) {
   await expect(page.getByTestId(t.list)).not.toHaveAttribute("aria-busy", "true");
 }
 
+/** Top of an element in page coordinates (independent of scrolling, which focus may cause). */
+const pageTop = (locator: Locator) =>
+  locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+
 /** Counts the Server Action requests (POST with a Next-Action header) the page sends. */
 function countActions(page: Page) {
   const counter = { value: 0 };
@@ -315,7 +319,7 @@ for (const t of [chapters, collection]) {
         await open(page, t);
         const mobile = viewport.name === "mobile";
         const positions = checkLayout(await layout(page, t), mobile);
-        const listTop = (await page.getByTestId(t.list).boundingBox())!.y;
+        const listTop = await pageTop(page.getByTestId(t.list));
 
         // Move by keyboard, then check nothing moved but the rows themselves.
         await arrow(page, c, "up").focus();
@@ -323,7 +327,7 @@ for (const t of [chapters, collection]) {
         await settled(page, t, [a, c, b]);
         await expect(page.getByTestId("reorder-message")).toContainText("moved to position 2");
         expect(checkLayout(await layout(page, t), mobile)).toEqual(positions);
-        expect((await page.getByTestId(t.list).boundingBox())!.y).toBeCloseTo(listTop, 0);
+        expect(await pageTop(page.getByTestId(t.list))).toBeCloseTo(listTop, 0);
 
         // Focus stayed on c's ↑: up again (c is first, focus moves to its ↓), then down twice.
         await page.keyboard.press("Enter");
