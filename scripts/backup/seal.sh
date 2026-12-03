@@ -5,7 +5,8 @@
 set -euo pipefail
 umask 077
 src="$1"; out="$2"; recipient="$3"
-[[ "$recipient" == age1* ]] || { echo "::error::The recipient is not an age public key (age1…)"; exit 1; }
+# Post-quantum recipients only (age1pq1…): legacy X25519 keys may become decryptable in future.
+[[ "$recipient" == age1pq1* ]] || { echo "::error::The recipient is not a post-quantum age public key (age1pq1…)"; exit 1; }
 [[ -d "$src" ]] || { echo "::error::No such directory: $src"; exit 1; }
 
 ( cd "$src" && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS )

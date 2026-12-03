@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: 26
       - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends age >/dev/null
+        run: scripts/backup/install-age.sh
 
       - name: Start a local stack with the S3 protocol on
         run: |
@@ -71,10 +71,12 @@ jobs:
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/before.txt"
           wc -l "$RUNNER_TEMP/before.txt"
 
-      - name: Back up with the real scripts and a throwaway key
+      - name: Back up with the real scripts and a throwaway post-quantum key
         run: |
-          age-keygen -o "$RUNNER_TEMP/throwaway-key.txt" 2>/dev/null
+          age-keygen -pq -o "$RUNNER_TEMP/throwaway-key.txt" 2>/dev/null
+          grep -q '^AGE-SECRET-KEY-PQ-1' "$RUNNER_TEMP/throwaway-key.txt"
           recipient=$(age-keygen -y "$RUNNER_TEMP/throwaway-key.txt")
+          [[ "$recipient" == age1pq1* ]] && echo "post-quantum recipient, ${#recipient} characters"
           scripts/backup/dump-db.sh "$DB" "$RUNNER_TEMP/db"
           cp "$RUNNER_TEMP/db/schema.sql" "$RUNNER_TEMP/schema-before.sql"
           scripts/backup/seal.sh "$RUNNER_TEMP/db" db.tar.gz.age "$recipient"
@@ -84,14 +86,17 @@ jobs:
 
       - name: Negative checks (tampering and the wrong key are detected)
         run: |
-          age-keygen -o "$RUNNER_TEMP/wrong-key.txt" 2>/dev/null
+          mkdir -p "$RUNNER_TEMP/legacy-src" && echo placeholder > "$RUNNER_TEMP/legacy-src/x"
+          if scripts/backup/seal.sh "$RUNNER_TEMP/legacy-src" legacy.age age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq 2>/dev/null; then
+            echo "::error::A legacy (non-post-quantum) recipient was accepted"; exit 1; fi
+          age-keygen -pq -o "$RUNNER_TEMP/wrong-key.txt" 2>/dev/null
           if scripts/backup/open.sh db.tar.gz.age "$RUNNER_TEMP/wrong-key.txt" "$RUNNER_TEMP/x1" 2>/dev/null; then
             echo "::error::Opened with the wrong key"; exit 1; fi
           cp db.tar.gz.age tampered.age
           printf '\x00' | dd of=tampered.age bs=1 seek=$(( $(stat -c %s tampered.age) - 40 )) conv=notrunc 2>/dev/null
           if scripts/backup/open.sh tampered.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/x2" 2>/dev/null; then
             echo "::error::A tampered backup was accepted"; exit 1; fi
-          echo "wrong key and tampering rejected"
+          echo "legacy recipient, wrong key and tampering rejected"
 
       - name: Open and verify
         run: |
