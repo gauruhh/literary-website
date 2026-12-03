@@ -25,9 +25,16 @@ test.describe.configure({ mode: "serial" });
 
 const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;
 
+/*
+ * Contexts created inside a test inherit its `use` options, including the admin storageState,
+ * so visitors get an explicitly empty one (and we check that no cookie is sent).
+ */
+const NO_SESSION = { cookies: [], origins: [] };
+
 /** A request with no cookies at all: what any visitor or crawler gets. */
 async function anonymous(path: string) {
-  const context = await playwrightRequest.newContext({ baseURL: BASE });
+  const context = await playwrightRequest.newContext({ baseURL: BASE, storageState: NO_SESSION });
+  expect((await context.storageState()).cookies).toEqual([]);
   try {
     const response = await context.get(path, { maxRedirects: 0 });
     return { status: response.status(), headers: response.headers(), body: await response.text() };
@@ -38,7 +45,8 @@ async function anonymous(path: string) {
 
 /** Opens a public page in a fresh, signed-out browser context and returns it. */
 async function publicPage(page: Page, path: string) {
-  const context = await page.context().browser()!.newContext();
+  const context = await page.context().browser()!.newContext({ storageState: NO_SESSION });
+  expect(await context.cookies()).toEqual([]);
   const visitor = await context.newPage();
   const response = await visitor.goto(path);
   return { visitor, status: response?.status(), close: () => context.close() };
@@ -124,7 +132,8 @@ test.describe("with the admin session", () => {
       "/admin/trash",
     ]) {
       const visitor = await anonymous(path);
-      expect(visitor.status, path).not.toBe(200);
+      expect(visitor.status, path).toBe(303);
+      expect(visitor.headers["location"], path).toMatch(/\/admin\/login$/);
       expect(visitor.body, path).not.toContain("नमुना पङ्क्ति");
     }
     // Unpublished: the public address does not exist.
