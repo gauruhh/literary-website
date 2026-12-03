@@ -6,6 +6,11 @@ Sign in at `http://localhost:3000/admin/login` with `npm run dev`; use a second,
 browser window as the "visitor" (never signed in). Note the time of each step; Claude then
 checks the database read-only and compares.
 
+Since 2026-12-03 (OI-27): pasting text with indentation, tabs or blank lines **outside** Verse
+asks first: **Keep the formatting (Verse)**, **Paste as prose** or **Cancel**. With Verse already
+on, nothing is asked. Text is shown exactly as stored in the editor, the preview and the
+public pages.
+
 Suggested placeholder text (paste it, don't retype it):
 
 ```
