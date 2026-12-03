@@ -56,17 +56,17 @@ jobs:
           db=false; media=false
           # GitHub hides the whole secret in logs, but not a fragment of it. Logs of a public
           # repository are public, so also hide the password and user inside the database URL.
+          # The URL is checked strictly BEFORE any tool sees it: tools such as psql echo parts of a
+          # malformed URL in their errors (2026-12-03: a password with URL special characters
+          # leaked a fragment that way). Only letters and digits are allowed in the password.
           if [ -n "$SUPABASE_DB_URL" ]; then
-            user=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://([^:/@]+):([^@]*)@.*|\1|p')
-            pw=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://([^:/@]+):([^@]*)@.*|\2|p')
+            pw=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://[^:/@]+:(.*)@[^@]*$|\1|p')
+            user=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://([^:/@]+):.*|\1|p')
             [ -n "$pw" ] && echo "::add-mask::$pw"
             [ -n "$user" ] && echo "::add-mask::$user"
-            if [ -z "$pw" ] || [[ "$pw" == *YOUR-PASSWORD* ]]; then
-              echo "::error::SUPABASE_DB_URL has no password (replace [YOUR-PASSWORD] with the real one)."
-              exit 1
-            fi
-            if [[ "$SUPABASE_DB_URL" != *pooler.supabase.com:5432/* ]]; then
-              echo "::error::SUPABASE_DB_URL must be the Session pooler string (…pooler.supabase.com:5432/…); GitHub runners cannot reach the direct IPv6 address."
+            shape='^postgresql://postgres\.[a-z0-9]+:[A-Za-z0-9]{16,}@aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com:5432/postgres$'
+            if ! [[ "$SUPABASE_DB_URL" =~ $shape ]]; then
+              echo "::error::SUPABASE_DB_URL has the wrong form. Expected the Session pooler URI (…pooler.supabase.com:5432/postgres) with a password of at least 16 letters and digits only (no symbols, no [YOUR-PASSWORD]). Nothing was sent to the database."
               exit 1
             fi
           fi
