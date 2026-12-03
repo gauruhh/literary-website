@@ -1,0 +1,73 @@
+# Incident 2026-12-03: fragment of the dev database password in a public workflow log
+
+Status: **contained; closed after the first successful backup** (section 6).
+Severity: medium (development project, placeholder content only; partial credential).
+This record deliberately contains no credential, fragment, host name or project reference.
+
+## 1. Summary
+The first real run of the Backup workflow failed while connecting to the **dev** database.
+The connection string's password contained URL special characters; `psql` rejected the
+string and its error message quoted part of it: a fragment of the password plus the pooler
+host. The repository is public, so the run log was publicly readable until the owner
+deleted it. No backup was made and no data left the database in that run.
+
+## 2. Timeline (UTC)
+| Time | Event |
+|---|---|
+| 05:50 | Owner adds `SUPABASE_DB_URL` (Session pooler string, password with symbols) |
+| 05:56 | Backup run starts; `psql` refuses the URL and prints a fragment in the log (run failed) |
+| ~06:00 | Claude reports the exposure; Claude's attempt to delete the log is blocked by its permission system; the owner is asked to delete it |
+| 06:03 | Postgres logs one **failed** password authentication for user `postgres` (see 4) |
+| before 06:10 | Owner deletes the run's logs and rotates the database password (40 letters and digits) |
+| 06:10 | Owner updates `SUPABASE_DB_URL` |
+| 06:2x | Fix `7c20860`: strict URL check before any tool sees it; whole password masked |
+| later | Check moved to `scripts/backup/check-db-url.sh` with CI tests using fake credentials (malformed URLs, `psql` and `supabase db dump` authentication failures) |
+
+## 3. Cause
+- The workflow passed the secret straight to tools. GitHub masks a secret's **whole** value
+  in logs but not fragments, and `psql` echoes the part of a malformed URL it cannot parse.
+- The masking added earlier the same day split the URL at the first `@`; the password
+  itself contained `@`, so the remainder was not masked.
+- The setup guide said a generated password would contain only letters and digits; the
+  password used contained symbols. The guide now generates one locally.
+
+## 4. Investigation (read-only, Supabase MCP and GitHub API)
+**Verified**
+- The run's log returns 404 from GitHub (run and job endpoints); the local `gh` cache copy
+  on the development machine was deleted. Claude's local copy was deleted.
+- No backup artifact was produced by the failed run (upload step skipped).
+- Postgres logs for 05:00–07:05: one failed password authentication for `postgres` at
+  06:03:31, arriving from the Supabase pooler's own network (the client behind the pooler is
+  not recorded in the available logs). No other authentication errors.
+- Current sessions: only Supabase's own services (PostgREST, storage, pooler, exporter).
+- No audit-log entries, no changes to works, drafts, collections, storage objects, auth
+  users or app roles after 05:40. Login roles are Supabase's standard set. RLS is enabled on
+  every table in `public` and `private`.
+- Schema: the 9 applied migrations match the repository; every hosted table (18) and
+  function (23) in `public` matches the committed generated types; enums unchanged; no
+  subscriptions, foreign servers or cron; standard event triggers and publication.
+
+**Cannot be confirmed with the available logs**
+- **Successful** logins are not logged on this plan's configuration, so a successful
+  connection with the old password during the window cannot be ruled out by logs alone.
+  Mitigating evidence: only a fragment was exposed; the single recorded attempt failed; no
+  data, role, policy or schema change is visible.
+- The source of the 06:03:31 failed attempt (the owner was asked whether it was theirs).
+- That the old password no longer works: not tested, because that would require the old
+  password. The owner confirms the rotation; the next backup proves the new one works.
+- Whether anyone downloaded the log before deletion (GitHub shows no access logs for this).
+- Function bodies and policy definitions were not byte-compared with the migrations (names,
+  counts, privileges and RLS were); the next `database.yml` run can add that comparison.
+
+## 5. Fixes
+- `scripts/backup/check-db-url.sh`: the URL must be the Session pooler form with a password of
+  16+ letters and digits; otherwise the run stops with a generic message before any tool sees
+  it. The whole password and the user are masked, even if the password contains `@`.
+- Tested in `backup-restore-test.yml` with fake credentials: malformed URLs refused without
+  echo; `psql` and `supabase db dump` authentication failures do not print the password.
+- Setup guide: generate the password locally (letters and digits) instead of relying on the
+  dashboard generator.
+
+## 6. Closure
+Closed when the first backup with the rotated password succeeds and its log shows no
+credential (recorded in docs/runbooks/backup-restore.md, drill log).

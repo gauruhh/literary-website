@@ -55,6 +55,37 @@ jobs:
             echo "AWS_SECRET_ACCESS_KEY=${S3_PROTOCOL_ACCESS_KEY_SECRET:?}"
           } >> "$GITHUB_ENV"
 
+      - name: Credentials never reach the log (fake values only)
+        run: |
+          # Visible output = everything except ::add-mask:: commands, which the runner hides.
+          visible() { grep -v '^::add-mask::' || true; }
+          expect_hidden() { # $1 = output, $2 = fake secret, $3 = label
+            if printf '%s' "$1" | visible | grep -qF -- "$2"; then echo "::error::$3 printed the fake secret"; exit 1; fi
+            echo "ok: $3"
+          }
+          # 1. Malformed URLs are refused before any tool sees them, without echoing them.
+          for case in \
+            'postgresql://postgres.fakeref:Fake%#+Pw@Rest9JzzQq@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres|Rest9JzzQq' \
+            'postgresql://postgres.fakeref:FakeSym!bol123456789@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres|FakeSym!bol' \
+            'postgresql://postgres:FakeDirectPass12345678@db.fakeref.supabase.co:5432/postgres|FakeDirectPass'; do
+            url="${case%|*}"; secret="${case##*|}"
+            if out=$(SUPABASE_DB_URL="$url" scripts/backup/check-db-url.sh 2>&1); then
+              echo "::error::A malformed URL was accepted"; exit 1; fi
+            expect_hidden "$out" "$secret" "check-db-url refuses a malformed URL"
+            printf '%s\n' "$out" | grep -qF -- "::add-mask::" || { echo "::error::no mask emitted"; exit 1; }
+          done
+          # 2. A well-formed URL passes and its password is masked.
+          good='postgresql://postgres.fakeref:FakeGoodPassword1234567890@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres'
+          out=$(SUPABASE_DB_URL="$good" scripts/backup/check-db-url.sh 2>&1)
+          printf '%s\n' "$out" | grep -qxF '::add-mask::FakeGoodPassword1234567890' || { echo "::error::password not masked"; exit 1; }
+          expect_hidden "$out" FakeGoodPassword1234567890 "check-db-url accepts a well-formed URL silently"
+          # 3. Real connection failures (wrong password, local stack) do not print the password.
+          wrong='postgresql://postgres:FakeWrongPassword1234567@127.0.0.1:54322/postgres'
+          out=$(psql "$wrong" -c 'select 1' 2>&1 || true)
+          expect_hidden "$out" FakeWrongPassword1234567 "psql authentication failure"
+          out=$(npx -y "$SUPABASE_CLI" db dump --db-url "$wrong" -f /dev/null 2>&1 || true)
+          expect_hidden "$out" FakeWrongPassword1234567 "supabase db dump authentication failure"
+
       - name: Placeholder data and placeholder originals
         run: |
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/test-seed.sql

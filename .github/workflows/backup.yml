@@ -50,26 +50,16 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      # Checkout first (it does not use the secrets) so the URL check below is the tested script.
+      - uses: actions/checkout@v5
       - name: Check configuration
         id: config
         run: |
           db=false; media=false
-          # GitHub hides the whole secret in logs, but not a fragment of it. Logs of a public
-          # repository are public, so also hide the password and user inside the database URL.
-          # The URL is checked strictly BEFORE any tool sees it: tools such as psql echo parts of a
-          # malformed URL in their errors (2026-12-03: a password with URL special characters
-          # leaked a fragment that way). Only letters and digits are allowed in the password.
-          if [ -n "$SUPABASE_DB_URL" ]; then
-            pw=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://[^:/@]+:(.*)@[^@]*$|\1|p')
-            user=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://([^:/@]+):.*|\1|p')
-            [ -n "$pw" ] && echo "::add-mask::$pw"
-            [ -n "$user" ] && echo "::add-mask::$user"
-            shape='^postgresql://postgres\.[a-z0-9]+:[A-Za-z0-9]{16,}@aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com:5432/postgres$'
-            if ! [[ "$SUPABASE_DB_URL" =~ $shape ]]; then
-              echo "::error::SUPABASE_DB_URL has the wrong form. Expected the Session pooler URI (…pooler.supabase.com:5432/postgres) with a password of at least 16 letters and digits only (no symbols, no [YOUR-PASSWORD]). Nothing was sent to the database."
-              exit 1
-            fi
-          fi
+          # GitHub hides the whole secret in logs, but not a fragment of it, and logs of a public
+          # repository are public. The script masks the password and user and refuses a URL of the
+          # wrong form BEFORE any tool sees it (tested in backup-restore-test.yml).
+          scripts/backup/check-db-url.sh
           # The recipient is a public key; check its form as soon as it is set (prints only its
           # type and length), so a bad paste is caught before the first real backup.
           if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
@@ -97,8 +87,6 @@ jobs:
           if [ "${{ github.event.schedule }}" = "45 20 * * 0" ]; then dump=false; fi
           echo "db=$dump" >> "$GITHUB_OUTPUT"; echo "media=$media" >> "$GITHUB_OUTPUT"
 
-      - if: steps.config.outputs.db == 'true' || steps.config.outputs.media == 'true'
-        uses: actions/checkout@v5
       - if: steps.config.outputs.db == 'true' || steps.config.outputs.media == 'true'
         uses: actions/setup-node@v6
         with:
