@@ -117,6 +117,6 @@ deleted it. No backup was made and no data left the database in that run.
 - Before launch: the production project gets its own, never-exposed password (Phase 7).
 
 ## 7. Open items
-1. Ask the owner whether the failed authentication at 06:03:31 UTC was theirs. If not, it was
+1. **Unresolved by owner decision (2026-12-03):** the origin of the failed authentication at 06:03:31 UTC stays unknown; it is not attributed to the owner or anyone else unless evidence establishes it. (Original note: ask the owner whether it was theirs.) If not, it was
    an attempt with a wrong password (it failed; the password has since been rotated).
 2. ~~Optional hardening: also mask the pooler host name in the Backup log.~~ Done (`823730a`).
