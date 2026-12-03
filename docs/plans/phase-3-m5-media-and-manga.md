@@ -1,6 +1,6 @@
 # Phase 3 milestone 5: media pipeline and manga (plan for approval)
 
-Status: **proposed 2026-12-03, awaiting the owner's approval. Nothing here is implemented.**
+Status: **approved by the owner 2026-12-03, subject to completing the Milestone 4 live verification** (decisions in section 9). Implementation starts only after Milestone 4 is complete; migration 10 is applied only by the owner, after approval.
 Requirements: FR-05, FR-10, FR-24 to FR-28, SR-04, SR-07, SR-14, NFR-11 (REQUIREMENTS.md).
 Development and tests use **placeholder** manga only (a synthetic HTML manga written for the
 tests, clearly labelled), until backups are configured and verified.
@@ -226,3 +226,43 @@ parsing, and our zod allow-lists on the server are the boundary. Fonts come thro
   removed or mapped), so no real literature enters storage before backups are verified.
 - **D6.** Approved fonts for imported manga: Bangers and Patrick Hand now; further fonts on
   request (each self-hosted, licence recorded).
+
+## 9. Owner decisions and additional requirements (2026-12-03)
+
+- **D1** `sharp` and `pdfjs-dist` approved, subject to the usual licence, maintenance, security
+  and bundle-size checks (recorded when each is added).
+- **D2** Encrypted automated backups of the database **and** original media, plus periodic local
+  copies, with integrity verification (SHA-256 manifest checked on backup and on restore) and a
+  **tested restore**. Destination chosen after the costs and free-plan limits are explained.
+- **D3** The full functional reader core is built in M5; artistic refinement and final
+  performance work are Phase 4 and Phase 7.
+- **D4** The original HTML view is administrator-only and strictly isolated; readers see only
+  the validated import.
+- **D5** Browser-only dry run of *Dui Dhukur*: nothing uploaded, stored or transmitted; only
+  the import report is shared.
+- **D6** Bangers and Patrick Hand self-hosted; further approved fonts later, including
+  Devanagari fonts.
+
+Additional requirements, all part of M5's acceptance:
+
+1. The importer is **general**, not built around one comic: different artistic styles, page
+   sizes and aspect ratios, colours and panel layouts. Tests use several synthetic placeholder
+   manga with different structures (page containers, bare SVG pages, `data-page`, varied
+   viewBoxes, HTML-positioned and SVG-text bubbles, light/dark rules).
+2. Original text, SVG artwork, bubble positions, captions and responsive layouts are preserved
+   as faithfully as possible; fidelity is measured (text identical, element counts, visual
+   comparison against the sandboxed original).
+3. **Clear import warnings** for unsupported or removed content; a chapter with unresolved
+   warnings cannot be published silently: the author must review them.
+4. **Publishing requires the author's explicit confirmation of the imported appearance** (per
+   import, recorded with the version), on top of the M4 preview.
+5. Originals stay byte-for-byte unchanged for backup and export (SHA-256 checked).
+6. **Bulk page upload** (several images at once, ordered by file name, then adjustable) and
+   keyboard-accessible page reordering.
+7. The dashboard shows **actual storage use** (per bucket and in total, against the free-plan
+   limit) and each file's size.
+8. Enforced limits: upload size, SVG complexity (nodes, depth, path length), image dimensions
+   and pixel count, PDF page count and size.
+9. Malicious HTML, CSS, SVG and PDF files cannot reach authentication, cookies, APIs or private
+   content (security fixtures for each).
+10. **Backup restoration is verified before valuable original literature is stored.**
