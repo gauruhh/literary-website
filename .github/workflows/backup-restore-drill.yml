@@ -47,7 +47,7 @@ jobs:
     env:
       SUPABASE_CLI: supabase@3.5.0
       LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-      EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime,postgres-meta
+      EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta # mail kept: sign-up sends a confirmation
       MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.source || 'fabricated' }}
       W: ${{ github.workspace }}/../drill # private work area outside the checkout
     steps:
@@ -105,7 +105,7 @@ jobs:
           . "$W/local.env"
           curl -fsS -o /dev/null -X POST "${API_URL:?}/auth/v1/signup" -H "apikey: ${ANON_KEY:?}" \
             -H 'Content-Type: application/json' \
-            -d '{"email":"drill-fabricated-admin@example.com","password":"FakeDrillPassword1234"}'
+            -d '{"email":"drill-fabricated-admin@example.com","password":"FakeDrillPassword1234","data":{"display_name":"Fabricated Admin"}}'
           psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/drill-seed.sql
           ro() { psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q \
                    -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
