@@ -1,6 +1,7 @@
 # Incident 2026-12-03: fragment of the dev database password in a public workflow log
 
-Status: **contained; closed after the first successful backup** (section 6).
+Status: **contained** (2026-12-03). The first backup with the rotated password succeeded
+and its log shows no credential; two items remain open (section 7).
 Severity: medium (development project, placeholder content only; partial credential).
 This record deliberately contains no credential, fragment, host name or project reference.
 
@@ -68,6 +69,15 @@ deleted it. No backup was made and no data left the database in that run.
 - Setup guide: generate the password locally (letters and digits) instead of relying on the
   dashboard generator.
 
-## 6. Closure
-Closed when the first backup with the rotated password succeeds and its log shows no
-credential (recorded in docs/runbooks/backup-restore.md, drill log).
+## 6. Verification after the fix (2026-12-03)
+- CI on `bc0657b`: the credential tests passed (malformed URLs refused without echo;
+  `psql` and `supabase db dump` authentication failures do not print the password).
+- Backup run 47049870031 (06:25 UTC) succeeded with the rotated password. Its log was checked:
+  no connection string, password, user or project reference; the password and user appear
+  only as `***`; no SQL content. The Supabase CLI prints the shared regional pooler host name
+  (not a credential).
+
+## 7. Open items
+1. Ask the owner whether the failed authentication at 06:03:31 UTC was theirs. If not, it was
+   an attempt with a wrong password (it failed; the password has since been rotated).
+2. Optional hardening: also mask the pooler host name in the Backup log.
