@@ -67,32 +67,31 @@ full history (55 commits) contains no secrets, no dumps, no backups and no key f
 artifacts held only placeholder test reports and generated types. While public, those were
 downloadable by any GitHub user; none contained secrets or literature.
 
-### Step 2. Create the backup key (offline)
-1. Install age on your computer: `winget install FiloSottile.age` (open source, BSD-3-Clause).
-2. In a folder **outside** the project and outside OneDrive/Google Drive:
-   ```powershell
-   age-keygen -o backup-key.txt
-   ```
-   The line `# public key: age1…` is the **recipient** (safe to share). The line
-   `AGE-SECRET-KEY-1…` is the **private key**: anyone holding it can read every backup, and
-   without it no backup can ever be read.
-3. Store the private key in **two separate places**, for example:
-   - a USB drive kept at home, holding a passphrase-protected copy:
-     `age -p -o backup-key.txt.age backup-key.txt` (remember the passphrase; age will ask for
-     it when restoring);
-   - a paper copy of the `AGE-SECRET-KEY-1…` line in a sealed envelope elsewhere (a trusted
-     family member's home or a safe deposit), or a password manager you already use.
-4. Delete the plain `backup-key.txt` from the computer (`Remove-Item backup-key.txt`) once both
-   copies exist and you have checked one of them (step 5).
-5. Never paste the private key into GitHub, Claude, chat, email or the project. Claude never
-   needs it.
+### Step 2. Create the backup key (offline) and keep two encrypted copies
+1. Install age 1.3 or later (`winget install FiloSottile.age`; open source, BSD-3-Clause).
+   Backups use **post-quantum** keys only (age's advice since v1.4.0); the runners install a
+   pinned, checksum-verified age v1.4.0 (`scripts/backup/install-age.sh`).
+2. In `C:\BackupKey` (outside the project and outside synced folders), offline:
+   `age-keygen -o backup-key.txt` (post-quantum by default in v1.4.0; add `-pq` on 1.3.x).
+   The public key starts `age1pq1…` (about 2,000 characters, safe to share); the private key
+   line starts `AGE-SECRET-KEY-PQ-1…`: anyone holding it can read every backup, and without
+   it no backup can ever be read.
+3. Owner's arrangement (2026-12-03): two **passphrase-encrypted** copies,
+   `age -p -o backup-key.txt.age backup-key.txt`:
+   - a local copy in `C:\BackupKey`;
+   - a copy in the owner's personal cloud storage (uploaded through the browser).
+   The passphrase is stored apart from both copies (on paper in a safe place, and/or a
+   password manager). Both copies are tested by decrypting a test file before the plain
+   key is deleted. When a USB drive is available, add an offline third copy.
+4. Never paste the private key or the passphrase into GitHub, Claude, chat, email or the
+   project. Claude never needs them.
 
 ### Step 3. Add the repository secrets
 Repository → *Settings* → *Secrets and variables* → *Actions* → **New repository secret**:
 
 | Name | Value | Where to find it |
 |---|---|---|
-| `BACKUP_AGE_RECIPIENT` | the `age1…` public key | step 2 |
+| `BACKUP_AGE_RECIPIENT` | the `age1pq1…` public key (one long line) | step 2 |
 | `SUPABASE_DB_URL` | the Session pooler connection string, with the database password | Supabase dashboard → *Connect* → *Session pooler* (dev project now; production at launch) |
 | `SUPABASE_S3_ENDPOINT` | e.g. `https://<ref>.storage.supabase.co/storage/v1/s3` | Dashboard → *Project Settings* → *Storage* → *S3 Connection* |
 | `SUPABASE_S3_REGION` | the region shown there | same |
@@ -123,9 +122,9 @@ hosted project.
 ### B. Owner's check of a real backup (after setup, then monthly)
 1. Download the newest `db-backup-…` artifact from the Backup run (and `media-backup-…`).
    Compare its SHA-256 with the run summary: `Get-FileHash <file>`.
-2. Plug in the key USB drive and run, with an output folder **outside** the project:
+2. Run, with an output folder **outside** the project (age asks for the key's passphrase):
    ```powershell
-   .\scripts\backup\Open-Backup.ps1 -Backup <file.tar.gz.age> -Identity E:\backup-key.txt.age `
+   .\scripts\backup\Open-Backup.ps1 -Backup <file.tar.gz.age> -Identity C:\BackupKey\backup-key.txt.age `
      -Output $env:USERPROFILE\restore-check
    ```
    Expected: "Verified: N files, every checksum matches." This proves the key, the
