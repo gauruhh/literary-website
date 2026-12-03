@@ -20,7 +20,8 @@ backups are the safety net.
 ## 2. How a backup is made (all on the GitHub runner)
 
 1. `scripts/backup/dump-db.sh` writes `roles.sql`, `schema.sql`, `data.sql` (Supabase's
-   documented restore format); `fetch-originals.sh` copies every original through Storage's
+   documented restore format) and `storage-policies.sql` (the policies on `storage.objects`,
+   which that format leaves out; added 2026-12-03 after the restore drill found the gap); `fetch-originals.sh` copies every original through Storage's
    S3 endpoint and fails if any original recorded in `public.media` is missing or its SHA-256
    differs.
 2. `seal.sh` writes `SHA256SUMS` for every file, packs and **encrypts with age to the owner's
@@ -148,6 +149,47 @@ Then re-upload `originals/` to the new project's `media-private` bucket under th
 open a few works in the app pointed at the new project. Processed media are rebuilt from the
 originals.
 
+**Backups made before 2026-12-03 (including run 47049870031) have no `storage-policies.sql`.**
+`restore-db.sh` warns; after such a restore, recreate the four `storage.objects` policies by
+running their `create policy` statements from `supabase/migrations/20261202120600_storage.sql`
+against the restored project. Without them nobody (not even the administrator) can read or
+upload media through the API; data and originals are unaffected.
+
+`restore-db.sh` refuses a target that is not empty, that is the source database or project
+(when `SOURCE_DB_URL` is set), or, with `RESTORE_TARGET_LOCAL_ONLY=1`, that is not on the
+same machine.
+
+### D. Restore drill (option A): a fresh dump restored on a GitHub runner
+`.github/workflows/backup-restore-drill.yml`. Two sources:
+- **fabricated** (automatic on every change to the backup code): placeholder works and a
+  fabricated administrator in a throwaway local stack. Proves the drill itself.
+- **hosted-dev** (manual only, owner-approved, `develop` branch, typed confirmation
+  `drill-dev-readonly`): reads the hosted **dev** database, read-only.
+
+Either way: catalog and data fingerprints of the source in `READ ONLY` repeatable-read
+transactions → a fresh dump (read-only) → the data fingerprint again (the source must be
+unchanged during the dump) → sealed with a **throwaway** post-quantum key made in the run →
+opened and verified → restored into an **empty local** database on the runner
+(`restore-db.sh` with `RESTORE_TARGET_LOCAL_ONLY=1` and the source URL, so it cannot target
+the hosted project) → compared: every table's rows and content (incl. `auth.users`,
+`auth.identities`, `auth.mfa_factors`, storage buckets and objects), RLS flags, policies,
+constraints, indexes, triggers, functions, table/function/schema privileges of each API role,
+roles and memberships, default privileges, the schema dump and the roles dump → access probes
+on the restored copy (visitors see only published works; readers see no drafts, revisions or
+audit log; drafts need the administrator **and** MFA) → credential-hiding tests with fake
+values → the work area is shredded and the stack stopped (on success, failure or cancel) →
+the run is checked to have uploaded no artifacts. The log shows only counts and pass/fail,
+never names, hashes, definitions or data. No caches; permissions `contents: read`,
+`actions: read`. Limit: pg_dump's snapshot is consistent within each dump file, and the
+before/after fingerprints confirm the data did not change between them.
+
+### Three different checks: do not confuse them
+| Check | What it uses | What it proves | Status |
+|---|---|---|---|
+| Owner's local verification (5 B, "step 6") | an **existing** encrypted backup, the owner's real key, on the owner's PC | the real key decrypts it and its checksums match | Passed 2026-12-03 |
+| Restore drill, option A (5 D, "step 7") | a **newly made** dump, a throwaway key, a throwaway local database on a GitHub runner | the backup procedure captures everything and restores it identically, with the same security behaviour | fabricated source passed; hosted-dev source **not run** (see drill log) |
+| Full hosted restoration rehearsal, option B (5 C) | an **existing** encrypted backup and the owner's real key, restored into a separate hosted project | the whole disaster-recovery path, including the owner's key and a hosted target | **required before launch**; needs separate approval |
+
 **Gate (owner, 2026-12-03):** valuable original literature is stored only after a real backup
 has passed B, and a full restore of a real backup (C) has succeeded once.
 
@@ -174,3 +216,5 @@ has passed B, and a full restore of a real backup (C) has succeeded once.
 |---|---|---|---|---|
 | 2026-12-03 | `db-backup-20261203T062518Z.tar.gz.age` (run 47049870031) | First real backup: post-quantum encrypted on the runner, 3 files checksummed, 122 KB, kept to 2027-01-02, artifact storage 199 of 400 MB | ~1 min | Succeeded |
 | 2026-12-03 | same artifact, downloaded by the owner | Section 5 B: artifact SHA-256 matched the run summary; decrypted with the passphrase-protected post-quantum key via `Open-Backup.ps1`; 3 of 3 checksums matched; plaintext deleted; encrypted copy kept locally | – | **Passed** (owner) |
+| 2026-12-03 | fresh dump of **fabricated** data (drill run 47065690451, commit 87a7c2f) | Section 5 D: 23 tables identical; 603 structure and security items identical in 12 categories; schema and roles dumps identical; 3 access probes passed; 7 credential-hiding checks passed; work area removed; no artifacts | ~6 min | **Passed**. Earlier drill runs found a real gap: the 4 `storage.objects` policies were not in any backup. Fixed in `dump-db.sh`/`restore-db.sh` (older backups: see 5 C) |
+| 2026-12-03 | hosted-dev source | Section 5 D, hosted-dev mode | – | **Not run**: the read-only content check found records that may be sensitive (the owner's account and MFA factor, 8 works without placeholder markers). Waiting for the owner's decision |

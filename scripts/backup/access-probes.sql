@@ -40,6 +40,8 @@ do $$ declare n bigint; begin
   if n > 0 then raise exception 'PROBE FAILED: a reader can read drafts'; end if;
   select count(*) into n from public.audit_log;
   if n > 0 then raise exception 'PROBE FAILED: a reader can read the audit log'; end if;
+  select count(*) into n from public.work_revisions;
+  if n > 0 then raise exception 'PROBE FAILED: a reader can read revisions'; end if;
   select count(*) into n from public.works;
   if n <> current_setting('drill.published')::bigint then raise exception 'PROBE FAILED: a reader sees unpublished works'; end if;
 end $$;
