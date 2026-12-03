@@ -28,6 +28,7 @@ done
 good='postgresql://postgres.fakeref:FakeGoodPassword1234567890@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres'
 out=$(SUPABASE_DB_URL="$good" "$here/check-db-url.sh" 2>&1)
 printf '%s\n' "$out" | grep -qxF '::add-mask::FakeGoodPassword1234567890' || { echo "::error::password not masked"; exit 1; }
+printf '%s\n' "$out" | grep -qxF '::add-mask::aws-1-ap-northeast-1.pooler.supabase.com' || { echo "::error::host not masked"; exit 1; }
 expect_hidden "$out" FakeGoodPassword1234567890 "check-db-url accepts a well-formed URL silently"
 wrong="postgresql://postgres:FakeWrongPassword1234567@$local_hostport/postgres"
 out=$(psql "$wrong" -c 'select 1' 2>&1 || true)
