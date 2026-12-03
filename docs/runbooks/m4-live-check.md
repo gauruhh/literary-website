@@ -94,6 +94,16 @@ placeholder line four
 23. In the visitor window open `/admin/works/<id>/preview` and `/admin/works/<id>/export`
     (copy the id from the admin address bar). **Expected:** the sign-in page, never the text.
 
+## Rules for every live check (OI-31, 2026-12-03)
+
+- **Restart the development server** (Ctrl+C in its terminal, then `npm run dev`) after any change
+  to the application code and before starting or resuming a live check.
+- **Do not change application code** while a manual check sequence is in progress.
+- Check public visibility with **ordinary requests**: a normal page load in the private window,
+  or a plain request with no session and no cache headers. Never use requests that send
+  `Cache-Control: no-cache` (a hard refresh, DevTools "Disable cache", a `no-store` fetch): the
+  development server then skips its caches and shows fresh data, hiding caching problems.
+
 Report "all steps matched" or the step numbers that differed. Clean-up is optional: the
 placeholder works can be moved to Trash and deleted permanently.
 
@@ -109,3 +119,7 @@ placeholder works can be moved to Trash and deleted permanently.
 | 2026-12-03 | 4 (part D), actions 1–5 on `live-m4-story` | Chapter one and two created as drafts at positions 1 and 2; chapter one published alone (two not public, not listed); unpublishing the work hid both pages while chapter one kept its status; republished once (version 48, text identical); chapter two published; `/ne` and `/en` pages and previous/next links verified without a session. Each action verified read-only. **Actions 1–5 passed** |
 | 2026-12-03 | 4 (part D), action 6 (keyboard reordering) | Reordering worked (final order one, two; both published; text unchanged; nothing else changed), but the owner found unstable controls, stale and duplicate messages and confusing repeated moves (OI-29). The number of moves cannot be confirmed read-only: moves write no audit entry (OI-30). **Not passed**: fix, CI, then repeat action 6 |
 | 2026-12-03 | 4 (part D), action 6 repeat after the OI-29 fix (CI: runs 47134434909, 47134434776) | Owner: controls stable and aligned, reordering works both ways, keyboard focus correct, final order one, two on the admin and public pages. Read-only check: positions 1 and 2, no gaps, nothing in Trash; both chapters published with published text = draft (unchanged since creation); work version 48 unchanged; the only changes since chapter two was published are the two chapter rows at 15:15:39 UTC (the last swap). The **number** of moves cannot be confirmed (OI-30: moves are not audited). `/ne` and `/en` work and chapter pages and previous/next links verified without a session. Narrow-width layout and the dimmed end arrows were not reported separately by the owner; they are covered by `e2e-auth/reorder.spec.ts` at 390 px. OI-29 closed. **Step 4 passed** |
+| 2026-12-03 | 5 (part E), action 1 | Series `live-m4-series` created (draft). First "Add" of the story never reached the database (no request in the API log; cause **unconfirmed**); repeated: one entry, story at position 1, `collection.item_added` audit. **Passed** |
+| 2026-12-03 | 5 (part E), action 2 | Poem `live-m4-poem` (poem, ne, one paragraph "placeholder poem line", draft) created and added at position 2; `work.created` and `collection.item_added` audit entries. **Passed** |
+| 2026-12-03 | 5 (part E), action 3 | Series published once (`collection.status` draft → published); both series pages list only the story; the poem's page is not found. **Passed** (Claude's checks used cache-bypassing requests, see OI-31; the owner's own visitor checks agreed) |
+| 2026-12-03 | 5 (part E), action 4 | Poem published: History holds **four** publish entries (15:41:29, 15:43:05, 15:43:43, 15:48:17 UTC; one `work.status` audit entry). Database and RLS correct, but the development server kept serving the cached "not published" pages (OI-31). **Open**: restart the development server, re-check with plain requests, production regression tests in CI |
