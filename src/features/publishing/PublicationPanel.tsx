@@ -2,6 +2,7 @@ import Link from "next/link";
 import { adminStyles } from "@/components/admin/styles";
 import { createChapter, moveChapter, trashChapter, trashWork, unpublishWork } from "./actions";
 import { ActionButton, NewChapterForm } from "./forms";
+import { ReorderList } from "./ReorderList";
 import type { ChapterRow, PublicationStatus, WorkPublication } from "./queries";
 
 /* Publication and chapter controls on the editor page (Phase 3 M4). Server Components. */
@@ -114,56 +115,32 @@ export function ChaptersPanel({
         published on its own; readers see a chapter only when both it and the work are published.
         {workPublished ? "" : " This work is not published, so no chapter is public yet."}
       </p>
-      {chapters.length === 0 ? (
-        <p className="text-sm text-ink-muted">No chapters yet.</p>
-      ) : (
-        <ol className="divide-y divide-parchment text-sm" data-testid="chapter-list">
-          {chapters.map((chapter, index) => (
-            <li
-              key={chapter.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2"
-              data-testid="chapter-row"
-            >
-              <span>
-                <span className="text-ink-muted">{index + 1}. </span>
-                <Link
-                  href={`/admin/works/${workId}/chapters/${chapter.id}`}
-                  className="text-base underline underline-offset-4"
-                >
-                  {chapter.title}
-                </Link>{" "}
-                <span className="text-ink-muted">
-                  · {STATUS_LABELS[chapter.status]} · <code>{chapter.slug}</code>
-                </span>
-              </span>
-              <span className="flex flex-wrap items-start gap-1">
-                <ActionButton
-                  action={moveChapter}
-                  fields={{ workId, sectionId: chapter.id, direction: -1 }}
-                  label="↑"
-                  ariaLabel={`Move “${chapter.title}” up`}
-                  variant="small"
-                />
-                <ActionButton
-                  action={moveChapter}
-                  fields={{ workId, sectionId: chapter.id, direction: 1 }}
-                  label="↓"
-                  ariaLabel={`Move “${chapter.title}” down`}
-                  variant="small"
-                />
-                <ActionButton
-                  action={trashChapter}
-                  fields={{ workId, sectionId: chapter.id }}
-                  label="Trash"
-                  ariaLabel={`Move “${chapter.title}” to Trash`}
-                  variant="small"
-                  confirm="Move this chapter to Trash? It is unpublished at once and can be restored from Trash."
-                />
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <ReorderList
+        items={chapters.map((chapter) => ({
+          id: chapter.id,
+          title: chapter.title,
+          href: `/admin/works/${workId}/chapters/${chapter.id}`,
+          details: (
+            <>
+              {STATUS_LABELS[chapter.status]} · <code>{chapter.slug}</code>
+            </>
+          ),
+        }))}
+        move={moveChapter}
+        fields={{ workId }}
+        itemField="sectionId"
+        rowAction={{
+          action: trashChapter,
+          label: "Trash",
+          ariaLabel: "Move “{title}” to Trash",
+          confirm:
+            "Move this chapter to Trash? It is unpublished at once and can be restored from Trash.",
+        }}
+        label="Chapters, in reading order"
+        emptyText="No chapters yet."
+        listTestId="chapter-list"
+        rowTestId="chapter-row"
+      />
       <NewChapterForm action={createChapter} workId={workId} />
     </section>
   );

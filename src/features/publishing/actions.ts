@@ -18,7 +18,8 @@ import { LANGS, slugSchema, titleSchema } from "@/features/works/schema";
  * the admin page is refreshed.
  */
 
-export type ActionState = { error?: string; done?: string };
+/** `moved` is set by the ordering actions: false when the item was already at that end. */
+export type ActionState = { error?: string; done?: string; moved?: boolean };
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
@@ -249,11 +250,12 @@ export async function moveChapter(_: ActionState, formData: FormData): Promise<A
     await expireWork(supabase, input.data.workId, await workSlug(supabase, input.data.workId));
   refresh();
   return {
+    moved: Boolean(moved),
     done: moved
       ? input.data.direction < 0
         ? "Chapter moved up."
         : "Chapter moved down."
-      : "The chapter is already at the end of the list.",
+      : `The chapter is already ${input.data.direction < 0 ? "first" : "last"}.`,
   };
 }
 
@@ -526,10 +528,11 @@ export async function moveCollectionEntry(
   if (moved) await expireCollection(supabase, input.data.collectionId);
   refresh();
   return {
+    moved: Boolean(moved),
     done: moved
       ? input.data.direction < 0
         ? "Moved up."
         : "Moved down."
-      : "The entry is already at the end of the list.",
+      : `The entry is already ${input.data.direction < 0 ? "first" : "last"}.`,
   };
 }

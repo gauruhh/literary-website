@@ -18,6 +18,7 @@ import {
   TypedConfirmForm,
 } from "@/features/publishing/forms";
 import { PublicLinks } from "@/features/publishing/PublicationPanel";
+import { ReorderList } from "@/features/publishing/ReorderList";
 import { getCollection } from "@/features/publishing/queries";
 import { KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
 import { requireAdminPage } from "@/lib/auth/session";
@@ -73,65 +74,35 @@ export default async function CollectionPage({ params }: PageProps<"/admin/colle
           {published ? <PublicLinks path={`/collections/${collection.slug}`} /> : null}
         </section>
 
-        <section aria-labelledby="entries" className="space-y-4">
+        <section aria-labelledby="entries" data-testid="entries-panel" className="space-y-4">
           <h2 id="entries" className="text-xl font-semibold">
             Works, in order
           </h2>
-          {collection.entries.length === 0 ? (
-            <p className="text-ink-muted">No works yet.</p>
-          ) : (
-            <ol className="divide-y divide-parchment text-sm" data-testid="entries">
-              {collection.entries.map((entry, index) => (
-                <li
-                  key={entry.workId}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  data-testid="entry"
-                >
-                  <span>
-                    <span className="text-ink-muted">{index + 1}. </span>
-                    <Link
-                      href={`/admin/works/${entry.workId}`}
-                      lang={entry.lang === "mixed" ? undefined : entry.lang}
-                      className="text-base underline underline-offset-4"
-                    >
-                      {entry.title}
-                    </Link>
-                    <span className="text-ink-muted">
-                      {" · "}
-                      {entry.inTrash
-                        ? "in Trash (hidden from readers)"
-                        : entry.published
-                          ? "published"
-                          : "draft (hidden from readers)"}
-                    </span>
-                  </span>
-                  <span className="flex flex-wrap items-start gap-1">
-                    <ActionButton
-                      action={moveCollectionEntry}
-                      fields={{ collectionId: collection.id, workId: entry.workId, direction: -1 }}
-                      label="↑"
-                      ariaLabel={`Move “${entry.title}” up`}
-                      variant="small"
-                    />
-                    <ActionButton
-                      action={moveCollectionEntry}
-                      fields={{ collectionId: collection.id, workId: entry.workId, direction: 1 }}
-                      label="↓"
-                      ariaLabel={`Move “${entry.title}” down`}
-                      variant="small"
-                    />
-                    <ActionButton
-                      action={removeCollectionEntry}
-                      fields={{ collectionId: collection.id, workId: entry.workId }}
-                      label="Remove"
-                      ariaLabel={`Remove “${entry.title}” from this collection`}
-                      variant="small"
-                    />
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
+          <ReorderList
+            items={collection.entries.map((entry) => ({
+              id: entry.workId,
+              title: entry.title,
+              lang: entry.lang === "mixed" ? undefined : entry.lang,
+              href: `/admin/works/${entry.workId}`,
+              details: entry.inTrash
+                ? "in Trash (hidden from readers)"
+                : entry.published
+                  ? "published"
+                  : "draft (hidden from readers)",
+            }))}
+            move={moveCollectionEntry}
+            fields={{ collectionId: collection.id }}
+            itemField="workId"
+            rowAction={{
+              action: removeCollectionEntry,
+              label: "Remove",
+              ariaLabel: "Remove “{title}” from this collection",
+            }}
+            label="Works in this collection, in order"
+            emptyText="No works yet."
+            listTestId="entries"
+            rowTestId="entry"
+          />
           <AddEntryForm
             action={addCollectionEntry}
             collectionId={collection.id}
