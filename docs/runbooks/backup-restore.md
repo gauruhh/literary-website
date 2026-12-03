@@ -172,4 +172,5 @@ has passed B, and a full restore of a real backup (C) has succeeded once.
 ## 8. Drill log
 | Date | Backup used | Check | Duration | Result / notes |
 |---|---|---|---|---|
-| 2026-12-03 | `db-backup-20261203T062518Z.tar.gz.age` (run 47049870031) | First real backup: post-quantum encrypted on the runner, 3 files checksummed, 122 KB, kept to 2027-01-02, artifact storage 199 of 400 MB | ~1 min | Succeeded. Owner's local check (section 5 B) still to do |
+| 2026-12-03 | `db-backup-20261203T062518Z.tar.gz.age` (run 47049870031) | First real backup: post-quantum encrypted on the runner, 3 files checksummed, 122 KB, kept to 2027-01-02, artifact storage 199 of 400 MB | ~1 min | Succeeded |
+| 2026-12-03 | same artifact, downloaded by the owner | Section 5 B: artifact SHA-256 matched the run summary; decrypted with the passphrase-protected post-quantum key via `Open-Backup.ps1`; 3 of 3 checksums matched; plaintext deleted; encrypted copy kept locally | – | **Passed** (owner) |
