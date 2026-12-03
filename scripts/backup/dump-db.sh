@@ -33,3 +33,4 @@ select format('create policy %I on %I.%I as %s for %s to %s%s%s;',
 from pg_catalog.pg_policies where schemaname = 'storage' order by tablename, policyname;
 SQL
 for f in schema data storage-policies; do [[ -s "$out/$f.sql" ]] || { echo "::error::$f.sql is empty"; exit 1; }; done
+echo "storage policies saved: $(grep -c '^create policy ' "$out/storage-policies.sql" || true)"

@@ -82,6 +82,9 @@ jobs:
           [[ "$recipient" == age1pq1* ]] && echo "post-quantum recipient, ${#recipient} characters"
           scripts/backup/dump-db.sh "$DB" "$RUNNER_TEMP/db"
           cp "$RUNNER_TEMP/db/schema.sql" "$RUNNER_TEMP/schema-before.sql"
+          psql "$DB" -At -c "select count(*) from pg_policies where schemaname = 'storage'" > "$RUNNER_TEMP/storage-policies-before.txt"
+          [ "$(grep -c '^create policy ' "$RUNNER_TEMP/db/storage-policies.sql")" = "$(cat "$RUNNER_TEMP/storage-policies-before.txt")" ]
+          echo "storage policies in the backup: $(cat "$RUNNER_TEMP/storage-policies-before.txt")"
           scripts/backup/seal.sh "$RUNNER_TEMP/db" db.tar.gz.age "$recipient"
           scripts/backup/fetch-originals.sh "$DB" "$RUNNER_TEMP/media"
           scripts/backup/seal.sh "$RUNNER_TEMP/media" media.tar.gz.age "$recipient"
@@ -127,6 +130,9 @@ jobs:
           npx -y "$SUPABASE_CLI" db dump --db-url "$DB" -f "$RUNNER_TEMP/schema-after.sql"
           diff -u "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-after.sql"
           echo "schema identical"
+          after=$(psql "$DB" -At -c "select count(*) from pg_policies where schemaname = 'storage'")
+          [ "$after" = "$(cat "$RUNNER_TEMP/storage-policies-before.txt")" ] || { echo "::error::storage policies: $after restored"; exit 1; }
+          echo "storage policies restored: $after"
           scripts/backup/fetch-originals.sh "$DB" "$RUNNER_TEMP/again"
           for f in "$RUNNER_TEMP"/source/*; do cmp "$f" "$RUNNER_TEMP/again/originals/$(basename "$f")"; done
           echo "re-uploaded originals byte-identical"
