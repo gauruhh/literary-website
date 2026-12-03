@@ -77,7 +77,46 @@ deleted it. No backup was made and no data left the database in that run.
   only as `***`; no SQL content. The Supabase CLI prints the shared regional pooler host name
   (not a credential).
 
+## 6a. Follow-up review (2026-12-03, read-only, Supabase MCP)
+**Verified**
+- **Sessions after the rotation.** Changing a Postgres password does not close connections
+  that are already open, so a session opened with the old password could in principle have
+  survived. At 10:15 UTC no session of the `postgres` user was open at all. The only
+  sessions older than the rotation belong to Supabase's own services, each with its own
+  credentials: PostgREST (`authenticator`, since 2026-12-02) and platform monitoring
+  (`supabase_admin`). The pooler's session (`pgbouncer`) started after the rotation.
+- **Roles.** Login roles are Supabase's standard set plus `cli_login_postgres`, the Supabase
+  CLI's temporary role for linked commands (e.g. applying migrations). Its password expired on
+  2026-12-02 at 16:46 UTC, before the incident; it has no session. No unexpected superuser or
+  BYPASSRLS role.
+- **Persistence.** No subscriptions or foreign servers; event triggers, extensions and the
+  publication are Supabase's standard set plus our migrations' extensions; the only trigger on
+  `auth` tables is ours (`on_auth_user_created`).
+- **Function bodies.** All 52 functions in `public` and `private` match the bodies in
+  `supabase/migrations/` byte for byte (MD5 of the stored source vs. the migration text).
+  This closes the comparison left open in section 4.
+- **Policies.** 51 policies (public, private, storage), the same number a migrations-built
+  database has in the restore drill.
+- **Host masking.** `check-db-url.sh` now also masks the database host (commit `823730a`,
+  tested with fake values in CI). The CLI line "Target: custom Postgres (…)" will show `***`.
+
+**Still cannot be established**
+- Whether anyone connected **successfully** with the old password between about 05:56 and the
+  rotation: successful logins are not logged on this plan, and a session that has since closed
+  leaves no trace in `pg_stat_activity`. Nothing visible changed (data, roles, functions,
+  policies), but a read-only connection would leave no mark.
+- Who made the failed attempt at 06:03:31 (open item 1).
+- Whether the deleted log was read or downloaded before deletion.
+
+**Further measures considered (none taken without the owner's approval)**
+- Not needed now: the password is rotated, no `postgres` session survives, and nothing
+  persistent was found. Admin web sessions and MFA are unrelated to the database password
+  (they are Supabase Auth sessions) and were not changed.
+- Optional: restrict database connections to known networks (Supabase network restrictions).
+  Not practical while GitHub-hosted runners, whose addresses change, run the backup.
+- Before launch: the production project gets its own, never-exposed password (Phase 7).
+
 ## 7. Open items
 1. Ask the owner whether the failed authentication at 06:03:31 UTC was theirs. If not, it was
    an attempt with a wrong password (it failed; the password has since been rotated).
-2. Optional hardening: also mask the pooler host name in the Backup log.
+2. ~~Optional hardening: also mask the pooler host name in the Backup log.~~ Done (`823730a`).

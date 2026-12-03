@@ -277,7 +277,7 @@ Full security review (RLS audit, headers, dependency audit, secret scan), backup
 
 **AC**
 - Every ST-xx test is green in CI; `npm audit` shows no high/critical vulnerabilities.
-- A restore from backup into a scratch project is verified, with the procedure documented.
+- **Mandatory before launch (owner decision 2026-12-03): the full hosted restoration rehearsal (option B, `docs/runbooks/backup-restore.md` 5 C).** An existing encrypted backup, opened with the owner's real key, is restored into a separate scratch project and verified (tables, structure, security, access behaviour, originals), with the procedure documented. Needs its own approval (a second project). Until then the interim verification is the fabricated-data restore drill (5 D) plus the owner's local check of a real backup (5 B); **no restoration of the actual hosted database has been performed**.
 - Production and development use different projects and keys; no dev keys in Vercel production env.
 - The owner signs off the content-fidelity review.
 - **Deployment happens only after explicit owner approval.**
