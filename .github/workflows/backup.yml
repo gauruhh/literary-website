@@ -54,6 +54,17 @@ jobs:
         id: config
         run: |
           db=false; media=false
+          # The recipient is a public key; check its form as soon as it is set (prints only its
+          # type and length), so a bad paste is caught before the first real backup.
+          if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
+            r=$(printf '%s' "$BACKUP_AGE_RECIPIENT" | tr -d '[:space:]')
+            if [[ "$r" =~ ^age1pq1[02-9ac-hj-np-z]+$ ]]; then
+              echo "::notice::BACKUP_AGE_RECIPIENT: post-quantum public key, ${#r} characters"
+            else
+              echo "::error::BACKUP_AGE_RECIPIENT is not a post-quantum age public key (age1pq1…). Paste the whole line of public-key.txt."
+              exit 1
+            fi
+          fi
           if [ -n "$SUPABASE_DB_URL" ] && [ -n "$BACKUP_AGE_RECIPIENT" ]; then db=true; fi
           wanted=false
           if [ "${{ github.event.schedule }}" = "45 20 * * 0" ] || [ "${{ inputs.originals }}" = "true" ]; then wanted=true; fi

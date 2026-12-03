@@ -4,7 +4,7 @@
 #   seal.sh <plaintext-dir> <output.tar.gz.age> <age-recipient>
 set -euo pipefail
 umask 077
-src="$1"; out="$2"; recipient="$3"
+src="$1"; out="$2"; recipient="$(printf '%s' "$3" | tr -d '[:space:]')" # tolerate a pasted newline
 # Post-quantum recipients only (age1pq1…): legacy X25519 keys may become decryptable in future.
 [[ "$recipient" == age1pq1* ]] || { echo "::error::The recipient is not a post-quantum age public key (age1pq1…)"; exit 1; }
 [[ -d "$src" ]] || { echo "::error::No such directory: $src"; exit 1; }
