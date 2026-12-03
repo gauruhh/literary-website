@@ -69,6 +69,11 @@ const texts = (blocks: Block[]) =>
 /* ── Browser helpers ──────────────────────────────────────────────────────────────────── */
 
 const editorContent = (page: Page) => page.locator(".literary-editor-content:visible");
+/** The editor's document markup without the "Start writing…" hint (a display decoration). */
+const editorHtml = async (page: Page) =>
+  (await editorContent(page).innerHTML())
+    .replace(/ data-placeholder="[^"]*"/g, "")
+    .replace(/ class="is-empty"/g, "");
 const question = (page: Page) =>
   page.getByRole("dialog", { name: "Keep the formatting of this text?" });
 
@@ -236,7 +241,7 @@ test.describe("with the admin session", () => {
     await page.keyboard.type("placeholder before");
     await save(page);
     await focusEnd(page);
-    const before = await editorContent(page).innerHTML();
+    const before = await editorHtml(page);
     const version = draftVersion(slug);
 
     for (const how of ["button", "escape"] as const) {
@@ -246,12 +251,12 @@ test.describe("with the admin session", () => {
       await expect(question(page)).toContainText("Blank lines between lines are removed");
       // Nothing has changed while the question is open, not even after autosave's delay.
       await page.waitForTimeout(1_500);
-      expect(await editorContent(page).innerHTML()).toBe(before);
+      expect(await editorHtml(page)).toBe(before);
       if (how === "button") await question(page).getByRole("button", { name: "Cancel" }).click();
       else await page.keyboard.press("Escape");
       await expect(question(page)).toHaveCount(0);
       await expect(editorContent(page)).toBeFocused();
-      expect(await editorContent(page).innerHTML()).toBe(before);
+      expect(await editorHtml(page)).toBe(before);
     }
     await page.waitForTimeout(1_500);
     expect(draftVersion(slug)).toBe(version);
@@ -269,7 +274,7 @@ test.describe("with the admin session", () => {
       await page.keyboard.press("Enter");
       await save(page);
       await focusEnd(page);
-      const before = await editorContent(page).innerHTML();
+      const before = await editorHtml(page);
 
       await realPaste(page, TEXT_MIXED, source);
       const keep = question(page).getByRole("button", { name: "Keep the formatting (Verse)" });
@@ -285,7 +290,7 @@ test.describe("with the admin session", () => {
 
       // One undo step restores the document as it was before the paste.
       await page.keyboard.press("ControlOrMeta+Z");
-      await expect.poll(() => editorContent(page).innerHTML()).toBe(before);
+      await expect.poll(() => editorHtml(page)).toBe(before);
       await expect
         .poll(() => texts(stored(slug)), { timeout: 15_000 })
         .toEqual(["paragraph:placeholder before", "paragraph:"]);
