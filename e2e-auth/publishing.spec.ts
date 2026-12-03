@@ -1,0 +1,449 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
+import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
+import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
+
+/**
+ * Phase 3 milestone 4 in a real browser against the local stack: preview and version-checked
+ * publishing, public /ne and /en pages, independence of published text from later draft edits,
+ * chapters (never visible unpublished or under an unpublished work), keyboard reordering,
+ * collections, Trash, restore, permanent deletion, ZIP export read by standard tools, and the
+ * privacy of previews. Database state is read from Postgres directly. Placeholder text only.
+ */
+
+const run = Date.now();
+const story = { slug: `e2e-story-${run}`, title: "नमुना कथा (placeholder story)", id: "" };
+const poem = { slug: `e2e-poem-${run}`, title: "नमुना कविता (placeholder poem)", id: "" };
+const series = { slug: `e2e-series-${run}`, title: "नमुना शृङ्खला (placeholder series)", id: "" };
+const STORAGE = "test-results/e2e-auth-publishing-session.json";
+
+test.describe.configure({ mode: "serial" });
+
+/* ── Helpers ───────────────────────────────────────────────────────────────────────────── */
+
+const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;
+
+/** A request with no cookies at all: what any visitor or crawler gets. */
+async function anonymous(path: string) {
+  const context = await playwrightRequest.newContext({ baseURL: BASE });
+  try {
+    const response = await context.get(path, { maxRedirects: 0 });
+    return { status: response.status(), headers: response.headers(), body: await response.text() };
+  } finally {
+    await context.dispose();
+  }
+}
+
+/** Opens a public page in a fresh, signed-out browser context and returns it. */
+async function publicPage(page: Page, path: string) {
+  const context = await page.context().browser()!.newContext();
+  const visitor = await context.newPage();
+  const response = await visitor.goto(path);
+  return { visitor, status: response?.status(), close: () => context.close() };
+}
+
+async function openEditor(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+}
+
+async function save(page: Page) {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("save-status")).toHaveText(/^Saved at /);
+}
+
+async function typeAtEnd(page: Page, text: string) {
+  await page.locator(".literary-editor-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(text);
+}
+
+async function createWork(page: Page, work: typeof story, kind: string) {
+  await page.goto("/admin/works/new");
+  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
+  await page.getByLabel("Form").selectOption(kind);
+  await page.getByLabel("Language of the text").selectOption("ne");
+  await page.getByLabel("Title", { exact: true }).fill(work.title);
+  await page.getByLabel("Web address").fill(work.slug);
+  await page.getByRole("button", { name: "Create and open the editor" }).click();
+  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
+  work.id = new URL(page.url()).pathname.split("/").pop()!;
+}
+
+/** Publishes the current draft of a work (or chapter) from its preview page. */
+async function publishFromPreview(page: Page, previewPath: string) {
+  await page.goto(previewPath);
+  await page.getByRole("button", { name: "Publish this version" }).click();
+  await expect(page).toHaveURL(/\?published=1$/);
+}
+
+const workStatus = (slug: string) =>
+  sql(
+    `select status || ':' || coalesce(published_version, 0) from public.works where slug = ${quote(slug)}`,
+  );
+
+/* ── Setup ─────────────────────────────────────────────────────────────────────────────── */
+
+test("sign in and write a story with verse", async ({ page, context }) => {
+  page.on("dialog", (dialog) => void dialog.accept());
+  await signInWithCode(page);
+  await createWork(page, story, "story");
+  await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+  await page.locator(".literary-editor-content").click();
+  await page.getByRole("button", { name: "Verse" }).click();
+  await pastePlainText(page, PLACEHOLDER_VERSE_NE);
+  await save(page);
+  await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
+  if (!existsSync("test-results")) mkdirSync("test-results");
+  await context.storageState({ path: STORAGE });
+});
+
+test.describe("with the admin session", () => {
+  test.use({ storageState: STORAGE });
+  test.beforeEach(({ page }) => {
+    page.on("dialog", (dialog) => void dialog.accept());
+  });
+
+  test("previews are private: no-store, noindex, and refused without a session", async ({
+    page,
+  }) => {
+    const response = await page.goto(`/admin/works/${story.id}/preview`);
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    // Exactly, whitespace included (toHaveText would normalise it).
+    expect(await page.getByTestId("preview").locator(".doc-verse").textContent()).toBe(
+      PLACEHOLDER_VERSE_NE,
+    );
+
+    for (const path of [
+      `/admin/works/${story.id}/preview`,
+      `/admin/works/${story.id}/export`,
+      "/admin/trash",
+    ]) {
+      const visitor = await anonymous(path);
+      expect(visitor.status, path).not.toBe(200);
+      expect(visitor.body, path).not.toContain("नमुना पङ्क्ति");
+    }
+    // Unpublished: the public address does not exist.
+    expect((await anonymous(`/ne/works/${story.slug}`)).status).toBe(404);
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+  test("publishes the previewed version; readers see the verse exactly in /ne and /en", async ({
+    page,
+  }) => {
+    await publishFromPreview(page, `/admin/works/${story.id}/preview`);
+    await expect(page.getByTestId("publication-status")).toHaveAttribute(
+      "data-status",
+      "published",
+    );
+    expect(workStatus(story.slug)).toMatch(/^published:\d+$/);
+
+    for (const locale of ["ne", "en"]) {
+      const { visitor, status, close } = await publicPage(page, `/${locale}/works/${story.slug}`);
+      expect(status).toBe(200);
+      await expect(visitor.getByTestId("work").getByRole("heading", { level: 1 })).toHaveText(
+        story.title,
+      );
+      const text = visitor.getByTestId("literary-text");
+      await expect(text).toHaveAttribute("lang", "ne");
+      expect(await text.locator(".doc-verse").textContent()).toBe(PLACEHOLDER_VERSE_NE);
+      const axe = await new AxeBuilder({ page: visitor })
+        .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+        .analyze();
+      expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+      await close();
+    }
+  });
+
+  test("draft edits stay private until republished; a stale preview cannot publish", async ({
+    page,
+    context,
+  }) => {
+    await openEditor(page, `/admin/works/${story.id}`);
+    await page.locator(".literary-editor-content").click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await page.keyboard.type("Placeholder first edit.");
+    await save(page);
+    await page.reload();
+    await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "changed");
+    expect((await anonymous(`/ne/works/${story.slug}`)).body).not.toContain("first edit");
+
+    // Preview in one tab, then change the draft in another before publishing.
+    const preview = await context.newPage();
+    preview.on("dialog", (dialog) => void dialog.accept());
+    await preview.goto(`/admin/works/${story.id}/preview`);
+    await expect(preview.getByTestId("preview")).toContainText("Placeholder first edit.");
+    await openEditor(page, `/admin/works/${story.id}`);
+    await typeAtEnd(page, " Placeholder second edit.");
+    await save(page);
+
+    await preview.getByRole("button", { name: "Publish this version" }).click();
+    await expect(preview.getByRole("alert")).toContainText("The draft changed after this preview");
+    expect((await anonymous(`/ne/works/${story.slug}`)).body).not.toContain("first edit");
+
+    // Previewing again shows the current draft, and publishing it works.
+    await publishFromPreview(preview, `/admin/works/${story.id}/preview`);
+    const body = (await anonymous(`/ne/works/${story.slug}`)).body;
+    expect(body).toContain("Placeholder first edit. Placeholder second edit.");
+    await preview.close();
+  });
+
+  test("chapters are public only when both they and the work are published", async ({ page }) => {
+    const chapters: { slug: string; id: string }[] = [];
+    for (const slug of ["chapter-one", "chapter-two"]) {
+      await page.goto(`/admin/works/${story.id}`);
+      await expect(
+        page.locator("form[data-ready]").filter({ hasText: "Add chapter" }),
+      ).toBeVisible();
+      await page.getByLabel("Chapter title").fill(`नमुना अध्याय ${slug} (placeholder)`);
+      await page.getByLabel("Chapter web address").fill(slug);
+      await page.getByRole("button", { name: "Add chapter" }).click();
+      await expect(page).toHaveURL(/\/chapters\/[0-9a-f-]{36}$/);
+      const id = new URL(page.url()).pathname.split("/").pop()!;
+      chapters.push({ slug, id });
+      await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+      await typeAtEnd(page, `Placeholder text of ${slug}.`);
+      await save(page);
+    }
+    const [one, two] = chapters as [{ slug: string; id: string }, { slug: string; id: string }];
+    const chapterPath = (slug: string) => `/ne/works/${story.slug}/${slug}`;
+
+    expect((await anonymous(chapterPath(one.slug))).status).toBe(404);
+    await publishFromPreview(page, `/admin/works/${story.id}/chapters/${one.id}/preview`);
+    const published = await anonymous(chapterPath(one.slug));
+    expect(published.status).toBe(200);
+    expect(published.body).toContain("Placeholder text of chapter-one.");
+    // The unpublished chapter: no page, and not listed on the work page.
+    expect((await anonymous(chapterPath(two.slug))).status).toBe(404);
+    const workBody = (await anonymous(`/en/works/${story.slug}`)).body;
+    expect(workBody).toContain("chapter-one");
+    expect(workBody).not.toContain("chapter-two");
+
+    // Unpublishing the work hides the work and every chapter.
+    await page.goto(`/admin/works/${story.id}`);
+    await page.getByRole("button", { name: "Unpublish" }).click();
+    await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
+    expect((await anonymous(`/ne/works/${story.slug}`)).status).toBe(404);
+    expect((await anonymous(chapterPath(one.slug))).status).toBe(404);
+    expect(sql(`select status from public.work_sections where id = ${quote(one.id)}`)).toBe(
+      "published",
+    );
+
+    // Republish the work, publish chapter two, then reorder with the keyboard.
+    await publishFromPreview(page, `/admin/works/${story.id}/preview`);
+    await publishFromPreview(page, `/admin/works/${story.id}/chapters/${two.id}/preview`);
+    await page.goto(`/admin/works/${story.id}`);
+    const down = page.getByRole("button", { name: /^Move “नमुना अध्याय chapter-one .*” down$/ });
+    await down.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("chapter-row").first()).toContainText("chapter-two");
+    expect(
+      sql(
+        `select string_agg(slug, ',' order by position) from public.work_sections where work_id = ${quote(story.id)}`,
+      ),
+    ).toBe("chapter-two,chapter-one");
+    const { visitor, close } = await publicPage(page, `/ne/works/${story.slug}`);
+    await expect(visitor.getByTestId("chapters").getByRole("link")).toHaveText([
+      /chapter-two/,
+      /chapter-one/,
+    ]);
+    await close();
+
+    // A chapter in Trash disappears; restoring brings it back as an unpublished draft.
+    await page.goto(`/admin/works/${story.id}/chapters/${two.id}`);
+    await page.getByRole("button", { name: "Move to Trash" }).click();
+    await expect(page).toHaveURL(/chapterTrashed=1$/);
+    expect((await anonymous(chapterPath(two.slug))).status).toBe(404);
+    await adminNav(page, "Trash").click();
+    const entry = page.getByTestId("trash-entry").filter({ hasText: "chapter-two" });
+    await entry.getByRole("button", { name: "Restore as draft" }).click();
+    await expect(page.getByTestId("trash-entry").filter({ hasText: "chapter-two" })).toHaveCount(0);
+    expect(sql(`select status from public.work_sections where id = ${quote(two.id)}`)).toBe(
+      "draft",
+    );
+    expect((await anonymous(chapterPath(two.slug))).status).toBe(404);
+  });
+
+  test("a series lists its published works in the chosen order", async ({ page }) => {
+    await createWork(page, poem, "poem");
+    await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+    await typeAtEnd(page, "Placeholder poem line.");
+    await save(page);
+
+    await page.goto("/admin/collections");
+    await expect(page.locator("form[data-ready]").filter({ hasText: "Kind" })).toBeVisible();
+    await page.getByLabel("Kind").selectOption("series");
+    await page.getByLabel("Language").selectOption("ne");
+    await page.getByLabel("Title").fill(series.title);
+    await page.getByLabel("Web address").fill(series.slug);
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page).toHaveURL(/\/admin\/collections\/[0-9a-f-]{36}$/);
+    series.id = new URL(page.url()).pathname.split("/").pop()!;
+
+    for (const work of [story, poem]) {
+      await page.getByLabel("Add a work").selectOption(work.id);
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await expect(page.getByTestId("entry").filter({ hasText: work.title })).toHaveCount(1);
+    }
+    expect((await anonymous(`/ne/collections/${series.slug}`)).status).toBe(404);
+    await page.getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByTestId("publication-status")).toHaveAttribute(
+      "data-status",
+      "published",
+    );
+
+    // The poem is still a draft: the series does not show it.
+    let body = (await anonymous(`/ne/collections/${series.slug}`)).body;
+    expect(body).toContain(story.slug);
+    expect(body).not.toContain(poem.slug);
+
+    // Publishing the poem refreshes the series page.
+    await publishFromPreview(page, `/admin/works/${poem.id}/preview`);
+    body = (await anonymous(`/ne/collections/${series.slug}`)).body;
+    expect(body.indexOf(story.slug)).toBeLessThan(body.indexOf(poem.slug));
+
+    await page.goto(`/admin/collections/${series.id}`);
+    await page.getByRole("button", { name: `Move “${poem.title}” up` }).click();
+    await expect(page.getByTestId("entry").first()).toContainText(poem.title);
+    body = (await anonymous(`/ne/collections/${series.slug}`)).body;
+    expect(body.indexOf(poem.slug)).toBeLessThan(body.indexOf(story.slug));
+  });
+
+  test("Trash unpublishes, restore returns a draft, permanent deletion removes only that work", async ({
+    page,
+  }) => {
+    await page.goto(`/admin/works/${poem.id}`);
+    await page.getByRole("button", { name: "Move to Trash" }).click();
+    await expect(page).toHaveURL(/\/admin\/trash$/);
+    expect((await anonymous(`/ne/works/${poem.slug}`)).status).toBe(404);
+    expect((await anonymous(`/ne/collections/${series.slug}`)).body).not.toContain(poem.slug);
+
+    const entry = () => page.getByTestId("trash-entry").filter({ hasText: poem.slug });
+    await entry().getByRole("button", { name: "Restore as draft" }).click();
+    await expect(entry()).toHaveCount(0);
+    expect(workStatus(poem.slug)).toMatch(/^draft:/);
+    expect((await anonymous(`/ne/works/${poem.slug}`)).status).toBe(404);
+
+    await page.goto(`/admin/works/${poem.id}`);
+    await page.getByRole("button", { name: "Move to Trash" }).click();
+    await expect(page).toHaveURL(/\/admin\/trash$/);
+    const purge = entry().getByRole("button", { name: "Delete permanently" });
+    await expect(purge).toBeDisabled();
+    await entry()
+      .getByLabel(/To delete permanently/)
+      .fill("wrong-slug");
+    await expect(purge).toBeDisabled();
+    await entry()
+      .getByLabel(/To delete permanently/)
+      .fill(poem.slug);
+    await purge.click();
+    // The entry (and its form) disappears once the deletion is done.
+    await expect(entry()).toHaveCount(0);
+
+    expect(sql(`select count(*) from public.works where slug = ${quote(poem.slug)}`)).toBe("0");
+    expect(sql(`select count(*) from public.collections where id = ${quote(series.id)}`)).toBe("1");
+    expect(
+      sql(`select count(*) from public.collection_items where collection_id = ${quote(series.id)}`),
+    ).toBe("1");
+    expect(workStatus(story.slug)).toMatch(/^published:/);
+    expect((await anonymous(`/ne/works/${story.slug}`)).status).toBe(200);
+  });
+
+  test("the export is a valid ZIP with the complete original documents", async ({ page }) => {
+    const response = await page.request.get(`/admin/works/${story.id}/export`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("application/zip");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(response.headers()["content-disposition"]).toMatch(
+      new RegExp(`^attachment; filename="${story.slug}-\\d{8}\\.zip"$`),
+    );
+    const path = `test-results/${story.slug}.zip`;
+    writeFileSync(path, await response.body());
+
+    // Standard readers: Info-ZIP's unzip and Python's zipfile.
+    const listing = execFileSync("unzip", ["-t", path], { encoding: "utf8" });
+    expect(listing).toContain("No errors detected");
+    const files = JSON.parse(
+      execFileSync(
+        "python3",
+        [
+          "-I",
+          "-c",
+          [
+            "import sys, zipfile, json",
+            "z = zipfile.ZipFile(sys.argv[1])",
+            "assert z.testzip() is None",
+            "print(json.dumps({n: z.read(n).decode('utf-8') for n in z.namelist()}))",
+          ].join("\n"),
+          path,
+        ],
+        { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+      ),
+    ) as Record<string, string>;
+
+    expect(Object.keys(files)).toEqual(
+      expect.arrayContaining([
+        "README.txt",
+        "manifest.json",
+        "draft/work.json",
+        "draft/work.txt",
+        "published/work.json",
+        "published/work.txt",
+      ]),
+    );
+    // Chapter folders are numbered by position (a restored chapter moves to the end).
+    const chapterFile = (pattern: RegExp) => Object.keys(files).find((name) => pattern.test(name));
+    expect(chapterFile(/^chapters\/\d{3}-chapter-two\/draft\.json$/)).toBeDefined();
+    const chapterOne = chapterFile(/^chapters\/\d{3}-chapter-one\/published\.txt$/);
+    expect(chapterOne).toBeDefined();
+    // The JSON is the stored document exactly (compared as Postgres re-serialises it).
+    const storedDraft = sql(
+      `select d.doc::text from public.work_drafts d where d.work_id = ${quote(story.id)}`,
+    );
+    const exportedDraft = JSON.parse(files["draft/work.json"]!) as { doc: unknown };
+    expect(
+      sql(
+        `select (${quote(JSON.stringify(exportedDraft.doc))}::jsonb = ${quote(storedDraft)}::jsonb)::text`,
+      ),
+    ).toBe("true");
+    expect(files["published/work.txt"]).toContain(PLACEHOLDER_VERSE_NE);
+    expect(files[chapterOne!]).toContain("Placeholder text of chapter-one.");
+    const manifest = JSON.parse(files["manifest.json"]!) as { work: { slug: string } };
+    expect(manifest.work.slug).toBe(story.slug);
+  });
+
+  test("publishing and deletion are recorded in the audit log", async ({ page }) => {
+    const actions = sql(
+      `select string_agg(distinct action, ',' order by action) from public.audit_log
+       where created_at > now() - interval '30 minutes'`,
+    ).split(",");
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        "work.created",
+        "work.status",
+        "work.republished",
+        "work.deleted",
+        "work.restored",
+        "work.purged",
+        "section.created",
+        "section.status",
+        "section.deleted",
+        "section.restored",
+        "collection.created",
+        "collection.status",
+        "collection.item_added",
+      ]),
+    );
+    await adminNav(page, "Dashboard").click();
+    await expect(page.getByTestId("audit-log")).toContainText("Work deleted permanently");
+  });
+});

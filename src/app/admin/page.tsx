@@ -1,3 +1,4 @@
+import { auditLabel } from "@/features/publishing/audit-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -40,7 +41,7 @@ export default async function AdminDashboardPage() {
       .from("audit_log")
       .select("id, action, entity, created_at")
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(20),
   ]);
   const claims = claimsData?.claims as Record<string, unknown> | undefined;
 
@@ -97,7 +98,10 @@ export default async function AdminDashboardPage() {
                 {audit.map((entry) => (
                   <tr key={entry.id} className="border-t border-parchment">
                     <td className="py-1 pr-4">{dateTime.format(new Date(entry.created_at))}</td>
-                    <td className="py-1 pr-4 font-mono">{entry.action}</td>
+                    <td className="py-1 pr-4">
+                      {auditLabel(entry.action)}{" "}
+                      <span className="font-mono text-xs text-ink-muted">{entry.action}</span>
+                    </td>
                     <td className="py-1 font-mono">{entry.entity}</td>
                   </tr>
                 ))}

@@ -2,23 +2,22 @@ name: Admin auth
 
 # Signed-in admin flows (Phase 3 M1 and M2, OI-25) against an ephemeral LOCAL Supabase stack:
 # real sign-in, TOTP enrolment and step-up, access-token claims, MFA enforcement in RLS,
-# sign-out, role revocation, and the literary editor (create, write, save, exact read-back).
+# sign-out, role revocation, the literary editor (create, write, save, exact read-back), and
+# publishing (preview, publish, public pages, chapters, collections, Trash, export).
 # Never connects to a hosted project; uses no secrets and no service-role key (test users
 # sign up through the public API like anyone else). Runs when authoring code, auth/session
 # code, shared dependencies or database policies change.
 on:
   pull_request:
     paths:
-      - "src/app/admin/**"
+      - "src/app/**"
       - "src/features/**"
-      - "src/lib/auth/**"
-      - "src/lib/content/**"
-      - "src/components/admin/**"
+      - "src/lib/**"
+      - "src/components/**"
+      - "src/i18n/**"
       - "src/styles/**"
-      - "src/lib/supabase/**"
-      - "src/lib/security/**"
-      - "src/lib/env.ts"
       - "src/proxy.ts"
+      - "messages/**"
       - "next.config.ts"
       - "e2e-auth/**"
       - "tests/support/**"
@@ -31,16 +30,14 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - "src/app/admin/**"
+      - "src/app/**"
       - "src/features/**"
-      - "src/lib/auth/**"
-      - "src/lib/content/**"
-      - "src/components/admin/**"
+      - "src/lib/**"
+      - "src/components/**"
+      - "src/i18n/**"
       - "src/styles/**"
-      - "src/lib/supabase/**"
-      - "src/lib/security/**"
-      - "src/lib/env.ts"
       - "src/proxy.ts"
+      - "messages/**"
       - "next.config.ts"
       - "e2e-auth/**"
       - "tests/support/**"
