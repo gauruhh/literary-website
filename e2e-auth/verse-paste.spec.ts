@@ -112,6 +112,12 @@ async function save(page: Page) {
   await expect(page.locator("[data-testid=save-status]:visible")).toHaveText(/^Saved at /);
 }
 
+/** Back into the editor at the end of the text (Save moves the focus to its button). */
+async function focusEnd(page: Page) {
+  await editorContent(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+}
+
 async function chooseVerseFirst(page: Page) {
   await editorContent(page).click();
   const verse = page.getByRole("button", { name: "Verse" });
@@ -229,6 +235,7 @@ test.describe("with the admin session", () => {
     await editorContent(page).click();
     await page.keyboard.type("placeholder before");
     await save(page);
+    await focusEnd(page);
     const before = await editorContent(page).innerHTML();
     const version = draftVersion(slug);
 
@@ -261,6 +268,7 @@ test.describe("with the admin session", () => {
       await page.keyboard.type("placeholder before");
       await page.keyboard.press("Enter");
       await save(page);
+      await focusEnd(page);
       const before = await editorContent(page).innerHTML();
 
       await realPaste(page, TEXT_MIXED, source);
@@ -302,6 +310,7 @@ test.describe("with the admin session", () => {
       "paragraph:\tनमुना पङ्क्ति ३ — ट्याब ॥",
       "paragraph:placeholder line four",
     ]);
+    await focusEnd(page);
     await page.keyboard.press("ControlOrMeta+Z");
     await save(page);
     expect(stored(slug).every((block) => !block.content)).toBe(true);
