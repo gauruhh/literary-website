@@ -8,7 +8,7 @@ experience: this is not a portfolio, a blog or a social network.
 > **Status (2026-12-03):** Phases 1 (foundation) and 2 (database and security) are complete.
 > The Phase 2 migrations are applied to the development database only; nothing is deployed.
 > Phase 3 (authoring) is in progress: milestone 1 (administrator sign-in with two-factor
-> authentication) is complete and verified live; milestone 2 (the literary editor) is complete; milestone 3 (autosave, recovery, history) is complete. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
+> authentication) is complete and verified live; milestone 2 (the literary editor) is complete; milestone 3 (autosave, recovery, history) is complete; milestone 4 (publishing, public reading pages, chapters, collections, Trash, export) is delivered and awaiting the owner's live check. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
 > the repository is clearly labelled placeholder text.
 
 ## Contents
@@ -73,6 +73,12 @@ Architectural decisions and their reasons are recorded as ADRs in `ARCHITECTURE.
   two-factor set-up and verification, sign-out, and a dashboard; a strict per-request nonce
   CSP; access checked in the proxy, on every page and action, and by RLS
   (`docs/runbooks/admin-mfa.md`). Verified live on the dev project by the owner (2026-12-03).
+- Milestones 2–3: the literary editor (verse kept exactly), autosave, encrypted local
+  recovery, two-window conflict handling and revision history.
+- Milestone 4: preview and version-checked publishing; minimal `/ne` and `/en` reading pages
+  for works, chapters and collections; chapters for stories and essays; collections and
+  series with reordering; Trash with restore and confirmed permanent deletion; a per-work
+  ZIP export of the original documents (ROADMAP.md, Phase 3).
 
 ## Getting started
 ### Prerequisites
@@ -146,7 +152,7 @@ Dependabot opens grouped update PRs monthly, after a cooldown.
 | 0 | Prerequisites | ✅ Done |
 | 1 | Foundation: shell, i18n, theme, security headers, test harness, CI | ✅ Approved 2026-12-02 |
 | 2 | Data model and security core | ✅ Complete 2026-12-03 (dev project) |
-| 3 | Authoring: sign-in, MFA, editor, media, publishing | 🚧 In progress (milestones 1–2 of 6 complete) |
+| 3 | Authoring: sign-in, MFA, editor, media, publishing | 🚧 In progress (milestones 1–3 of 6 complete, 4 delivered) |
 | 4 | Reading experiences: poetry, prose, manga and PDF readers | Planned |
 | 5 | Readers and community: accounts, comments, reactions, moderation | Planned |
 | 6 | Analytics and insights | Planned |
