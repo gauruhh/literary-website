@@ -54,6 +54,22 @@ jobs:
         id: config
         run: |
           db=false; media=false
+          # GitHub hides the whole secret in logs, but not a fragment of it. Logs of a public
+          # repository are public, so also hide the password and user inside the database URL.
+          if [ -n "$SUPABASE_DB_URL" ]; then
+            user=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://([^:/@]+):([^@]*)@.*|\1|p')
+            pw=$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's|^[a-z]+://([^:/@]+):([^@]*)@.*|\2|p')
+            [ -n "$pw" ] && echo "::add-mask::$pw"
+            [ -n "$user" ] && echo "::add-mask::$user"
+            if [ -z "$pw" ] || [[ "$pw" == *YOUR-PASSWORD* ]]; then
+              echo "::error::SUPABASE_DB_URL has no password (replace [YOUR-PASSWORD] with the real one)."
+              exit 1
+            fi
+            if [[ "$SUPABASE_DB_URL" != *pooler.supabase.com:5432/* ]]; then
+              echo "::error::SUPABASE_DB_URL must be the Session pooler string (…pooler.supabase.com:5432/…); GitHub runners cannot reach the direct IPv6 address."
+              exit 1
+            fi
+          fi
           # The recipient is a public key; check its form as soon as it is set (prints only its
           # type and length), so a bad paste is caught before the first real backup.
           if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
