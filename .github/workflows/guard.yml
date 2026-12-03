@@ -30,8 +30,7 @@ jobs:
           # git grep exits 1 when nothing matches; capture first so the pipe cannot hide it.
           hits=$(git grep -nIE "$pattern" -- . ':!package-lock.json' || true)
           if [ -n "$hits" ]; then
-            printf '%s
-' "$hits" | cut -d: -f1,2
+            echo "$hits" | cut -d: -f1,2
             echo "::error::Possible secret committed (file:line above). Remove it, rotate the secret, and rewrite history if pushed."
             exit 1
           fi

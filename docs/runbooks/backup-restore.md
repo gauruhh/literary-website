@@ -137,12 +137,12 @@ hosted project.
 Restore into a **new, empty** project first, never over production.
 ```bash
 scripts/backup/open.sh db-backup-<stamp>.tar.gz.age backup-key.txt restore
-cd restore
-psql --single-transaction --variable ON_ERROR_STOP=1 \
-  --file roles.sql --file schema.sql \
-  --command 'SET session_replication_role = replica' \
-  --file data.sql --dbname "<new project's session-pooler URL>"
+scripts/backup/restore-db.sh restore "<new project's session-pooler URL>"
 ```
+Do not load the three files by hand with `psql`: `pg_dump` puts the default-privilege
+statements at the end of `schema.sql`, so a plain load would give `anon` and `authenticated`
+ALL privileges on every public table and function. `restore-db.sh` applies them first; the
+restore test proves the restored privileges are identical to the source.
 Then re-upload `originals/` to the new project's `media-private` bucket under the same names
 (`aws s3 cp --recursive` against its S3 endpoint), compare row counts with the drill log, and
 open a few works in the app pointed at the new project. Processed media are rebuilt from the

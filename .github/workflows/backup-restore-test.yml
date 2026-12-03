@@ -105,11 +105,7 @@ jobs:
           npx -y "$SUPABASE_CLI" stop --no-backup
           mv supabase/migrations "$RUNNER_TEMP/migrations-aside"
           npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
-          cd "$RUNNER_TEMP/restore-db"
-          psql --single-transaction --variable ON_ERROR_STOP=1 \
-            --file roles.sql --file schema.sql \
-            --command 'SET session_replication_role = replica' \
-            --file data.sql --dbname "$DB"
+          scripts/backup/restore-db.sh "$RUNNER_TEMP/restore-db" "$DB"
           for f in "$RUNNER_TEMP"/restore-media/originals/*; do
             aws s3 cp "$f" "s3://media-private/originals/$(basename "$f")" \
               --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" --content-type image/png --only-show-errors
