@@ -445,3 +445,16 @@ Evidence:
 | Backup current | Both backups were taken after the last change: 47309320969 (`db-backup-20261204T094430Z.tar.gz.age`, SHA-256 `018e481a…d968`, kept until 2027-01-03) and 47310634239 (`db-backup-20261204T095252Z.tar.gz.age`, 126,493 bytes, SHA-256 `a5a80ac9daa2af7f4d23e77efc327191e33aceb03593f58745031145394c2c14`, re-hashed after download and deleted) |
 
 **Remains mandatory before valuable originals are stored:** option B and original-media restoration.
+
+## 11. Applied (2026-12-04)
+
+The owner applied 10a and 10b, and Claude verified the result read-only: `docs/runbooks/apply-m5-migration-10.md` section 5.
+
+**Final finding status:**
+- F1–F8, F10, F11 and R3 (database part): resolved and active on hosted.
+- F9: OI-33 (M6).
+- R4: re-verified after application.
+- R1, R2, N1, N2, N4, N5: OI-34.
+- B1: fixed (OI-35).
+
+**Still mandatory before valuable originals are stored:** option B and original-media restoration verification.

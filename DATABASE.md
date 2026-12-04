@@ -51,8 +51,8 @@
 | 7 | `20261202120600_storage` | Buckets and `storage.objects` policies |
 | 8 | `20261203120000_drafts_autosave` (Phase 3 M3; applied to dev by the owner 2026-12-03 and verified read-only, `docs/runbooks/apply-m3-migration.md`) | `save_work_draft`, `restore_work_revision`, wider `work_revisions.reason`, `editor_recovery_keys` |
 | 9 | `20261203130000_publishing_workflow` (Phase 3 M4; **awaiting the owner's approval to apply**, `docs/runbooks/apply-m4-migration.md`) | `work_sections.deleted_at`; version-checked `publish_work`/`publish_section`; `create_work`; chapter, Trash and collection functions; delete policies limited to Trash; audit of chapters and collections (ADR-027) |
-| 10a | `20261204120000_media_enums` (Phase 3 M5; **written and CI-tested, not applied**; applied only by the owner after approval) | `media_kind` + `html`, `svg`, `page_tree`; enum `media_role` |
-| 10b | `20261204120100_media_manga` (Phase 3 M5; same status; design and safeguards: `docs/plans/phase-3-m5-migration-10-design.md`) | Media roles, ownership, path rules, OI-22 column privileges; `work_parts`; manga draft/published documents and import confirmation; `manga_pages` dropped; storage path rules and usage; audited moves (OI-30) |
+| 10a | `20261204120000_media_enums` (Phase 3 M5; **applied by the owner 2026-12-04, verified read-only; `docs/runbooks/apply-m5-migration-10.md` section 5**) | `media_kind` + `html`, `svg`, `page_tree`; enum `media_role` |
+| 10b | `20261204120100_media_manga` (Phase 3 M5; **applied by the owner 2026-12-04, verified read-only; `docs/runbooks/apply-m5-migration-10.md` section 5**; amended AM1–AM9; design and safeguards: `docs/plans/phase-3-m5-migration-10-design.md`) | Media roles, ownership, path rules, OI-22 column privileges; `work_parts`; manga draft/published documents and import confirmation; `manga_pages` dropped; storage path rules and usage; audited moves (OI-30) |
 
 ### Enums
 `app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·
@@ -135,7 +135,7 @@ revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avat
 | `works`, `work_sections`, `work_parts` (10b), `collections`, `collection_items` | SELECT public | SELECT public | SELECT public | ALL, except DELETE: works and chapters only in Trash, collections only unpublished (M4) |
 | `work_drafts`, `work_section_drafts`, `work_revisions` | no grant | 0 rows | 0 rows | ALL |
 | `editor_recovery_keys` (M3) | no grant | 0 rows | 0 rows | own row: SELECT, INSERT (`user_id` only), DELETE |
-| `media` | SELECT where `public_path` set; from 10b (AM1): derived files only, while used by something public, public columns only | same | same | ALL (10b: private columns through `admin_media_details`) |
+| `media` | SELECT (10b, AM1): derived files only, while used by something public; public columns only (`public_path` dropped) | same | same | ALL (10b: private columns through `admin_media_details`) |
 | `profiles` | SELECT name/avatar of approved commenters | + own row; UPDATE own name/avatar | as reader | SELECT/UPDATE all |
 | `profile_settings` | no grant | own row | own row | own row |
 | `user_roles` | no grant | 0 rows | 0 rows | SELECT (no writes) |

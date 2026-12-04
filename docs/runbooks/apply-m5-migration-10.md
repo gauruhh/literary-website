@@ -78,3 +78,38 @@ Claude then verifies read-only:
 
 - **Option B** (full hosted restoration rehearsal) and **original-media restoration verification** before any valuable original is stored. The fabricated-data drill is not proof of hosted restoration.
 - `media-public` becomes private in M6. Until then it stays empty and nobody can write to it.
+
+## 5. Application record (2026-12-04)
+
+**Owner (reported):**
+- Ran section 5 B on backup run 47310634239: the SHA-256 comparison was `True`, and `Open-Backup.ps1` reported "Verified: 4 files, every checksum matches". The plaintext folder was removed (`Test-Path` `False`).
+- The dry run listed exactly the two files.
+- `db push` output: "Applying migration 20261204120000_media_enums.sql... Applying migration 20261204120100_media_manga.sql... Finished supabase db push."
+
+**Claude's read-only verification (Supabase MCP, plain API requests with the publishable key, CLI type generation):**
+
+| Check | Result |
+|---|---|
+| Migration history | 11 migrations, the last `20261204120000_media_enums` and `20261204120100_media_manga` |
+| Types, tables, columns, constraints | `media_kind` = image, pdf, html, svg, page_tree; `media_role` present. `work_parts` (RLS on, 4 policies) present. `manga_pages` and `media.public_path` gone. New media, draft and chapter columns present. `work_revisions.doc` nullable plus `work_revisions_content`. All new media constraints present; the old generated MIME check replaced |
+| Functions | All **38** function bodies defined by 10b are **byte-identical** to the reviewed file (MD5 of `prosrc`). Every definer function pins `search_path`. The only public definer is the auth hook. `anon` can execute no public function |
+| Triggers | All 15 new or recreated triggers present |
+| Policies and buckets | Media, `work_parts` and `storage.objects` policies as reviewed (one per role and command). The storage read and upload expressions match 10b. `media-private` accepts the new types; `media-public` unchanged, unused and unwritable |
+| AM1–AM9, Tier 1 | All Tier 1 columns refuse insert/update for `authenticated`. The M4 write columns are still granted. Audit log closed. `private.audit` and the guard not executable by API roles. OI-22 private columns hidden from `anon`/`authenticated`; public metadata readable |
+| API (anon, plain requests) | Only `public`, `graphql_public` exposed (`private` → PGRST106); GraphQL disabled. 7 works and 3 chapters visible, as before. `work_parts` and `media` rows 0. `private_path`, `filename`, drafts and audit log → 42501. All new admin functions → 42501. Listing either media bucket → `[]` |
+| Existing data | 9 works (7 published, 2 drafts, 1 of them in Trash), 3 chapters (published), 9 work drafts, 3 chapter drafts, 49 revisions, 60 audit entries. Latest content change 2026-12-03 15:15 UTC and last audit entry 01:32:42 UTC, both before the application. New columns empty on every existing row. No literary text was read |
+| Media | `media` 0 rows, both media buckets 0 objects, no storage objects at all |
+| Types | `gen types --project-id` (hosted) equals the committed `database.types.ts` for the `public` schema. The only differences are generator formatting and the absent `graphql_public` section (GraphQL disabled on hosted) |
+| Advisors | Security: only the long-standing "leaked password protection disabled" warning. Performance: only "unused index" notices (indexes required by the schema guard; tables mostly empty). No new finding |
+| Post-migration backup | Run **47314540767**: `db-backup-20261204T101745Z.tar.gz.age`, 132,416 bytes, SHA-256 `05c17461e0b4af148445e4030a1b39b2e317284de4072d73f47bbf830b745565` (re-hashed after download, header `age-encryption.org/v1`, local copy deleted, never decrypted), kept until 2027-01-03; log has no reference, host, credential or SQL |
+
+**Not verified here:**
+- The anon upload refusal for `media-public` over the Storage API. My probe sent the wrong content type and was rejected by the bucket's MIME check before RLS. It was not repeated, to avoid any write attempt on hosted.
+- Authenticated admin flows (aal2), which need your session.
+
+Both are covered by pgTAP (050, 080) and will be covered by the next checkpoint's integration tests.
+
+**Remaining limitations:**
+- OI-33 (Tier 2, M6).
+- OI-34: N1, N2, N4, N5, R1, R2 and the route caching requirements.
+- **Option B and original-media restoration verification stay mandatory before valuable originals are stored.**
