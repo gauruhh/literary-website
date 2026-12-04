@@ -254,6 +254,7 @@ async function processUpload(
           sha256: variant.sha256,
           private_path: path,
           work_id: input.workId,
+          variants: {},
         });
       }
     } else {
@@ -288,6 +289,7 @@ async function processUpload(
         sha256,
         private_path: path,
         work_id: input.workId,
+        variants: {},
       });
     }
 
@@ -308,7 +310,9 @@ async function processUpload(
     }
 
     // All rows in one statement: either the original and every derived file exist, or none.
-    const { error } = await supabase.from("media").insert(rows);
+    // defaultToNull: false, so a column that only some rows set takes its default in the others
+    // (PostgREST would otherwise send NULL, e.g. for the NOT NULL `variants`).
+    const { error } = await supabase.from("media").insert(rows, { defaultToNull: false });
     if (error) {
       return fail(
         error.code === "42501"
