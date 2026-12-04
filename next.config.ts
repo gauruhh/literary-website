@@ -33,6 +33,18 @@ const baseConfig: NextConfig = {
   partialPrefetching: true,
   // Allow `next dev` from 127.0.0.1 as well as localhost (Playwright uses 127.0.0.1).
   allowedDevOrigins: ["127.0.0.1"],
+  // The PDF check runs in a worker thread loaded from disk at run time (src/lib/media/pdf/
+  // inspect.ts), outside the bundle: ship the worker and pdf.js with the media page's function.
+  // @napi-rs/canvas (pdf.js's optional drawing polyfill) is not needed to parse and is left out.
+  outputFileTracingIncludes: {
+    "/admin/media": [
+      "./src/lib/media/pdf/worker.mjs",
+      "./src/lib/media/pdf/inspect-core.mjs",
+      "./node_modules/pdfjs-dist/package.json",
+      "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+    ],
+  },
   async headers() {
     const origins = supabaseOrigin ? [supabaseOrigin] : [];
     const options = { isDev, httpsOnly, connectSrc: origins, imgSrc: origins };

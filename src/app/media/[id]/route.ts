@@ -1,0 +1,105 @@
+import type { NextRequest } from "next/server";
+import {
+  baseMediaHeaders,
+  CACHE_NONE,
+  CACHE_PUBLISHED,
+  contentDisposition,
+  etagMatches,
+  normaliseEtag,
+  parseRange,
+} from "@/lib/media/http";
+import { EXT_BY_MIME, notFound, requestSession, UUID } from "@/lib/media/route-helpers";
+import { derivedPath, fetchObject } from "@/lib/media/storage-rest";
+
+/*
+ * GET /media/<id>: a derived media file (Phase 3 M5 checkpoint 2; owner decisions 2026-12-04).
+ *
+ * Every request, including conditional and Range requests, is authorised twice before any
+ * byte or 304 is sent:
+ *   1. the media row must be visible to this visitor under RLS (a derived file in use by
+ *      something public; the aal2 administrator also sees unpublished files, for previews);
+ *   2. Storage reads the object with the same visitor's rights (storage RLS, same rule).
+ * Unpublishing, Trash or deletion therefore take effect on the very next request.
+ *
+ * Caching: `private, no-cache` and an ETag (Storage's content fingerprint). Browsers may keep
+ * a copy but must ask again each time; shared caches never store it. Originals are never served
+ * here, not even to the administrator.
+ */
+export async function GET(request: NextRequest, context: RouteContext<"/media/[id]">) {
+  const { id } = await context.params;
+  if (!UUID.test(id)) return notFound();
+
+  const { supabase, token } = await requestSession();
+  const { data: row } = await supabase
+    .from("media")
+    .select("id, kind, role, mime, bytes")
+    .eq("id", id)
+    .maybeSingle();
+  const ext = row ? EXT_BY_MIME[row.mime] : undefined;
+  if (!row || !ext || row.role !== "variant" || (row.kind !== "image" && row.kind !== "pdf")) {
+    return notFound();
+  }
+
+  const isPdf = row.mime === "application/pdf";
+  const decision = isPdf
+    ? parseRange(request.headers.get("range"), row.bytes)
+    : { kind: "full" as const };
+  const headers: Record<string, string> = {
+    ...baseMediaHeaders(row.mime),
+    "Cache-Control": CACHE_PUBLISHED,
+    "Content-Disposition": contentDisposition("inline", `${row.id}.${ext}`, ext),
+    "Accept-Ranges": isPdf ? "bytes" : "none",
+  };
+  if (decision.kind === "unsatisfiable") {
+    // Only reached after the row check above: the size is told only to those who may read it.
+    return new Response(null, {
+      status: 416,
+      headers: { ...headers, "Cache-Control": CACHE_NONE, "Content-Range": `bytes */${row.bytes}` },
+    });
+  }
+
+  const ifNoneMatch = request.headers.get("if-none-match");
+  let upstream: Response;
+  try {
+    upstream = await fetchObject(token, derivedPath(row.id, ext), {
+      range: decision.kind === "partial" ? decision.range : undefined,
+      ifNoneMatch,
+      signal: request.signal,
+    });
+  } catch {
+    return new Response("Storage unavailable", {
+      status: 502,
+      headers: { "Cache-Control": CACHE_NONE },
+    });
+  }
+
+  const etag = normaliseEtag(upstream.headers.get("etag"));
+  if (etag) headers.ETag = etag;
+  // Storage answered 304 itself (after its own RLS check), or the tag matches the client's.
+  if (upstream.status === 304 || (upstream.ok && etagMatches(ifNoneMatch, etag))) {
+    await upstream.body?.cancel();
+    // A 304 repeats the validators and caching rules, not the body's type or name.
+    const notModified = { ...headers };
+    delete notModified["Content-Type"];
+    delete notModified["Content-Disposition"];
+    return new Response(null, { status: 304, headers: notModified });
+  }
+  if (upstream.status !== 200 && upstream.status !== 206) {
+    await upstream.body?.cancel();
+    if (upstream.status >= 500) {
+      return new Response("Storage unavailable", {
+        status: 502,
+        headers: { "Cache-Control": CACHE_NONE },
+      });
+    }
+    return notFound(); // Storage refused (400/401/403/404): not servable to this visitor
+  }
+
+  const length = upstream.headers.get("content-length");
+  if (length) headers["Content-Length"] = length;
+  if (upstream.status === 206) {
+    const range = upstream.headers.get("content-range");
+    if (range) headers["Content-Range"] = range;
+  }
+  return new Response(upstream.body, { status: upstream.status, headers });
+}

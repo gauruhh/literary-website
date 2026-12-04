@@ -71,6 +71,7 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  // All pathnames except API routes, Next internals, Vercel internals and files with an extension.
-  matcher: "/((?!api|_next|_vercel|.*\\..*).*)",
+  // All pathnames except API routes, Next internals, Vercel internals, media files (the
+  // /media/<id> route authorises every request itself) and files with an extension.
+  matcher: "/((?!api|_next|_vercel|media/|.*\\..*).*)",
 };

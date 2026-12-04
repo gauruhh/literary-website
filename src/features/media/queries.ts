@@ -1,0 +1,149 @@
+import "server-only";
+import { storageBudget } from "@/config/media";
+import { listObjects } from "@/lib/media/storage-rest";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/*
+ * Admin reads for the media panel. They run as the signed-in aal2 administrator: RLS returns
+ * every media row only to them, and the private columns (file location, name, fingerprint,
+ * owner) come from admin_media_details(), which checks aal2 itself (OI-22).
+ */
+
+export type MediaVariant = {
+  id: string;
+  width: number | null;
+  height: number | null;
+  bytes: number;
+};
+
+export type MediaItem = {
+  id: string;
+  kind: "image" | "pdf";
+  mime: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  pages: number | null;
+  filename: string;
+  sha256: string;
+  workId: string | null;
+  altNe: string;
+  altEn: string;
+  createdAt: string;
+  derived: MediaVariant[];
+  derivedBytes: number;
+  usedAs: string[];
+};
+
+export async function listMedia(): Promise<MediaItem[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data: rows, error } = await supabase
+    .from("media")
+    .select(
+      "id, kind, role, mime, bytes, width, height, pages, alt_text_ne, alt_text_en, created_at",
+    )
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error("Could not load media");
+  if (rows.length === 0) return [];
+
+  const { data: details, error: detailsError } = await supabase.rpc("admin_media_details", {
+    p_ids: rows.map((row) => row.id),
+  });
+  if (detailsError) throw new Error("Could not load media details");
+  const detail = new Map(details.map((row) => [row.id, row]));
+
+  const { data: works } = await supabase
+    .from("works")
+    .select("id, slug, cover_media_id, pdf_media_id")
+    .or("cover_media_id.not.is.null,pdf_media_id.not.is.null");
+
+  const items = new Map<string, MediaItem>();
+  for (const row of rows) {
+    if (row.role !== "original" || (row.kind !== "image" && row.kind !== "pdf")) continue;
+    const d = detail.get(row.id);
+    items.set(row.id, {
+      id: row.id,
+      kind: row.kind,
+      mime: row.mime,
+      bytes: row.bytes,
+      width: row.width,
+      height: row.height,
+      pages: row.pages,
+      filename: d?.filename ?? "",
+      sha256: d?.sha256 ?? "",
+      workId: d?.work_id ?? null,
+      altNe: row.alt_text_ne ?? "",
+      altEn: row.alt_text_en ?? "",
+      createdAt: row.created_at,
+      derived: [],
+      derivedBytes: 0,
+      usedAs: [],
+    });
+  }
+  for (const row of rows) {
+    const originalId = detail.get(row.id)?.original_id;
+    const item = originalId ? items.get(originalId) : undefined;
+    if (!item) continue;
+    item.derived.push({ id: row.id, width: row.width, height: row.height, bytes: row.bytes });
+    item.derivedBytes += row.bytes;
+  }
+  for (const work of works ?? []) {
+    if (work.cover_media_id) items.get(work.cover_media_id)?.usedAs.push(`cover of ${work.slug}`);
+    if (work.pdf_media_id) items.get(work.pdf_media_id)?.usedAs.push(`PDF of ${work.slug}`);
+  }
+  for (const item of items.values()) item.derived.sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  return [...items.values()];
+}
+
+export type StorageUse = {
+  buckets: { bucket: string; objects: number; bytes: number }[];
+  used: number;
+  budget: number;
+};
+
+export async function storageUse(): Promise<StorageUse | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("media_storage_usage");
+  if (error || !data) return null;
+  const buckets = data.map((row) => ({
+    bucket: row.bucket,
+    objects: Number(row.objects),
+    bytes: Number(row.bytes),
+  }));
+  return {
+    buckets,
+    used: buckets.reduce((sum, row) => sum + row.bytes, 0),
+    budget: storageBudget.maxBytes,
+  };
+}
+
+export type Orphan = { name: string; bytes: number; createdAt: string | null };
+
+/**
+ * READ-ONLY report: objects in the private media bucket that no media row points to (left by
+ * an interrupted upload whose clean-up also failed). They are never served: Storage serves only
+ * derived files whose row is in public use. Nothing here deletes anything (owner decision).
+ */
+export async function listOrphans(): Promise<Orphan[] | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data: session } = await supabase.auth.getSession();
+  const token = session.session?.access_token;
+  if (!token) return null;
+  try {
+    const objects = [
+      ...(await listObjects(token, "originals")),
+      ...(await listObjects(token, "derived")),
+    ];
+    if (objects.length === 0) return [];
+    const { data: rows } = await supabase.from("media").select("id").limit(5000);
+    const ids = (rows ?? []).map((row) => row.id);
+    const { data: details } = ids.length
+      ? await supabase.rpc("admin_media_details", { p_ids: ids })
+      : { data: [] };
+    const known = new Set((details ?? []).map((row) => row.private_path));
+    return objects.filter((object) => !known.has(object.name));
+  } catch {
+    return null;
+  }
+}

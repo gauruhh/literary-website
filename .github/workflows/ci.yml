@@ -78,6 +78,8 @@ jobs:
           if grep -rEl "service_role|SUPABASE_SERVICE_ROLE|sb_secret_" .next/static; then
             echo "Possible secret in client bundle" && exit 1
           fi
+      - name: Media build checks (server-only libraries, traced PDF worker)
+        run: node scripts/check-media-trace.mjs
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

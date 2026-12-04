@@ -22,6 +22,32 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "messages/*.d.json.ts",
   ]),
+  // sharp and pdf.js are server-only (Phase 3 M5 checkpoint 2): imported only by the image
+  // pipeline and the PDF worker, which are reached through `server-only` modules.
+  {
+    files: ["**/*.{ts,tsx,mjs,js}"],
+    ignores: [
+      "src/lib/media/image-core.ts",
+      "src/lib/media/pdf/inspect-core.mjs",
+      "src/lib/media/pdf/worker.mjs",
+      "**/*.test.ts",
+      "tests/**",
+      "e2e-auth/**",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["sharp", "pdfjs-dist", "pdfjs-dist/*"],
+              message: "Server-only: use src/lib/media/image.ts or src/lib/media/pdf/inspect.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Node scripts report progress on stdout.
   { files: ["scripts/**"], rules: { "no-console": "off" } },
 ]);
