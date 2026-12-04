@@ -1,0 +1,475 @@
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import sharp from "sharp";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import {
+  bareSvgManga,
+  containerManga,
+  dataPageManga,
+  entitySvg,
+  hostileManga,
+  standaloneSvg,
+} from "../tests/support/manga-fixtures";
+import { publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+
+/**
+ * Phase 3 M5 checkpoint 3 against the LOCAL stack: the HTML/SVG manga importer. Inert parsing
+ * and conversion in the browser, the dry run (nothing sent), the server's re-validation (a
+ * tampered page is refused and cleaned up), private storage of the original and the page
+ * files, the isolated original view, fidelity, and the confirmation gate. FABRICATED
+ * placeholder manga only (tests/support/manga-fixtures.ts). Never run against a hosted project.
+ */
+
+const run = Date.now();
+const work = { slug: `e2e-manga-${run}`, title: "नमुना मङ्गा (placeholder manga)", id: "" };
+const chapters: Record<string, string> = {};
+const STORAGE = "test-results/e2e-auth-manga-session.json";
+const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;
+
+test.describe.configure({ mode: "serial" });
+test.setTimeout(150_000);
+
+const sha256 = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
+const file = (name: string, text: string, mimeType = "text/html") => ({
+  name,
+  mimeType,
+  buffer: Buffer.from(text, "utf8"),
+});
+
+function record(testInfo: TestInfo, name: string, value: unknown) {
+  void testInfo.attach(name, {
+    body: JSON.stringify(value, null, 2),
+    contentType: "application/json",
+  });
+  process.stdout.write(`[measure] ${name}: ${JSON.stringify(value)}\n`);
+}
+
+const counts = () =>
+  sql(
+    "select (select count(*) from public.media) || '/' || (select count(*) from storage.objects where bucket_id = 'media-private')",
+  );
+
+function draft(sectionId: string) {
+  return JSON.parse(
+    sql(
+      `select json_build_object('version', version, 'doc', manga_doc, 'confirmed', import_confirmed_version)::text from public.work_section_drafts where section_id = ${quote(sectionId)}`,
+    ),
+  ) as {
+    version: number;
+    doc: {
+      pages: { id: string; tree: string }[];
+      media: string[];
+      style: string;
+      import: {
+        original: string;
+        sha256: string;
+        warnings: string[];
+        rule: string;
+        format: string;
+      };
+    };
+    confirmed: number | null;
+  };
+}
+
+async function addChapter(page: Page, slug: string) {
+  await page.goto(`/admin/works/${work.id}`);
+  await page.getByLabel("Chapter title").fill(`नमुना अध्याय ${slug} (placeholder)`);
+  await page.getByLabel("Chapter web address").fill(slug);
+  await page.getByRole("button", { name: "Add chapter" }).click();
+  await expect(page).toHaveURL(/\/chapters\/[0-9a-f-]{36}$/);
+  chapters[slug] = new URL(page.url()).pathname.split("/").pop()!;
+}
+
+async function importInto(page: Page, slug: string, upload: ReturnType<typeof file>) {
+  await page.goto(`/admin/works/${work.id}/chapters/${chapters[slug]}`);
+  const importer = page.getByTestId("manga-importer");
+  await importer.getByLabel("HTML or SVG manga file").setInputFiles(upload);
+  await expect(importer.getByTestId("import-result")).toBeVisible();
+  await importer.getByRole("button", { name: /^Import \d+ pages? into this chapter$/ }).click();
+  const outcome = importer.locator("[data-testid=import-done], [data-testid=import-failed]");
+  await expect(outcome).toBeVisible({ timeout: 120_000 });
+  return {
+    ok: (await outcome.getAttribute("data-testid")) === "import-done",
+    message: (await outcome.textContent()) ?? "",
+  };
+}
+
+/* ── Setup ─────────────────────────────────────────────────────────────────────────────── */
+
+test("set up: a placeholder manga work with chapters", async ({ page, context }) => {
+  page.on("dialog", (dialog) => void dialog.accept());
+  await signInWithCode(page);
+  await page.goto("/admin/works/new");
+  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
+  await page.getByLabel("Form").selectOption("manga");
+  await page.getByLabel("Language of the text").selectOption("mixed");
+  await page.getByLabel("Title", { exact: true }).fill(work.title);
+  await page.getByLabel("Web address").fill(work.slug);
+  await page.getByRole("button", { name: "Create and open the editor" }).click();
+  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
+  work.id = new URL(page.url()).pathname.split("/").pop()!;
+  await expect(page.getByText("This work is made of chapters.")).toBeVisible();
+  for (const slug of ["one", "two", "three"]) await addChapter(page, slug);
+  if (!existsSync("test-results")) mkdirSync("test-results");
+  await context.storageState({ path: STORAGE });
+});
+
+test.describe("with the admin session", () => {
+  test.use({ storageState: STORAGE, viewport: { width: 1600, height: 1100 } });
+  test.beforeEach(({ page }) => {
+    page.on("dialog", (dialog) => void dialog.accept());
+  });
+
+  test("dry run: converts in the browser, reports without the work's text, sends nothing", async ({
+    page,
+  }) => {
+    await page.goto("/admin/media/manga-check");
+    const importer = page.getByTestId("manga-importer");
+    await expect(importer).toBeVisible();
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || !request.url().startsWith(new URL(page.url()).origin)) {
+        sent.push(`${request.method()} ${request.url()}`);
+      }
+    });
+
+    await importer
+      .getByLabel("HTML or SVG manga file")
+      .setInputFiles(file("placeholder-a.html", dataPageManga(3)));
+    await expect(importer.getByRole("heading", { name: "Found 3 pages" })).toBeVisible();
+    await expect(importer.getByLabel("How pages were found")).toHaveValue("data-page");
+    const report = JSON.parse(
+      (await importer.getByTestId("import-report").textContent()) ?? "{}",
+    ) as {
+      rule: string;
+      rules: string[];
+      stats: { pages: number };
+      report: { level: string; code: string; message: string }[];
+    };
+    expect(report.rules).toEqual(["data-page", "containers", "svg"]);
+    const codes = (level: string) =>
+      report.report.filter((r) => r.level === level).map((r) => r.code);
+    expect(codes("info")).toEqual(expect.arrayContaining(["script", "font-mapped", "font-link"]));
+    expect(codes("warning")).toEqual(
+      expect.arrayContaining([
+        "font-substituted",
+        "animation",
+        "position",
+        "z-index",
+        "css-import",
+        "font-face",
+      ]),
+    );
+    const technical = (await importer.getByTestId("import-report").textContent()) ?? "";
+    expect(technical).not.toMatch(/Placeholder speech|नमुना|PLACEHOLDER/);
+
+    // The converted page: text exactly as written (double space kept), hidden page shown.
+    const converted = importer.getByTestId("manga-page");
+    await expect(converted).toContainText("Placeholder speech, page 1.");
+    expect(await converted.locator(".caption").textContent()).toBe(
+      "नमुना  कथन, पृष्ठ 1 (placeholder)",
+    );
+    expect((await converted.boundingBox())!.height).toBeGreaterThan(100);
+    await importer.getByRole("button", { name: "Next page" }).click();
+    await expect(converted).toContainText("Placeholder speech, page 2.");
+
+    // Other structures.
+    const check = async (name: string, text: string, mime: string) => {
+      await importer.getByLabel("HTML or SVG manga file").setInputFiles(file(name, text, mime));
+      return JSON.parse((await importer.getByTestId("import-report").textContent()) ?? "{}") as {
+        rule?: string;
+        stats?: { pages: number };
+        error?: string;
+      };
+    };
+    expect(await check("b.html", containerManga(), "text/html")).toMatchObject({
+      rule: "containers",
+      stats: { pages: 2 },
+    });
+    expect(await check("c.html", bareSvgManga(), "text/html")).toMatchObject({
+      rule: "svg",
+      stats: { pages: 2 },
+    });
+    expect(await check("d.svg", standaloneSvg(), "image/svg+xml")).toMatchObject({
+      rule: "standalone-svg",
+      stats: { pages: 1 },
+    });
+    expect((await check("e.svg", entitySvg(), "image/svg+xml")).error).toMatch(
+      /DOCTYPE or entities/,
+    );
+    await expect(importer.getByTestId("import-error")).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  test("import: original kept byte for byte and private, pages stored, nothing public", async ({
+    page,
+  }, testInfo) => {
+    const text = dataPageManga(3);
+    const before = counts();
+    const outcome = await importInto(page, "one", file("placeholder-a.html", text));
+    expect(outcome.ok, outcome.message).toBe(true);
+    record(testInfo, "import: 3-page HTML", outcome.message);
+
+    const d = draft(chapters.one!);
+    expect(d.doc.pages.map((p) => p.id)).toEqual(["p1", "p2", "p3"]);
+    expect(d.doc.import).toMatchObject({ format: "html", rule: "data-page", sha256: sha256(text) });
+    expect(d.doc.import.warnings.length).toBeGreaterThan(0);
+    expect(d.confirmed).toBeNull();
+    const original = sql(
+      `select kind || '|' || role || '|' || mime || '|' || sha256 || '|' || private_path || '|' || bytes from public.media where id = ${quote(d.doc.import.original)}`,
+    ).split("|");
+    expect(original).toEqual([
+      "html",
+      "original",
+      "text/html",
+      sha256(text),
+      `originals/${d.doc.import.original}.html`,
+      String(Buffer.byteLength(text)),
+    ]);
+    expect(
+      sql(
+        `select count(*) from public.media where original_id = ${quote(d.doc.import.original)} and role = 'page_tree' and kind = 'page_tree'`,
+      ),
+    ).toBe("4");
+    expect(
+      sql(
+        `select count(*) from storage.objects where bucket_id = 'media-private' and metadata->>'cacheControl' = 'no-cache' and name in (select private_path from public.media where id = ${quote(d.doc.import.original)} or original_id = ${quote(d.doc.import.original)})`,
+      ),
+    ).toBe("5");
+    const [rows, objects] = before.split("/").map(Number);
+    expect(counts()).toBe(`${rows! + 5}/${objects! + 5}`);
+
+    // The original download: byte for byte, attachment.
+    const download = await page.request.get(`/admin/media/${d.doc.import.original}/original`);
+    expect(download.status()).toBe(200);
+    expect(sha256(await download.body())).toBe(sha256(text));
+    expect(download.headers()["content-disposition"]).toMatch(
+      /^attachment; filename="placeholder-a\.html"/,
+    );
+
+    // Visitors: no page file through the route or straight from Storage.
+    for (const id of [d.doc.pages[0]!.tree, d.doc.style, d.doc.import.original]) {
+      expect((await fetch(`${BASE}/media/${id}`)).status).toBe(404);
+    }
+    for (const path of [
+      `derived/${d.doc.pages[0]!.tree}.json`,
+      `originals/${d.doc.import.original}.html`,
+    ]) {
+      const direct = await fetch(
+        `${supabaseUrl()}/storage/v1/object/authenticated/media-private/${path}`,
+        {
+          headers: { apikey: publishableKey() },
+        },
+      );
+      expect(direct.status).toBeGreaterThanOrEqual(400);
+    }
+  });
+
+  test("review: the imported page renders with the site's fonts and no outside requests", async ({
+    page,
+  }) => {
+    const outside: string[] = [];
+    page.on("request", (request) => {
+      const host = new URL(request.url()).hostname;
+      if (!["127.0.0.1", "localhost"].includes(host)) outside.push(request.url());
+    });
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.one}`);
+    const imported = page.getByTestId("imported");
+    await expect(imported).toBeVisible();
+    const rendered = imported.getByTestId("manga-page");
+    await expect(rendered).toContainText("Placeholder speech, page 1.");
+    expect(await rendered.locator(".caption").textContent()).toBe("नमुना  कथन, पृष्ठ 1 (placeholder)");
+    const bubble = rendered.locator(".bubble");
+    expect(await bubble.evaluate((el) => getComputedStyle(el).position)).toBe("absolute");
+    expect(await bubble.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Patrick/i);
+    expect(await bubble.evaluate((el) => getComputedStyle(el).zIndex)).toBe("100");
+    expect(
+      await rendered.evaluate(
+        (el) => el.querySelectorAll("script, iframe, object, embed, form, link, style").length,
+      ),
+    ).toBe(0);
+    // Ids are prefixed per page, and references follow them.
+    expect(await rendered.locator("#p1-sky").count()).toBe(1);
+    expect(await rendered.locator("rect").first().getAttribute("fill")).toBe("url(#p1-sky)");
+    await page.getByRole("link", { name: "Next page" }).click();
+    await expect(page.getByTestId("imported").getByTestId("manga-page")).toContainText(
+      "Placeholder speech, page 2.",
+    );
+    expect(outside).toEqual([]);
+  });
+
+  test("the original is isolated: no cookies, storage, parent or network", async ({
+    page,
+    browser,
+  }) => {
+    const outcome = await importInto(page, "two", file("placeholder-hostile.html", hostileManga()));
+    expect(outcome.ok, outcome.message).toBe(true);
+    const d = draft(chapters.two!);
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.two}`);
+    const probe = page.frameLocator("[data-testid=original-frame]").locator("#probe");
+    await expect(probe).toContainText("fetch:", { timeout: 15_000 });
+    const result = (await probe.textContent()) ?? "";
+    expect(result).not.toMatch(/READABLE|REACHED/);
+    expect(result).toContain("origin:null");
+    expect(result).toContain("fetch:blocked");
+
+    // The imported page keeps only the safe text.
+    const rendered = page.getByTestId("imported").getByTestId("manga-page");
+    await expect(rendered).toContainText("Placeholder safe text");
+    await expect(rendered).toContainText("Placeholder overlay text");
+    expect(
+      await rendered.evaluate(
+        (el) =>
+          el.querySelectorAll(
+            "script, iframe, object, embed, form, input, a, animate, set, feImage, use, image, img",
+          ).length,
+      ),
+    ).toBe(0);
+    const html = await rendered.innerHTML();
+    expect(html).not.toMatch(/example\.org|javascript:|onload|onclick|onerror|expression/);
+    expect(await rendered.locator(".q").evaluate((el) => getComputedStyle(el).color)).toBe(
+      "rgb(255, 0, 0)",
+    );
+    expect(d.doc.import.warnings.length).toBeGreaterThan(5);
+
+    // The sandbox route: headers; visitors and administrators without MFA never get it.
+    const path = `/admin/media/${d.doc.import.original}/sandbox`;
+    const response = await page.request.get(path);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-security-policy"]).toBe(
+      "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'",
+    );
+    expect(response.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(response.headers()["cache-control"]).toBe("private, no-store");
+    expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+    expect((await page.request.get(`/admin/media/${d.doc.pages[0]!.tree}/sandbox`)).status()).toBe(
+      404,
+    );
+    expect((await page.request.get(`/admin/media/${randomUUID()}/sandbox`)).status()).toBe(404);
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const anonymous = await visitor.request.get(path, { maxRedirects: 0 });
+    expect(anonymous.status()).toBe(303);
+    expect(anonymous.headers().location).toMatch(/\/admin\/login$/);
+    await visitor.close();
+    // Every other page keeps X-Frame-Options: DENY.
+    expect((await page.request.get("/admin/media")).headers()["x-frame-options"]).toBe("DENY");
+  });
+
+  test("a page changed after conversion is refused by the server and nothing is kept", async ({
+    page,
+  }) => {
+    const before = counts();
+    let tampered = false;
+    await page.route("**/storage/v1/object/media-private/derived/*.json", async (route) => {
+      if (tampered) return route.continue();
+      tampered = true;
+      const evil = {
+        v: 1,
+        kind: "page",
+        id: "p1",
+        w: 10,
+        h: 10,
+        root: { t: "svg", c: [{ t: "script", c: ["alert(1)"] }] },
+      };
+      await route.continue({ postData: JSON.stringify(evil) });
+    });
+    const outcome = await importInto(page, "three", file("placeholder-c.html", bareSvgManga()));
+    expect(outcome.ok).toBe(false);
+    expect(outcome.message).toMatch(/did not pass the safety checks.*Nothing was saved/);
+    expect(tampered).toBe(true);
+    expect(counts()).toBe(before);
+    expect(draft(chapters.three!).doc.pages).toEqual([]);
+    await page.unroute("**/storage/v1/object/media-private/derived/*.json");
+  });
+
+  test("fidelity: imported pages match the original drawings", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const text = bareSvgManga();
+    const outcome = await importInto(page, "three", file("placeholder-c.html", text));
+    expect(outcome.ok, outcome.message).toBe(true);
+    const originalPage = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
+    await originalPage.setContent(text);
+    const results: Record<string, number> = {};
+    for (const n of [1, 2]) {
+      await page.goto(`/admin/works/${work.id}/chapters/${chapters.three}?page=${n}`);
+      const rendered = page.getByTestId("imported").getByTestId("manga-page");
+      await expect(rendered.locator("svg")).toBeVisible();
+      const original = originalPage.locator("body > svg").nth(n - 1);
+      expect((await rendered.textContent())?.trim()).toBe((await original.textContent())?.trim());
+      const grey = async (png: Buffer) =>
+        sharp(png)
+          .resize(400, n === 1 ? 280 : 600, { fit: "fill" })
+          .greyscale()
+          .raw()
+          .toBuffer();
+      const [a, b] = await Promise.all([
+        grey(await original.screenshot()),
+        grey(await rendered.screenshot()),
+      ]);
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 1) diff += Math.abs(a[i]! - b[i]!);
+      results[`page${n}`] = Number((diff / a.length / 255).toFixed(4));
+      expect(results[`page${n}`]!).toBeLessThan(0.03);
+    }
+    record(testInfo, "fidelity: mean pixel difference (0–1)", results);
+    await originalPage.close();
+  });
+
+  test("confirmation: warnings must be acknowledged; a new import withdraws it", async ({
+    page,
+  }) => {
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.one}`);
+    const gate = page.getByTestId("import-confirmation");
+    await expect(gate).toHaveAttribute("data-confirmed", "no");
+    await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
+    await expect(gate.getByRole("alert")).toHaveText(
+      "Review the warnings and tick the box to acknowledge them first.",
+    );
+    await gate.getByRole("checkbox").check();
+    await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
+    await expect(page.getByTestId("import-confirmation")).toHaveAttribute("data-confirmed", "yes");
+    const confirmed = draft(chapters.one!);
+    expect(confirmed.confirmed).toBe(confirmed.version);
+
+    const outcome = await importInto(page, "one", file("placeholder-b.html", containerManga()));
+    expect(outcome.ok, outcome.message).toBe(true);
+    const after = draft(chapters.one!);
+    expect(after.version).toBe(confirmed.version + 1);
+    expect(after.confirmed).toBeNull();
+    expect(after.doc.import.rule).toBe("containers");
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.one}`);
+    await expect(page.getByTestId("import-confirmation")).toHaveAttribute("data-confirmed", "no");
+    // Earlier pages stay referenced by the history (revisions), so nothing was deleted.
+    expect(
+      Number(
+        sql(
+          `select count(*) from public.work_revisions where section_id = ${quote(chapters.one!)} and manga_doc is not null`,
+        ),
+      ),
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  test("the import screen and the dry run are accessible (axe, WCAG 2.2 AA)", async ({ page }) => {
+    for (const path of [
+      `/admin/works/${work.id}/chapters/${chapters.one}`,
+      "/admin/media/manga-check",
+    ]) {
+      await page.goto(path);
+      await expect(page.getByTestId("manga-importer")).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        // The author's own artwork and colours are not the site's interface.
+        .exclude("[data-testid=original-frame]")
+        .exclude("[data-testid=manga-page]")
+        .analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.length}`),
+        path,
+      ).toEqual([]);
+    }
+  });
+});
