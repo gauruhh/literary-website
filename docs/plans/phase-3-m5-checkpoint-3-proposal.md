@@ -1,6 +1,16 @@
 # Phase 3 M5, checkpoint 3: HTML/SVG manga importer (proposal for approval)
 
-Status: **proposal, awaiting the owner's approval** (2026-12-04). Builds on the approved M5 plan (`phase-3-m5-media-and-manga.md`, section 2.2 and the additional requirements 1–4, 8 and 9), migration 10 (applied) and checkpoint 2 (complete).
+Status: **approved by the owner 2026-12-04 (C3-1 to C3-8); implemented 2026-12-05**, CI evidence pending (section 8).
+Owner conditions:
+- limits consistent with the approved M5 requirements;
+- font licences verified and fonts served locally;
+- original and visual fidelity preserved;
+- isolation, inert parsing, server validation and private storage kept;
+- *Dui Dhukur* stays browser-only (`docs/runbooks/dui-dhukur-dry-run.md`);
+- the cover/PDF audit waits for the next migration;
+- hosted placeholder media left untouched.
+
+Original proposal date: 2026-12-04. Builds on the approved M5 plan (`phase-3-m5-media-and-manga.md`, section 2.2 and the additional requirements 1–4, 8 and 9), migration 10 (applied) and checkpoint 2 (complete).
 **No migration, no new dependency, no hosted upload of real work.**
 
 ## 1. Scope
@@ -57,7 +67,7 @@ The import stores a **private draft only**. `publish_section` for manga already 
 | Nesting depth | 64 |
 | Path data per `d` / per page | 200 KB / 2 MB |
 | Text per node | 10,000 characters |
-| Embedded `data:` image | 5 MB each, 30 MP, the checkpoint 2 checks |
+| Embedded `data:` image | **1 MB** each (corrected from 5 MB: images live inside their page file, which is limited to 2 MB), 30 MP, the checkpoint 2 checks |
 | CSS rules / declarations per import | 2,000 / 20,000 |
 | Page tree file | 2 MB |
 
@@ -131,3 +141,49 @@ All placeholder manga are written for the tests and clearly labelled.
 - Hosted checks use generated files and need approval.
 - No migration, deployment, paid service, skill or dependency without approval.
 - Option B and original-media restoration remain mandatory before valuable originals are stored.
+
+## 8. Implementation (2026-12-05)
+
+**Limits checked against the approved M5 requirements:**
+- HTML ≤ 5 MB (plan 2.2), ≤ 500 pages, and the chapter document ≤ 2 MB (`is_manga_doc`): all unchanged.
+- Embedded images corrected to 1 MB each, so a page file (≤ 2 MB) can hold them; they also pass the checkpoint 2 image limits.
+- All limits are in `src/config/media.ts` (`mangaImportLimits`).
+
+**Fonts:**
+- Bangers and Patrick Hand: SIL OFL, verified in google/fonts (`ofl/bangers/METADATA.pb`, `ofl/patrickhand/METADATA.pb`).
+- They come through `next/font/google`, downloaded at build time and served from our origin. No request goes to Google when reading (tested: no outside requests while reviewing).
+
+**Files:**
+
+| Area | Files |
+|---|---|
+| Model and allow-list (browser, server, renderer) | `src/lib/manga/model.ts`, `css.ts`, `react.ts` |
+| Conversion (browser, inert) | `src/features/manga/import/convert.ts` |
+| Upload, re-validation, confirmation | `src/features/manga/actions.ts`, `queries.ts`; `src/lib/media/markup.ts` |
+| Screens | `src/features/manga/MangaImporter.tsx`, `MangaPage.tsx`, `MangaChapter.tsx`, `forms.tsx`; `/admin/media/manga-check`; the chapter page |
+| Original view | `/admin/media/<id>/sandbox` (opaque-origin sandbox, `frame-ancestors 'self'`); admin CSP `frame-src 'self'`; `X-Frame-Options` lifted only on that route |
+| Works | `manga` and `illustrated` can be created and have chapters |
+
+**Design notes:**
+- Imported pages render only in the browser: the admin nonce policy blocks inline styles in server HTML. Their CSS is applied as an adopted stylesheet scoped to the page, and page roots hidden by the file's own CSS are shown.
+- Page trees and the stylesheet are private `derived/<id>.json` files, linked to the original.
+- Re-importing replaces the chapter's pages. Earlier page files stay, because the revision history references them.
+
+**Not changed:** no migration, no dependency, no hosted upload.
+
+**Tests:**
+- **Unit:** 44 new, in `src/lib/manga/model.test.ts`: validators, hostile values, limits, CSS scoping, rendering, chapter document, byte identification.
+- **Local stack:** `e2e-auth/manga.spec.ts`:
+  - the dry run sends nothing and its report holds no text;
+  - four structures, an entity SVG refused, and an exact Nepali double space kept;
+  - the original kept byte for byte, private, and its download;
+  - no visitor access through the route or Storage;
+  - fonts, positioning, z-index limit and id prefixing;
+  - isolation probe: cookie, storage, parent and network all blocked, opaque origin;
+  - the hostile file reduced to safe text;
+  - sandbox route headers and refusals;
+  - a tampered page refused by the server, leaving nothing behind;
+  - fidelity, with text identical and a pixel difference under 3 %;
+  - the confirmation gate and its withdrawal;
+  - axe on both screens.
+
