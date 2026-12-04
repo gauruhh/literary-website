@@ -360,3 +360,58 @@ Hosted Supabase was verified unchanged, read-only, after these runs:
 - no `work_parts`, and `media.public_path` still present;
 - 0 media rows, 0 `manga_pages` rows, 0 objects in the media buckets;
 - the last audit entry is still 2026-12-04 01:32:42 UTC.
+
+## 10. Owner decisions and pre-application readiness (2026-12-04)
+
+### 10.1 Decisions (owner, 2026-12-04)
+
+**Media caching: revalidation approved.**
+- The `/media/<id>` endpoint sends `Cache-Control: private, no-cache` with a fingerprint-based `ETag`.
+- Publication and access are re-checked before cached bytes are served, before any `304`, and for every PDF `Range` request.
+- Shared caches and CDNs must not bypass the check.
+- Admin-only original downloads and previews use `Cache-Control: private, no-store`.
+- The limitations of 9.4 (downloaded files, open pages, in-flight requests) are to be documented with the route.
+- Performance and bandwidth are to be measured during implementation.
+
+**Uploads.** Every literary media object is uploaded with `cacheControl` `no-cache`. The actual Supabase Storage response headers must be verified in integration tests.
+
+**`media-public`.** It becomes private in M6. It stays empty and unwritable throughout M5, and no literary content is ever stored there.
+
+**Tracked until verified.** OI-33 (Tier 2, M6, before Phase 3 completion), N1, N2, N4, N5 and R1–R4 (ROADMAP open-items register).
+
+### 10.2 AM9 `manga_pages` refusal: assessment of a regression test
+
+The pgTAP suite runs after all migrations, so it cannot exercise the one-time `DO` block. **Recommended:** a separate job in `database.yml`, on the throwaway local stack only (no hosted data):
+1. Apply migrations up to 9.
+2. Insert fabricated non-empty data (in turn: a `manga_pages` row, a `media` row, a media-bucket object).
+3. Run `supabase migration up`. Expect 10a recorded, 10b refused with `55000` and rolled back (`manga_pages`, `public_path` present, no `work_parts`).
+4. Empty the tables and run `migration up` again. Expect success.
+
+This also rehearses the partial-failure path (10a applied, 10b failed) from the runbook. Cost: about 3–4 extra minutes per Database run (runs only on `supabase/**` changes). **Not implemented yet; needs approval.** The migration file would not change.
+
+### 10.3 Pre-application checks (all automated, read-only unless stated)
+
+| Check | Result | Evidence |
+|---|---|---|
+| Hosted migration history | **Pass**: 9 migrations, last `20261203130000_publishing_workflow`; no 10a/10b objects (`media_role` absent, `media_kind` = image, pdf; no `work_parts`; `public_path` present) | Supabase MCP (read-only) |
+| Exposed API schemas | **Pass**: only `public, graphql_public` (PostgREST `PGRST106` for `private`, `storage`, `auth`, `tests`, `extensions`); `rpc` calls into `private` refused | Plain requests with the publishable key |
+| GraphQL | **Pass**: `pg_graphql` not enabled (`/graphql/v1`: "pg_graphql extension is not enabled"; extension absent) | Plain request; MCP |
+| Emptiness (AM9) | **Pass**: `media` 0, `manga_pages` 0, `media-private` 0 objects, `media-public` 0 objects | MCP |
+| Existing rows versus new constraints | **Pass**: no manga or illustrated works; 3 chapter drafts, all story; no work or collection references media; no revision without text; the policies 10b drops exist under the exact names | MCP (counts, kinds, policy names only; no text read) |
+| Local files = CI-tested | **Pass**: no migration change since 2dd43fe (CI-tested: Database 47264286229 and 47264653924); working tree clean; HEAD = origin/develop; the SHA-256 of 10a and 10b equals the committed blobs (values in the runbook) | git |
+| Project and database target | **Pass**: linked `literary-website-dev` (`neguwjvndpyeayuxvgtk`, ap-northeast-1), the only project visible to the CLI; `.env.local` URL has the same reference | CLI, git-ignored link file |
+| Fresh encrypted backup | **Pass**: Backup run **47309320969** (manual dispatch, 2026-12-04 09:44 UTC), all steps succeeded, "No plaintext left behind"; originals step skipped (buckets empty). Taken after the last database change (last audit entry 01:32:42 UTC, unchanged) | GitHub Actions |
+| Artifact and checksum | **Pass**: `db-backup-20261204T094430Z.tar.gz.age`, 126,501 bytes, SHA-256 `018e481a78001e823d12286c42a00ce00a13fc38f02a8d562814ed4aef24d968`, identical to the run log; file starts with the age header; kept until 2027-01-03. The local copy was deleted after hashing; never decrypted by Claude | `gh run download`, `sha256sum` |
+| Backup log check | **Pass with observation B1**: no connection string, pooler host, password, key, e-mail or SQL. **B1:** the project reference appears 3 times, inside a Supabase CLI deprecation warning (`--db-url`); also in earlier runs 47198219835 and 47082795361 | Log scan |
+| Dry run (pinned CLI 3.5.0) | **Pass**: target `literary-website-dev (neguwjvndpyeayuxvgtk)`; would push exactly `20261204120000_media_enums.sql`, `20261204120100_media_manga.sql`; no seeds, no roles. Run with stdin closed. The CLI's "Initialising login role" step set up its own temporary database login (as in your earlier dry runs); it does not touch your account, sessions or MFA. The output was masked and deleted | `npx supabase@3.5.0 db push --remote=… --dry-run` |
+
+### 10.4 Observation B1 (Low, pre-existing)
+
+The Supabase CLI's `--db-url` deprecation warning echoes the project reference into the public Actions log of every Backup run. The reference is an identifier, not a credential, and it is already public in the site's Supabase URL. The earlier log review said there was none. **Proposed fix (needs approval, small):** register the reference with `::add-mask::` in `check-db-url.sh`, or switch `dump-db.sh` to the non-deprecated flag; then re-check one run's log. Not a blocker for migration 10.
+
+### 10.5 Manual actions for the owner
+
+1. **Approve the hosted application** (separately).
+2. Optional but recommended: section 5 B of the backup runbook on `db-backup-20261204T094430Z.tar.gz.age` (decrypt with your key on your PC). Claude cannot do this without your key, and must not.
+3. Run the two commands in `docs/runbooks/apply-m5-migration-10.md` (dry run, then apply) yourself, then tell Claude.
+4. If the database changes before you apply, run the Backup workflow again first.
