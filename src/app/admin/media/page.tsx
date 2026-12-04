@@ -178,6 +178,7 @@ function MediaEntry({
             slot="cover"
             mediaId={isCover ? "" : item.id}
             label={isCover ? "Remove as cover" : `Use as cover of ${work.slug}`}
+            filename={item.filename}
             published={published}
           />
         )}
@@ -187,6 +188,7 @@ function MediaEntry({
             slot="pdf"
             mediaId={isPdf ? "" : item.id}
             label={isPdf ? "Remove as the work's PDF" : `Use as the PDF of ${work.slug}`}
+            filename={item.filename}
             published={published}
           />
         )}

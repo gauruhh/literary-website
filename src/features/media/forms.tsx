@@ -76,12 +76,15 @@ export function AttachButton({
   slot,
   mediaId,
   label,
+  filename,
   published,
 }: {
   workId: string;
   slot: "cover" | "pdf";
   mediaId: string;
   label: string;
+  /** Names the file in the accessible name: several files of one work have the same button. */
+  filename: string;
   published: boolean;
 }) {
   const [state, action, pending] = useActionState(setWorkMedia, {});
@@ -102,7 +105,12 @@ export function AttachButton({
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="slot" value={slot} />
       <input type="hidden" name="mediaId" value={mediaId} />
-      <button type="submit" className={adminStyles.small} disabled={pending || !hydrated}>
+      <button
+        type="submit"
+        className={adminStyles.small}
+        disabled={pending || !hydrated}
+        aria-label={pending ? undefined : `${label}: ${filename}`}
+      >
         {pending ? "Working…" : label}
       </button>
       <Outcome state={state} />

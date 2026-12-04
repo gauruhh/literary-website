@@ -156,7 +156,7 @@ async function setPublished(page: Page, published: boolean) {
 
 async function attach(page: Page, label: string) {
   await page.goto("/admin/media");
-  await page.getByRole("button", { name: label }).click();
+  await page.getByRole("button", { name: label, exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: /(Cover|PDF) set\./ })).toBeVisible();
 }
 
@@ -499,22 +499,27 @@ test.describe("with the admin session", () => {
       .toBuffer();
     expect(noise.length).toBeGreaterThan(4.5 * 1024 * 1024);
     const appBodies: number[] = [];
-    let storageBody = 0;
+    const storageUploads: string[] = [];
     page.on("request", (request) => {
-      const size = request.postDataBuffer()?.length ?? 0;
-      if (request.url().startsWith(BASE)) appBodies.push(size);
-      else if (request.url().includes("/storage/v1/object/media-private/"))
-        storageBody = Math.max(storageBody, size);
+      // Playwright cannot see an XHR body sent as a File, so the Storage upload is proven by
+      // the stored object below; app requests carry only small JSON or form bodies.
+      if (request.url().startsWith(BASE)) appBodies.push(request.postDataBuffer()?.length ?? 0);
+      else if (request.url().includes("/storage/v1/object/media-private/originals/"))
+        storageUploads.push(request.method());
     });
     const [outcome] = await upload(page, [
       { name: "large-noise.jpg", mimeType: "image/jpeg", buffer: noise },
     ]);
     expect(outcome!.phase, outcome!.message).toBe("done");
     expect(Math.max(...appBodies)).toBeLessThan(64 * 1024);
+    expect(storageUploads).toEqual(["POST"]);
+    const stored = `originals/${originalByName("large-noise.jpg")}.jpg`;
+    expect(objectMeta(stored)?.size).toBe(noise.length);
     record(testInfo, "deployment: request bodies", {
       fileBytes: noise.length,
       largestAppRequestBytes: Math.max(...appBodies),
-      storageRequestBytes: storageBody,
+      storedOriginalBytes: objectMeta(stored)?.size,
+      directStorageUploads: storageUploads.length,
       processing: outcome!.message,
     });
   });
@@ -522,7 +527,7 @@ test.describe("with the admin session", () => {
   test("published media: private no-cache, ETag, re-checked before 304, gone at once after unpublishing", async ({
     page,
   }, testInfo) => {
-    await attach(page, `Use as cover of ${work.slug}`);
+    await attach(page, `Use as cover of ${work.slug}: placeholder-photo.jpg`);
     const variant = state.photo.variants[0]!;
 
     const first = await anonymous(`/media/${variant.id}`);
@@ -606,7 +611,7 @@ test.describe("with the admin session", () => {
   test("PDF ranges: 206 with Content-Range, 416 past the end, re-checked after unpublishing", async ({
     page,
   }, testInfo) => {
-    await attach(page, `Use as the PDF of ${work.slug}`);
+    await attach(page, `Use as the PDF of ${work.slug}: placeholder.pdf`);
     const { copyId, bytes } = state.pdf;
     const size = bytes.length;
 
