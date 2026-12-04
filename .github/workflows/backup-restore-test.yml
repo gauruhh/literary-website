@@ -32,7 +32,7 @@ jobs:
       DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime,postgres-meta
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 26
