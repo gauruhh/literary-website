@@ -128,9 +128,8 @@ grant execute on all functions in schema tests to anon, authenticated;
 
 -- ── 1. Structure ────────────────────────────────────────────────────────────────────────
 select hasnt_table('public', 'manga_pages', 'manga_pages is gone (pages live in chapter documents)');
-select is_empty($$ select p.proname from pg_proc p where strpos(p.prosrc, 'manga_pages') > 0
-                     and p.proname <> 'assert_media_empty' $$,
-  'no function other than the migration guard refers to manga_pages');
+select is_empty($$ select p.proname from pg_proc p where strpos(p.prosrc, 'manga_pages') > 0 $$,
+  'no function refers to manga_pages');
 select is_empty($$ select viewname from pg_views where schemaname = 'public' $$,
   'no view in public (none can expose private media columns)');
 select hasnt_column('public', 'media', 'public_path', 'AM1: media has no public path any more');

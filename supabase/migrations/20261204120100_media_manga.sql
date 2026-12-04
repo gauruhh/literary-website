@@ -36,16 +36,8 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_manga_pages boolean := false;
 begin
-  -- manga_pages no longer exists once 10b has run, so it is read only if it is there.
-  if to_regclass('public.manga_pages') is not null then
-    execute format('select exists (select 1 from %I.%I)', 'public', 'manga_pages')
-      into v_manga_pages;
-  end if;
-  if v_manga_pages
-     or exists (select 1 from public.media)
+  if exists (select 1 from public.media)
      or exists (select 1 from storage.objects
                 where bucket_id in ('media-private', 'media-public')) then
     raise exception 'Migration 10b needs empty media tables and media buckets.'
@@ -55,6 +47,14 @@ end;
 $$;
 revoke all on function private.assert_media_empty() from public, anon, authenticated;
 select private.assert_media_empty();
+-- manga_pages exists only until this migration drops it (section 6), so it is checked here once.
+do $$
+begin
+  if exists (select 1 from public.manga_pages) then
+    raise exception 'Migration 10b needs an empty manga_pages table.' using errcode = '55000';
+  end if;
+end;
+$$;
 
 -- ── 1. Media: roles, ownership, file types, paths ─────────────────────────────────────────
 -- AM1: work media is never in the public bucket, so public_path goes. Readers get derived
