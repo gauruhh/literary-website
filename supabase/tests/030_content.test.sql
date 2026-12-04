@@ -21,22 +21,22 @@ values
 insert into public.work_section_drafts (section_id, title, doc)
 values ('00000000-0000-0000-0000-00000000b002', 'Placeholder Chapter 2 draft', tests.doc('Placeholder draft.'));
 
--- Covers: originals stay private; their processed copies (variants) are public only while a
--- public work uses them (migration 10). a001 is published, a002 is a draft.
-insert into public.media (id, kind, role, work_id, original_id, private_path, public_path, mime, bytes, sha256)
+-- Covers: originals are never servable; their processed copies (variants) are servable only
+-- while a public work uses them (migration 10). a001 is published, a002 is a draft.
+insert into public.media (id, kind, role, work_id, original_id, private_path, mime, bytes, sha256)
 values
   ('00000000-0000-0000-0000-00000000c001', 'image', 'original', '00000000-0000-0000-0000-00000000a001', null,
-   'originals/00000000-0000-0000-0000-00000000c001.png', null, 'image/png', 10, repeat('a', 64)),
+   'originals/00000000-0000-0000-0000-00000000c001.png', 'image/png', 10, repeat('a', 64)),
   ('00000000-0000-0000-0000-00000000c002', 'image', 'original', '00000000-0000-0000-0000-00000000a002', null,
-   'originals/00000000-0000-0000-0000-00000000c002.png', null, 'image/png', 10, repeat('b', 64));
-insert into public.media (id, kind, role, work_id, original_id, private_path, public_path, mime, bytes, sha256)
+   'originals/00000000-0000-0000-0000-00000000c002.png', 'image/png', 10, repeat('b', 64));
+insert into public.media (id, kind, role, work_id, original_id, private_path, mime, bytes, sha256)
 values
   ('00000000-0000-0000-0000-00000000c003', 'image', 'variant', '00000000-0000-0000-0000-00000000a001',
-   '00000000-0000-0000-0000-00000000c001', 'variants/00000000-0000-0000-0000-00000000c001/800.webp',
-   'images/' || repeat('c', 64) || '.webp', 'image/webp', 10, repeat('c', 64)),
+   '00000000-0000-0000-0000-00000000c001', 'derived/00000000-0000-0000-0000-00000000c003.webp',
+   'image/webp', 10, repeat('c', 64)),
   ('00000000-0000-0000-0000-00000000c004', 'image', 'variant', '00000000-0000-0000-0000-00000000a002',
-   '00000000-0000-0000-0000-00000000c002', 'variants/00000000-0000-0000-0000-00000000c002/800.webp',
-   'images/' || repeat('d', 64) || '.webp', 'image/webp', 10, repeat('d', 64));
+   '00000000-0000-0000-0000-00000000c002', 'derived/00000000-0000-0000-0000-00000000c004.webp',
+   'image/webp', 10, repeat('d', 64));
 update public.works set cover_media_id = '00000000-0000-0000-0000-00000000c001'
 where id = '00000000-0000-0000-0000-00000000a001';
 update public.works set cover_media_id = '00000000-0000-0000-0000-00000000c002'
@@ -67,7 +67,7 @@ select results_eq($$ select slug from public.work_sections order by slug $$, arr
   'anon sees only published sections of published works');
 select results_eq($$ select id from public.media $$,
   array['00000000-0000-0000-0000-00000000c003'::uuid],
-  'anon sees only public copies used by public works (not originals, not a draft work''s copy)');
+  'anon sees only processed copies used by public works (not originals, not a draft work''s copy)');
 select results_eq($$ select slug from public.collections $$, array['placeholder-collection'],
   'anon sees only published collections');
 select results_eq($$ select work_id from public.collection_items $$,

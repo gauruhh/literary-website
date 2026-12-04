@@ -85,6 +85,10 @@ select lives_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('media-private', 'originals/00000000-0000-0000-0000-0000000000a1.png') $$,
   'the aal2 admin uploads to private media');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('media-public', 'derived/00000000-0000-0000-0000-0000000000a2.webp') $$,
+  '42501', null, 'migration 10 (AM1): not even the aal2 admin can upload to the unused public bucket');
 select results_eq(
   $$ select count(*) from storage.objects where bucket_id = 'media-private' $$,
   array[2::bigint], 'the aal2 admin lists private media');

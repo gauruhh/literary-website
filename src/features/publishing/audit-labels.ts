@@ -20,13 +20,13 @@ export const AUDIT_LABELS: Record<string, string> = {
   "collection.item_removed": "Work removed from a collection",
   "collection.item_moved": "Work moved within a collection",
   "manga.page_moved": "Manga page moved (draft)",
+  "manga.pages_reordered": "Manga pages reordered (draft)",
+  "manga.import_confirmed": "Imported manga pages confirmed",
   "part.created": "Part created",
   "part.updated": "Part changed",
   "part.deleted": "Part deleted",
   "media.created": "File recorded",
   "media.deleted": "File record deleted",
-  "media.published": "File copy made public",
-  "media.unpublished": "File copy made private",
   "comment.moderated": "Comment moderated",
 };
 

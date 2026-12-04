@@ -1,23 +1,61 @@
 -- Phase 3 M5 · migration 10b · Media roles, manga chapters, parts, storage rules, move audit.
 --
--- Design: docs/plans/phase-3-m5-migration-10-design.md (owner-approved 2026-12-04).
--- Requires 10a (20261204120000_media_enums.sql). Applied by the owner, after approval.
+-- Design: docs/plans/phase-3-m5-migration-10-design.md (owner-approved 2026-12-04), amended
+-- after the security review (docs/security/m5-migration-10-review.md, amendments AM1–AM9,
+-- owner-approved 2026-12-04). Requires 10a (20261204120000_media_enums.sql). Applied only by
+-- the owner, after separate approval.
 --
 -- What the database enforces here is metadata: roles, ownership, paths, references, visibility,
--- versions and audit. It never sees file contents: the server must still check every upload's
--- real type (magic bytes), size, SHA-256, pixel counts, SVG/HTML structure and PDF pages, and
--- the importer must validate page trees (design §9).
+-- versions, permissions and audit. It never sees file contents: the server must still check
+-- every upload's real type (magic bytes), size, SHA-256, pixel counts, SVG/HTML structure and PDF
+-- pages, and the importer must validate page trees (design §7).
+--
+-- Who may change what (review §4): the aal2 *application administrator* is an ordinary
+-- `authenticated` database role restricted by RLS and by the column privileges below; it has
+-- no direct API path around the controlled functions for the protected columns. The *database
+-- owner* (`postgres`: migrations, SQL editor) and `service_role` (never used by the app) are
+-- separate recovery accounts and keep full privileges.
 --
 -- Every public function is SECURITY INVOKER and starts with private.require_admin_aal2().
 -- Where a function must do something the caller's privileges don't allow (write the audit log,
--- read private media columns, read every storage object), it calls a SECURITY DEFINER helper in
--- the private schema, which the Data API does not expose and which checks aal2 again.
+-- write a protected column, read private media columns, read every storage object), it calls a
+-- SECURITY DEFINER helper in the private schema, which the Data API does not expose and which
+-- checks aal2 again.
 --
 -- Error codes (in addition to those of migration 9):
 --   23514  a media, path, reference or ownership rule was broken
 --   23503  media still in use (or an original that still has derived files)
+--   55000  AM9: the migration refuses to run on non-empty media tables or buckets
+
+-- ── 0. AM9: refuse to run unless the media tables and buckets are empty ───────────────────
+-- 10b drops manga_pages and imposes new media rules; rows written before it would be lost or
+-- would break the new rules. The check is a function so pgTAP can test it; it stays private.
+create function private.assert_media_empty()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.media)
+     or (to_regclass('public.manga_pages') is not null
+         and exists (select 1 from public.manga_pages))
+     or exists (select 1 from storage.objects
+                where bucket_id in ('media-private', 'media-public')) then
+    raise exception 'Migration 10b needs empty media tables and media buckets.'
+      using errcode = '55000';
+  end if;
+end;
+$$;
+revoke all on function private.assert_media_empty() from public, anon, authenticated;
+select private.assert_media_empty();
 
 -- ── 1. Media: roles, ownership, file types, paths ─────────────────────────────────────────
+-- AM1: work media is never in the public bucket, so public_path goes. Readers get derived
+-- files through publication-aware storage RLS (section 11) and the app's media route.
+drop policy "media: public files, or admin" on public.media;
+alter table public.media drop column public_path;
+
 alter table public.media
   add column role public.media_role not null default 'original',
   add column original_id uuid,
@@ -46,6 +84,27 @@ begin
 end;
 $$;
 
+-- The file extension of each allowed MIME type (one per type).
+create function private.media_ext(p_mime text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_mime
+    when 'image/jpeg' then 'jpg'
+    when 'image/png' then 'png'
+    when 'image/webp' then 'webp'
+    when 'image/avif' then 'avif'
+    when 'application/pdf' then 'pdf'
+    when 'text/html' then 'html'
+    when 'image/svg+xml' then 'svg'
+    when 'application/json' then 'json'
+  end;
+$$;
+revoke all on function private.media_ext(text) from public, anon, authenticated;
+grant execute on function private.media_ext(text) to authenticated, service_role;
+
 alter table public.media
   add constraint media_kind_mime check (
     case kind
@@ -67,21 +126,12 @@ alter table public.media
   add constraint media_not_own_original check (original_id is distinct from id),
   -- Media without a work is a shared image (e.g. a cover used by several works).
   add constraint media_shared_images_only check (work_id is not null or kind = 'image'),
+  -- Every file is named by its own media id, with the extension of its MIME type: originals
+  -- under originals/, everything derived from them (image widths, PDF copy, page JSON) under
+  -- derived/. The media route can find a file from the id alone.
   add constraint media_private_path_shape check (
-    case role
-      when 'original' then private_path ~ ('^originals/' || id::text
-                                           || '\.(jpg|png|webp|avif|pdf|html|svg)$')
-      when 'variant' then private_path ~ ('^variants/' || original_id::text
-                                          || '/([1-9][0-9]{1,4}\.(webp|jpg|png)|copy\.pdf)$')
-      when 'page_tree' then private_path = 'pages/' || sha256 || '.json'
-      else false
-    end),
-  -- Originals (HTML, SVG, uploaded images with their metadata, PDFs) are never public. Only
-  -- processed copies are, under content-hashed names.
-  add constraint media_public_copies_only check (
-    public_path is null
-    or (role <> 'original'
-        and public_path ~ '^(images/[0-9a-f]{64}\.(webp|jpg|png|avif)|pdf/[0-9a-f]{64}\.pdf|pages/[0-9a-f]{64}\.json)$'));
+    private_path = case when role = 'original' then 'originals/' else 'derived/' end
+                   || id::text || '.' || private.media_ext(mime));
 
 -- A derived file belongs to the same work as its original, and page trees come from HTML.
 create function private.media_check_original()
@@ -148,7 +198,8 @@ create index work_sections_cover_media_id_idx on public.work_sections (cover_med
 
 -- ── 3. Manga documents: separate draft and published fields ───────────────────────────────
 -- Structural guard only; the server validates the full document with zod (pages, overlays,
--- limits). `media` lists every media id the document uses, so references can be checked here.
+-- limits) and builds `media` from the pages (requirement R1). `media` lists every media id the
+-- document uses, so references can be checked here.
 create function private.is_manga_doc(p jsonb)
 returns boolean
 language sql
@@ -193,31 +244,71 @@ alter table public.work_section_drafts
   add column manga_doc jsonb check (private.is_manga_doc(manga_doc)),
   add column import_confirmed_version integer,
   add column import_confirmed_sha256 text check (import_confirmed_sha256 ~ '^[0-9a-f]{64}$'),
-  add column import_warnings_acknowledged boolean not null default false;
+  add column import_warnings_acknowledged boolean not null default false,
+  add column import_confirmed_by uuid references auth.users (id) on delete set null,
+  add column import_confirmed_at timestamptz;
+create index work_section_drafts_import_confirmed_by_idx
+  on public.work_section_drafts (import_confirmed_by);
 alter table public.work_sections
   add column published_manga_doc jsonb check (private.is_manga_doc(published_manga_doc));
+
+-- AM7: a manga revision keeps its pages in manga_doc and has no text document.
 alter table public.work_revisions
   add column manga_doc jsonb check (private.is_manga_doc(manga_doc));
+alter table public.work_revisions alter column doc drop not null;
+alter table public.work_revisions
+  add constraint work_revisions_content check (doc is not null or manga_doc is not null);
 
--- Any change to the reviewed pages withdraws the author's confirmation (requirement 4): a
--- confirmation always belongs to one exact draft.
+-- AM2: the confirmation belongs to one exact draft. Any change to the pages withdraws it, and
+-- a new draft row never starts confirmed (also on insert).
 create function private.manga_draft_confirmation_reset()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.manga_doc is distinct from old.manga_doc then
+  if tg_op = 'INSERT' or new.manga_doc is distinct from old.manga_doc then
     new.import_confirmed_version := null;
     new.import_confirmed_sha256 := null;
     new.import_warnings_acknowledged := false;
+    new.import_confirmed_by := null;
+    new.import_confirmed_at := null;
   end if;
   return new;
 end;
 $$;
 revoke all on function private.manga_draft_confirmation_reset() from public, anon, authenticated;
-create trigger work_section_drafts_confirmation_reset before update on public.work_section_drafts
+create trigger work_section_drafts_confirmation_reset
+  before insert or update on public.work_section_drafts
   for each row execute function private.manga_draft_confirmation_reset();
+
+-- F6: manga and illustrated chapters have pages, never text; other chapters never have pages.
+-- Covers the text save and restore functions of migration 9 and direct writes alike.
+create function private.draft_kind_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kind public.work_kind;
+begin
+  select w.kind into v_kind from public.work_sections s
+  join public.works w on w.id = s.work_id where s.id = new.section_id;
+  if v_kind in ('manga', 'illustrated') then
+    if new.manga_doc is null
+       or (tg_op = 'INSERT' and new.doc is distinct from '{"type":"doc","content":[]}'::jsonb)
+       or (tg_op = 'UPDATE' and new.doc is distinct from old.doc) then
+      raise exception 'Manga and illustrated chapters have pages, not text.' using errcode = '22023';
+    end if;
+  elsif new.manga_doc is not null then
+    raise exception 'Only manga and illustrated chapters have pages.' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+create trigger work_section_drafts_kind_guard before insert or update on public.work_section_drafts
+  for each row execute function private.draft_kind_guard();
 
 -- ── 4. References: media used by a work belong to that work (or are shared images) ────────
 create function private.media_usable_by(p_media_id uuid, p_work_id uuid, p_kind public.media_kind)
@@ -302,6 +393,7 @@ as $$
   );
 $$;
 
+-- Drafts, published editions and (AM6) revisions: references are re-checked on every write.
 create function private.check_manga_refs()
 returns trigger
 language plpgsql
@@ -315,6 +407,9 @@ begin
   if tg_table_name = 'work_section_drafts' then
     select s.work_id into v_work_id from public.work_sections s where s.id = new.section_id;
     v_doc := new.manga_doc;
+  elsif tg_table_name = 'work_revisions' then
+    v_work_id := new.work_id;
+    v_doc := new.manga_doc;
   else
     v_work_id := new.work_id;
     v_doc := new.published_manga_doc;
@@ -326,13 +421,16 @@ begin
   return new;
 end;
 $$;
-create trigger work_section_drafts_check_refs before insert or update of manga_doc
+create trigger work_section_drafts_check_refs before insert or update of manga_doc, section_id
   on public.work_section_drafts for each row execute function private.check_manga_refs();
 create trigger work_sections_check_refs before insert or update of published_manga_doc, work_id
   on public.work_sections for each row execute function private.check_manga_refs();
+create trigger work_revisions_check_refs before insert or update of manga_doc, work_id
+  on public.work_revisions for each row execute function private.check_manga_refs();
 
--- Media still in use cannot be deleted (covers, PDFs, pages of drafts or published editions).
--- Permanently deleting a work removes its own media with it: by then the work row is gone.
+-- Media still in use cannot be deleted (covers, PDFs, pages of drafts, published editions or
+-- revisions). Permanently deleting a work removes its own media with it: by then the work row
+-- is gone, and no other work can reference that media (ownership is fixed, section 5a).
 create function private.media_before_delete()
 returns trigger
 language plpgsql
@@ -364,7 +462,7 @@ create trigger media_before_delete before delete on public.media
 
 revoke all on function private.media_check_original(), private.media_usable_by(uuid, uuid, public.media_kind),
   private.check_work_media(), private.check_cover_media(), private.manga_doc_refs_ok(jsonb, uuid),
-  private.check_manga_refs(), private.media_before_delete()
+  private.check_manga_refs(), private.media_before_delete(), private.draft_kind_guard()
   from public, anon, authenticated;
 
 -- ── 5. Visibility ─────────────────────────────────────────────────────────────────────────
@@ -382,9 +480,12 @@ as $$
   );
 $$;
 
--- A media row is public only while it has a public copy AND something public uses it (directly
--- or through its original). Unpublishing, Trash or deletion hide it at once, even before the
--- server has removed the public copy from storage.
+-- AM1: a media row is servable to readers only while it is a DERIVED file (never an original)
+-- AND something public uses it right now: a public work's cover or PDF (through the original
+-- the file was made from), a public collection's or part's cover, a public chapter's cover, or
+-- the published edition of a public chapter (by the file's own id). Draft, scheduled,
+-- unpublished and trashed content therefore never makes its media servable, and a draft-only
+-- replacement does not change what the published edition uses.
 create function private.is_media_public(p_media_id uuid)
 returns boolean
 language sql
@@ -393,8 +494,8 @@ security definer
 set search_path = ''
 as $$
   with m as (
-    select id, coalesce(original_id, id) as root from public.media
-    where id = p_media_id and public_path is not null
+    select id, original_id as root from public.media
+    where id = p_media_id and role <> 'original'
   )
   select exists (
       select 1 from m join public.works w on w.cover_media_id = m.root or w.pdf_media_id = m.root
@@ -417,25 +518,25 @@ revoke all on function private.is_part_public(uuid), private.is_media_public(uui
 grant execute on function private.is_part_public(uuid), private.is_media_public(uuid)
   to anon, authenticated, service_role;
 
-drop policy "media: public files, or admin" on public.media;
-create policy "media: public copies in use, or admin"
+create policy "media: servable files in use, or admin"
   on public.media for select to anon, authenticated
   using (
-    (public_path is not null and private.is_media_public(id))
+    (role <> 'original' and private.is_media_public(id))
     or (select private.is_admin_aal2())
   );
 
--- OI-22: the location of private files and other admin-only details are not readable through
--- the Data API at all; the administrator reads them through public.admin_media_details().
+-- OI-22: the location of files and other admin-only details are not readable through the Data
+-- API at all; the administrator reads them through public.admin_media_details().
 revoke select on public.media from anon, authenticated;
-grant select (id, kind, role, public_path, mime, bytes, width, height, pages, variants,
+grant select (id, kind, role, mime, bytes, width, height, pages, variants,
               alt_text_ne, alt_text_en, created_at, updated_at)
   on public.media to anon, authenticated;
 
 alter table public.work_parts enable row level security;
 revoke all on public.work_parts from anon, authenticated;
 grant select on public.work_parts to anon;
-grant select, insert, update, delete on public.work_parts to authenticated;
+grant select, insert, delete on public.work_parts to authenticated;
+grant update (position, slug, title, cover_media_id) on public.work_parts to authenticated;
 create policy "work_parts: public, or admin" on public.work_parts
   for select to anon, authenticated
   using (private.is_part_public(id) or (select private.is_admin_aal2()));
@@ -446,8 +547,30 @@ create policy "work_parts: admin updates" on public.work_parts for update to aut
 create policy "work_parts: admin deletes" on public.work_parts for delete to authenticated
   using ((select private.is_admin_aal2()));
 
+-- ── 5a. Tier 1 column privileges (review §4; AM2, AM3, AM5) ───────────────────────────────
+-- The application administrator can no longer write these columns directly: the import
+-- confirmation, the published manga edition, the identity of a media file (owner, original,
+-- role, kind, path, fingerprint, type, size) and which work a chapter, part or draft belongs
+-- to. They are written only by the controlled functions below (private helpers) or by the
+-- database owner. Every other column keeps its previous rights.
+revoke update on public.media from authenticated;
+grant update (filename, width, height, pages, variants, alt_text_ne, alt_text_en)
+  on public.media to authenticated;
+
+revoke insert, update on public.work_sections from authenticated;
+grant insert (work_id, position, slug, status, title, published_doc, reading_minutes,
+              published_at, part_id, cover_media_id)
+  on public.work_sections to authenticated;
+grant update (position, slug, status, title, published_doc, reading_minutes, published_at,
+              deleted_at, part_id, cover_media_id)
+  on public.work_sections to authenticated;
+
+revoke insert, update on public.work_section_drafts from authenticated;
+grant insert (section_id, title, doc, manga_doc) on public.work_section_drafts to authenticated;
+grant update (title, doc, manga_doc, version) on public.work_section_drafts to authenticated;
+
 -- ── 6. manga_pages is replaced by the pages inside chapter documents (DATABASE.md L-2) ───
--- Empty on the dev project (checked 2026-12-04); no function, view or application code uses it.
+-- Empty (checked by section 0); no function, view or application code uses it.
 drop table public.manga_pages;
 
 -- ── 7. Chapters for manga and illustrated works ───────────────────────────────────────────
@@ -487,7 +610,7 @@ begin
 end;
 $$;
 
--- Saving a manga chapter draft: version-checked like text drafts; each save keeps a revision.
+-- Saving a manga chapter draft: version-checked like text drafts; each change keeps a revision.
 create function public.save_manga_draft(
   p_section_id uuid,
   p_expected_version integer,
@@ -532,15 +655,63 @@ begin
   where d.section_id = p_section_id
   returning * into v_draft;
 
-  insert into public.work_revisions (work_id, section_id, title, doc, manga_doc, reason)
-  values (v_work.id, p_section_id, v_draft.title, '{"type":"doc","content":[]}'::jsonb,
-          v_draft.manga_doc, 'manual');
+  insert into public.work_revisions (work_id, section_id, title, manga_doc, reason)
+  values (v_work.id, p_section_id, v_draft.title, v_draft.manga_doc, 'manual');
 
   return query select 'saved'::text, v_draft.version, v_draft.updated_at;
 end;
 $$;
 
--- The author confirms the imported appearance of exactly this draft (requirements 3 and 4).
+-- AM2: the author confirms the imported appearance of exactly this draft. The confirmation
+-- columns can be written only here; who confirmed, when, which version and which fingerprint
+-- are recorded and audited. (The database proves who confirmed which content; it cannot
+-- prove that a person looked at it: the app calls this only from the review screen.)
+create function private.confirm_manga_import_apply(
+  p_section_id uuid,
+  p_expected_version integer,
+  p_acknowledge_warnings boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_draft public.work_section_drafts;
+  v_work_id uuid;
+  v_warnings integer;
+  v_sha text;
+begin
+  perform private.require_admin_aal2();
+  select s.work_id into v_work_id from public.work_sections s
+  join public.works w on w.id = s.work_id
+  where s.id = p_section_id and s.deleted_at is null and w.deleted_at is null
+    and w.kind in ('manga', 'illustrated');
+  select * into v_draft from public.work_section_drafts where section_id = p_section_id for update;
+  if v_work_id is null or v_draft.section_id is null or v_draft.manga_doc is null then
+    raise exception 'Manga chapter not found.' using errcode = 'P0002';
+  end if;
+  if v_draft.version is distinct from p_expected_version then
+    raise exception 'The chapter changed since it was reviewed.' using errcode = 'PT409';
+  end if;
+  v_warnings := coalesce(jsonb_array_length(v_draft.manga_doc -> 'import' -> 'warnings'), 0);
+  if v_warnings > 0 and not coalesce(p_acknowledge_warnings, false) then
+    raise exception 'Review and acknowledge the import warnings first.' using errcode = '22023';
+  end if;
+  v_sha := private.manga_doc_sha256(v_draft.manga_doc);
+  update public.work_section_drafts set
+    import_confirmed_version = v_draft.version,
+    import_confirmed_sha256 = v_sha,
+    import_warnings_acknowledged = v_warnings > 0,
+    import_confirmed_by = auth.uid(),
+    import_confirmed_at = now()
+  where section_id = p_section_id;
+  perform private.audit('manga.import_confirmed', 'work_sections', p_section_id,
+    jsonb_build_object('work_id', v_work_id, 'version', v_draft.version, 'sha256', v_sha,
+                       'warnings', v_warnings));
+end;
+$$;
+
 create function public.confirm_manga_import(
   p_section_id uuid,
   p_expected_version integer,
@@ -551,34 +722,81 @@ language plpgsql
 security invoker
 set search_path = ''
 as $$
-declare
-  v_draft public.work_section_drafts;
-  v_warnings integer;
 begin
   perform private.require_admin_aal2();
-  select d.* into v_draft from public.work_section_drafts d
-  join public.work_sections s on s.id = d.section_id
-  where d.section_id = p_section_id and s.deleted_at is null
-  for update of d;
-  if not found or v_draft.manga_doc is null then
-    raise exception 'Manga chapter not found.' using errcode = 'P0002';
-  end if;
-  if v_draft.version is distinct from p_expected_version then
-    raise exception 'The chapter changed since it was reviewed.' using errcode = 'PT409';
-  end if;
-  v_warnings := coalesce(jsonb_array_length(v_draft.manga_doc -> 'import' -> 'warnings'), 0);
-  if v_warnings > 0 and not coalesce(p_acknowledge_warnings, false) then
-    raise exception 'Review and acknowledge the import warnings first.' using errcode = '22023';
-  end if;
-  update public.work_section_drafts set
-    import_confirmed_version = v_draft.version,
-    import_confirmed_sha256 = private.manga_doc_sha256(v_draft.manga_doc),
-    import_warnings_acknowledged = v_warnings > 0
-  where section_id = p_section_id;
+  perform private.confirm_manga_import_apply(p_section_id, p_expected_version,
+                                             p_acknowledge_warnings);
 end;
 $$;
 
--- publish_section: text chapters unchanged; manga chapters publish the confirmed pages.
+-- AM3/AM4: publishing a manga chapter. The published edition is written only here. It is the
+-- confirmed draft without its `import` block (warnings, source details stay private), and
+-- every file it lists must be a derived file whose stored object exists (R3).
+create function private.publish_manga_section(p_section_id uuid, p_expected_version integer)
+returns public.work_sections
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_draft public.work_section_drafts;
+  v_section public.work_sections;
+begin
+  perform private.require_admin_aal2();
+  select s.* into v_section from public.work_sections s
+  join public.works w on w.id = s.work_id
+  where s.id = p_section_id and s.deleted_at is null and w.deleted_at is null
+    and w.kind in ('manga', 'illustrated')
+  for update of s;
+  if not found then
+    raise exception 'Chapter not found.' using errcode = 'P0002';
+  end if;
+  select * into v_draft from public.work_section_drafts where section_id = p_section_id for update;
+  if not found then
+    raise exception 'Chapter has no draft to publish.' using errcode = 'P0002';
+  end if;
+  if v_draft.version is distinct from p_expected_version then
+    raise exception 'The chapter changed since it was previewed.' using errcode = 'PT409';
+  end if;
+  if v_draft.manga_doc is null or jsonb_array_length(v_draft.manga_doc -> 'pages') = 0 then
+    raise exception 'There are no pages to publish.' using errcode = '22023';
+  end if;
+  if v_draft.import_confirmed_version is distinct from v_draft.version
+     or v_draft.import_confirmed_sha256 is distinct from private.manga_doc_sha256(v_draft.manga_doc)
+     or v_draft.import_confirmed_by is null then
+    raise exception 'Confirm the imported pages of this version before publishing.'
+      using errcode = '22023';
+  end if;
+  if coalesce(jsonb_array_length(v_draft.manga_doc -> 'import' -> 'warnings'), 0) > 0
+     and not v_draft.import_warnings_acknowledged then
+    raise exception 'Review and acknowledge the import warnings first.' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements_text(coalesce(v_draft.manga_doc -> 'media', '[]'::jsonb)) ref(id)
+    join public.media m on m.id = ref.id::uuid
+    where m.role = 'original'
+       or not exists (select 1 from storage.objects o
+                      where o.bucket_id = 'media-private' and o.name = m.private_path
+                        and o.metadata ->> 'mimetype' = m.mime)
+  ) then
+    raise exception 'Some pages use files that are not ready to be shown.' using errcode = '22023';
+  end if;
+
+  update public.work_sections set
+    title = v_draft.title,
+    published_manga_doc = v_draft.manga_doc - 'import',
+    status = 'published',
+    published_at = coalesce(published_at, now())
+  where id = p_section_id
+  returning * into v_section;
+
+  insert into public.work_revisions (work_id, section_id, title, manga_doc, reason)
+  values (v_section.work_id, p_section_id, v_draft.title, v_draft.manga_doc, 'publish');
+  return v_section;
+end;
+$$;
+
+-- publish_section: text chapters exactly as in migration 9; manga chapters go to the helper.
 create or replace function public.publish_section(p_section_id uuid, p_expected_version integer)
 returns public.work_sections
 language plpgsql
@@ -592,6 +810,12 @@ declare
 begin
   perform private.require_admin_aal2();
 
+  select w.kind into v_kind from public.work_sections s
+  join public.works w on w.id = s.work_id where s.id = p_section_id;
+  if v_kind in ('manga', 'illustrated') then
+    return private.publish_manga_section(p_section_id, p_expected_version);
+  end if;
+
   select s.* into v_section from public.work_sections s
   join public.works w on w.id = s.work_id
   where s.id = p_section_id and s.deleted_at is null and w.deleted_at is null
@@ -599,7 +823,6 @@ begin
   if not found then
     raise exception 'Chapter not found.' using errcode = 'P0002';
   end if;
-  select w.kind into v_kind from public.works w where w.id = v_section.work_id;
   select * into v_draft from public.work_section_drafts where section_id = p_section_id for update;
   if not found then
     raise exception 'Chapter has no draft to publish.' using errcode = 'P0002';
@@ -607,35 +830,6 @@ begin
   if v_draft.version is distinct from p_expected_version then
     raise exception 'The chapter changed since it was previewed.' using errcode = 'PT409';
   end if;
-
-  if v_kind in ('manga', 'illustrated') then
-    if v_draft.manga_doc is null or jsonb_array_length(v_draft.manga_doc -> 'pages') = 0 then
-      raise exception 'There are no pages to publish.' using errcode = '22023';
-    end if;
-    if v_draft.import_confirmed_version is distinct from v_draft.version
-       or v_draft.import_confirmed_sha256 is distinct from private.manga_doc_sha256(v_draft.manga_doc) then
-      raise exception 'Confirm the imported pages of this version before publishing.'
-        using errcode = '22023';
-    end if;
-    if coalesce(jsonb_array_length(v_draft.manga_doc -> 'import' -> 'warnings'), 0) > 0
-       and not v_draft.import_warnings_acknowledged then
-      raise exception 'Review and acknowledge the import warnings first.' using errcode = '22023';
-    end if;
-
-    update public.work_sections set
-      title = v_draft.title,
-      published_manga_doc = v_draft.manga_doc,
-      status = 'published',
-      published_at = coalesce(published_at, now())
-    where id = p_section_id
-    returning * into v_section;
-
-    insert into public.work_revisions (work_id, section_id, title, doc, manga_doc, reason)
-    values (v_section.work_id, p_section_id, v_draft.title, '{"type":"doc","content":[]}'::jsonb,
-            v_draft.manga_doc, 'publish');
-    return v_section;
-  end if;
-
   if private.doc_is_blank(v_draft.doc) then
     raise exception 'There is no text to publish.' using errcode = '22023';
   end if;
@@ -652,6 +846,75 @@ begin
   values (v_section.work_id, p_section_id, v_draft.title, v_draft.doc, 'publish');
 
   return v_section;
+end;
+$$;
+
+-- AM7: restoring a revision. Text chapters exactly as in migration 9 (now refusing a revision
+-- without text); manga chapters restore the pages into the private draft only: version check,
+-- the current pages kept as `before_restore`, the confirmation withdrawn (trigger), the
+-- references re-checked (trigger); any failure leaves everything as it was.
+create or replace function public.restore_section_revision(
+  p_section_id uuid,
+  p_revision_id uuid,
+  p_expected_version integer
+)
+returns table (outcome text, new_version integer, saved_at timestamptz)
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_draft public.work_section_drafts;
+  v_revision public.work_revisions;
+  v_kind public.work_kind;
+begin
+  perform private.require_admin_aal2();
+
+  select * into v_draft from public.work_section_drafts d
+  where d.section_id = p_section_id for update;
+  if not found then
+    raise exception 'Chapter draft not found.' using errcode = 'P0002';
+  end if;
+  select * into v_revision from public.work_revisions r
+  where r.id = p_revision_id and r.section_id = p_section_id;
+  if not found then
+    raise exception 'Revision not found.' using errcode = 'P0002';
+  end if;
+  if v_draft.version is distinct from p_expected_version then
+    return query select 'conflict'::text, v_draft.version, v_draft.updated_at;
+    return;
+  end if;
+  select w.kind into v_kind from public.work_sections s
+  join public.works w on w.id = s.work_id where s.id = p_section_id;
+
+  if v_kind in ('manga', 'illustrated') then
+    if v_revision.manga_doc is null then
+      raise exception 'This version has no pages.' using errcode = '22023';
+    end if;
+    insert into public.work_revisions (work_id, section_id, title, manga_doc, reason)
+    values (v_revision.work_id, p_section_id, v_draft.title, v_draft.manga_doc, 'before_restore');
+    update public.work_section_drafts d
+    set title = coalesce(v_revision.title, v_draft.title), manga_doc = v_revision.manga_doc,
+        version = d.version + 1
+    where d.section_id = p_section_id
+    returning * into v_draft;
+    return query select 'restored'::text, v_draft.version, v_draft.updated_at;
+    return;
+  end if;
+
+  if v_revision.doc is null then
+    raise exception 'This version has no text.' using errcode = '22023';
+  end if;
+  insert into public.work_revisions (work_id, section_id, title, doc, reason)
+  values (v_revision.work_id, p_section_id, v_draft.title, v_draft.doc, 'before_restore');
+
+  update public.work_section_drafts d
+  set title = coalesce(v_revision.title, v_draft.title), doc = v_revision.doc,
+      version = d.version + 1
+  where d.section_id = p_section_id
+  returning * into v_draft;
+
+  return query select 'restored'::text, v_draft.version, v_draft.updated_at;
 end;
 $$;
 
@@ -779,7 +1042,9 @@ $$;
 
 -- Pages live in the draft document, so moving one is a version-checked draft edit: it bumps
 -- the version and (through the trigger above) withdraws the import confirmation. The published
--- edition is a separate field and never changes here.
+-- edition is a separate field and never changes here. The transaction-local setting tells the
+-- reorder trigger (AM8, section 12) that this change already has its own, more precise entry;
+-- it cannot be set through the Data API.
 create function private.move_manga_page_audited(
   p_section_id uuid,
   p_page_id text,
@@ -832,10 +1097,12 @@ begin
   v_other := v_pages -> v_to;
   v_pages := jsonb_set(jsonb_set(v_pages, array[v_from::text], v_other), array[v_to::text], v_page);
 
+  perform set_config('literary.manga_page_move', 'on', true);
   update public.work_section_drafts set
     manga_doc = jsonb_set(manga_doc, '{pages}', v_pages),
     version = version + 1
   where section_id = p_section_id;
+  perform set_config('literary.manga_page_move', 'off', true);
   perform private.audit('manga.page_moved', 'work_sections', p_section_id, jsonb_build_object(
     'work_id', v_work_id, 'page_id', p_page_id, 'from', v_from + 1, 'to', v_to + 1,
     'swapped_with', v_other ->> 'id'));
@@ -928,6 +1195,8 @@ revoke all on function
   private.move_section_audited(uuid, integer),
   private.move_collection_item_audited(uuid, uuid, integer),
   private.move_manga_page_audited(uuid, text, integer, integer),
+  private.confirm_manga_import_apply(uuid, integer, boolean),
+  private.publish_manga_section(uuid, integer),
   private.media_admin_details(uuid[]),
   private.media_storage_usage()
 from public, anon, authenticated;
@@ -935,6 +1204,8 @@ grant execute on function
   private.move_section_audited(uuid, integer),
   private.move_collection_item_audited(uuid, uuid, integer),
   private.move_manga_page_audited(uuid, text, integer, integer),
+  private.confirm_manga_import_apply(uuid, integer, boolean),
+  private.publish_manga_section(uuid, integer),
   private.media_admin_details(uuid[]),
   private.media_storage_usage()
 to authenticated, service_role;
@@ -954,15 +1225,13 @@ grant execute on function
   public.media_storage_usage()
 to authenticated;
 
--- ── 11. Storage: file types per bucket and path rules per role ────────────────────────────
+-- ── 11. Storage (AM1): private bucket only, publication-aware reads ───────────────────────
+-- media-private holds originals and derived files. media-public stays empty and unused in M5:
+-- nobody but the database owner can write to it any more (no policy allows it).
 update storage.buckets set allowed_mime_types = array[
   'image/jpeg', 'image/png', 'image/webp', 'image/avif', 'application/pdf',
   'text/html', 'image/svg+xml', 'application/json']
 where id = 'media-private';
--- The public bucket never accepts HTML or SVG.
-update storage.buckets set allowed_mime_types = array[
-  'image/jpeg', 'image/png', 'image/webp', 'image/avif', 'application/pdf', 'application/json']
-where id = 'media-public';
 
 create function private.is_media_object_name(p_bucket text, p_name text)
 returns boolean
@@ -970,24 +1239,50 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select case p_bucket
-    when 'media-private' then p_name ~ (
-      '^(originals/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif|pdf|html|svg)'
-      || '|variants/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/([1-9][0-9]{1,4}\.(webp|jpg|png)|copy\.pdf)'
-      || '|pages/[0-9a-f]{64}\.json)$')
-    when 'media-public' then p_name ~
-      '^(images/[0-9a-f]{64}\.(webp|jpg|png|avif)|pdf/[0-9a-f]{64}\.pdf|pages/[0-9a-f]{64}\.json)$'
-    else false
-  end;
+  select p_bucket = 'media-private' and p_name ~ (
+    '^(originals/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif|pdf|html|svg)'
+    || '|derived/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif|pdf|json))$');
 $$;
 revoke all on function private.is_media_object_name(text, text) from public, anon, authenticated;
 grant execute on function private.is_media_object_name(text, text) to authenticated, service_role;
+
+-- A stored object is readable by visitors only if it is a derived file, its media row is
+-- servable (section 5) and its stored type is the row's type. The last condition (F11) means a
+-- copied or moved HTML/SVG original can never be served under a derived name. This is the same
+-- rule the app's media route relies on, so a direct Storage API request gets no more.
+create function private.is_media_object_public(p_bucket text, p_name text, p_metadata jsonb)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_bucket = 'media-private' and p_name like 'derived/%' and exists (
+    select 1 from public.media m
+    where m.private_path = p_name and m.role <> 'original'
+      and m.mime = p_metadata ->> 'mimetype'
+      and private.is_media_public(m.id)
+  );
+$$;
+revoke all on function private.is_media_object_public(text, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function private.is_media_object_public(text, text, jsonb)
+  to anon, authenticated, service_role;
+
+drop policy "storage: admin reads media" on storage.objects;
+create policy "storage: servable media, admin media, own avatar"
+  on storage.objects for select to anon, authenticated
+  using (
+    private.is_media_object_public(bucket_id, name, metadata)
+    or (bucket_id in ('media-private', 'media-public') and (select private.is_admin_aal2()))
+    or (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  );
 
 drop policy "storage: admin uploads media, readers upload own avatar" on storage.objects;
 create policy "storage: admin uploads media, readers upload own avatar"
   on storage.objects for insert to authenticated
   with check (
-    (bucket_id in ('media-private', 'media-public') and (select private.is_admin_aal2())
+    (bucket_id = 'media-private' and (select private.is_admin_aal2())
      and private.is_media_object_name(bucket_id, name))
     or (bucket_id = 'avatars'
         and name ~ ('^' || (select auth.uid())::text || '/avatar\.(jpg|png|webp)$'))
@@ -997,17 +1292,17 @@ drop policy "storage: admin updates media, readers update own avatar" on storage
 create policy "storage: admin updates media, readers update own avatar"
   on storage.objects for update to authenticated
   using (
-    (bucket_id in ('media-private', 'media-public') and (select private.is_admin_aal2()))
+    (bucket_id = 'media-private' and (select private.is_admin_aal2()))
     or (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
   )
   with check (
-    (bucket_id in ('media-private', 'media-public') and (select private.is_admin_aal2())
+    (bucket_id = 'media-private' and (select private.is_admin_aal2())
      and private.is_media_object_name(bucket_id, name))
     or (bucket_id = 'avatars'
         and name ~ ('^' || (select auth.uid())::text || '/avatar\.(jpg|png|webp)$'))
   );
 
--- ── 12. Audit: parts and media (no titles, text or file names) ────────────────────────────
+-- ── 12. Audit: parts, media, published manga editions, page order ─────────────────────────
 create function private.audit_work_parts()
 returns trigger
 language plpgsql
@@ -1040,21 +1335,89 @@ begin
     perform private.audit('media.created', 'media', new.id, jsonb_build_object(
       'work_id', new.work_id, 'kind', new.kind, 'role', new.role, 'bytes', new.bytes,
       'sha256', new.sha256));
-  elsif tg_op = 'DELETE' then
+  else
     perform private.audit('media.deleted', 'media', old.id, jsonb_build_object(
       'work_id', old.work_id, 'kind', old.kind, 'role', old.role, 'sha256', old.sha256));
-  elsif new.public_path is distinct from old.public_path then
-    perform private.audit(
-      case when new.public_path is null then 'media.unpublished' else 'media.published' end,
-      'media', new.id, jsonb_build_object('work_id', new.work_id));
   end if;
   return null;
 end;
 $$;
 
-revoke all on function private.audit_work_parts(), private.audit_media()
+-- AM3 (F1): migration 9's chapter audit, now also recording a new published manga edition.
+create or replace function private.audit_work_sections()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    perform private.audit('section.created', 'work_sections', new.id,
+      jsonb_build_object('work_id', new.work_id, 'slug', new.slug));
+  elsif tg_op = 'DELETE' then
+    perform private.audit('section.purged', 'work_sections', old.id,
+      jsonb_build_object('work_id', old.work_id, 'slug', old.slug));
+  else
+    if new.status is distinct from old.status then
+      perform private.audit('section.status', 'work_sections', new.id,
+        jsonb_build_object('work_id', new.work_id, 'from', old.status, 'to', new.status));
+    elsif new.published_doc is distinct from old.published_doc
+       or new.published_manga_doc is distinct from old.published_manga_doc then
+      perform private.audit('section.republished', 'work_sections', new.id,
+        jsonb_build_object('work_id', new.work_id));
+    end if;
+    if new.deleted_at is distinct from old.deleted_at then
+      perform private.audit(
+        case when new.deleted_at is null then 'section.restored' else 'section.deleted' end,
+        'work_sections', new.id, jsonb_build_object('work_id', new.work_id));
+    end if;
+  end if;
+  return null;
+end;
+$$;
+
+-- AM8 (F10): any change to the order of pages that stay in a draft is audited, whichever
+-- function or write made it, except a single page move, which has its own entry.
+create function private.audit_manga_page_order()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old text[];
+  v_new text[];
+  v_work_id uuid;
+begin
+  if coalesce(current_setting('literary.manga_page_move', true), '') = 'on' then
+    return null;
+  end if;
+  select array_agg(e.page ->> 'id' order by e.ord) into v_old
+  from jsonb_array_elements(coalesce(old.manga_doc -> 'pages', '[]'::jsonb))
+       with ordinality e(page, ord)
+  where coalesce(new.manga_doc -> 'pages', '[]'::jsonb) @> jsonb_build_array(
+          jsonb_build_object('id', e.page ->> 'id'));
+  select array_agg(e.page ->> 'id' order by e.ord) into v_new
+  from jsonb_array_elements(coalesce(new.manga_doc -> 'pages', '[]'::jsonb))
+       with ordinality e(page, ord)
+  where coalesce(old.manga_doc -> 'pages', '[]'::jsonb) @> jsonb_build_array(
+          jsonb_build_object('id', e.page ->> 'id'));
+  if v_old is distinct from v_new then
+    select s.work_id into v_work_id from public.work_sections s where s.id = new.section_id;
+    perform private.audit('manga.pages_reordered', 'work_sections', new.section_id,
+      jsonb_build_object('work_id', v_work_id, 'version', new.version));
+  end if;
+  return null;
+end;
+$$;
+
+revoke all on function private.audit_work_parts(), private.audit_media(),
+  private.audit_manga_page_order()
   from public, anon, authenticated;
 create trigger work_parts_audit after insert or update or delete on public.work_parts
   for each row execute function private.audit_work_parts();
-create trigger media_audit after insert or update or delete on public.media
+create trigger media_audit after insert or delete on public.media
   for each row execute function private.audit_media();
+create trigger work_section_drafts_page_order_audit after update of manga_doc
+  on public.work_section_drafts
+  for each row execute function private.audit_manga_page_order();

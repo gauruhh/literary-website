@@ -17,9 +17,9 @@ insert into public.work_drafts (work_id, title)
 values ('00000000-0000-0000-0000-00000000f072', 'नमुना कथा (placeholder)');
 
 -- Shared media and a shared translation group: permanent deletion must leave both alone.
-insert into public.media (id, kind, private_path, public_path, mime, bytes, sha256)
+insert into public.media (id, kind, private_path, mime, bytes, sha256)
 values ('00000000-0000-0000-0000-00000000c071', 'image',
-        'originals/00000000-0000-0000-0000-00000000c071.png', null, 'image/png', 10, repeat('d', 64));
+        'originals/00000000-0000-0000-0000-00000000c071.png', 'image/png', 10, repeat('d', 64));
 update public.works set cover_media_id = '00000000-0000-0000-0000-00000000c071',
   translation_group = '00000000-0000-0000-0000-00000000e071'
 where id in ('00000000-0000-0000-0000-00000000f071', '00000000-0000-0000-0000-00000000f073');
