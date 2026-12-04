@@ -15,6 +15,8 @@ Facts checked read-only on the dev project (2026-12-04):
 
 So every change touches empty tables and needs no data migration.
 
+> **Amended 2026-12-04 (AM1–AM9, owner-approved), see `docs/security/m5-migration-10-review.md` section 9.** Where this document and the review differ, the review and the migration win. In particular: `public_path` and public copies are gone (A1: all files in `media-private`, derived files as `derived/<media id>.<ext>`, readable only while servable); `media.published`/`unpublished` audit events are gone; confirmation, published edition and identity columns are protected by column privileges; manga revisions keep pages only (`doc` null).
+
 ## 1. Files
 
 | File | Content |

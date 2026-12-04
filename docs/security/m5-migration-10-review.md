@@ -199,3 +199,164 @@ There is no originals backup to take, because the media buckets are empty.
    - leave it empty and unused.
 2. **Approve Tier 1** of section 4 inside 10b, and decide whether Tier 2 should be scheduled (when, and as a separate migration).
 3. **Approve amendments AM1–AM9** to be written into 10b with tests, then the full CI, then another checkpoint. Applying them remains a separate approval.
+
+## 9. Amendments implemented (checkpoint 2026-12-04)
+
+Owner decisions (2026-12-04):
+- A1 approved; `media-public` stays empty and unused in M5.
+- Tier 1 approved in 10b.
+- Tier 2 scheduled for M6 (tracked as **OI-33** in ROADMAP).
+- AM1–AM9 approved for preparation and testing.
+- Nullable `doc` approved for manga-only revisions.
+- **10a/10b are still not applied to hosted Supabase.**
+
+Both files were unapplied, so the amendments were written into 10b itself (10a is unchanged). Commits: 7324e50, 0ff6dc8, a783e95, 2dd43fe (migration and tests), 78948bd (generated types).
+
+### 9.1 Amendments and affected functions (10b section numbers)
+
+| ID | What 10b now does | Functions, triggers, policies, grants |
+|---|---|---|
+| AM1 | `media.public_path` dropped. Every file lives in `media-private`: `originals/<id>.<ext>` for originals, `derived/<id>.<ext>` for everything derived. A media row is servable only if it is **derived** (never an original) and something public uses it now. A stored object is readable by `anon`/`authenticated` only if it is under `derived/`, its row is servable, and its stored `mimetype` equals the row's `mime`. No API role can write to `media-public`. The `media.published`/`unpublished` events are gone | §1 `private.media_ext`, `media_private_path_shape`; §5 `private.is_media_public`, policy `media: servable files in use, or admin`; §11 `private.is_media_object_name`, `private.is_media_object_public`, policies `storage: servable media, admin media, own avatar` (select, replaces `storage: admin reads media`), insert/update policies restricted to `media-private` |
+| AM2 | Confirmation columns `import_confirmed_by`, `import_confirmed_at` added. All confirmation columns are writable only by the helper, which records actor, time, version and SHA-256 and writes `manga.import_confirmed` (work id, version, sha256, warning count). The reset trigger also runs **on insert** | §3 `private.manga_draft_confirmation_reset` (BEFORE INSERT OR UPDATE); §5a draft column grants; §7 `private.confirm_manga_import_apply` (definer), `public.confirm_manga_import` (invoker wrapper) |
+| AM3 | `published_manga_doc` is written only by the publish helper. A new published edition is audited as `section.republished` | §5a `work_sections` column grants; §7 `private.publish_manga_section`, `public.publish_section` (dispatches manga/illustrated); §12 `private.audit_work_sections` (recreated) |
+| AM4 | The published edition is the confirmed draft minus `import`. Publishing also refuses originals and files without a stored object of the row's type (R3) | §7 `private.publish_manga_section` |
+| AM5 | Media identity (`work_id, original_id, role, kind, private_path, sha256, mime, bytes`), `work_sections.work_id`, `work_parts.work_id`, `work_section_drafts.section_id` and the published edition have no update right for `authenticated`. Alt texts, file name, dimensions, pages and variants stay editable | §5a column grants; `work_parts` grants in §5 |
+| AM6 | Revision page lists are reference-checked against the revision's work | §4 `private.check_manga_refs` (now also `work_revisions`), trigger `work_revisions_check_refs` |
+| AM7 | `work_revisions.doc` nullable, with `work_revisions_content` (text or pages). Manga restore. A kind guard keeps text out of manga drafts and pages out of text drafts, which also makes the migration 9 text functions fail atomically on manga chapters | §3 `private.draft_kind_guard`; §7 `public.save_manga_draft` (pages-only revisions), `public.restore_section_revision` (recreated) |
+| AM8 | Any change to the relative order of the pages that stay in a draft writes `manga.pages_reordered` (work id, new version), whatever made it. A single page move writes only its own `manga.page_moved` | §12 `private.audit_manga_page_order`; §8 `private.move_manga_page_audited` sets the transaction-local flag `literary.manga_page_move` |
+| AM9 | The migration stops (`55000`) unless `media`, `manga_pages` and both media buckets are empty | §0 `private.assert_media_empty()` (media and storage) plus a one-time `DO` block for `manga_pages` |
+
+Restore criteria (owner item 5), as implemented:
+- it changes only the private draft;
+- the published edition is untouched (tested);
+- it is version-checked (a conflict writes nothing);
+- the previous pages are kept as `before_restore` with `doc` null;
+- the confirmation is withdrawn (reset trigger);
+- references are re-checked (reference trigger);
+- an invalid restore fails atomically (text revision into a manga chapter, or a pages-only revision into a text chapter: `22023`, version unchanged, no revision written).
+
+### 9.2 Resolution of every finding
+
+| ID | Status | Resolved by | Evidence (pgTAP 080 unless noted) |
+|---|---|---|---|
+| F1 | **Resolved** | AM3 | Direct insert and update of `published_manga_doc` refused (42501); republication audited (`section.republished` = 1) |
+| F2 | **Resolved** | AM2 | Direct update and insert refused (42501); an owner-inserted draft still starts unconfirmed; actor, time, version, fingerprint and audit entry asserted |
+| F3 | **Resolved** | AM5 | Updates of `work_id`, `role`, `private_path`, `sha256`/`mime`, `original_id` refused (42501); alt text still editable |
+| F4 | **Resolved** | AM4 | Published edition = draft minus `import`; anon reads no `import` key |
+| F5 | **Resolved by architecture change** | AM1 (A1) | No public copies. Storage readability follows publication on each request (before publish, after publish, draft replacement, republish, unpublish, Trash) |
+| F6 | **Resolved** | AM7 | Text save into a manga chapter refused (22023, version unchanged); direct writes in both directions refused; manga restore tests |
+| F7 | **Resolved** | AM6 | Revision listing another work's media refused (23514) |
+| F8 | **Resolved** | AM5 | Moving a chapter, part or draft to another work/chapter refused (42501) |
+| F9 | **Accepted limitation, tracked** | OI-33 (M6) | Direct `position` updates by the admin are still possible and not move-audited |
+| F10 | **Resolved** | AM8 | A reordering save writes `manga.pages_reordered`; page moves, restores and additions do not double-count |
+| F11 | **Resolved for serving; upload type remains a server duty** | AM1 + R3 | An object whose stored type is not the row's type is never readable, even when the row is servable (tested with HTML type under a derived name); publishing refuses such pages; nothing can be written to `media-public`; HTML/SVG names under `derived/` are refused |
+| R1 | **Open: importer (M5, later checkpoint)** | Importer implementation | The database checks only the `media` list (ownership, existence). Required test: an integration test that the server builds `media` from the pages and ignores a client-supplied list |
+| R2 | **Open: admin UI (M5, later checkpoint)** | Media route / admin viewer | HTML/SVG originals are never servable to readers (role rule, tested). Admin downloads must use `Content-Disposition: attachment` or the sandboxed viewer. Required tests in 9.5 |
+| R3 | **Resolved in the database** | AM4 | Publishing refuses originals and files without a matching stored object (two tests). Re-import makes new rows (identity columns immutable, AM5) |
+| R4 | **Open: verification before apply** | Pre-apply checklist 9.7 | Hosted API schemas and GraphQL not yet checked (read-only MCP cannot read API settings) |
+
+### 9.3 Focused security re-review of the amended 10b
+
+What was checked:
+- every new or recreated function (definer/invoker, `search_path`, aal2 re-check, grants);
+- the new storage policies against the originals (the admin and avatar clauses are copied exactly; for `anon` the avatar clause can never be true);
+- every M4 write against the new column grants (all of them are still granted);
+- the trigger order on `work_section_drafts` (alphabetical: refs, confirmation reset, kind guard);
+- how failures roll back.
+
+New observations:
+
+| ID | Severity | Observation | Handling |
+|---|---|---|---|
+| N1 | Low | Direct Storage API downloads of servable files carry the object's own `Cache-Control`, which Supabase sets at upload (default one hour). A browser that fetched a file directly could reuse it for that long after unpublication | The upload code (M5 pipeline) must set `cacheControl` to `no-cache` (or `0`) for every media object. Integration test in 9.5. Whether Supabase's CDN caches authenticated object downloads on the free plan is **unverified**; to check when the route is built |
+| N2 | Low | The database sees the type recorded at upload (from the client's `Content-Type`), not the bytes. A compromised aal2 session could upload HTML bytes labelled `image/webp` under a derived name and attach it to published pages | The server validates magic bytes before recording a row (design §7). The media route sets the type from the row and `X-Content-Type-Options: nosniff`; whether direct Storage downloads send `nosniff` is **unverified**. Same trust level as the admin session itself |
+| N3 | Info | The `manga_pages` part of AM9 is a one-time `DO` block. It cannot be pgTAP-tested after the table is dropped, and the linter (plpgsql_check) rejects a function that names a dropped table | Reviewed by reading. Pre-apply check: a read-only count of `manga_pages` (0 at the last check) |
+| N4 | Info | `media-public` is still a public bucket. It is empty and no API role can write to it, but anything the owner or `service_role` put there would be public by URL | No action in M5 (owner: keep it empty and unused). Making it private later needs a migration and a 050 change; proposed for M6 |
+| N5 | Info | The storage select policy calls `private.is_media_object_public` for each candidate row. That is fine at this scale, but listing a large bucket as `anon` scans it | To measure when the media route is built (owner: evaluate performance during implementation) |
+| N6 | Info (Tier 2) | The admin can still flip `work_sections.status` directly. That would re-expose the last published edition, which itself went through confirmation, R3 and audit, and the flip is audited as `section.status` | Not an M5 blocker (OI-33 analysis) |
+
+No new Medium or High finding.
+
+### 9.4 Browser, CDN and cache behaviour (owner item 1)
+
+**Five-minute browser cache versus revalidation.** `Cache-Control: public, max-age=300`, as first proposed, would let shared caches (a CDN or proxy in front of the host) serve a file for up to five minutes after it was unpublished, without any publication check. That breaks the owner's rule. **Recommendation:**
+- The `/media/<id>` route answers with `Cache-Control: private, no-cache` and a strong `ETag` (the file's SHA-256).
+- `private` forbids shared caches from storing the response.
+- `no-cache` makes the browser ask again before every reuse. The route re-checks publication through RLS, using the publishable key and the reader's session if there is one, and answers `304` when nothing changed. A revalidation is cheap: no body is sent.
+- An unpublished file gets `404` on the next request.
+- The route may keep bytes in a server-side cache **keyed by SHA-256 only, and only after the publication check has passed for this request**. No cached entry can then answer a request without the check.
+
+What each situation means, stated honestly:
+
+| Situation | Behaviour |
+|---|---|
+| Shared caches (CDN, proxies) | Must not store responses (`private`). Verify the chosen host's CDN honours `private` before deployment |
+| Browser | Revalidates every reuse. A page that is already open keeps showing an image it has already decoded until it is reloaded; the back/forward cache may restore such a page |
+| In-flight requests | A download that passed the check before unpublication finishes. Every later request, including each PDF `Range` request, is checked again and refused |
+| Direct Storage API | The same RLS rule as the route. Cache headers come from the object (N1), so uploads must set `no-cache` |
+| Copies already downloaded or saved | Cannot be recalled under any architecture |
+
+**Bandwidth and performance.** Every byte flows through the host, plus Supabase egress. `Range` support keeps PDF reads partial. This is to be measured during implementation on the free plans (owner instruction); no paid service is introduced.
+
+### 9.5 Required future integration tests (application code, not proven by SQL)
+
+1. `/media/<id>` returns a published derived file with the row's `Content-Type`, `nosniff`, `Cache-Control: private, no-cache`, and an `ETag` equal to the SHA-256. A matching `If-None-Match` gets `304`.
+2. The same request returns `404` for an original, a draft-only file, and a file of an unpublished, scheduled or trashed work or chapter. It also returns `404` right after unpublishing, including for a URL that was served a moment earlier.
+3. `Range` requests on a published PDF return `206` with correct `Content-Range`; a malformed or out-of-range request returns `416`; every range request is re-checked.
+4. The route uses only the publishable key: no service-role import, which a build-time check already enforces.
+5. Upload sets `cacheControl: no-cache` and rejects bytes whose magic number does not match the declared type (N1, N2).
+6. Importer: the `media` list is built on the server from the pages, and a client-supplied list is ignored (R1).
+7. Admin viewing of HTML/SVG originals: downloads are `attachment`, or the sandboxed viewer is used; never inline from a signed URL (R2).
+8. Direct Storage API requests with the publishable key, as `anon` and as a reader, against a test stack, matching the route's decisions (complements the pgTAP storage tests).
+
+### 9.6 Application administrator versus recovery accounts
+
+- **Application administrator:** the owner's account in an `aal2` session. To the database this is the role `authenticated` with `is_admin_aal2()`. RLS restricts it, and so do the column privileges above. It has **no direct API path** to the Tier 1 columns: the only way in is a controlled function, which re-checks aal2, versions and references, and audits the change.
+- **Recovery accounts:** the database owner (`postgres`: SQL editor, migrations) and `service_role`. The application never uses `service_role`; a build guard forbids it in reader routes. These accounts keep full privileges for emergencies, and anything done through them is outside the application's guarantees. The owner uses them only deliberately, for example when applying migrations.
+
+### 9.7 Before hosted application (not approved yet)
+
+1. Confirm the hosted Data API exposes only `public` and `graphql_public` (R4). Confirm whether GraphQL is enabled and that it exposes nothing beyond the grants. The owner reads this in the dashboard; read-only MCP cannot.
+2. Run the encrypted backup workflow manually right before applying, verify that it succeeded, and record the artifact name, size and SHA-256 checksum.
+3. Run `supabase db push --dry-run` against the dev project and confirm that it lists exactly `20261204120000_media_enums` and `20261204120100_media_manga`.
+4. Read-only pre-checks: `media`, `manga_pages` and the media buckets are empty (AM9 would refuse otherwise); the migration list ends at `20261203130000`.
+5. Apply. On partial failure, follow section 7 above (10a in its own transaction, enum values harmless, fix 10b and re-run CI).
+6. After applying, verify read-only: migrations, advisors, grants (`has_column_privilege` checks), policies, and that the empty-content state is unchanged.
+
+**Option B** (full hosted restoration rehearsal) and **verification of restoring originals** stay mandatory before any valuable original is stored. The fabricated-data drill is not proof of hosted restoration.
+
+### 9.8 Remaining limitations and decisions
+
+**Limitations**
+- F9 / OI-33: the Tier 2 direct writes remain until M6.
+- N1, N2, N5: to be closed by the media route and upload pipeline (tests in 9.5).
+- N4: decision on making `media-public` private, proposed for M6.
+- The database proves who confirmed which exact pages; it cannot prove that the person looked at them.
+- Copies a reader has already downloaded cannot be recalled.
+- The database never inspects file bytes.
+
+### 9.9 CI evidence for this checkpoint (head 78948bd)
+
+| Workflow | Run | Result |
+|---|---|---|
+| Database | 47264653924 | Success: pgTAP 9 files, **547 assertions**, PASS; db lint clean; generated types match the committed file |
+| Backup restore test | 47264286134 (2dd43fe, the last migration change; not triggered by the types-only commit) | Success |
+| Admin auth | 47264653933 | Success: **63 passed** on the first attempt |
+| CI | 47264653925 | Attempt 1: unit job success (**170 passed**). The E2E job was cancelled at its 45-minute timeout inside `playwright install` (browser download), before any test ran; GitHub API connections were failing at the same time. Attempt 2 (re-run of that job): **206 passed, 2 skipped** (the same 2 as before) |
+| Repository guard | 47264653923 | Success |
+
+Failures on the way, all fixed before 78948bd:
+- **Database run 47263620017 (7324e50): 5 of 222 assertions in 080 failed.**
+  - The guard read `manga_pages` after the table had been dropped.
+  - `ILIKE '%manga_pages%'` matched `manga.pages_reordered`, because `_` is a wildcard.
+  - Two bucket checks ran as `anon`, which cannot read `storage.buckets`.
+  - Fixed in 0ff6dc8, with no assertion weakened.
+- **Database runs 47263841910 and 47264050176: plpgsql_check rejected the guard's reference to the dropped table**, first a constant `EXECUTE`, then a constant `format()`. Fixed in 2dd43fe by moving the `manga_pages` check into a one-time `DO` block (N3).
+- **Database run 47264286229: the types diff failed as expected** after `public_path` was dropped. Its artifact was committed unchanged in 78948bd.
+- **Admin auth run 47263620076 (7324e50) was cancelled** by the workflow's concurrency rule when 0ff6dc8 was pushed.
+
+Hosted Supabase was verified unchanged, read-only, after these runs:
+- 9 migrations, the latest `20261203130000`;
+- no `work_parts`, and `media.public_path` still present;
+- 0 media rows, 0 `manga_pages` rows, 0 objects in the media buckets;
+- the last audit entry is still 2026-12-04 01:32:42 UTC.
