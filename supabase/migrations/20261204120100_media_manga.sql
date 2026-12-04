@@ -36,10 +36,15 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_manga_pages boolean := false;
 begin
-  if exists (select 1 from public.media)
-     or (to_regclass('public.manga_pages') is not null
-         and exists (select 1 from public.manga_pages))
+  -- manga_pages no longer exists once 10b has run, so it is read only if it is there.
+  if to_regclass('public.manga_pages') is not null then
+    execute 'select exists (select 1 from public.manga_pages)' into v_manga_pages;
+  end if;
+  if v_manga_pages
+     or exists (select 1 from public.media)
      or exists (select 1 from storage.objects
                 where bucket_id in ('media-private', 'media-public')) then
     raise exception 'Migration 10b needs empty media tables and media buckets.'

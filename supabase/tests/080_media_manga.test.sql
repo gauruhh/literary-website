@@ -128,7 +128,7 @@ grant execute on all functions in schema tests to anon, authenticated;
 
 -- ── 1. Structure ────────────────────────────────────────────────────────────────────────
 select hasnt_table('public', 'manga_pages', 'manga_pages is gone (pages live in chapter documents)');
-select is_empty($$ select p.proname from pg_proc p where p.prosrc ilike '%manga_pages%'
+select is_empty($$ select p.proname from pg_proc p where strpos(p.prosrc, 'manga_pages') > 0
                      and p.proname <> 'assert_media_empty' $$,
   'no function other than the migration guard refers to manga_pages');
 select is_empty($$ select viewname from pg_views where schemaname = 'public' $$,
@@ -208,7 +208,7 @@ select ok(
   'the public metadata stays readable');
 select is_empty(
   $$ select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
-       and p.prosrc ilike '%private_path%' $$,
+       and strpos(p.prosrc, 'private_path') > 0 $$,
   'no public function returns private media paths');
 
 select tests.as_anon();
@@ -818,6 +818,7 @@ select is_empty($$ select name from storage.objects where name like '%0000000000
   'a stored object left behind by a deleted work is never readable');
 
 -- ── 14. Storage writes: names, buckets, copies and moves ────────────────────────────────
+select tests.as_owner();
 select ok((select 'text/html' = any (allowed_mime_types) and 'image/svg+xml' = any (allowed_mime_types)
            from storage.buckets where id = 'media-private'),
   'the private bucket accepts HTML and SVG originals');
