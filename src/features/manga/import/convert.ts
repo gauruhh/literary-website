@@ -83,6 +83,15 @@ export function svgPreflight(text: string): string | null {
 
 /* ── Fonts and declarations ───────────────────────────────────────────────────────────── */
 
+let inlineSheet: CSSStyleSheet | null = null;
+function inlineStyle(text: string | null): CSSStyleDeclaration | null {
+  if (!text || !text.trim()) return null;
+  inlineSheet ??= new CSSStyleSheet();
+  inlineSheet.replaceSync(`x{${text}}`);
+  const rule = inlineSheet.cssRules[0];
+  return rule instanceof CSSStyleRule ? rule.style : null;
+}
+
 function mapFontFamily(value: string, report: Report): string {
   const kept: string[] = [];
   for (const raw of value.split(",")) {
@@ -268,7 +277,10 @@ function convertNode(node: Node, depth: number, ctx: Context): MangaChild[] {
     ctx.report.add("warning", "image-removed", "An image without an embedded source was removed");
     return [];
   }
-  const inline = (element as HTMLElement | SVGElement).style;
+  // Parse the style attribute ourselves: under the admin CSP (style-src with a nonce only) an
+  // inert document never fills element.style. A constructed sheet is not subject to that rule;
+  // only the first rule's declarations are read, so text after a "}" cannot add rules.
+  const inline = inlineStyle(element.getAttribute("style"));
   if (inline && inline.length > 0) {
     for (const [property, value] of convertDeclarations(inline, ctx.report, (v) =>
       rewriteLocalUrls(v, ctx.prefix),
