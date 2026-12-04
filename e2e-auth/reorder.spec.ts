@@ -81,6 +81,8 @@ type Target = {
   /** Makes item `id` disappear behind the page's back; returns a function that restores it. */
   vanish: (id: string) => () => void;
   vanishedError: string;
+  /** Other parts of the page that load on their own and change its height (OI-32). */
+  ready?: string;
 };
 
 const chapters: Target & { workId: string } = {
@@ -111,6 +113,8 @@ const chapters: Target & { workId: string } = {
     return () => sql(`update public.work_sections set deleted_at = null where id = ${quote(id)}`);
   },
   vanishedError: "This chapter no longer exists or is in Trash.",
+  // The work's editor sits above the chapter list and mounts after it (OI-32).
+  ready: "[data-ready] .literary-editor-content",
 };
 
 const collection: Target & { collectionId: string } = {
@@ -156,6 +160,9 @@ const arrow = (page: Page, id: string, control: "up" | "down" | "action") =>
 async function open(page: Page, t: Target) {
   await page.goto(t.path());
   await expect(page.locator(`[data-testid="${t.list}"][data-ready]`)).toBeVisible();
+  // Wait for anything above the list that loads separately, so layout is measured once it is
+  // final (OI-32: the first measurement was taken before the editor had mounted).
+  if (t.ready) await expect(page.locator(t.ready)).toBeVisible();
 }
 
 const focused = (page: Page) =>
