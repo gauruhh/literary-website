@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: No backups, dumps, keys or env files in the tree
         run: |
           bad=$(git ls-files | grep -iE '\.age$|\.agekey$|backup-key|(^|/)keys\.txt$|\.dump$|\.sql\.gz$|\.tar\.gz$|\.pem$|\.p12$|\.pfx$|(^|/)\.env($|\.)' | grep -v '^\.env\.example$' || true)

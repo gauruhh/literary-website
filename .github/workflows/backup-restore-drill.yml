@@ -62,7 +62,7 @@ jobs:
             fi
           elif [ "$MODE" != fabricated ]; then echo "::error::unknown source"; exit 1; fi
           echo "source: $MODE"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6 # no dependency cache: nothing is cached between runs
         with:
           node-version: 26
