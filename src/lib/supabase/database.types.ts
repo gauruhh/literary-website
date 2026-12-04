@@ -161,45 +161,31 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"manga_pages": {
+                },"media": {
                   Row: {
-                    "alt_text_en": string | null,"alt_text_ne": string | null,"created_at": string,"id": string,"media_id": string,"position": number,"section_id": string,"updated_at": string
+                    "alt_text_en": string | null,"alt_text_ne": string | null,"bytes": number,"created_at": string,"filename": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"original_id": string | null,"pages": number | null,"private_path": string,"public_path": string | null,"role": Database["public"]['Enums']["media_role"],"sha256": string,"updated_at": string,"variants": NonNullable<Json>,"width": number | null,"work_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"created_at"?: string,"id"?: string,"media_id": string,"position": number,"section_id": string,"updated_at"?: string
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes": number,"created_at"?: string,"filename"?: string | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"original_id"?: string | null,"pages"?: number | null,"private_path": string,"public_path"?: string | null,"role"?: Database["public"]['Enums']["media_role"],"sha256": string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null,"work_id"?: string | null
                   }
                   Update: {
-                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"created_at"?: string,"id"?: string,"media_id"?: string,"position"?: number,"section_id"?: string,"updated_at"?: string
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes"?: number,"created_at"?: string,"filename"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime"?: string,"original_id"?: string | null,"pages"?: number | null,"private_path"?: string,"public_path"?: string | null,"role"?: Database["public"]['Enums']["media_role"],"sha256"?: string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null,"work_id"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "manga_pages_media_id_fkey"
-      columns: ["media_id"]
+      foreignKeyName: "media_original_id_fkey"
+      columns: ["original_id"]
 isOneToOne: false
       referencedRelation: "media"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "manga_pages_section_id_fkey"
-      columns: ["section_id"]
+      foreignKeyName: "media_work_id_fkey"
+      columns: ["work_id"]
 isOneToOne: false
-      referencedRelation: "work_sections"
+      referencedRelation: "works"
       referencedColumns: ["id"]
     }
-                  ]
-                },"media": {
-                  Row: {
-                    "alt_text_en": string | null,"alt_text_ne": string | null,"bytes": number,"created_at": string,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages": number | null,"private_path": string,"public_path": string | null,"sha256": string,"updated_at": string,"variants": NonNullable<Json>,"width": number | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes": number,"created_at"?: string,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages"?: number | null,"private_path": string,"public_path"?: string | null,"sha256": string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null
-                  }
-                  Update: {
-                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes"?: number,"created_at"?: string,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime"?: string,"pages"?: number | null,"private_path"?: string,"public_path"?: string | null,"sha256"?: string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null
-                  }
-                  Relationships: [
-                    
                   ]
                 },"profile_settings": {
                   Row: {
@@ -315,16 +301,42 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"work_revisions": {
+                },"work_parts": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"doc": NonNullable<Json>,"id": string,"reason": string,"section_id": string | null,"title": string | null,"work_id": string
+                    "cover_media_id": string | null,"created_at": string,"id": string,"position": number,"slug": string,"title": string,"updated_at": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"doc": NonNullable<Json>,"id"?: string,"reason": string,"section_id"?: string | null,"title"?: string | null,"work_id": string
+                    "cover_media_id"?: string | null,"created_at"?: string,"id"?: string,"position": number,"slug": string,"title": string,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"doc"?: NonNullable<Json>,"id"?: string,"reason"?: string,"section_id"?: string | null,"title"?: string | null,"work_id"?: string
+                    "cover_media_id"?: string | null,"created_at"?: string,"id"?: string,"position"?: number,"slug"?: string,"title"?: string,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_parts_cover_media_id_fkey"
+      columns: ["cover_media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_parts_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_revisions": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"doc": NonNullable<Json>,"id": string,"manga_doc": Json | null,"reason": string,"section_id": string | null,"title": string | null,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"doc": NonNullable<Json>,"id"?: string,"manga_doc"?: Json | null,"reason": string,"section_id"?: string | null,"title"?: string | null,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"doc"?: NonNullable<Json>,"id"?: string,"manga_doc"?: Json | null,"reason"?: string,"section_id"?: string | null,"title"?: string | null,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -343,14 +355,14 @@ isOneToOne: false
                   ]
                 },"work_section_drafts": {
                   Row: {
-                    "doc": NonNullable<Json>,"section_id": string,"title": string,"updated_at": string,"version": number
+                    "doc": NonNullable<Json>,"import_confirmed_sha256": string | null,"import_confirmed_version": number | null,"import_warnings_acknowledged": boolean,"manga_doc": Json | null,"section_id": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "doc"?: NonNullable<Json>,"section_id": string,"title": string,"updated_at"?: string,"version"?: number
+                    "doc"?: NonNullable<Json>,"import_confirmed_sha256"?: string | null,"import_confirmed_version"?: number | null,"import_warnings_acknowledged"?: boolean,"manga_doc"?: Json | null,"section_id": string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "doc"?: NonNullable<Json>,"section_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "doc"?: NonNullable<Json>,"import_confirmed_sha256"?: string | null,"import_confirmed_version"?: number | null,"import_warnings_acknowledged"?: boolean,"manga_doc"?: Json | null,"section_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -363,17 +375,29 @@ isOneToOne: true
                   ]
                 },"work_sections": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"id": string,"position": number,"published_at": string | null,"published_doc": Json | null,"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
+                    "cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"id": string,"part_id": string | null,"position": number,"published_at": string | null,"published_doc": Json | null,"published_manga_doc": Json | null,"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
+                    "cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"part_id"?: string | null,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"published_manga_doc"?: Json | null,"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
+                    "cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"part_id"?: string | null,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"published_manga_doc"?: Json | null,"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "work_sections_cover_media_id_fkey"
+      columns: ["cover_media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_sections_part_fkey"
+      columns: ["part_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_parts"
+      referencedColumns: ["id","work_id"]
+    },{
       foreignKeyName: "work_sections_work_id_fkey"
       columns: ["work_id"]
 isOneToOne: false
@@ -416,6 +440,14 @@ isOneToOne: false
             "add_collection_item":
 { Args: { "p_collection_id": string,"p_work_id": string }; Returns: number
                            },
+"admin_media_details":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "filename": string,"id": string,"original_id": string,"private_path": string,"sha256": string,"work_id": string
+            }[]
+                           },
+"confirm_manga_import":
+{ Args: { "p_acknowledge_warnings": boolean,"p_expected_version": number,"p_section_id": string }; Returns: undefined
+                           },
 "create_section":
 { Args: { "p_slug": string,"p_title": string,"p_work_id": string }; Returns: string
                            },
@@ -425,8 +457,16 @@ isOneToOne: false
 "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
                            },
+"media_storage_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bucket": string,"bytes": number,"objects": number
+            }[]
+                           },
 "move_collection_item":
 { Args: { "p_collection_id": string,"p_direction": number,"p_work_id": string }; Returns: boolean
+                           },
+"move_manga_page":
+{ Args: { "p_direction": number,"p_expected_version": number,"p_page_id": string,"p_section_id": string }; Returns: boolean
                            },
 "move_section":
 { Args: { "p_direction": number,"p_section_id": string }; Returns: boolean
@@ -453,12 +493,15 @@ isOneToOne: false
       } },
 "publish_section":
 { Args: { "p_expected_version": number,"p_section_id": string }; Returns: {
-              "created_at": string,
+              "cover_media_id": string | null,
+"created_at": string,
 "deleted_at": string | null,
 "id": string,
+"part_id": string | null,
 "position": number,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_manga_doc": Json | null,
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -516,12 +559,15 @@ isOneToOne: false
                            },
 "restore_section":
 { Args: { "p_section_id": string }; Returns: {
-              "created_at": string,
+              "cover_media_id": string | null,
+"created_at": string,
 "deleted_at": string | null,
 "id": string,
+"part_id": string | null,
 "position": number,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_manga_doc": Json | null,
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -578,6 +624,11 @@ isOneToOne: false
               "new_version": number,"outcome": string,"saved_at": string
             }[]
                            },
+"save_manga_draft":
+{ Args: { "p_expected_version": number,"p_manga_doc": Json,"p_section_id": string,"p_title": string }; Returns: {
+              "new_version": number,"outcome": string,"saved_at": string
+            }[]
+                           },
 "save_section_draft":
 { Args: { "p_doc": Json,"p_expected_version": number,"p_mode": string,"p_section_id": string,"p_title": string }; Returns: {
               "new_version": number,"outcome": string,"saved_at": string
@@ -590,12 +641,15 @@ isOneToOne: false
                            },
 "trash_section":
 { Args: { "p_section_id": string }; Returns: {
-              "created_at": string,
+              "cover_media_id": string | null,
+"created_at": string,
 "deleted_at": string | null,
 "id": string,
+"part_id": string | null,
 "position": number,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_manga_doc": Json | null,
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -664,12 +718,15 @@ isOneToOne: false
       } },
 "unpublish_section":
 { Args: { "p_section_id": string }; Returns: {
-              "created_at": string,
+              "cover_media_id": string | null,
+"created_at": string,
 "deleted_at": string | null,
 "id": string,
+"part_id": string | null,
 "position": number,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_manga_doc": Json | null,
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -718,7 +775,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "admin","collection_kind": "collection"|"series","comment_status": "pending"|"approved"|"hidden"|"spam","content_lang": "ne"|"en"|"mixed","media_kind": "image"|"pdf","publish_state": "draft"|"published","reaction_kind": "loved"|"heartbreaking"|"thought_provoking"|"beautiful"|"emotional","work_kind": "poem"|"story"|"essay"|"manga"|"illustrated"|"pdf","work_status": "draft"|"scheduled"|"published"|"archived"
+            "app_role": "admin","collection_kind": "collection"|"series","comment_status": "pending"|"approved"|"hidden"|"spam","content_lang": "ne"|"en"|"mixed","media_kind": "image"|"pdf"|"html"|"svg"|"page_tree","media_role": "original"|"variant"|"page_tree","publish_state": "draft"|"published","reaction_kind": "loved"|"heartbreaking"|"thought_provoking"|"beautiful"|"emotional","work_kind": "poem"|"story"|"essay"|"manga"|"illustrated"|"pdf","work_status": "draft"|"scheduled"|"published"|"archived"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -838,7 +895,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin"],"collection_kind": ["collection", "series"],"comment_status": ["pending", "approved", "hidden", "spam"],"content_lang": ["ne", "en", "mixed"],"media_kind": ["image", "pdf"],"publish_state": ["draft", "published"],"reaction_kind": ["loved", "heartbreaking", "thought_provoking", "beautiful", "emotional"],"work_kind": ["poem", "story", "essay", "manga", "illustrated", "pdf"],"work_status": ["draft", "scheduled", "published", "archived"]
+            "app_role": ["admin"],"collection_kind": ["collection", "series"],"comment_status": ["pending", "approved", "hidden", "spam"],"content_lang": ["ne", "en", "mixed"],"media_kind": ["image", "pdf", "html", "svg", "page_tree"],"media_role": ["original", "variant", "page_tree"],"publish_state": ["draft", "published"],"reaction_kind": ["loved", "heartbreaking", "thought_provoking", "beautiful", "emotional"],"work_kind": ["poem", "story", "essay", "manga", "illustrated", "pdf"],"work_status": ["draft", "scheduled", "published", "archived"]
           }
         }
 } as const

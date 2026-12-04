@@ -62,14 +62,15 @@ jobs:
         run: |
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/test-seed.sql
           mkdir -p "$RUNNER_TEMP/source"
+          # Originals are named originals/<media id>.<ext> (migration 10b path rule).
           for i in 1 2 3; do
             id=$(cat /proc/sys/kernel/random/uuid)
-            head -c $((4096 * i)) /dev/urandom > "$RUNNER_TEMP/source/$id"
-            aws s3 cp "$RUNNER_TEMP/source/$id" "s3://media-private/originals/$id" \
+            head -c $((4096 * i)) /dev/urandom > "$RUNNER_TEMP/source/$id.png"
+            aws s3 cp "$RUNNER_TEMP/source/$id.png" "s3://media-private/originals/$id.png" \
               --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" --content-type image/png --only-show-errors
-            sha=$(sha256sum "$RUNNER_TEMP/source/$id" | cut -d' ' -f1)
-            psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into public.media (kind, private_path, mime, bytes, sha256)
-              values ('image', 'originals/$id', 'image/png', $((4096 * i)), '$sha')"
+            sha=$(sha256sum "$RUNNER_TEMP/source/$id.png" | cut -d' ' -f1)
+            psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into public.media (id, kind, private_path, mime, bytes, sha256)
+              values ('$id', 'image', 'originals/$id.png', 'image/png', $((4096 * i)), '$sha')"
           done
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/before.txt"
           wc -l "$RUNNER_TEMP/before.txt"
