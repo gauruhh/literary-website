@@ -289,3 +289,22 @@ Additional requirements, all part of M5's acceptance:
   option B succeed; original-media restoration must be explicitly proven before valuable
   uploads are allowed.
 
+
+## 11. Owner decisions at the migration 10 checkpoint (2026-12-04)
+
+- **Approved:**
+  - `save_manga_draft` and `work_revisions.manga_doc`;
+  - the media ownership model (shared images, or work-owned media), on condition that referenced media stays protected from accidental deletion;
+  - the internal transactional move helpers;
+  - the OI-32 test timing fix.
+- **Applying 10a/10b is withheld** until the security review is complete. Review, media access architecture and proposed amendments: `docs/security/m5-migration-10-review.md`.
+- **Unpublished media must never stay permanently accessible.** The media access architecture is chosen under that rule (review section 3).
+- **Manga revision restoration is part of M5 and its acceptance**, using the criteria in review section 5:
+  - restore goes to the private draft only;
+  - the published edition is unchanged;
+  - a version conflict returns `conflict` and writes nothing;
+  - `before_restore` keeps the current pages;
+  - the confirmation is withdrawn;
+  - media references are re-checked, and a bad revision is refused whole;
+  - text saves and restores are refused for manga chapters;
+  - aal2 admin only.
