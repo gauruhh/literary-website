@@ -1,6 +1,6 @@
 # Phase 3 milestone 5: media pipeline and manga (plan for approval)
 
-Status: **approved by the owner 2026-12-03, subject to completing the Milestone 4 live verification** (decisions in section 9). Implementation starts only after Milestone 4 is complete; migration 10 is applied only by the owner, after approval.
+Status: **approved by the owner 2026-12-03; M5 start approved 2026-12-04** (decisions in sections 9 and 10). Migration 10 is applied only by the owner, after separate approval.
 Requirements: FR-05, FR-10, FR-24 to FR-28, SR-04, SR-07, SR-14, NFR-11 (REQUIREMENTS.md).
 Development and tests use **placeholder** manga only (a synthetic HTML manga written for the
 tests, clearly labelled), until backups are configured and verified.
@@ -266,3 +266,26 @@ Additional requirements, all part of M5's acceptance:
 9. Malicious HTML, CSS, SVG and PDF files cannot reach authentication, cookies, APIs or private
    content (security fixtures for each).
 10. **Backup restoration is verified before valuable original literature is stored.**
+
+## 10. Owner decisions at the start of M5 (2026-12-04)
+
+- **Start approved**, one checkpoint at a time, automation-first testing, no scope expansion.
+- **Migration 10:** preparation of the SQL and its pgTAP tests approved after the design review
+  (`phase-3-m5-migration-10-design.md`); applying it to the hosted project needs separate
+  approval, and only the owner applies it.
+- **OI-30 in migration 10:** audit chapter, collection-item and manga-page moves (identifiers,
+  previous and new positions, actor, time; no literary content), transactional, no event for
+  failed or no-op moves; tests for success, refusal, permissions and rollback.
+- **Skills:** Code Review and UI UX Pro Max evaluated before implementation
+  (`docs/status/2026-12-04-skills-and-ci-evaluation.md`); neither installed without approval.
+  Frontend Design deferred to Phase 4, the custom literary design skill to Phase 7.
+- **CI:** the E2E job limit raised from 30 to 45 minutes; Playwright caching evaluated before
+  any further workflow change; heavy tests stay on GitHub Actions.
+- **Dependencies:** `sharp` and `pdfjs-dist` approved in principle only; before installing
+  either, report exact version, licence, maintenance, advisories, footprint and CI/deployment
+  impact, and get installation approval.
+- **Media safety:** fabricated placeholder media and manga only; no valuable originals; the
+  *Dui Dhukur* check stays a browser-only dry run until the backup restoration checks and
+  option B succeed; original-media restoration must be explicitly proven before valuable
+  uploads are allowed.
+
