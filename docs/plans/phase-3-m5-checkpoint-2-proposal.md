@@ -251,6 +251,16 @@ Measurements recorded by the tests (`[measure]` lines, CI runner):
 
 ## 12. Known limitations and decisions requiring approval
 
+**Owner decisions on this section (2026-12-04):**
+- Keep the Storage ETag (item 1).
+- Public media lookup deferred to Phase 4 (item 2).
+- Published cover/PDF changes allowed after the explicit confirmation (item 3).
+- Encrypted PDFs refused; ordinary http, https and mailto links allowed (item 4).
+- Direct Storage `nosniff` tracked, with no redesign, as long as validation and privacy controls stay effective (item 13).
+- Dependabot PRs deferred (item 14).
+
+Admin auth rerun 47328815041 (attempt 2) **passed**, so item 12 is intermittent; it is tracked. Hosted check: `docs/runbooks/m5-hosted-media-check.md`.
+
 1. **ETag is Storage's content fingerprint, not the SHA-256** (review 9.5.1 asked for the SHA-256).
    - The SHA-256 column is admin-only since OI-22, so the route cannot read it as a visitor.
    - Storage's tag is also a content fingerprint, and the authorisation order is unchanged.
