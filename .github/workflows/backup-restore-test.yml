@@ -128,7 +128,7 @@ jobs:
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/after.txt"
           diff -u "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt"
           echo "all $(wc -l < "$RUNNER_TEMP/after.txt") tables identical (row counts and content hashes)"
-          npx -y "$SUPABASE_CLI" db dump --db-url "$DB" -f "$RUNNER_TEMP/schema-after.sql"
+          npx -y "$SUPABASE_CLI" db dump --remote="$DB" -f "$RUNNER_TEMP/schema-after.sql"
           diff -u "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-after.sql"
           echo "schema identical"
           after=$(psql "$DB" -At -c "select count(*) from pg_policies where schemaname = 'storage'")

@@ -29,12 +29,19 @@ good='postgresql://postgres.fakeref:FakeGoodPassword1234567890@aws-1-ap-northeas
 out=$(SUPABASE_DB_URL="$good" "$here/check-db-url.sh" 2>&1)
 printf '%s\n' "$out" | grep -qxF '::add-mask::FakeGoodPassword1234567890' || { echo "::error::password not masked"; exit 1; }
 printf '%s\n' "$out" | grep -qxF '::add-mask::aws-1-ap-northeast-1.pooler.supabase.com' || { echo "::error::host not masked"; exit 1; }
+printf '%s\n' "$out" | grep -qxF '::add-mask::fakeref' || { echo "::error::project reference not masked"; exit 1; }
 expect_hidden "$out" FakeGoodPassword1234567890 "check-db-url accepts a well-formed URL silently"
 wrong="postgresql://postgres:FakeWrongPassword1234567@$local_hostport/postgres"
 out=$(psql "$wrong" -c 'select 1' 2>&1 || true)
 expect_hidden "$out" FakeWrongPassword1234567 "psql authentication failure"
 out=$(npx -y "$cli" db dump --db-url "$wrong" -f /dev/null 2>&1 || true)
-expect_hidden "$out" FakeWrongPassword1234567 "supabase db dump authentication failure"
+expect_hidden "$out" FakeWrongPassword1234567 "supabase db dump authentication failure (deprecated --db-url)"
+# The flag the backup now uses (OI-35): no password, and no deprecation warning (that warning
+# printed the project reference).
+out=$(npx -y "$cli" db dump --remote="$wrong" -f /dev/null 2>&1 || true)
+expect_hidden "$out" FakeWrongPassword1234567 "supabase db dump authentication failure (--remote=<url>)"
+if printf '%s' "$out" | grep -qi "deprecated"; then echo "::error::--remote=<url> still prints a deprecation warning"; exit 1; fi
+echo "ok: --remote=<url> prints no deprecation warning"
 out=$(SOURCE_DB_URL="$good" RESTORE_TARGET_LOCAL_ONLY=1 "$here/restore-db.sh" /nonexistent "$good" 2>&1 || true)
 expect_hidden "$out" FakeGoodPassword1234567890 "restore-db refusal"
 printf '%s' "$out" | grep -q "Restore refused" || { echo "::error::restore-db did not refuse a remote target"; exit 1; }

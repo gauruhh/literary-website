@@ -11,6 +11,10 @@ pw=$(printf '%s' "$url" | sed -nE 's|^[a-z]+://[^:/@]+:(.*)@[^@]*$|\1|p')
 user=$(printf '%s' "$url" | sed -nE 's|^[a-z]+://([^:/@]+):.*|\1|p')
 if [[ -n "$pw" ]]; then echo "::add-mask::$pw"; fi
 if [[ -n "$user" ]]; then echo "::add-mask::$user"; fi
+# The project reference (pooler user postgres.<ref>) on its own: the Supabase CLI has printed
+# it in warnings (OI-35, 2026-12-04). Not a credential, but kept out of the public logs.
+ref=$(printf '%s' "$user" | sed -nE 's|^postgres\.([a-z0-9]+)$|\1|p')
+if [[ -n "$ref" ]]; then echo "::add-mask::$ref"; fi
 # The host is shared per region (no project id), but it is part of the connection string and
 # the Supabase CLI prints it ("Target: custom Postgres (host:port)"): mask it too.
 host=$(printf '%s' "$url" | sed -nE 's|^[a-z]+://.*@([^:/?@]+).*|\1|p')

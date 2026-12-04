@@ -146,10 +146,10 @@ jobs:
           ok=0
           scripts/backup/compare-fingerprints.sh "data" "$W/data-before.txt" "$W/data-restored.txt" || ok=1
           scripts/backup/compare-fingerprints.sh "structure and security" "$W/catalog-source.txt" "$W/catalog-restored.txt" || ok=1
-          npx -y "$SUPABASE_CLI" db dump --db-url "$LOCAL_DB" -f "$W/schema-restored.sql" >/dev/null 2>&1
+          npx -y "$SUPABASE_CLI" db dump --remote="$LOCAL_DB" -f "$W/schema-restored.sql" >/dev/null 2>&1
           if cmp -s "$W/opened/schema.sql" "$W/schema-restored.sql"; then echo "schema dump: identical"
           else echo "schema dump: DIFFERENT ($(diff "$W/opened/schema.sql" "$W/schema-restored.sql" | grep -c '^[<>]') lines; not printed)"; ok=1; fi
-          npx -y "$SUPABASE_CLI" db dump --db-url "$LOCAL_DB" --role-only -f "$W/roles-restored.sql" >/dev/null 2>&1
+          npx -y "$SUPABASE_CLI" db dump --remote="$LOCAL_DB" --role-only -f "$W/roles-restored.sql" >/dev/null 2>&1
           if cmp -s "$W/opened/roles.sql" "$W/roles-restored.sql"; then echo "roles dump: identical"
           else echo "roles dump: DIFFERENT (not printed)"; ok=1; fi
           [ "$ok" = 0 ] || { echo "::error::The restored copy differs from the source"; exit 1; }

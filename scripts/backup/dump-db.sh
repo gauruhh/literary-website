@@ -16,9 +16,11 @@ for t in ${platform_only//,/ }; do
 done
 
 mkdir -p "$out"
-npx -y "$cli" db dump --db-url "$url" --role-only -f "$out/roles.sql"
-npx -y "$cli" db dump --db-url "$url" -f "$out/schema.sql"
-npx -y "$cli" db dump --db-url "$url" --data-only --use-copy -x "$platform_only" -f "$out/data.sql"
+# --remote=<url> replaces the deprecated --db-url, whose warning printed the project reference
+# into public logs (OI-35). check-db-url.sh also masks the reference.
+npx -y "$cli" db dump --remote="$url" --role-only -f "$out/roles.sql"
+npx -y "$cli" db dump --remote="$url" -f "$out/schema.sql"
+npx -y "$cli" db dump --remote="$url" --data-only --use-copy -x "$platform_only" -f "$out/data.sql"
 # `supabase db dump` leaves out the platform-managed storage schema, including the policies
 # our migrations create on storage.objects. Save them as SQL (names fully qualified: empty
 # search_path), so a restore recreates them. Read-only query.
