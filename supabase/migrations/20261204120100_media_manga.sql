@@ -41,7 +41,8 @@ declare
 begin
   -- manga_pages no longer exists once 10b has run, so it is read only if it is there.
   if to_regclass('public.manga_pages') is not null then
-    execute 'select exists (select 1 from public.manga_pages)' into v_manga_pages;
+    execute format('select exists (select 1 from %I.%I)', 'public', 'manga_pages')
+      into v_manga_pages;
   end if;
   if v_manga_pages
      or exists (select 1 from public.media)
