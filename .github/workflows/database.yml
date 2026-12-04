@@ -6,12 +6,14 @@ on:
   pull_request:
     paths:
       - "supabase/**"
+      - "scripts/db/**"
       - "src/lib/supabase/database.types.ts"
       - ".github/workflows/database.yml"
   push:
     branches: [main, develop]
     paths:
       - "supabase/**"
+      - "scripts/db/**"
       - "src/lib/supabase/database.types.ts"
       - ".github/workflows/database.yml"
   workflow_dispatch:
@@ -56,6 +58,34 @@ jobs:
           name: database-types
           path: database.types.generated.ts
           retention-days: 3
+      - name: Stop Supabase
+        if: always()
+        run: npx -y "$SUPABASE_CLI" stop --no-backup
+
+  migration-10-guard:
+    # AM9 regression test (docs/security/m5-migration-10-review.md 10.2): a throwaway local stack
+    # at migration 9, fabricated data, then the same `supabase db push` the owner runs on the
+    # hosted project. Checks refusal (55000), rollback of 10b, that 10a stays applied, and the
+    # recovery push. Never connects to a hosted project and uses no secrets.
+    name: Migration 10 · empty-media guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_CLI: supabase@3.5.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Start local Supabase at migration 9 (10a and 10b held back)
+        run: |
+          mkdir -p "$RUNNER_TEMP/held"
+          mv supabase/migrations/20261204120000_media_enums.sql supabase/migrations/20261204120100_media_manga.sql "$RUNNER_TEMP/held/"
+          npx -y "$SUPABASE_CLI" start
+          mv "$RUNNER_TEMP/held/"*.sql supabase/migrations/
+          git diff --exit-code -- supabase/migrations
+      - name: Refusal, rollback and recovery with fabricated data
+        run: scripts/db/test-migration-10-guard.sh
       - name: Stop Supabase
         if: always()
         run: npx -y "$SUPABASE_CLI" stop --no-backup
