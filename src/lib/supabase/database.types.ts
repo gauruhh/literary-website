@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"media": {
                   Row: {
-                    "alt_text_en": string | null,"alt_text_ne": string | null,"bytes": number,"created_at": string,"filename": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"original_id": string | null,"pages": number | null,"private_path": string,"public_path": string | null,"role": Database["public"]['Enums']["media_role"],"sha256": string,"updated_at": string,"variants": NonNullable<Json>,"width": number | null,"work_id": string | null
+                    "alt_text_en": string | null,"alt_text_ne": string | null,"bytes": number,"created_at": string,"filename": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"original_id": string | null,"pages": number | null,"private_path": string,"role": Database["public"]['Enums']["media_role"],"sha256": string,"updated_at": string,"variants": NonNullable<Json>,"width": number | null,"work_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes": number,"created_at"?: string,"filename"?: string | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"original_id"?: string | null,"pages"?: number | null,"private_path": string,"public_path"?: string | null,"role"?: Database["public"]['Enums']["media_role"],"sha256": string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null,"work_id"?: string | null
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes": number,"created_at"?: string,"filename"?: string | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"original_id"?: string | null,"pages"?: number | null,"private_path": string,"role"?: Database["public"]['Enums']["media_role"],"sha256": string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null,"work_id"?: string | null
                   }
                   Update: {
-                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes"?: number,"created_at"?: string,"filename"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime"?: string,"original_id"?: string | null,"pages"?: number | null,"private_path"?: string,"public_path"?: string | null,"role"?: Database["public"]['Enums']["media_role"],"sha256"?: string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null,"work_id"?: string | null
+                    "alt_text_en"?: string | null,"alt_text_ne"?: string | null,"bytes"?: number,"created_at"?: string,"filename"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime"?: string,"original_id"?: string | null,"pages"?: number | null,"private_path"?: string,"role"?: Database["public"]['Enums']["media_role"],"sha256"?: string,"updated_at"?: string,"variants"?: NonNullable<Json>,"width"?: number | null,"work_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -329,14 +329,14 @@ isOneToOne: false
                   ]
                 },"work_revisions": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"doc": NonNullable<Json>,"id": string,"manga_doc": Json | null,"reason": string,"section_id": string | null,"title": string | null,"work_id": string
+                    "created_at": string,"created_by": string | null,"doc": Json | null,"id": string,"manga_doc": Json | null,"reason": string,"section_id": string | null,"title": string | null,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"doc": NonNullable<Json>,"id"?: string,"manga_doc"?: Json | null,"reason": string,"section_id"?: string | null,"title"?: string | null,"work_id": string
+                    "created_at"?: string,"created_by"?: string | null,"doc"?: Json | null,"id"?: string,"manga_doc"?: Json | null,"reason": string,"section_id"?: string | null,"title"?: string | null,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"doc"?: NonNullable<Json>,"id"?: string,"manga_doc"?: Json | null,"reason"?: string,"section_id"?: string | null,"title"?: string | null,"work_id"?: string
+                    "created_at"?: string,"created_by"?: string | null,"doc"?: Json | null,"id"?: string,"manga_doc"?: Json | null,"reason"?: string,"section_id"?: string | null,"title"?: string | null,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -355,14 +355,14 @@ isOneToOne: false
                   ]
                 },"work_section_drafts": {
                   Row: {
-                    "doc": NonNullable<Json>,"import_confirmed_sha256": string | null,"import_confirmed_version": number | null,"import_warnings_acknowledged": boolean,"manga_doc": Json | null,"section_id": string,"title": string,"updated_at": string,"version": number
+                    "doc": NonNullable<Json>,"import_confirmed_at": string | null,"import_confirmed_by": string | null,"import_confirmed_sha256": string | null,"import_confirmed_version": number | null,"import_warnings_acknowledged": boolean,"manga_doc": Json | null,"section_id": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "doc"?: NonNullable<Json>,"import_confirmed_sha256"?: string | null,"import_confirmed_version"?: number | null,"import_warnings_acknowledged"?: boolean,"manga_doc"?: Json | null,"section_id": string,"title": string,"updated_at"?: string,"version"?: number
+                    "doc"?: NonNullable<Json>,"import_confirmed_at"?: string | null,"import_confirmed_by"?: string | null,"import_confirmed_sha256"?: string | null,"import_confirmed_version"?: number | null,"import_warnings_acknowledged"?: boolean,"manga_doc"?: Json | null,"section_id": string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "doc"?: NonNullable<Json>,"import_confirmed_sha256"?: string | null,"import_confirmed_version"?: number | null,"import_warnings_acknowledged"?: boolean,"manga_doc"?: Json | null,"section_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "doc"?: NonNullable<Json>,"import_confirmed_at"?: string | null,"import_confirmed_by"?: string | null,"import_confirmed_sha256"?: string | null,"import_confirmed_version"?: number | null,"import_warnings_acknowledged"?: boolean,"manga_doc"?: Json | null,"section_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
