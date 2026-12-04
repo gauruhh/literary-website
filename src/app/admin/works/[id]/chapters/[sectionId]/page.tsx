@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { adminStyles } from "@/components/admin/styles";
 import { EditorLoader } from "@/features/editor/EditorLoader";
+import { MangaChapter } from "@/features/manga/MangaChapter";
 import { trashChapter, unpublishChapter } from "@/features/publishing/actions";
 import { ActionButton } from "@/features/publishing/forms";
 import { PublicLinks, STATUS_LABELS } from "@/features/publishing/PublicationPanel";
@@ -23,7 +24,10 @@ export default async function EditChapterPage({
   if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(sectionId).success) notFound();
   const chapter = await getChapterForEditing(id, sectionId);
   if (!chapter || chapter.inTrash || chapter.workInTrash) notFound();
-  const published = (await searchParams).published === "1";
+  const query = await searchParams;
+  const published = query.published === "1";
+  const paged = chapter.workKind === "manga" || chapter.workKind === "illustrated";
+  const pageNumber = Number(typeof query.page === "string" ? query.page : "1") || 1;
   const lang = chapter.lang === "mixed" ? undefined : chapter.lang;
 
   return (
@@ -61,12 +65,18 @@ export default async function EditChapterPage({
             {chapter.workStatus !== "published" ? " · the work itself is not published" : ""}
           </p>
           <div className="flex flex-wrap items-start gap-2">
-            <Link
-              href={`/admin/works/${id}/chapters/${sectionId}/preview`}
-              className={adminStyles.primary}
-            >
-              Preview and publish
-            </Link>
+            {paged ? (
+              <p className="text-sm text-ink-muted">
+                Publishing manga chapters comes with the reader (next checkpoint).
+              </p>
+            ) : (
+              <Link
+                href={`/admin/works/${id}/chapters/${sectionId}/preview`}
+                className={adminStyles.primary}
+              >
+                Preview and publish
+              </Link>
+            )}
             {chapter.status !== "draft" ? (
               <ActionButton
                 action={unpublishChapter}
@@ -87,7 +97,9 @@ export default async function EditChapterPage({
             <PublicLinks path={`/works/${chapter.workSlug}/${chapter.slug}`} />
           ) : null}
         </section>
-        {chapter.docValid ? (
+        {paged ? (
+          <MangaChapter workId={id} sectionId={sectionId} page={pageNumber} />
+        ) : chapter.docValid ? (
           <EditorLoader
             workId={id}
             sectionId={sectionId}

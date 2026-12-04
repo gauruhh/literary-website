@@ -49,7 +49,18 @@ const baseConfig: NextConfig = {
     const origins = supabaseOrigin ? [supabaseOrigin] : [];
     const options = { isDev, httpsOnly, connectSrc: origins, imgSrc: origins };
     return [
-      { source: "/:path*", headers: buildCommonSecurityHeaders(options) },
+      // The admin-only manga sandbox may be framed by our own pages (its CSP says
+      // frame-ancestors 'self'); everything else keeps X-Frame-Options: DENY.
+      {
+        source: "/((?!admin/media/[^/]+/sandbox).*)",
+        headers: buildCommonSecurityHeaders(options),
+      },
+      {
+        source: "/admin/media/:id/sandbox",
+        headers: buildCommonSecurityHeaders(options).filter(
+          (header) => header.key !== "X-Frame-Options",
+        ),
+      },
       // The static CSP covers everything except the admin area, whose strict per-request nonce
       // policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
       // `default-src 'none'` policy itself. Two policies would both be enforced, and this one

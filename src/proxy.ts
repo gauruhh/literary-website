@@ -64,7 +64,7 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
   }
 
   for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
-  // A file download sets its own stricter headers (`default-src 'none'; sandbox`, private,
+  // A file download or the manga sandbox sets its own stricter headers (`default-src 'none'; sandbox`, private,
   // no-store); the proxy's would replace them. It is still gated above.
   const ownHeaders =
     decision.action !== "redirect" && ORIGINAL_DOWNLOAD.test(request.nextUrl.pathname);
@@ -79,7 +79,7 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
-const ORIGINAL_DOWNLOAD = /^\/admin\/media\/[^/]+\/original$/;
+const ORIGINAL_DOWNLOAD = /^\/admin\/media\/[^/]+\/(?:original|sandbox)$/;
 
 export const config = {
   // All pathnames except API routes, Next internals, Vercel internals, media files (the

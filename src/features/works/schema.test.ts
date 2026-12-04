@@ -31,10 +31,12 @@ describe("work inputs", () => {
     }
   });
 
-  it("allows only the forms the single-document editor supports", () => {
+  it("allows the editor's forms and, since M5, manga and illustrated works (not PDF works)", () => {
     const base = { lang: "ne", title: "x", slug: "x" };
     expect(createWorkSchema.safeParse({ ...base, kind: "poem" }).success).toBe(true);
-    expect(createWorkSchema.safeParse({ ...base, kind: "manga" }).success).toBe(false);
+    expect(createWorkSchema.safeParse({ ...base, kind: "manga" }).success).toBe(true);
+    expect(createWorkSchema.safeParse({ ...base, kind: "illustrated" }).success).toBe(true);
+    expect(createWorkSchema.safeParse({ ...base, kind: "pdf" }).success).toBe(false);
     expect(createWorkSchema.safeParse({ ...base, kind: "poem", lang: "fr" }).success).toBe(false);
   });
 });

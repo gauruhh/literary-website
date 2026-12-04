@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { adminStyles } from "@/components/admin/styles";
@@ -48,6 +49,12 @@ export default async function MediaPage() {
           <p className="text-ink-muted">
             Originals are stored privately and never shown to visitors. Readers only ever get the
             derived copies, and only while a published work uses them.
+          </p>
+          <p>
+            <Link href="/admin/media/manga-check" className={adminStyles.link}>
+              Check an HTML or SVG manga file without uploading it
+            </Link>{" "}
+            (manga pages are imported inside a manga chapter).
           </p>
         </div>
 

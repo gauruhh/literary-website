@@ -3,7 +3,7 @@
 import { useActionState, useId } from "react";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { createWork, type CreateWorkState } from "./actions";
-import { EDITABLE_KINDS, KIND_LABELS, LANGS, LANG_LABELS } from "./schema";
+import { CREATABLE_KINDS, KIND_LABELS, LANGS, LANG_LABELS } from "./schema";
 
 const field =
   "mt-1 block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
@@ -28,7 +28,7 @@ export function NewWorkForm() {
       <label className="block">
         <span className="font-medium">Form</span>
         <select name="kind" className={field} defaultValue="poem" aria-describedby={`${id}-kind`}>
-          {EDITABLE_KINDS.map((kind) => (
+          {CREATABLE_KINDS.map((kind) => (
             <option key={kind} value={kind}>
               {KIND_LABELS[kind]}
             </option>

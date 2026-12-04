@@ -61,7 +61,11 @@ export default async function EditWorkPage({
             recoveryKey={await getRecoveryKey(viewer.userId)}
           />
         ) : (
-          <p>This form is edited with tools that arrive in a later milestone.</p>
+          <p>
+            {work.kind === "manga" || work.kind === "illustrated"
+              ? "This work is made of chapters. Create a chapter below, then import its pages."
+              : "This form is edited with tools that arrive in a later milestone."}
+          </p>
         )}
         {chaptered ? (
           <ChaptersPanel

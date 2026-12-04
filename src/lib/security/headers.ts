@@ -105,7 +105,8 @@ export function buildAdminContentSecurityPolicy({
       "base-uri": ["'none'"],
       "form-action": ["'self'"],
       "frame-ancestors": ["'none'"],
-      "frame-src": ["'none'"],
+      // Only for the admin-only sandboxed view of a manga original (M5 checkpoint 3).
+      "frame-src": ["'self'"],
       "worker-src": ["'self'", "blob:"],
       "manifest-src": ["'self'"],
     },

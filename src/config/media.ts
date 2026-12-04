@@ -80,3 +80,31 @@ export const storageBudget = {
   /** Derived images of one original are estimated at this share of its size before upload. */
   derivedEstimate: 1,
 } as const;
+
+/**
+ * HTML/SVG manga import (Phase 3 M5 checkpoint 3, owner approval 2026-12-04;
+ * docs/plans/phase-3-m5-checkpoint-3-proposal.md section 2). Checked in the browser for early
+ * messages and again on the server, which is the boundary. Consistent with the approved M5
+ * requirements: HTML originals ≤ 5 MB (plan 2.2), ≤ 500 pages and a chapter document ≤ 2 MB
+ * (migration 10, `is_manga_doc`), embedded images within the checkpoint 2 image limits.
+ */
+export const mangaImportLimits = {
+  originalMaxBytes: 5 * MiB,
+  maxPages: 500,
+  maxNodesPerPage: 20_000,
+  maxNodesPerImport: 200_000,
+  maxDepth: 64,
+  maxPathData: 200 * 1024,
+  maxPathDataPerPage: 2 * MiB,
+  maxTextLength: 10_000,
+  maxAttributeLength: 2_000,
+  /**
+   * Embedded `data:` PNG/JPEG/WebP images, decoded size. They live inside their page file
+   * (≤ 2 MB), so 1 MB each (corrected from the proposal's 5 MB, which could never fit).
+   */
+  maxEmbeddedImageBytes: 1 * MiB,
+  maxCssRules: 2_000,
+  maxCssDeclarations: 20_000,
+  maxPageFileBytes: 2 * MiB,
+  maxStyleFileBytes: 1 * MiB,
+} as const;

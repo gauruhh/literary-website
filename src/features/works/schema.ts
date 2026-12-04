@@ -3,8 +3,12 @@ import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
 
 /** Forms written in the editor (M2). Stories and essays can also have chapters (M4); manga and PDF follow (M5). */
 export const EDITABLE_KINDS = ["poem", "story", "essay"] as const;
-/** Forms that can have chapters (owner decision, M4; the database enforces it too). */
-export const CHAPTERED_KINDS = ["story", "essay"] as const;
+/** Forms that can be created: the editor's, plus manga and illustrated works (M5 checkpoint 3), whose chapters hold imported pages. */
+export const CREATABLE_KINDS = [...EDITABLE_KINDS, "manga", "illustrated"] as const;
+/** Forms that can have chapters (owner decision, M4; M5 adds manga; the database enforces it too). */
+export const CHAPTERED_KINDS = ["story", "essay", "manga", "illustrated"] as const;
+/** Chapters made of pages rather than text. */
+export const PAGED_KINDS = ["manga", "illustrated"] as const;
 export const ALL_KINDS = ["poem", "story", "essay", "manga", "illustrated", "pdf"] as const;
 export const LANGS = ["ne", "en", "mixed"] as const;
 
@@ -57,7 +61,7 @@ export const slugSchema = z
   );
 
 export const createWorkSchema = z.object({
-  kind: z.enum(EDITABLE_KINDS, "Choose a form."),
+  kind: z.enum(CREATABLE_KINDS, "Choose a form."),
   lang: z.enum(LANGS, "Choose a language."),
   title: titleSchema,
   slug: slugSchema,
