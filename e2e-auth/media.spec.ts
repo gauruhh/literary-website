@@ -3,7 +3,6 @@ import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import sharp from "sharp";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
 import {
   animatedWebp,
   buildPdf,
@@ -17,7 +16,6 @@ import {
   accessTokenFromCookies,
   env,
   passwordToken,
-  pastePlainText,
   publishableKey,
   quote,
   signInWithCode,
@@ -187,7 +185,7 @@ test("set up: a published placeholder work", async ({ page, context }) => {
   work.id = new URL(page.url()).pathname.split("/").pop()!;
   await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
   await page.locator(".literary-editor-content:visible").click();
-  await pastePlainText(page, PLACEHOLDER_VERSE_NE);
+  await page.keyboard.type("नमुना पङ्क्ति (placeholder line)");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("[data-testid=save-status]:visible")).toHaveText(/^Saved at /);
   await setPublished(page, true);
