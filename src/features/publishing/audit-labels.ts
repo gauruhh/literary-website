@@ -1,4 +1,4 @@
-/** Readable names for audit-log actions (written by database triggers, migrations 3–9). */
+/** Readable names for audit-log actions (written by database triggers, migrations 3–10). */
 export const AUDIT_LABELS: Record<string, string> = {
   "work.created": "Work created",
   "work.status": "Work published or unpublished",
@@ -12,11 +12,21 @@ export const AUDIT_LABELS: Record<string, string> = {
   "section.deleted": "Chapter moved to Trash",
   "section.restored": "Chapter restored from Trash",
   "section.purged": "Chapter deleted permanently",
+  "section.moved": "Chapter moved",
   "collection.created": "Collection created",
   "collection.status": "Collection published or unpublished",
   "collection.deleted": "Collection deleted",
   "collection.item_added": "Work added to a collection",
   "collection.item_removed": "Work removed from a collection",
+  "collection.item_moved": "Work moved within a collection",
+  "manga.page_moved": "Manga page moved (draft)",
+  "part.created": "Part created",
+  "part.updated": "Part changed",
+  "part.deleted": "Part deleted",
+  "media.created": "File recorded",
+  "media.deleted": "File record deleted",
+  "media.published": "File copy made public",
+  "media.unpublished": "File copy made private",
   "comment.moderated": "Comment moderated",
 };
 

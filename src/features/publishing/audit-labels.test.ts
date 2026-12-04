@@ -12,7 +12,9 @@ const sql = readdirSync(dir)
 describe("audit labels", () => {
   it("names every action the migrations write", () => {
     const actions = new Set<string>();
-    for (const match of sql.matchAll(/'((?:work|section|collection|comment)\.[a-z_]+)'/g)) {
+    for (const match of sql.matchAll(
+      /'((?:work|section|collection|comment|manga|part|media)\.[a-z_]+)'/g,
+    )) {
       actions.add(match[1]!);
     }
     expect(actions.size).toBeGreaterThan(10);
