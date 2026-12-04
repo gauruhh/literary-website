@@ -1,4 +1,4 @@
--- Works, drafts, sections, manga pages, collections, media and publishing.
+-- Works, drafts, sections, collections, media and publishing. (Manga pages: 080_media_manga.)
 -- ST-01 · ST-02 · ST-03 · ST-04, plus draft/published separation and verse preservation.
 begin;
 select no_plan();
@@ -21,14 +21,26 @@ values
 insert into public.work_section_drafts (section_id, title, doc)
 values ('00000000-0000-0000-0000-00000000b002', 'Placeholder Chapter 2 draft', tests.doc('Placeholder draft.'));
 
-insert into public.media (id, kind, private_path, public_path, mime, bytes, sha256)
+-- Covers: originals stay private; their processed copies (variants) are public only while a
+-- public work uses them (migration 10). a001 is published, a002 is a draft.
+insert into public.media (id, kind, role, work_id, original_id, private_path, public_path, mime, bytes, sha256)
 values
-  ('00000000-0000-0000-0000-00000000c001', 'image', 'originals/p1.png', 'p1.webp', 'image/png', 10, repeat('a', 64)),
-  ('00000000-0000-0000-0000-00000000c002', 'image', 'originals/p2.png', null, 'image/png', 10, repeat('b', 64));
-insert into public.manga_pages (section_id, position, media_id, alt_text_en)
+  ('00000000-0000-0000-0000-00000000c001', 'image', 'original', '00000000-0000-0000-0000-00000000a001', null,
+   'originals/00000000-0000-0000-0000-00000000c001.png', null, 'image/png', 10, repeat('a', 64)),
+  ('00000000-0000-0000-0000-00000000c002', 'image', 'original', '00000000-0000-0000-0000-00000000a002', null,
+   'originals/00000000-0000-0000-0000-00000000c002.png', null, 'image/png', 10, repeat('b', 64));
+insert into public.media (id, kind, role, work_id, original_id, private_path, public_path, mime, bytes, sha256)
 values
-  ('00000000-0000-0000-0000-00000000b001', 1, '00000000-0000-0000-0000-00000000c001', 'Placeholder alt text'),
-  ('00000000-0000-0000-0000-00000000b002', 1, '00000000-0000-0000-0000-00000000c002', 'Placeholder alt text');
+  ('00000000-0000-0000-0000-00000000c003', 'image', 'variant', '00000000-0000-0000-0000-00000000a001',
+   '00000000-0000-0000-0000-00000000c001', 'variants/00000000-0000-0000-0000-00000000c001/800.webp',
+   'images/' || repeat('c', 64) || '.webp', 'image/webp', 10, repeat('c', 64)),
+  ('00000000-0000-0000-0000-00000000c004', 'image', 'variant', '00000000-0000-0000-0000-00000000a002',
+   '00000000-0000-0000-0000-00000000c002', 'variants/00000000-0000-0000-0000-00000000c002/800.webp',
+   'images/' || repeat('d', 64) || '.webp', 'image/webp', 10, repeat('d', 64));
+update public.works set cover_media_id = '00000000-0000-0000-0000-00000000c001'
+where id = '00000000-0000-0000-0000-00000000a001';
+update public.works set cover_media_id = '00000000-0000-0000-0000-00000000c002'
+where id = '00000000-0000-0000-0000-00000000a002';
 
 insert into public.collections (id, slug, lang, title, status, published_at)
 values
@@ -53,10 +65,9 @@ select throws_ok($$ select doc from public.work_section_drafts $$, '42501', null
   'ST-02: anon cannot read section drafts');
 select results_eq($$ select slug from public.work_sections order by slug $$, array['one'],
   'anon sees only published sections of published works');
-select results_eq($$ select count(*) from public.manga_pages $$, array[1::bigint],
-  'anon sees manga pages of published sections only');
 select results_eq($$ select id from public.media $$,
-  array['00000000-0000-0000-0000-00000000c001'::uuid], 'anon sees only promoted (public) media');
+  array['00000000-0000-0000-0000-00000000c003'::uuid],
+  'anon sees only public copies used by public works (not originals, not a draft work''s copy)');
 select results_eq($$ select slug from public.collections $$, array['placeholder-collection'],
   'anon sees only published collections');
 select results_eq($$ select work_id from public.collection_items $$,
@@ -87,8 +98,9 @@ select is_empty(
 select throws_ok(
   $$ insert into public.work_drafts (work_id, title) values ('00000000-0000-0000-0000-00000000a002', 'x') $$,
   '42501', null, 'ST-03: a reader cannot write drafts');
-select throws_ok($$ insert into public.media (kind, private_path, mime, bytes, sha256)
-  values ('image', 'x.png', 'image/png', 1, repeat('c', 64)) $$,
+select throws_ok($$ insert into public.media (id, kind, private_path, mime, bytes, sha256)
+  values ('00000000-0000-0000-0000-00000000c0ff', 'image',
+          'originals/00000000-0000-0000-0000-00000000c0ff.png', 'image/png', 1, repeat('c', 64)) $$,
   '42501', null, 'a reader cannot register media');
 select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a002', 1) $$,
   '42501', null, 'a reader cannot publish');

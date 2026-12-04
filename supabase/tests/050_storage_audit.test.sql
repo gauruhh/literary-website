@@ -82,7 +82,8 @@ select is_empty($$ select name from storage.objects where bucket_id = 'media-pri
 
 select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
 select lives_ok(
-  $$ insert into storage.objects (bucket_id, name) values ('media-private', 'originals/new.png') $$,
+  $$ insert into storage.objects (bucket_id, name)
+     values ('media-private', 'originals/00000000-0000-0000-0000-0000000000a1.png') $$,
   'the aal2 admin uploads to private media');
 select results_eq(
   $$ select count(*) from storage.objects where bucket_id = 'media-private' $$,
