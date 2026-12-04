@@ -415,3 +415,33 @@ The Supabase CLI's `--db-url` deprecation warning echoes the project reference i
 2. Optional but recommended: section 5 B of the backup runbook on `db-backup-20261204T094430Z.tar.gz.age` (decrypt with your key on your PC). Claude cannot do this without your key, and must not.
 3. Run the two commands in `docs/runbooks/apply-m5-migration-10.md` (dry run, then apply) yourself, then tell Claude.
 4. If the database changes before you apply, run the Backup workflow again first.
+
+### 10.6 Follow-up (owner approvals 2026-12-04): B1 fixed, AM9 regression job, reconfirmation
+
+**B1 / OI-35 fixed** (commit c0f0def):
+- `dump-db.sh` uses `--remote=<url>`, the CLI's documented replacement for the deprecated `--db-url`. The workflows' local dumps use it too.
+- `check-db-url.sh` now also masks the project reference.
+- `test-credential-hiding.sh` checks three things: the reference is masked; the new flag leaks no password on an authentication failure; it prints no deprecation warning.
+
+Evidence:
+- Backup restore test 47310603916: all 9 checks `ok`.
+- Hosted Backup run **47310634239**: success, 4 storage policies saved, "No plaintext left behind".
+- Hosted Backup restore drill 47310604016: success.
+- In both hosted logs: no project reference, pooler host, connection string, password, key or SQL. The only remaining "deprecated" lines are GitHub runtime notices from `actions/upload-artifact`.
+
+**AM9 regression job** (commit 2c44ab3, `database.yml` job "Migration 10 · empty-media guard", `scripts/db/test-migration-10-guard.sh`), Database run **47310603939**:
+- It runs on a throwaway local stack at migration 9, with fabricated data, using the same `supabase db push` as the hosted application.
+- Each of these was refused with 55000: a media row; an object in `media-private`; an object in `media-public`; a `manga_pages` row (FK dropped on the throwaway stack only, because in a real database the media check fires first).
+- After every refusal: 10b rolled back completely, 10a stayed recorded, and the data was untouched.
+- The recovery push then applied 10b.
+- The existing pgTAP job was unchanged: 547 assertions, PASS.
+
+**Reconfirmation before application:**
+
+| Item | Result |
+|---|---|
+| Migration SQL unchanged | No change since 2dd43fe. SHA-256: 10a `9ac13486…b1ac`, 10b `bfeb879e…112b`, as in the runbook |
+| Hosted database unchanged | 9 migrations, the last `20261203130000`. Media 0, `manga_pages` 0, media objects 0, no `work_parts`. Works 9, chapters 3, revisions 49, audit entries 60. Last audit entry 01:32:42 UTC |
+| Backup current | Both backups were taken after the last change: 47309320969 (`db-backup-20261204T094430Z.tar.gz.age`, SHA-256 `018e481a…d968`, kept until 2027-01-03) and 47310634239 (`db-backup-20261204T095252Z.tar.gz.age`, 126,493 bytes, SHA-256 `a5a80ac9daa2af7f4d23e77efc327191e33aceb03593f58745031145394c2c14`, re-hashed after download and deleted) |
+
+**Remains mandatory before valuable originals are stored:** option B and original-media restoration.
