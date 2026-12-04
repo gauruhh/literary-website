@@ -1,6 +1,6 @@
 # Phase 3 M5, checkpoint 2: upload pipeline and media route
 
-Status: **approved by the owner 2026-12-04, implemented 2026-12-04** (commits b631744 to 3aaf3eb; CI evidence in section 10). No hosted upload has been made: hosted testing needs separate approval.
+Status: **COMPLETE 2026-12-04**. Approved and implemented 2026-12-04 (commits b631744 to 3aaf3eb; CI evidence in section 10). All required tests passed (CI; Admin auth rerun 47328815041). Hosted placeholder check passed: 38 + 9 checks (`docs/runbooks/m5-hosted-media-check.md`). No hosted upload has been made: hosted testing needs separate approval.
 Builds on migration 10 (applied 2026-12-04). Closes the application-side parts of OI-34 that belong to uploads and serving.
 
 ## 1. Owner decisions (2026-12-04)
@@ -240,10 +240,10 @@ Measurements recorded by the tests (`[measure]` lines, CI runner):
 
 | Item | Status |
 |---|---|
-| N1 no-cache objects, real Storage headers | Implemented; stored metadata and the real response header asserted on the local stack. Hosted (CDN) behaviour needs the approved hosted check |
+| N1 no-cache objects, real Storage headers | **Verified on hosted:** stored `no-cache`, served as `private, no-cache`. The CDN answers HIT while access lasts and BYPASS (refused) immediately after unpublishing |
 | N2 bytes, not declared types; `nosniff` | Implemented (bytes, full decode, route `nosniff`); Storage's own download headers recorded |
 | N4 `media-public` private | M6 (unchanged; still empty, unwritable, tested again) |
-| N5 policy cost | Measured on the local stack (small scale); repeat at realistic scale later |
+| N5 policy cost | Measured on the local stack (small scale); hosted visitor download about 380–450 ms from Nepal. Repeat at realistic scale later |
 | R1 importer builds `media` | Importer checkpoint |
 | R2 originals only as `attachment` | Implemented for image and PDF originals; HTML/SVG viewer with the importer |
 | R3 route test | Done (unused, draft and unpublished files: 404) |
@@ -286,3 +286,4 @@ Admin auth rerun 47328815041 (attempt 2) **passed**, so item 12 is intermittent;
     - Cause not yet known (hypothesis: a timing gap in Playwright's offline emulation around navigation). To investigate separately.
 13. **Direct Storage downloads carry no `nosniff`** (measured). They serve only derived files in public use, with the content type the pipeline set (`image/webp`, `application/pdf`), checked from decoded content. The app route adds `nosniff`, `Content-Disposition` and CSP; Phase 4 readers use the route.
 14. **Dependabot branches** rebased before the fixes failed the media setup. They need a rebase; merging stays the owner's decision.
+15. **Cover and PDF changes are not audited** (found in the hosted check): the audit log records media creation and status changes, not changes to `cover_media_id` or `pdf_media_id`. Fixing it needs a trigger (a migration); proposed for the next migration.

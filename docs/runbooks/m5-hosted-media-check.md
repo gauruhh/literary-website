@@ -72,3 +72,20 @@ Approved by the owner 2026-12-04. Local app (`npm run dev`, restarted) against t
   - No `nosniff`, CSP or disposition (as tracked). Visitor download takes about 380–450 ms from here.
   - Part D tests whether that cache keeps serving after unpublishing.
 - **Local environment:** `node_modules/sharp/dist/is.cjs` was found corrupted on disk; the ESM build, which the app uses, was intact. It was restored from the registry tarball, after checking that the tarball matches the lockfile's integrity hash. The other 46 sharp files and all 570 pdfjs-dist files matched. Cause unknown.
+
+**Part C (owner, 2026-12-04):** the placeholder work was unpublished.
+
+**Part D (Claude, 2026-12-04): 9 of 9 checks passed, immediately after unpublishing.**
+- **App route:** 404 with `private, no-store` for the cover, for the cover with its old ETag, and for the PDF (plain, with a Range header, and with Range plus ETag).
+- **Hosted Storage directly:**
+  - Refused (400) for the cover, the cover with its old ETag, and a PDF Range request.
+  - `cf-cache-status: BYPASS`: the CDN did not serve its cached copy once access was gone.
+  - Listing `derived/` is now empty.
+- **Database:**
+  - Existing works 9 and their revisions 49: unchanged. One new work (the placeholder, now a draft) and its 2 revisions.
+  - Chapters 3; media 12 rows and 12 objects; `media-public` empty.
+  - New audit entries: `media.created` × 12, `work.created` × 1, `work.status` × 2, all from this check.
+- **Gap found:** attaching or removing a cover or PDF (`works.cover_media_id`, `pdf_media_id`) writes no audit entry. Tracked as a follow-up (a trigger, i.e. a migration), not fixed in this checkpoint.
+
+**Result: the hosted check passed.** The placeholder work and its 12 files stay on the development project as fabricated test data. Removing them needs the owner (permanent delete from Trash); nothing was deleted automatically.
+
