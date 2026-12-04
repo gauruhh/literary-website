@@ -660,8 +660,9 @@ test.describe("with the admin session", () => {
     expect(download.headers()["content-disposition"]).toBe(
       `attachment; filename="placeholder-photo.jpg"; filename*=UTF-8''placeholder-photo.jpg`,
     );
-    expect(download.headers()["cache-control"]).toContain("no-store");
+    expect(download.headers()["cache-control"]).toBe("private, no-store");
     expect(download.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(download.headers()["content-security-policy"]).toBe("default-src 'none'; sandbox");
 
     // Not an original, unknown, or malformed: 404.
     for (const bad of [state.photo.variants[0]!.id, randomUUID(), "not-a-uuid"]) {

@@ -51,9 +51,11 @@ const baseConfig: NextConfig = {
     return [
       { source: "/:path*", headers: buildCommonSecurityHeaders(options) },
       // The static CSP covers everything except the admin area, whose strict per-request nonce
-      // policy is set by the proxy (src/proxy.ts). Two policies would both be enforced.
+      // policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
+      // `default-src 'none'` policy itself. Two policies would both be enforced, and this one
+      // would replace the route's.
       {
-        source: "/((?!admin(?:/|$)).*)",
+        source: "/((?!admin(?:/|$)|media/).*)",
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
       },
     ];
