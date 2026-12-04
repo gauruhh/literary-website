@@ -43,4 +43,32 @@ Approved by the owner 2026-12-04. Local app (`npm run dev`, restarted) against t
 
 ## Results
 
-(Recorded by Claude after each part.)
+**Part A (owner, 2026-12-04):**
+- Files 01–04 accepted, 05–07 refused with their reasons.
+- Cover and PDF attached.
+- Panel: 247 KB used, 12 files in `media-private`, no files without a record.
+
+**Part B (Claude, 2026-12-04): 38 of 38 checks passed.** The database was read with read-only SQL; HTTP requests were plain, as a visitor.
+
+- **Records:**
+  - 4 originals and 8 copies, all rows of the placeholder work.
+  - Original SHA-256 values equal the generated files; the PDF copy equals its original (be1ec6b6…).
+  - The sideways photo was stored as 600 × 1200 (rotation applied), so it got 2 sizes; the transparent PNG got 2; the line art 3 (480/960/1600, 3.3/6.6/8.1 KB, lossless).
+  - Every object's metadata: `cacheControl: no-cache`, correct type, size equal to the row.
+- **App route as a visitor:**
+  - The 3 cover copies: 200, SHA-256 matches, no EXIF, XMP, ICC or IPTC.
+  - Headers: `private, no-cache`, ETag, `nosniff`, CSP `default-src 'none'; frame-ancestors 'self'; sandbox`, CORP same-origin, `inline` disposition, no cookie. 304 with the ETag.
+  - Unused copies and all originals: 404.
+  - PDF: 200; Range 206; suffix 206; 416 `bytes */3682`; several ranges give 200.
+  - Original download: 303 to `/admin/login`.
+- **Hosted Storage directly as a visitor:**
+  - The published cover copy: 200.
+  - Refused (400): unused copies, all originals, a `/public/` URL on the private bucket, signing a URL for an original, uploading to either bucket.
+  - Listing `derived/` shows only the 4 published copies; `originals/` shows nothing.
+- **Real hosted Storage headers (N1, N2):**
+  - `cache-control: private, no-cache`: hosted Storage adds `private` to the stored `no-cache`.
+  - `vary: Authorization, apikey`; ETag equal to the route's; `accept-ranges: bytes`; Range gives 206 and If-None-Match gives 304.
+  - **`cf-cache-status: HIT`**: Cloudflare answered from its cache, even for the first request of this check.
+  - No `nosniff`, CSP or disposition (as tracked). Visitor download takes about 380–450 ms from here.
+  - Part D tests whether that cache keeps serving after unpublishing.
+- **Local environment:** `node_modules/sharp/dist/is.cjs` was found corrupted on disk; the ESM build, which the app uses, was intact. It was restored from the registry tarball, after checking that the tarball matches the lockfile's integrity hash. The other 46 sharp files and all 570 pdfjs-dist files matched. Cause unknown.
