@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ReaderTheme } from "@/lib/manga/css";
 import {
   pageFileProblems,
@@ -111,6 +111,7 @@ export function MangaReader({
   scope?: string;
 }) {
   const count = pages.length;
+  const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
@@ -399,19 +400,25 @@ export function MangaReader({
       data-zoom={zoom}
     >
       <div className="flex flex-wrap items-end gap-3 text-sm" data-testid="reader-toolbar">
-        <label className="flex flex-col gap-1">
-          <span>{labels.goTo}</span>
-          <select className={control} value={first} onChange={(e) => go(Number(e.target.value))}>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${uid}-goTo`}>{labels.goTo}</label>
+          <select
+            id={`${uid}-goTo`}
+            className={control}
+            value={first}
+            onChange={(e) => go(Number(e.target.value))}
+          >
             {pages.map((page, i) => (
               <option key={page.id} value={i}>
                 {digits(i + 1)}
               </option>
             ))}
           </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>{labels.layout}</span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${uid}-layout`}>{labels.layout}</label>
           <select
+            id={`${uid}-layout`}
             className={control}
             value={mode}
             onChange={(e) => setMode(e.target.value as Mode)}
@@ -420,17 +427,23 @@ export function MangaReader({
             <option value="spread">{labels.spread}</option>
             <option value="vertical">{labels.vertical}</option>
           </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>{labels.direction}</span>
-          <select className={control} value={dir} onChange={(e) => setDir(e.target.value as Dir)}>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${uid}-direction`}>{labels.direction}</label>
+          <select
+            id={`${uid}-direction`}
+            className={control}
+            value={dir}
+            onChange={(e) => setDir(e.target.value as Dir)}
+          >
             <option value="ltr">{labels.ltr}</option>
             <option value="rtl">{labels.rtl}</option>
           </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>{labels.theme}</span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${uid}-theme`}>{labels.theme}</label>
           <select
+            id={`${uid}-theme`}
             className={control}
             value={theme}
             onChange={(e) => setTheme(e.target.value as ThemeChoice)}
@@ -439,7 +452,7 @@ export function MangaReader({
             <option value="light">{labels.themeLight}</option>
             <option value="dark">{labels.themeDark}</option>
           </select>
-        </label>
+        </div>
         <div className="flex gap-1">
           <button
             type="button"
