@@ -1,6 +1,6 @@
 # Phase 3 M5, checkpoint 3: HTML/SVG manga importer (proposal for approval)
 
-Status: **approved by the owner 2026-12-04 (C3-1 to C3-8); implemented 2026-12-05**, CI evidence pending (section 8).
+Status: **COMPLETE 2026-12-05** (approved 2026-12-04, C3-1 to C3-8). CI: run 47526531905 passed; Admin auth run 47526532142 passed, 88 of 88. Owner acceptance of *Dui Dhukur* Parts 1 and 2 (browser-only dry run) pending.
 Owner conditions:
 - limits consistent with the approved M5 requirements;
 - font licences verified and fonts served locally;
@@ -187,3 +187,24 @@ All placeholder manga are written for the tests and clearly labelled.
   - the confirmation gate and its withdrawal;
   - axe on both screens.
 
+**Compatibility with the owner's chapters (2026-12-05).** Structure checked against Dui Dhukur Part 1 (6 pages, 21 panels) and Part 2 (11 pages, 52 panels), using a fabricated fixture of the same shape (`gridManga`). Fixed:
+- page markers: `article.pg`, `.pg`, `.page`, `data-n` and page ids;
+- shared SVG definitions outside the pages: copied into each page under an `s-` prefix;
+- `@container` rules: imported, validated and scoped;
+- shorthands written with `var()` (borders, bubble tails): taken from the declaration text and validated like any declaration;
+- background and `border-image` longhands now allowed;
+- navigation outside the pages is now reported;
+- the file input is enabled only after hydration (a file chosen earlier was ignored);
+- `<use>`/`<feImage>` elements whose reference is refused are dropped.
+
+**Isolation:** each of the original's outside requests must be refused by the browser before it is sent (CSP, or the same-origin rule for SVG `<use>`); none may complete, and our pages attempt none.
+
+**Fidelity:**
+
+| Check | Mean pixel difference |
+|---|---|
+| Grid panel drawing | 0.027 |
+| Bare SVG page 1 | 0.016 |
+| Bare SVG page 2 | 0.004 |
+
+**Known, tracked:** the intermittent autosave crashed-tab test (checkpoint 2, item 12).
