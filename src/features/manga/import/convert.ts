@@ -131,16 +131,67 @@ const rewriteLocalUrls = (value: string, ctx: Pick<Context, "prefix" | "shared">
     (_, __, id: string) => `url(#${localId(ctx, id)})`,
   );
 
-/** Copies the allowed declarations of a CSSStyleDeclaration (always longhands). */
+/** Splits a declaration block's text at top-level semicolons (not inside quotes or brackets). */
+function splitDeclarations(text: string): [string, string][] {
+  const out: [string, string][] = [];
+  let depth = 0;
+  let quote = "";
+  let start = 0;
+  const push = (end: number) => {
+    const part = text.slice(start, end);
+    const colon = part.indexOf(":");
+    if (colon > 0)
+      out.push([part.slice(0, colon).trim().toLowerCase(), part.slice(colon + 1).trim()]);
+  };
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]!;
+    if (quote) {
+      if (ch === "\\") i += 1;
+      else if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === "(") depth += 1;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (ch === ";" && depth === 0) {
+      push(i);
+      start = i + 1;
+    }
+  }
+  push(text.length);
+  return out;
+}
+
+/**
+ * The declarations of a CSSStyleDeclaration. The CSSOM lists longhands; a shorthand that uses
+ * var() (`border: 2px solid var(--ink)`) leaves its longhands empty until the variable is
+ * known, so such shorthands are taken from the block's text instead (placed first, so later
+ * longhands in the same rule still override them).
+ */
+function declarations(style: CSSStyleDeclaration): [string, string][] {
+  const longhands: [string, string][] = [];
+  let pending = false;
+  for (let i = 0; i < style.length; i += 1) {
+    const property = style.item(i);
+    const value = style.getPropertyValue(property).trim();
+    if (value) longhands.push([property, value]);
+    else pending = true;
+  }
+  if (!pending) return longhands;
+  const shorthands = splitDeclarations(style.cssText).filter(
+    ([property, value]) =>
+      /var\(/i.test(value) && !longhands.some(([longhand]) => longhand === property),
+  );
+  return [...shorthands, ...longhands];
+}
+
+/** Copies the allowed declarations of a CSSStyleDeclaration. */
 function convertDeclarations(
   style: CSSStyleDeclaration,
   report: Report,
   mapUrl: (value: string) => string | null,
 ): [string, string][] {
   const out: [string, string][] = [];
-  for (let i = 0; i < style.length; i += 1) {
-    const property = style.item(i);
-    let value = style.getPropertyValue(property).trim();
+  for (const [property, original] of declarations(style)) {
+    let value = original;
     if (!value) continue;
     if (IGNORED_CSS_PROPERTIES.has(property)) {
       report.add("info", "css-ignored", `CSS “${property}” is not needed by the reader`);
@@ -574,6 +625,13 @@ export function convertManga(
   }
   if (roots.length > L.maxPages) return fail(`The file has more than ${L.maxPages} pages.`);
 
+  if (doc.querySelector("button, nav, select, [onclick], [onkeydown]")) {
+    report.add(
+      "info",
+      "controls",
+      "The file's own navigation controls were replaced by the reader's",
+    );
+  }
   const scripts = doc.querySelectorAll("script").length;
   if (scripts > 0)
     report.add("info", "script", "Scripts are not run: the reader provides navigation and themes");

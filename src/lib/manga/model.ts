@@ -543,6 +543,9 @@ const CSS_PROPERTIES = [
   "outline-color",
   "outline-offset",
   "background",
+  "background-position-x",
+  "background-position-y",
+  "background-attachment",
   "background-color",
   "background-image",
   "background-position",
@@ -710,6 +713,7 @@ export function declarationProblem(property: string, value: string): string | nu
       return "z-index out of range";
     }
   }
+  if (property === "background-attachment" && /fixed/i.test(value)) return "position not allowed";
   if (property === "font-family") return fontFamilyProblem(value);
   return null;
 }

@@ -275,6 +275,7 @@ test.describe("with the admin session", () => {
       expect.arrayContaining(["shared-defs", "controls", "script", "font-link"]),
     );
     expect(codes).not.toContain("css-container");
+    expect(codes).not.toContain("css-removed");
 
     const rendered = importer.getByTestId("manga-page");
     const article = rendered.locator("article.pg");
@@ -325,6 +326,11 @@ test.describe("with the admin session", () => {
     expect(await css(".say", "::after", "border-top-width")).toBe("12px");
     expect(await css(".think", "::before", "width")).toBe("12px");
     expect(await css(".think", "::after", "width")).toBe("7px");
+    // Shorthands written with var() (borders, the tail's colour) are kept.
+    expect(await css(".panel", null, "border-top-width")).toBe("3px");
+    expect(await css(".say", null, "border-top-color")).toBe("rgb(17, 17, 17)");
+    expect(await css(".say", "::after", "border-top-color")).toBe("rgb(17, 17, 17)");
+    expect(await css(".say", "::after", "border-left-color")).toBe("rgba(0, 0, 0, 0)");
 
     // Fidelity of the drawing (pattern, gradient, transforms, preserveAspectRatio) against the
     // original rendered on its own, at the same size.
