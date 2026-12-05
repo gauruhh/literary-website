@@ -361,8 +361,47 @@ test.describe("with the admin session", () => {
     expect(mean).toBeLessThan(0.03);
     await original.close();
 
+    // Layout: the whole page is shown (no clipping below the first panel), the arrows sit in
+    // gutters left and right of the page, centred in the visible area, and are disabled at
+    // the ends; the same holds on a phone-sized screen.
+    const layout = async () => {
+      const shown = importer.getByTestId("manga-page");
+      const frame = (await shown.boundingBox())!;
+      const content = await shown.evaluate((el) => ({
+        scroll: el.scrollHeight,
+        client: el.clientHeight,
+        last: el.querySelector(".panel:last-of-type")!.getBoundingClientRect().bottom,
+        bottom: el.getBoundingClientRect().bottom,
+      }));
+      expect(content.scroll).toBeLessThanOrEqual(content.client + 1);
+      expect(content.last).toBeLessThanOrEqual(content.bottom + 1);
+      const previous = (await importer
+        .getByRole("button", { name: "Previous page" })
+        .boundingBox())!;
+      const next = (await importer.getByRole("button", { name: "Next page" }).boundingBox())!;
+      expect(previous.x + previous.width).toBeLessThanOrEqual(frame.x + 1);
+      expect(next.x).toBeGreaterThanOrEqual(frame.x + frame.width - 1);
+      return { frame, previous, next };
+    };
+    await expect(importer.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    await layout();
     await importer.getByRole("button", { name: "Next page" }).click();
     await expect(importer.getByTestId("manga-page").locator(".panel")).toHaveCount(4);
+    await expect(importer.getByTestId("page-counter")).toHaveText("Page 2 of 2");
+    await expect(importer.getByRole("button", { name: "Next page" })).toBeDisabled();
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: viewport.width, height: 700 });
+    await importer.getByTestId("manga-page").evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + box.top + box.height / 2 - window.innerHeight / 2);
+    });
+    const { previous } = await layout();
+    const middle = previous.y + previous.height / 2;
+    expect(Math.abs(middle - 350)).toBeLessThan(30);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const phone = await layout();
+    expect(phone.frame.width).toBeGreaterThan(220);
+    await page.setViewportSize(viewport);
     expect(posts).toEqual([]);
   });
 
@@ -435,9 +474,8 @@ test.describe("with the admin session", () => {
   }) => {
     const outside = watchOutside(page);
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.one}`);
-    const imported = page.getByTestId("imported");
-    await expect(imported).toBeVisible();
-    const rendered = imported.getByTestId("manga-page");
+    await expect(page.getByTestId("imported")).toBeVisible();
+    const rendered = page.getByTestId("compare").getByTestId("manga-page");
     await expect(rendered).toContainText("Placeholder speech, page 1.");
     expect(await rendered.locator(".caption").textContent()).toBe("नमुना  कथन, पृष्ठ 1 (placeholder)");
     const bubble = rendered.locator(".bubble");
@@ -453,7 +491,7 @@ test.describe("with the admin session", () => {
     expect(await rendered.locator("#p1-sky").count()).toBe(1);
     expect(await rendered.locator("rect").first().getAttribute("fill")).toBe("url(#p1-sky)");
     await page.getByRole("link", { name: "Next page" }).click();
-    await expect(page.getByTestId("imported").getByTestId("manga-page")).toContainText(
+    await expect(page.getByTestId("compare").getByTestId("manga-page")).toContainText(
       "Placeholder speech, page 2.",
     );
     await outside.verify();
@@ -480,7 +518,7 @@ test.describe("with the admin session", () => {
     expect(outside.seen.blocked.join(" ")).toMatch(/example\.org/);
 
     // The imported page keeps only the safe text.
-    const rendered = page.getByTestId("imported").getByTestId("manga-page");
+    const rendered = page.getByTestId("compare").getByTestId("manga-page");
     await expect(rendered).toContainText("Placeholder safe text");
     await expect(rendered).toContainText("Placeholder overlay text");
     expect(
@@ -560,7 +598,7 @@ test.describe("with the admin session", () => {
     const results: Record<string, number> = {};
     for (const n of [1, 2]) {
       await page.goto(`/admin/works/${work.id}/chapters/${chapters.three}?page=${n}`);
-      const rendered = page.getByTestId("imported").getByTestId("manga-page");
+      const rendered = page.getByTestId("compare").getByTestId("manga-page");
       await expect(rendered.locator("svg")).toBeVisible();
       const original = originalPage.locator("body > svg").nth(n - 1);
       expect((await rendered.textContent())?.trim()).toBe((await original.textContent())?.trim());

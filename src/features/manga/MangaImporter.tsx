@@ -9,6 +9,7 @@ import type { PageRule, ReportItem } from "@/lib/manga/model";
 import { finalizeMangaImport, prepareMangaImport } from "./actions";
 import { convertManga, type ConvertResult } from "./import/convert";
 import { MangaPage } from "./MangaPage";
+import { PageFrame } from "./PageFrame";
 
 /*
  * Choose an HTML or SVG manga file, convert it in this browser (inert: nothing in it runs),
@@ -310,29 +311,15 @@ export function MangaImporter({
             <p className="text-sm">Pages found by: {RULE_LABELS[result.rule]}</p>
           )}
           <ReportList items={result.report} />
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className={adminStyles.small}
-                disabled={pageIndex === 0}
-                onClick={() => setPageIndex((i) => i - 1)}
-              >
-                Previous page
-              </button>
-              <span className="text-sm" aria-live="polite">
-                Page {pageIndex + 1} of {result.pages.length}
-              </span>
-              <button
-                type="button"
-                className={adminStyles.small}
-                disabled={pageIndex >= result.pages.length - 1}
-                onClick={() => setPageIndex((i) => i + 1)}
-              >
-                Next page
-              </button>
-            </div>
-            <div className="max-w-xl border border-parchment">
+          <PageFrame
+            index={pageIndex}
+            count={result.pages.length}
+            previous={{ onClick: () => setPageIndex((i) => Math.max(0, i - 1)) }}
+            next={{
+              onClick: () => setPageIndex((i) => Math.min(result.pages.length - 1, i + 1)),
+            }}
+          >
+            <div className="border border-parchment">
               <MangaPage
                 key={`${result.rule}-${pageIndex}`}
                 page={result.pages[pageIndex]!}
@@ -342,7 +329,7 @@ export function MangaImporter({
                 label={`Converted page ${pageIndex + 1} of ${result.pages.length}`}
               />
             </div>
-          </div>
+          </PageFrame>
           {mode === "import" ? (
             <button
               type="button"

@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { mangaFontVariables } from "@/styles/fonts";
 import { ConfirmImportForm } from "./forms";
 import { MangaImporter, ReportList } from "./MangaImporter";
 import { MangaPage } from "./MangaPage";
+import { PageFrame } from "./PageFrame";
 import { getMangaDraft, loadMangaPage } from "./queries";
 
 const RULES: Record<string, string> = {
@@ -94,53 +94,55 @@ export async function MangaChapter({
               </>
             )}
           </div>
-          <nav aria-label="Pages" className="flex items-center gap-3 text-sm">
-            {index > 0 ? (
-              <Link href={href(index)} className="underline underline-offset-4">
-                Previous page
-              </Link>
-            ) : null}
-            <span>
-              Page {index + 1} of {count}
-            </span>
-            {index < count - 1 ? (
-              <Link href={href(index + 2)} className="underline underline-offset-4">
-                Next page
-              </Link>
-            ) : null}
-          </nav>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <figure className="space-y-1">
-              <figcaption className="text-sm font-medium">
-                Original file (isolated, its own scripts)
-              </figcaption>
-              <iframe
-                src={`/admin/media/${doc.import.original}/sandbox`}
-                sandbox="allow-scripts"
-                title="Original file, isolated"
-                data-testid="original-frame"
-                className="h-[80vh] w-full rounded border border-parchment"
-              />
-            </figure>
-            <figure className="space-y-1">
-              <figcaption className="text-sm font-medium">
-                Imported page {index + 1} (what readers will see)
-              </figcaption>
-              {loaded ? (
-                <MangaPage
-                  page={loaded.page}
-                  style={loaded.style}
-                  scope="draft"
-                  fontClass={mangaFontVariables}
-                  label={`Imported page ${index + 1} of ${count}`}
+        </section>
+      ) : null}
+
+      {count > 0 && doc.import ? (
+        // Wider than the admin column, so neither preview is shrunk; stacked below 80rem.
+        <section
+          aria-label="Compare with the original"
+          className="ml-[calc((100%_-_min(100vw_-_3rem,100rem))/2)] w-[min(100vw_-_3rem,100rem)]"
+          data-testid="compare"
+        >
+          <PageFrame
+            index={index}
+            count={count}
+            previous={{ href: href(index) }}
+            next={{ href: href(index + 2) }}
+          >
+            <div className="grid items-start gap-4 xl:grid-cols-2">
+              <figure className="space-y-1 xl:sticky xl:top-4">
+                <figcaption className="text-sm font-medium">
+                  Original file (isolated, its own scripts; scroll inside it)
+                </figcaption>
+                <iframe
+                  src={`/admin/media/${doc.import.original}/sandbox`}
+                  sandbox="allow-scripts"
+                  title="Original file, isolated"
+                  data-testid="original-frame"
+                  className="h-[calc(100vh-5rem)] min-h-[28rem] w-full resize-y rounded border border-parchment"
                 />
-              ) : (
-                <p role="alert" className="text-sm text-danger">
-                  This page could not be loaded or did not pass the checks.
-                </p>
-              )}
-            </figure>
-          </div>
+              </figure>
+              <figure className="space-y-1">
+                <figcaption className="text-sm font-medium">
+                  Imported page {index + 1} (what readers will see)
+                </figcaption>
+                {loaded ? (
+                  <MangaPage
+                    page={loaded.page}
+                    style={loaded.style}
+                    scope="draft"
+                    fontClass={mangaFontVariables}
+                    label={`Imported page ${index + 1} of ${count}`}
+                  />
+                ) : (
+                  <p role="alert" className="text-sm text-danger">
+                    This page could not be loaded or did not pass the checks.
+                  </p>
+                )}
+              </figure>
+            </div>
+          </PageFrame>
         </section>
       ) : null}
     </div>

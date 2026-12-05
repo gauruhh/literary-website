@@ -59,8 +59,14 @@ export function MangaPage({
       aria-label={label}
       data-manga-scope={scope.replace(/[^a-z0-9-]/gi, "")}
       data-testid="manga-page"
-      className={`relative w-full overflow-hidden [&>svg]:h-auto [&>svg]:w-full ${fontClass}`}
-      style={page.w && page.h ? { aspectRatio: `${page.w} / ${page.h}` } : undefined}
+      className={`relative w-full overflow-x-clip [&>svg]:h-auto [&>svg]:w-full ${fontClass}`}
+      // Only a page that is one drawing has a known shape; an HTML page (article.pg with a
+      // panel grid) takes its natural height, so nothing below the first panel is cut off.
+      style={
+        page.root.t === "svg" && page.w && page.h
+          ? { aspectRatio: `${page.w} / ${page.h}` }
+          : undefined
+      }
     >
       {root}
     </div>

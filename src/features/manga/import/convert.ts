@@ -442,8 +442,9 @@ export function pageCandidates(doc: Document): Partial<Record<PageRule, Element[
 }
 
 function pageSize(root: Element): { w: number | null; h: number | null } {
-  const svg = root.localName === "svg" ? root : root.querySelector("svg");
-  if (!svg) return { w: null, h: null };
+  // Only a page that is itself one drawing has a fixed shape; an HTML page sizes to its content.
+  if (root.localName !== "svg") return { w: null, h: null };
+  const svg = root;
   const box = (svg.getAttribute("viewBox") ?? "")
     .trim()
     .split(/[\s,]+/)
