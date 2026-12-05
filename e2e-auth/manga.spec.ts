@@ -73,6 +73,50 @@ function draft(sectionId: string) {
   };
 }
 
+/**
+ * Watches requests to hosts other than the local app. The original's own outside links run
+ * inside the sandbox frame; each must be refused by its CSP (net::ERR_BLOCKED_BY_CSP), none may
+ * complete, and our own pages must never attempt any.
+ */
+function watchOutside(page: Page) {
+  const isOutside = (url: string) =>
+    /^https?:/.test(url) && !["127.0.0.1", "localhost"].includes(new URL(url).hostname);
+  const seen = {
+    fromOurPages: [] as string[],
+    fromOriginal: [] as string[],
+    blocked: [] as string[],
+    other: [] as string[],
+    finished: [] as string[],
+  };
+  page.on("request", (request) => {
+    if (!isOutside(request.url())) return;
+    const frame = request.frame();
+    const fromOriginal = frame !== page.mainFrame() && /\/sandbox$/.test(frame.url());
+    (fromOriginal ? seen.fromOriginal : seen.fromOurPages).push(request.url());
+  });
+  page.on("requestfailed", (request) => {
+    if (!isOutside(request.url())) return;
+    const reason = request.failure()?.errorText ?? "";
+    (/BLOCKED_BY_CSP|csp/i.test(reason) ? seen.blocked : seen.other).push(
+      `${request.url()} ${reason}`,
+    );
+  });
+  page.on("requestfinished", (request) => {
+    if (isOutside(request.url())) seen.finished.push(request.url());
+  });
+  return {
+    seen,
+    async verify() {
+      expect(seen.fromOurPages).toEqual([]);
+      await expect
+        .poll(() => seen.blocked.length + seen.other.length)
+        .toBe(seen.fromOriginal.length);
+      expect(seen.other).toEqual([]);
+      expect(seen.finished).toEqual([]);
+    },
+  };
+}
+
 async function addChapter(page: Page, slug: string) {
   await page.goto(`/admin/works/${work.id}`);
   await page.getByLabel("Chapter title").fill(`नमुना अध्याय ${slug} (placeholder)`);
@@ -270,22 +314,7 @@ test.describe("with the admin session", () => {
   test("review: the imported page renders with the site's fonts and no outside requests", async ({
     page,
   }) => {
-    // The original's own outside links (fonts, stylesheets) are attempted inside the sandbox
-    // frame and refused there by its CSP; nothing outside may be requested by our pages, and
-    // no outside request may get a response.
-    const outside: string[] = [];
-    const answered: string[] = [];
-    const isOutside = (url: string) =>
-      !["127.0.0.1", "localhost"].includes(new URL(url).hostname) && !url.startsWith("data:");
-    page.on("request", (request) => {
-      if (!isOutside(request.url())) return;
-      const frame = request.frame();
-      const fromOriginal = frame !== page.mainFrame() && /\/sandbox$/.test(frame.url());
-      if (!fromOriginal) outside.push(request.url());
-    });
-    page.on("response", (response) => {
-      if (isOutside(response.url())) answered.push(response.url());
-    });
+    const outside = watchOutside(page);
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.one}`);
     const imported = page.getByTestId("imported");
     await expect(imported).toBeVisible();
@@ -308,8 +337,7 @@ test.describe("with the admin session", () => {
     await expect(page.getByTestId("imported").getByTestId("manga-page")).toContainText(
       "Placeholder speech, page 2.",
     );
-    expect(outside).toEqual([]);
-    expect(answered).toEqual([]);
+    await outside.verify();
   });
 
   test("the original is isolated: no cookies, storage, parent or network", async ({
@@ -319,6 +347,7 @@ test.describe("with the admin session", () => {
     const outcome = await importInto(page, "two", file("placeholder-hostile.html", hostileManga()));
     expect(outcome.ok, outcome.message).toBe(true);
     const d = draft(chapters.two!);
+    const outside = watchOutside(page);
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.two}`);
     const probe = page.frameLocator("[data-testid=original-frame]").locator("#probe");
     await expect(probe).toContainText("fetch:", { timeout: 15_000 });
@@ -326,6 +355,10 @@ test.describe("with the admin session", () => {
     expect(result).not.toMatch(/READABLE|REACHED/);
     expect(result).toContain("origin:null");
     expect(result).toContain("fetch:blocked");
+    // The hostile original really tries to reach outside hosts, and every attempt is refused.
+    await expect.poll(() => outside.seen.fromOriginal.length).toBeGreaterThan(0);
+    await outside.verify();
+    expect(outside.seen.blocked.join(" ")).toMatch(/example\.org/);
 
     // The imported page keeps only the safe text.
     const rendered = page.getByTestId("imported").getByTestId("manga-page");

@@ -261,6 +261,11 @@ function convertNode(node: Node, depth: number, ctx: Context): MangaChild[] {
         ctx.report.add("warning", "image-removed", `An image was removed (${problem})`);
         return [];
       }
+      if ((tag === "use" || tag === "feImage") && name === "href") {
+        // Without its reference the element shows nothing; drop it rather than keep it empty.
+        ctx.report.add("warning", "reference-removed", `A reference outside the page was removed`);
+        return [];
+      }
       const editorMetadata = name.includes(":") && name !== "xml:space";
       ctx.report.add(
         editorMetadata || problem === "attribute not allowed" ? "info" : "warning",
