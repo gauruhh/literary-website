@@ -44,7 +44,16 @@ const version = z.coerce.number().int().min(1).max(2_147_483_647);
 const direction = z.coerce.number().pipe(z.union([z.literal(-1), z.literal(1)]));
 
 /** Database error codes → what the author is told (migration 9). */
-function explain(code: string | undefined, notFound: string): string {
+/** The database's own explanations for refusing to publish a manga chapter (migration 10). */
+const MANGA_PUBLISH_REFUSALS = new Set([
+  "There are no pages to publish.",
+  "Confirm the imported pages of this version before publishing.",
+  "Review and acknowledge the import warnings first.",
+  "Some pages use files that are not ready to be shown.",
+]);
+
+function explain(code: string | undefined, notFound: string, message?: string): string {
+  if (code === "22023" && message && MANGA_PUBLISH_REFUSALS.has(message)) return message;
   switch (code) {
     case "42501":
       return SESSION_EXPIRED;
@@ -207,7 +216,9 @@ export async function publishChapter(_: ActionState, formData: FormData): Promis
     p_expected_version: input.data.version,
   });
   if (error || !data || data.work_id !== input.data.workId) {
-    return { error: explain(error?.code, "This chapter no longer exists or is in Trash.") };
+    return {
+      error: explain(error?.code, "This chapter no longer exists or is in Trash.", error?.message),
+    };
   }
   await expireWork(supabase, data.work_id, await workSlug(supabase, data.work_id));
   redirect(`/admin/works/${data.work_id}/chapters/${data.id}?published=1`);

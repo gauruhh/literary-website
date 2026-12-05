@@ -1,6 +1,6 @@
 # Phase 3 M5, checkpoint 3: HTML/SVG manga importer (proposal for approval)
 
-Status: **COMPLETE 2026-12-05** (approved 2026-12-04, C3-1 to C3-8). CI: run 47526531905 passed; Admin auth run 47526532142 passed, 88 of 88. Owner acceptance of *Dui Dhukur* Parts 1 and 2 (browser-only dry run) pending.
+Status: **COMPLETE 2026-12-05** (approved 2026-12-04, C3-1 to C3-8). CI: run 47526531905 passed; Admin auth run 47526532142 passed, 88 of 88. **Owner acceptance 2026-12-05:** both *Dui Dhukur* chapters passed all 16 artistic fidelity checks and the 5 usability checks (page visibility, navigation position, scrolling, no artwork obstruction, chapter rendering), browser-only. Usability fix verified: Admin auth run 47529863646, 88/88. No further manual verification needed unless a regression appears.
 Owner conditions:
 - limits consistent with the approved M5 requirements;
 - font licences verified and fonts served locally;

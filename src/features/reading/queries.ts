@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
+import { mangaDocSchema, type MangaDoc } from "@/lib/manga/model";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 /*
@@ -77,11 +78,27 @@ export type PublishedChapter = {
   work: PublishedWork;
   slug: string;
   title: string;
-  doc: LiteraryDoc;
+  /** The text of a story or essay chapter; null for a manga or illustrated chapter. */
+  doc: LiteraryDoc | null;
+  /** The published pages of a manga or illustrated chapter (validated). */
+  manga: Pick<MangaDoc, "pages" | "style"> | null;
   index: number;
   previous: PublishedChapterSummary | null;
   next: PublishedChapterSummary | null;
 };
+
+const PAGED_KINDS = new Set(["manga", "illustrated"]);
+
+function publishedContent(
+  kind: string,
+  doc: unknown,
+  manga: unknown,
+): Pick<PublishedChapter, "doc" | "manga"> {
+  if (!PAGED_KINDS.has(kind)) return { doc: validDoc(doc, "chapter"), manga: null };
+  const parsed = mangaDocSchema.safeParse(manga);
+  if (!parsed.success) throw new Error("Published chapter pages did not pass validation");
+  return { doc: null, manga: { pages: parsed.data.pages, style: parsed.data.style } };
+}
 
 export async function getPublishedChapter(
   workSlug: string,
@@ -100,7 +117,7 @@ export async function getPublishedChapter(
 
   const { data, error } = await createSupabasePublicClient()
     .from("work_sections")
-    .select("slug, title, published_doc")
+    .select("slug, title, published_doc, published_manga_doc")
     .eq("work_id", work.id)
     .eq("slug", chapterSlug)
     .maybeSingle();
@@ -111,7 +128,7 @@ export async function getPublishedChapter(
     work,
     slug: data.slug,
     title: data.title,
-    doc: validDoc(data.published_doc, "chapter"),
+    ...publishedContent(work.kind, data.published_doc, data.published_manga_doc),
     index,
     previous: work.chapters[index - 1] ?? null,
     next: work.chapters[index + 1] ?? null,

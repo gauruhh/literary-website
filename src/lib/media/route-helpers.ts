@@ -12,6 +12,8 @@ export const EXT_BY_MIME: Record<string, string> = {
   // Manga originals: only ever sent as downloads or into the admin sandbox, never as /media/.
   "text/html": "html",
   "image/svg+xml": "svg",
+  // Manga page trees and stylesheets (validated JSON, rendered only by our reader).
+  "application/json": "json",
 };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

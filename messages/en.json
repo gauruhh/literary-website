@@ -123,5 +123,31 @@
     "emptyCollection": "No works are published in this collection yet.",
     "inLanguage": "Written in {lang}",
     "langMixed": "Nepali and English"
+  },
+  "MangaReader": {
+    "region": "Manga reader",
+    "previous": "Previous page",
+    "next": "Next page",
+    "counter": "Page {page} of {total}",
+    "counterSpread": "Pages {first}–{last} of {total}",
+    "goTo": "Page",
+    "layout": "Layout",
+    "single": "One page",
+    "spread": "Two pages",
+    "vertical": "Scroll",
+    "direction": "Reading direction",
+    "ltr": "Left to right",
+    "rtl": "Right to left",
+    "theme": "Theme",
+    "themeSystem": "As the device",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Actual size",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "loading": "Loading the page…",
+    "failed": "This page could not be shown."
   }
 }

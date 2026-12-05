@@ -123,5 +123,31 @@
     "emptyCollection": "यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन।",
     "inLanguage": "{lang}मा लेखिएको",
     "langMixed": "नेपाली र अङ्ग्रेजी"
+  },
+  "MangaReader": {
+    "region": "मङ्गा पाठक",
+    "previous": "अघिल्लो पृष्ठ",
+    "next": "अर्को पृष्ठ",
+    "counter": "पृष्ठ {page} / {total}",
+    "counterSpread": "पृष्ठ {first}–{last} / {total}",
+    "goTo": "पृष्ठ",
+    "layout": "ढाँचा",
+    "single": "एक पृष्ठ",
+    "spread": "दुई पृष्ठ",
+    "vertical": "स्क्रोल",
+    "direction": "पढ्ने दिशा",
+    "ltr": "बायाँबाट दायाँ",
+    "rtl": "दायाँबाट बायाँ",
+    "theme": "रङ",
+    "themeSystem": "यन्त्र अनुसार",
+    "themeLight": "उज्यालो",
+    "themeDark": "अँध्यारो",
+    "zoomIn": "ठूलो पार्नुहोस्",
+    "zoomOut": "सानो पार्नुहोस्",
+    "zoomReset": "वास्तविक आकार",
+    "fullscreen": "पूरा पर्दा",
+    "exitFullscreen": "पूरा पर्दाबाट निस्कनुहोस्",
+    "loading": "पृष्ठ खुल्दै छ…",
+    "failed": "यो पृष्ठ देखाउन सकिएन।"
   }
 }

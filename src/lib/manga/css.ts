@@ -12,9 +12,37 @@ import {
  * rule that fails is left out. The text is written by our code only, from parts that cannot
  * contain `{`, `}`, `;`, `<`, `>`, `\` or `@`.
  */
-export function scopedCss(rules: readonly StyleRule[], scope: string): string {
+export type ReaderTheme = "light" | "dark";
+
+const SCHEME = /\(prefers-color-scheme: (dark|light)\)/;
+
+/**
+ * The media condition of a rule when the reader forces a theme: the author's own
+ * `prefers-color-scheme` rules for that theme apply, those for the other theme do not.
+ * Returns undefined for "no condition left" and null for "drop the rule".
+ */
+function themedMedia(media: string, theme: ReaderTheme): string | undefined | null {
+  const match = SCHEME.exec(media);
+  if (!match) return media;
+  if (/,| or /.test(media)) return media; // combined conditions: left to the system setting
+  if (match[1] !== theme) return null;
+  const rest = media
+    .split(" and ")
+    .filter((part) => !SCHEME.test(part))
+    .join(" and ");
+  return rest === "" ? undefined : rest;
+}
+
+export function scopedCss(rules: readonly StyleRule[], scope: string, theme?: ReaderTheme): string {
   const out: string[] = [];
-  for (const rule of rules) {
+  for (const original of rules) {
+    let rule = original;
+    if (theme && rule.media !== undefined) {
+      const media = themedMedia(rule.media, theme);
+      if (media === null) continue;
+      rule = { ...rule, media };
+      if (media === undefined) delete rule.media;
+    }
     const selectors = rule.sel
       .split(",")
       .map((selector) => selector.trim())

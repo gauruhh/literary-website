@@ -65,18 +65,12 @@ export default async function EditChapterPage({
             {chapter.workStatus !== "published" ? " · the work itself is not published" : ""}
           </p>
           <div className="flex flex-wrap items-start gap-2">
-            {paged ? (
-              <p className="text-sm text-ink-muted">
-                Publishing manga chapters comes with the reader (next checkpoint).
-              </p>
-            ) : (
-              <Link
-                href={`/admin/works/${id}/chapters/${sectionId}/preview`}
-                className={adminStyles.primary}
-              >
-                Preview and publish
-              </Link>
-            )}
+            <Link
+              href={`/admin/works/${id}/chapters/${sectionId}/preview`}
+              className={adminStyles.primary}
+            >
+              Preview and publish
+            </Link>
             {chapter.status !== "draft" ? (
               <ActionButton
                 action={unpublishChapter}

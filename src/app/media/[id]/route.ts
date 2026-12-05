@@ -23,7 +23,8 @@ import { derivedPath, fetchObject } from "@/lib/media/storage-rest";
  *
  * Caching: `private, no-cache` and an ETag (Storage's content fingerprint). Browsers may keep
  * a copy but must ask again each time; shared caches never store it. Originals are never served
- * here, not even to the administrator.
+ * here, not even to the administrator. Manga page files (validated JSON, role page_tree) are
+ * served the same way: to visitors only while a published, public chapter lists them.
  */
 export async function GET(request: NextRequest, context: RouteContext<"/media/[id]">) {
   const { id } = await context.params;
@@ -36,9 +37,10 @@ export async function GET(request: NextRequest, context: RouteContext<"/media/[i
     .eq("id", id)
     .maybeSingle();
   const ext = row ? EXT_BY_MIME[row.mime] : undefined;
-  if (!row || !ext || row.role !== "variant" || (row.kind !== "image" && row.kind !== "pdf")) {
-    return notFound();
-  }
+  const servable =
+    (row?.role === "variant" && (row.kind === "image" || row.kind === "pdf")) ||
+    (row?.role === "page_tree" && row.kind === "page_tree" && row.mime === "application/json");
+  if (!row || !ext || !servable) return notFound();
 
   const isPdf = row.mime === "application/pdf";
   const decision = isPdf

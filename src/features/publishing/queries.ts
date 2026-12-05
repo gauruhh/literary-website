@@ -23,13 +23,19 @@ export function publicationStatus(
 
 function sectionStatus(
   status: string,
-  draft: { title: string; doc: unknown } | null,
-  published: { title: string | null; doc: unknown },
+  draft: { title: string; doc: unknown; manga_doc?: unknown } | null,
+  published: { title: string | null; doc: unknown; manga_doc?: unknown },
 ): PublicationStatus {
   if (status !== "published") return "draft";
   if (!draft) return "published";
+  // A manga chapter's published edition is its draft without the private import details.
+  const draftPages =
+    draft.manga_doc && typeof draft.manga_doc === "object"
+      ? Object.fromEntries(Object.entries(draft.manga_doc).filter(([key]) => key !== "import"))
+      : (draft.manga_doc ?? null);
   return draft.title === published.title &&
-    canonicalJson(draft.doc) === canonicalJson(published.doc)
+    canonicalJson(draft.doc) === canonicalJson(published.doc) &&
+    canonicalJson(draftPages) === canonicalJson(published.manga_doc ?? null)
     ? "published"
     : "changed";
 }
@@ -90,7 +96,7 @@ export async function listChapters(workId: string, includeTrash = false): Promis
   let query = supabase
     .from("work_sections")
     .select(
-      "id, slug, position, status, title, published_doc, deleted_at, work_section_drafts(title, doc)",
+      "id, slug, position, status, title, published_doc, published_manga_doc, deleted_at, work_section_drafts(title, doc, manga_doc)",
     )
     .eq("work_id", workId)
     .order("position", { ascending: true });
@@ -105,6 +111,7 @@ export async function listChapters(workId: string, includeTrash = false): Promis
     status: sectionStatus(row.status, row.work_section_drafts, {
       title: row.title,
       doc: row.published_doc,
+      manga_doc: row.published_manga_doc,
     }),
     inTrash: row.deleted_at !== null,
   }));
@@ -138,7 +145,7 @@ export async function getChapterForEditing(
   const { data, error } = await supabase
     .from("work_sections")
     .select(
-      "id, work_id, slug, status, title, published_doc, published_at, deleted_at, work_section_drafts(title, doc, version, updated_at), works(slug, kind, lang, status, deleted_at, work_drafts(title))",
+      "id, work_id, slug, status, title, published_doc, published_manga_doc, published_at, deleted_at, work_section_drafts(title, doc, manga_doc, version, updated_at), works(slug, kind, lang, status, deleted_at, work_drafts(title))",
     )
     .eq("id", sectionId)
     .eq("work_id", workId)
@@ -157,7 +164,11 @@ export async function getChapterForEditing(
     workInTrash: data.works.deleted_at !== null,
     slug: data.slug,
     lang: data.works.lang,
-    status: sectionStatus(data.status, draft, { title: data.title, doc: data.published_doc }),
+    status: sectionStatus(data.status, draft, {
+      title: data.title,
+      doc: data.published_doc,
+      manga_doc: data.published_manga_doc,
+    }),
     inTrash: data.deleted_at !== null,
     title: draft.title,
     doc: parsed.ok ? parsed.doc : { type: "doc", content: [] },

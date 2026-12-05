@@ -29,7 +29,18 @@ describe("interface messages (FR-19)", () => {
   });
 
   // Sample values for every placeholder argument used in the message files.
-  const SAMPLE = { minutes: 3, count: 2, number: 0, lang: "x", date: "x" };
+  const SAMPLE = {
+    minutes: 3,
+    count: 2,
+    number: 0,
+    lang: "x",
+    date: "x",
+    // MangaReader: filled in by the reader (raw texts, locale digits).
+    page: "1",
+    total: "2",
+    first: "1",
+    last: "2",
+  };
 
   it("every message formats without error in its locale", () => {
     for (const [locale, tree, flat] of [

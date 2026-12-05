@@ -655,6 +655,154 @@ test.describe("with the admin session", () => {
     ).toBeGreaterThanOrEqual(2);
   });
 
+  test("reader: draft preview, publication gate, visitor reading, unpublishing revokes the pages", async ({
+    page,
+    browser,
+  }) => {
+    await addChapter(page, "four");
+    const outcome = await importInto(
+      page,
+      "four",
+      file("placeholder-grid.html", gridManga(3, [3, 4, 2])),
+    );
+    expect(outcome.ok, outcome.message).toBe(true);
+    const d = draft(chapters.four!);
+    const trees = d.doc.pages.map((p) => p.tree);
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitorStatus = async (id: string) =>
+      (await visitor.request.get(`/media/${id}`)).status();
+    const direct = async (id: string) =>
+      (
+        await fetch(
+          `${supabaseUrl()}/storage/v1/object/authenticated/media-private/derived/${id}.json`,
+          {
+            headers: { apikey: publishableKey() },
+          },
+        )
+      ).status;
+
+    // Before publication: nothing for visitors, the publish button waits for the confirmation.
+    for (const id of [...trees, d.doc.style]) expect(await visitorStatus(id)).toBe(404);
+    const previewUrl = `/admin/works/${work.id}/chapters/${chapters.four}/preview`;
+    await page.goto(previewUrl);
+    await expect(page.getByTestId("publish-blocked")).toBeVisible();
+
+    // The draft in the real reader (page files through /media, admin only).
+    const reader = page.getByTestId("manga-reader");
+    // Keys go to the reader only when no form control has the focus (a select would take them).
+    const unfocus = () =>
+      page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
+    await expect(reader.getByTestId("manga-page")).toContainText("Placeholder page 1");
+    expect((await page.request.get(`/media/${trees[0]}`)).headers()["cache-control"]).toBe(
+      "private, no-cache",
+    );
+    await page.keyboard.press("ArrowRight");
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+    await expect(reader.getByTestId("manga-page")).toContainText("Placeholder page 2");
+    await expect(page).toHaveURL(/#p-2$/);
+    await page.keyboard.press("End");
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
+    await expect(reader.getByRole("button", { name: "Next page" })).toBeDisabled();
+    await page.keyboard.press("Home");
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
+    // Right to left: the left arrow key and the left control go forward.
+    await reader.getByLabel("Reading direction").selectOption("rtl");
+    await unfocus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+    const forward = (await reader.getByRole("button", { name: "Next page" }).boundingBox())!;
+    const pageBox = (await reader.getByTestId("manga-page").boundingBox())!;
+    expect(forward.x + forward.width).toBeLessThanOrEqual(pageBox.x + 1);
+    await reader.getByLabel("Reading direction").selectOption("ltr");
+    await unfocus();
+    // Zoom (keys and buttons), theme, page selector, and the scrolling layout.
+    await page.keyboard.press("+");
+    await expect(reader).toHaveAttribute("data-zoom", "1.25");
+    await reader.getByRole("button", { name: "Zoom in" }).click();
+    await expect(reader).toHaveAttribute("data-zoom", "1.5");
+    await unfocus();
+    await page.keyboard.press("0");
+    await expect(reader).toHaveAttribute("data-zoom", "1");
+    await reader.getByLabel("Theme").selectOption("dark");
+    await expect(reader).toHaveAttribute("data-theme", "dark");
+    await reader.getByLabel("Page", { exact: true }).selectOption("2");
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
+    await reader.getByLabel("Layout").selectOption("vertical");
+    await expect(reader.locator("[data-reader-page]")).toHaveCount(3);
+    await expect(reader.getByTestId("manga-page")).toHaveCount(3);
+    await reader.getByLabel("Layout").selectOption("single");
+    // Progress is remembered on the device.
+    await page.goto(previewUrl);
+    await expect(reader.getByTestId("page-counter")).toHaveText(/Page \d of 3/);
+    await page.goto(`${previewUrl}#p-2`);
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+
+    // Confirm, publish the chapter and the work.
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    const gate = page.getByTestId("import-confirmation");
+    if ((await gate.getByRole("checkbox").count()) > 0) await gate.getByRole("checkbox").check();
+    await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
+    await expect(page.getByTestId("import-confirmation")).toHaveAttribute("data-confirmed", "yes");
+    await page.goto(previewUrl);
+    await page.getByRole("button", { name: "Publish this version" }).click();
+    await expect(page).toHaveURL(/\?published=1$/);
+    await page.goto(`/admin/works/${work.id}/preview`);
+    await page.getByRole("button", { name: "Publish this version" }).click();
+    await expect(page).toHaveURL(/\?published=1$/);
+    expect(
+      sql(
+        `select (published_manga_doc ? 'import')::text || '/' || jsonb_array_length(published_manga_doc -> 'pages') from public.work_sections where id = ${quote(chapters.four!)}`,
+      ),
+    ).toBe("false/3");
+
+    // A visitor reads the chapter: pages only through the publication-aware route.
+    const reading = await visitor.newPage();
+    const outside: string[] = [];
+    reading.on("request", (request) => {
+      const url = new URL(request.url());
+      if (/^https?:$/.test(url.protocol) && !["127.0.0.1", "localhost"].includes(url.hostname)) {
+        outside.push(request.url());
+      }
+    });
+    await reading.goto(`/en/works/${work.slug}/four`);
+    const publicReader = reading.getByTestId("manga-reader");
+    await expect(publicReader.getByTestId("manga-page")).toContainText("Placeholder page 1");
+    await expect(publicReader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
+    await reading.keyboard.press("ArrowRight");
+    await expect(publicReader.getByTestId("manga-page")).toContainText("Placeholder page 2");
+    await reading.goto(`/ne/works/${work.slug}/four#p-3`);
+    await expect(reading.getByTestId("manga-reader").getByTestId("page-counter")).toHaveText(
+      "पृष्ठ ३ / ३",
+    );
+    for (const id of [...trees, d.doc.style]) expect(await visitorStatus(id)).toBe(200);
+    expect(await visitorStatus(d.doc.import.original)).toBe(404); // originals never
+    expect(outside).toEqual([]);
+    const axe = await new AxeBuilder({ page: reading })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .exclude("[data-testid=manga-page]")
+      .analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // Unpublishing the chapter revokes the pages on the next request (route and Storage).
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    await page.getByRole("button", { name: "Unpublish chapter" }).click();
+    await expect
+      .poll(() =>
+        sql(`select status from public.work_sections where id = ${quote(chapters.four!)}`),
+      )
+      .toBe("draft");
+    for (const id of [...trees, d.doc.style]) {
+      expect(await visitorStatus(id)).toBe(404);
+      expect(await direct(id)).toBeGreaterThanOrEqual(400);
+    }
+    await reading.goto(`/en/works/${work.slug}/four`);
+    await expect(reading.getByTestId("manga-reader")).toHaveCount(0);
+    // The administrator still previews the draft.
+    expect((await page.request.get(`/media/${trees[0]}`)).status()).toBe(200);
+    await visitor.close();
+  });
+
   test("the import screen and the dry run are accessible (axe, WCAG 2.2 AA)", async ({ page }) => {
     for (const path of [
       `/admin/works/${work.id}/chapters/${chapters.one}`,

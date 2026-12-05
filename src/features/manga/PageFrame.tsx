@@ -45,6 +45,8 @@ export function PageFrame({
   previous,
   next,
   children,
+  labels,
+  dir = "ltr",
 }: {
   /** Zero-based index of the page shown. */
   index: number;
@@ -52,27 +54,42 @@ export function PageFrame({
   previous: Control;
   next: Control;
   children: ReactNode;
+  /** Translated texts; English by default (admin screens). */
+  labels?: { previous: string; next: string; counter: string };
+  /** Right-to-left reading (manga): the next page is on the left. */
+  dir?: "ltr" | "rtl";
 }) {
+  const text = labels ?? {
+    previous: "Previous page",
+    next: "Next page",
+    counter: `Page ${index + 1} of ${count}`,
+  };
+  const previousControl = (
+    <NavControl
+      control={{ ...previous, disabled: previous.disabled || index <= 0 }}
+      label={text.previous}
+      glyph={dir === "rtl" ? "→" : "←"}
+    />
+  );
+  const nextControl = (
+    <NavControl
+      control={{ ...next, disabled: next.disabled || index >= count - 1 }}
+      label={text.next}
+      glyph={dir === "rtl" ? "←" : "→"}
+    />
+  );
   return (
     <div className="space-y-2" data-testid="page-frame">
       <p className="text-center text-sm" aria-live="polite" data-testid="page-counter">
-        Page {index + 1} of {count}
+        {text.counter}
       </p>
       <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] gap-1 sm:grid-cols-[3rem_minmax(0,1fr)_3rem] sm:gap-3">
         <div className="flex items-center justify-center">
-          <NavControl
-            control={{ ...previous, disabled: previous.disabled || index <= 0 }}
-            label="Previous page"
-            glyph="←"
-          />
+          {dir === "rtl" ? nextControl : previousControl}
         </div>
         <div className="min-w-0">{children}</div>
         <div className="flex items-center justify-center">
-          <NavControl
-            control={{ ...next, disabled: next.disabled || index >= count - 1 }}
-            label="Next page"
-            glyph="→"
-          />
+          {dir === "rtl" ? previousControl : nextControl}
         </div>
       </div>
     </div>

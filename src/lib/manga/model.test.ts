@@ -307,3 +307,32 @@ describe("container queries and range media conditions", () => {
     expect(scopedCss([{ ...rule, container: "x) { body { color: red" }], "[s]")).toBe("");
   });
 });
+
+describe("reader themes", () => {
+  const rules = [
+    { sel: ".a", decl: [["color", "#111"]] as [string, string][] },
+    {
+      sel: ".a",
+      decl: [["color", "#eee"]] as [string, string][],
+      media: "(prefers-color-scheme: dark)",
+    },
+    {
+      sel: ".b",
+      decl: [["color", "#000"]] as [string, string][],
+      media: "(min-width: 600px) and (prefers-color-scheme: light)",
+    },
+  ];
+  it("follows the device when no theme is forced", () => {
+    expect(scopedCss(rules, "[s]")).toContain("@media (prefers-color-scheme: dark)");
+  });
+  it("applies the author's dark rules unconditionally and drops the light ones", () => {
+    expect(scopedCss(rules, "[s]", "dark")).toBe(
+      "[s] .a { color: #111; }\n[s] .a { color: #eee; }",
+    );
+  });
+  it("applies the author's light rules, keeping their other conditions", () => {
+    expect(scopedCss(rules, "[s]", "light")).toBe(
+      "[s] .a { color: #111; }\n@media (min-width: 600px) { [s] .b { color: #000; } }",
+    );
+  });
+});
