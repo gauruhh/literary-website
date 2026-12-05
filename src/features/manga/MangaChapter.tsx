@@ -125,6 +125,7 @@ export async function MangaChapter({
             emptyText="No pages."
             listTestId="page-list"
             rowTestId="page-row"
+            messageTestId="page-reorder-message"
           />
         </section>
       ) : null}

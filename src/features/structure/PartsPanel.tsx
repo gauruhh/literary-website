@@ -40,6 +40,7 @@ export function PartsPanel({
         emptyText="No parts. Chapters are listed in one sequence."
         listTestId="part-list"
         rowTestId="part-row"
+        messageTestId="part-reorder-message"
       />
       {parts.map((part) => (
         <div key={part.id} id={`part-${part.slug}`}>

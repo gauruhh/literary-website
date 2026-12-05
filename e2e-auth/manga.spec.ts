@@ -741,6 +741,10 @@ test.describe("with the admin session", () => {
     // Confirm, publish the chapter and the work.
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
     const gate = page.getByTestId("import-confirmation");
+    // Ready once hydrated (a box ticked before hydration could be lost).
+    await expect(
+      gate.getByRole("button", { name: "Confirm the imported appearance" }),
+    ).toBeEnabled();
     if ((await gate.getByRole("checkbox").count()) > 0) await gate.getByRole("checkbox").check();
     await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
     await expect(page.getByTestId("import-confirmation")).toHaveAttribute("data-confirmed", "yes");
@@ -823,6 +827,7 @@ test.describe("with the admin session", () => {
         `select string_agg(slug, ',' order by position) from public.work_parts where work_id = ${quote(work.id)}`,
       );
     expect(order()).toBe("part-one,part-two");
+    await expect(page.locator('[data-testid="part-list"][data-ready]')).toBeVisible();
     await parts.getByRole("button", { name: "Move “Placeholder part two” up" }).click();
     await expect.poll(order).toBe("part-two,part-one");
 
@@ -865,6 +870,7 @@ test.describe("with the admin session", () => {
     // Page order: the draft changes (audited), the published edition does not until republished.
     const before = draft(chapters.four!);
     const pageList = page.getByTestId("page-order");
+    await expect(page.locator('[data-testid="page-list"][data-ready]')).toBeVisible();
     await pageList.getByRole("button", { name: "Move “Page 1” down" }).click();
     await expect
       .poll(() =>
@@ -884,6 +890,9 @@ test.describe("with the admin session", () => {
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
     const gate = page.getByTestId("import-confirmation");
     if ((await gate.getAttribute("data-confirmed")) === "no") {
+      await expect(
+        gate.getByRole("button", { name: "Confirm the imported appearance" }),
+      ).toBeEnabled();
       if ((await gate.getByRole("checkbox").count()) > 0) await gate.getByRole("checkbox").check();
       await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
       await expect(page.getByTestId("import-confirmation")).toHaveAttribute(
@@ -919,7 +928,9 @@ test.describe("with the admin session", () => {
 
     // Removing a part keeps its chapters.
     await page.goto(`/admin/works/${work.id}`);
-    await page.getByRole("button", { name: "Remove part “Placeholder part two”" }).click();
+    const remove = page.getByRole("button", { name: "Remove part “Placeholder part two”" });
+    await expect(remove).toBeEnabled();
+    await remove.click();
     await expect.poll(order).toBe("part-one");
     expect(
       sql(

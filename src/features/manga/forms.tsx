@@ -23,7 +23,7 @@ export function ConfirmImportForm({
       <input type="hidden" name="version" value={version} />
       {warnings > 0 ? (
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="acknowledge" className="mt-1 h-4 w-4" />
+          <input type="checkbox" name="acknowledge" className="mt-1 h-4 w-4" disabled={!hydrated} />
           <span>
             I have reviewed the {warnings} warning{warnings === 1 ? "" : "s"} above and compared the
             pages with the original.

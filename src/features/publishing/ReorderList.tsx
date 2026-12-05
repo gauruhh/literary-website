@@ -57,6 +57,7 @@ export function ReorderList({
   emptyText,
   listTestId,
   rowTestId,
+  messageTestId = "reorder-message",
 }: {
   items: ReorderItem[];
   move: Action;
@@ -67,6 +68,8 @@ export function ReorderList({
   emptyText: string;
   listTestId: string;
   rowTestId: string;
+  /** Test id of the message area (unique when a page has more than one list). */
+  messageTestId?: string;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -257,7 +260,7 @@ export function ReorderList({
           })}
         </ol>
       )}
-      <div ref={messageRef} tabIndex={-1} data-testid="reorder-message" className="min-h-6">
+      <div ref={messageRef} tabIndex={-1} data-testid={messageTestId} className="min-h-6">
         <p role="status" className="text-sm text-ink-muted">
           {message?.kind === "status" ? message.text : ""}
         </p>
