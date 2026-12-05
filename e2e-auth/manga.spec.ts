@@ -270,10 +270,21 @@ test.describe("with the admin session", () => {
   test("review: the imported page renders with the site's fonts and no outside requests", async ({
     page,
   }) => {
+    // The original's own outside links (fonts, stylesheets) are attempted inside the sandbox
+    // frame and refused there by its CSP; nothing outside may be requested by our pages, and
+    // no outside request may get a response.
     const outside: string[] = [];
+    const answered: string[] = [];
+    const isOutside = (url: string) =>
+      !["127.0.0.1", "localhost"].includes(new URL(url).hostname) && !url.startsWith("data:");
     page.on("request", (request) => {
-      const host = new URL(request.url()).hostname;
-      if (!["127.0.0.1", "localhost"].includes(host)) outside.push(request.url());
+      if (!isOutside(request.url())) return;
+      const frame = request.frame();
+      const fromOriginal = frame !== page.mainFrame() && /\/sandbox$/.test(frame.url());
+      if (!fromOriginal) outside.push(request.url());
+    });
+    page.on("response", (response) => {
+      if (isOutside(response.url())) answered.push(response.url());
     });
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.one}`);
     const imported = page.getByTestId("imported");
@@ -298,6 +309,7 @@ test.describe("with the admin session", () => {
       "Placeholder speech, page 2.",
     );
     expect(outside).toEqual([]);
+    expect(answered).toEqual([]);
   });
 
   test("the original is isolated: no cookies, storage, parent or network", async ({
