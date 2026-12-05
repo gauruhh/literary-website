@@ -6,6 +6,7 @@ import { detectMarkup } from "@/lib/media/markup";
 import { scopedCss } from "./css";
 import {
   attributeProblem,
+  containerProblem,
   declarationProblem,
   mangaDocSchema,
   mediaProblem,
@@ -277,5 +278,32 @@ describe("HTML and SVG originals are identified from their bytes", () => {
     expect(detectMarkup(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe])).ok).toBe(false);
     expect(detectMarkup(bytes("plain text")).ok).toBe(false);
     expect(detectMarkup(bytes("<script>alert(1)</script>")).ok).toBe(false);
+  });
+});
+
+describe("container queries and range media conditions", () => {
+  it("accepts container and range conditions, refuses anything else", () => {
+    expect(containerProblem("(min-width: 500px)")).toBeNull();
+    expect(containerProblem("panel (width > 30em) and (orientation: landscape)")).toBeNull();
+    expect(containerProblem("style(--x: 1)")).not.toBeNull();
+    expect(containerProblem("(min-width: 1px) { } .x")).not.toBeNull();
+    expect(mediaProblem("(width <= 600px)")).toBeNull();
+  });
+
+  it("serialises a rule inside @container (and @media) under the scope", () => {
+    const rule = {
+      sel: ".t",
+      decl: [["font-size", "clamp(18px, 5cqw, 40px)"]] as [string, string][],
+      container: "(min-width: 500px)",
+      media: "(prefers-color-scheme: dark)",
+    };
+    expect(styleFileProblems({ v: 1, kind: "style", rules: [rule] })).toEqual([]);
+    expect(scopedCss([rule], "[s]")).toBe(
+      "@media (prefers-color-scheme: dark) { @container (min-width: 500px) { [s] .t { font-size: clamp(18px, 5cqw, 40px); } } }",
+    );
+    expect(
+      styleFileProblems({ v: 1, kind: "style", rules: [{ ...rule, container: "style(--a)" }] }),
+    ).not.toEqual([]);
+    expect(scopedCss([{ ...rule, container: "x) { body { color: red" }], "[s]")).toBe("");
   });
 });

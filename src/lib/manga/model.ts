@@ -29,7 +29,12 @@ export type PageFile = {
   h: number | null;
   root: MangaElement;
 };
-export type StyleRule = { sel: string; decl: [string, string][]; media?: string };
+export type StyleRule = {
+  sel: string;
+  decl: [string, string][];
+  media?: string;
+  container?: string;
+};
 export type StyleFile = { v: 1; kind: "style"; rules: StyleRule[] };
 
 /* ── Elements ──────────────────────────────────────────────────────────────────────────── */
@@ -592,6 +597,9 @@ const CSS_PROPERTIES = [
   "writing-mode",
   "text-orientation",
   "content",
+  "container",
+  "container-type",
+  "container-name",
   "quotes",
   "list-style",
   "list-style-type",
@@ -751,8 +759,21 @@ export function selectorProblem(selector: string): string | null {
   return null;
 }
 
-const MEDIA_CONDITION =
-  /^(?:(?:only |not )?(?:screen|all)(?: and )?)?(?:\((?:prefers-color-scheme: (?:dark|light)|(?:min|max)-(?:width|height): [0-9.]{1,6}(?:px|em|rem)|orientation: (?:portrait|landscape))\)(?: and | or |, )?)*$/;
+/** One size test: `(min-width: 40em)` or the range form `(width < 600px)`. */
+const SIZE_TEST = String.raw`(?:min-|max-)?(?:width|height|inline-size|block-size): [0-9.]{1,6}(?:px|em|rem)|(?:width|height|inline-size|block-size) [<>]=? [0-9.]{1,6}(?:px|em|rem)`;
+const MEDIA_CONDITION = new RegExp(
+  String.raw`^(?:(?:only |not )?(?:screen|all)(?: and )?)?(?:\((?:prefers-color-scheme: (?:dark|light)|${SIZE_TEST}|orientation: (?:portrait|landscape))\)(?: and | or |, )?)*$`,
+);
+const CONTAINER_CONDITION = new RegExp(
+  String.raw`^(?:[a-z][a-z0-9-]{0,40} )?(?:not )?(?:\((?:${SIZE_TEST}|orientation: (?:portrait|landscape))\)(?: and | or )?)+$`,
+);
+
+/** Why an @container condition is refused (an optional container name, then size tests). */
+export function containerProblem(condition: string): string | null {
+  return condition.length <= 200 && CONTAINER_CONDITION.test(condition.trim())
+    ? null
+    : "container condition not allowed";
+}
 
 export function mediaProblem(condition: string): string | null {
   return condition.length <= 200 && MEDIA_CONDITION.test(condition.trim())
@@ -869,7 +890,7 @@ export function styleFileProblems(value: unknown): string[] {
     if (issues.length > 20) return;
     if (typeof rule !== "object" || rule === null) return void issues.push(`rule ${index}`);
     const r = rule as Record<string, unknown>;
-    if (Object.keys(r).some((key) => !["sel", "decl", "media"].includes(key))) {
+    if (Object.keys(r).some((key) => !["sel", "decl", "media", "container"].includes(key))) {
       issues.push(`rule ${index}: unknown field`);
     }
     if (typeof r.sel !== "string") return void issues.push(`rule ${index}: selector`);
@@ -879,6 +900,10 @@ export function styleFileProblems(value: unknown): string[] {
     }
     if (r.media !== undefined) {
       const problem = typeof r.media === "string" ? mediaProblem(r.media) : "media";
+      if (problem) issues.push(`rule ${index}: ${problem}`);
+    }
+    if (r.container !== undefined) {
+      const problem = typeof r.container === "string" ? containerProblem(r.container) : "container";
       if (problem) issues.push(`rule ${index}: ${problem}`);
     }
     if (!Array.isArray(r.decl)) return void issues.push(`rule ${index}: declarations`);

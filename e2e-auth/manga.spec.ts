@@ -8,6 +8,7 @@ import {
   containerManga,
   dataPageManga,
   entitySvg,
+  gridManga,
   hostileManga,
   standaloneSvg,
 } from "../tests/support/manga-fixtures";
@@ -75,7 +76,8 @@ function draft(sectionId: string) {
 
 /**
  * Watches requests to hosts other than the local app. The original's own outside links run
- * inside the sandbox frame; each must be refused by its CSP (net::ERR_BLOCKED_BY_CSP), none may
+ * inside the sandbox frame; each must be refused by the browser before it is sent (its CSP, or
+ * the same-origin rule for SVG <use>: reasons "csp" and "origin"), none may
  * complete, and our own pages must never attempt any.
  */
 function watchOutside(page: Page) {
@@ -97,7 +99,7 @@ function watchOutside(page: Page) {
   page.on("requestfailed", (request) => {
     if (!isOutside(request.url())) return;
     const reason = request.failure()?.errorText ?? "";
-    (/BLOCKED_BY_CSP|csp/i.test(reason) ? seen.blocked : seen.other).push(
+    (/BLOCKED_BY_CSP|^csp$|^origin$/i.test(reason) ? seen.blocked : seen.other).push(
       `${request.url()} ${reason}`,
     );
   });
@@ -245,6 +247,115 @@ test.describe("with the admin session", () => {
     );
     await expect(importer.getByTestId("import-error")).toBeVisible();
     expect(sent).toEqual([]);
+  });
+
+  test("dry run of the chapters' structure: article.pg pages, shared defs, grid, container units, bubble tails", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    await page.goto("/admin/media/manga-check");
+    const importer = page.getByTestId("manga-importer");
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET") posts.push(request.url());
+    });
+    const text = gridManga(2, [3, 4]);
+    await importer
+      .getByLabel("HTML or SVG manga file")
+      .setInputFiles(file("placeholder-grid.html", text));
+    await expect(importer.getByRole("heading", { name: "Found 2 pages" })).toBeVisible();
+    await expect(importer.getByLabel("How pages were found")).toHaveValue("data-page");
+    const report = JSON.parse(
+      (await importer.getByTestId("import-report").textContent()) ?? "{}",
+    ) as {
+      report: { code: string }[];
+    };
+    const codes = report.report.map((r) => r.code);
+    expect(codes).toEqual(
+      expect.arrayContaining(["shared-defs", "controls", "script", "font-link"]),
+    );
+    expect(codes).not.toContain("css-container");
+
+    const rendered = importer.getByTestId("manga-page");
+    const article = rendered.locator("article.pg");
+    await expect(article).toHaveCount(1);
+    await expect(rendered.locator(".panel")).toHaveCount(3);
+    // Shared definitions copied in and referenced; SVG geometry attributes kept.
+    await expect(rendered.locator("pattern#s-halftone")).toHaveAttribute(
+      "patternTransform",
+      "rotate(45)",
+    );
+    await expect(rendered.locator("linearGradient#s-sky")).toHaveCount(1);
+    const art = rendered.locator(".panel.wide svg.art");
+    await expect(art).toHaveAttribute("preserveAspectRatio", "xMidYMid slice");
+    await expect(art).toHaveAttribute("viewBox", "0 0 400 260");
+    await expect(art.locator("rect").first()).toHaveAttribute("fill", "url(#s-sky)");
+    await expect(art.locator("rect").nth(1)).toHaveAttribute("fill", "url(#s-halftone)");
+    await expect(art.locator("g")).toHaveAttribute(
+      "transform",
+      "translate(200 150) rotate(-8) scale(1.2)",
+    );
+    // The file's navigation is gone; the importer's own controls remain.
+    expect(await rendered.locator("button, script, nav").count()).toBe(0);
+
+    const css = (selector: string, pseudo: string | null, property: string) =>
+      rendered
+        .locator(selector)
+        .first()
+        .evaluate((el, [p, prop]) => getComputedStyle(el, p).getPropertyValue(prop!), [
+          pseudo,
+          property,
+        ] as const);
+    // Grid: the wide panel spans both columns.
+    const wide = (await rendered.locator(".panel.wide").boundingBox())!;
+    const second = (await rendered.locator(".panel").nth(1).boundingBox())!;
+    expect(second.width).toBeLessThan(wide.width * 0.6);
+    expect(wide.width).toBeGreaterThan(200);
+    // Container units, clamp() and @container.
+    const title = Number.parseFloat(await css(".pg-title", null, "font-size"));
+    expect(title).toBeGreaterThanOrEqual(18);
+    expect(title).toBeLessThanOrEqual(40);
+    expect(await css(".pg-title", null, "color")).toBe("rgb(20, 40, 160)");
+    expect(await css(".pg-title", null, "font-family")).toMatch(/Bangers/i);
+    expect(await css(".say", null, "font-family")).toMatch(/Patrick/i);
+    expect(await css(".panel", null, "container-type")).toBe("inline-size");
+    // Dialogue positioned absolutely; tails drawn by ::before / ::after.
+    expect(await css(".say", null, "position")).toBe("absolute");
+    expect(await css(".say", "::after", "content")).toBe('""');
+    expect(await css(".say", "::after", "border-top-width")).toBe("12px");
+    expect(await css(".think", "::before", "width")).toBe("12px");
+    expect(await css(".think", "::after", "width")).toBe("7px");
+
+    // Fidelity of the drawing (pattern, gradient, transforms, preserveAspectRatio) against the
+    // original rendered on its own, at the same size.
+    const original = await browser.newPage();
+    await original.route(/^https?:/, (route) => route.abort());
+    await original.setContent(text);
+    const box = (await art.boundingBox())!;
+    await original.evaluate(
+      (width) => {
+        for (const element of document.querySelectorAll<HTMLElement>(".panel.wide")) {
+          element.style.width = `${width}px`;
+        }
+      },
+      Math.round(box.width) + 6,
+    );
+    const grey = async (png: Buffer) =>
+      sharp(png).resize(320, 208, { fit: "fill" }).greyscale().raw().toBuffer();
+    const [a, b] = await Promise.all([
+      original.locator(".panel.wide svg.art").first().screenshot().then(grey),
+      art.screenshot().then(grey),
+    ]);
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 1) diff += Math.abs(a[i]! - b[i]!);
+    const mean = Number((diff / a.length / 255).toFixed(4));
+    record(testInfo, "fidelity: grid panel drawing, mean pixel difference (0–1)", mean);
+    expect(mean).toBeLessThan(0.03);
+    await original.close();
+
+    await importer.getByRole("button", { name: "Next page" }).click();
+    await expect(importer.getByTestId("manga-page").locator(".panel")).toHaveCount(4);
+    expect(posts).toEqual([]);
   });
 
   test("import: original kept byte for byte and private, pages stored, nothing public", async ({

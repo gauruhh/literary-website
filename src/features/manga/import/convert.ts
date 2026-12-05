@@ -9,6 +9,7 @@ import {
   SVG_TAGS,
   attributeProblem,
   declarationProblem,
+  containerProblem,
   mediaProblem,
   pageFileProblems,
   selectorProblem,
@@ -116,12 +117,19 @@ type Context = {
   report: Report;
   page: number;
   prefix: string;
+  /** Ids defined outside the pages (shared definitions); they keep one "s-" prefix. */
+  shared: ReadonlySet<string>;
   nodes: number;
   pageNodes: number;
 };
 
-const rewriteLocalUrls = (value: string, prefix: string) =>
-  value.replace(/url\(\s*(['"]?)#([A-Za-z][A-Za-z0-9_.:-]*)\1\s*\)/g, `url(#${prefix}$2)`);
+const localId = (ctx: Pick<Context, "prefix" | "shared">, id: string) =>
+  (ctx.shared.has(id) ? "s-" : ctx.prefix) + id;
+const rewriteLocalUrls = (value: string, ctx: Pick<Context, "prefix" | "shared">) =>
+  value.replace(
+    /url\(\s*(['"]?)#([A-Za-z][A-Za-z0-9_.:-]*)\1\s*\)/g,
+    (_, __, id: string) => `url(#${localId(ctx, id)})`,
+  );
 
 /** Copies the allowed declarations of a CSSStyleDeclaration (always longhands). */
 function convertDeclarations(
@@ -252,9 +260,9 @@ function convertNode(node: Node, depth: number, ctx: Context): MangaChild[] {
       style["font-family"] = mapFontFamily(value, ctx.report);
       continue;
     }
-    if (name === "id") value = ctx.prefix + value;
-    if (name === "href" && value.startsWith("#")) value = `#${ctx.prefix}${value.slice(1)}`;
-    if (/url\s*\(/i.test(value)) value = rewriteLocalUrls(value, ctx.prefix);
+    if (name === "id") value = localId(ctx, value);
+    if (name === "href" && value.startsWith("#")) value = `#${localId(ctx, value.slice(1))}`;
+    if (/url\s*\(/i.test(value)) value = rewriteLocalUrls(value, ctx);
     const problem = attributeProblem(tag, name, value);
     if (problem) {
       if ((tag === "image" && name === "href") || (tag === "img" && name === "src")) {
@@ -288,7 +296,7 @@ function convertNode(node: Node, depth: number, ctx: Context): MangaChild[] {
   const inline = inlineStyle(element.getAttribute("style"));
   if (inline && inline.length > 0) {
     for (const [property, value] of convertDeclarations(inline, ctx.report, (v) =>
-      rewriteLocalUrls(v, ctx.prefix),
+      rewriteLocalUrls(v, ctx),
     )) {
       style[property] = value;
     }
@@ -314,7 +322,40 @@ function convertNode(node: Node, depth: number, ctx: Context): MangaChild[] {
 /* ── Pages ────────────────────────────────────────────────────────────────────────────── */
 
 const topLevelSvgs = (root: ParentNode) =>
-  Array.from(root.querySelectorAll("svg")).filter((svg) => !svg.parentElement?.closest("svg"));
+  Array.from(root.querySelectorAll("svg")).filter(
+    (svg) => !svg.parentElement?.closest("svg") && !isDefinitionsOnly(svg),
+  );
+
+/*
+ * Pages marked by the author: data-page, data-n, article.pg / .page / .pg, or an id such as
+ * page-3, pg3 or p-3. Only the outermost marked element counts (panels inside a page may carry
+ * data-n too).
+ */
+const PAGE_MARKERS = "[data-page], [data-n], article.pg, .pg, .page, [id]";
+const PAGE_ID = /^(?:page|pg|p)[-_]?\d{1,4}$/i;
+function isPageMarker(element: Element): boolean {
+  return (
+    element.hasAttribute("data-page") ||
+    element.hasAttribute("data-n") ||
+    element.classList.contains("pg") ||
+    element.classList.contains("page") ||
+    PAGE_ID.test(element.id)
+  );
+}
+function hasMarkedAncestor(element: Element): boolean {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (isPageMarker(parent)) return true;
+  }
+  return false;
+}
+
+/** An <svg> that only defines things (patterns, gradients, symbols) for other drawings. */
+const DEFINITION_TAGS = new Set(["defs", "symbol", "style", "title", "desc", "metadata"]);
+function isDefinitionsOnly(element: Element): boolean {
+  if (element.localName !== "svg") return false;
+  const children = Array.from(element.children);
+  return children.length > 0 && children.every((child) => DEFINITION_TAGS.has(child.localName));
+}
 
 function containerPages(doc: Document): Element[] | null {
   const svgs = topLevelSvgs(doc.body ?? doc);
@@ -337,8 +378,9 @@ function containerPages(doc: Document): Element[] | null {
 
 export function pageCandidates(doc: Document): Partial<Record<PageRule, Element[]>> {
   const candidates: Partial<Record<PageRule, Element[]>> = {};
-  const marked = Array.from(doc.querySelectorAll("[data-page]")).filter(
-    (element) => !element.parentElement?.closest("[data-page]"),
+  const marked = Array.from(doc.querySelectorAll(PAGE_MARKERS)).filter(
+    (element) =>
+      isPageMarker(element) && !hasMarkedAncestor(element) && !isDefinitionsOnly(element),
   );
   if (marked.length > 0) candidates["data-page"] = marked;
   const containers = containerPages(doc);
@@ -404,6 +446,7 @@ function rewriteSelector(selector: string, ids: Map<string, string[]>, report: R
 function collectRules(
   cssRules: CSSRuleList,
   media: string | undefined,
+  container: string | undefined,
   ids: Map<string, string[]>,
   report: Report,
   out: StyleRule[],
@@ -430,9 +473,12 @@ function collectRules(
         return ok && !/url\s*\(\s*['"]?[^#'"\s]/i.test(mapped) ? mapped : null;
       });
       if (decl.length === 0) continue;
-      out.push(
-        media ? { sel: selectors.join(", "), decl, media } : { sel: selectors.join(", "), decl },
-      );
+      out.push({
+        sel: selectors.join(", "),
+        decl,
+        ...(media ? { media } : {}),
+        ...(container ? { container } : {}),
+      });
     } else if (rule instanceof CSSMediaRule) {
       const condition = rule.conditionText ?? rule.media.mediaText;
       if (mediaProblem(condition)) {
@@ -446,10 +492,22 @@ function collectRules(
       collectRules(
         rule.cssRules,
         media ? `${media} and ${condition}` : condition,
+        container,
         ids,
         report,
         out,
       );
+    } else if (typeof CSSContainerRule !== "undefined" && rule instanceof CSSContainerRule) {
+      const condition = rule.conditionText.trim();
+      if (container || containerProblem(condition)) {
+        report.add(
+          "warning",
+          "css-container",
+          "Some @container rules use conditions that are not supported",
+        );
+        continue;
+      }
+      collectRules(rule.cssRules, media, condition, ids, report, out);
     } else if (rule instanceof CSSFontFaceRule) {
       const family = rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
       if (APPROVED_FONTS[family.toLowerCase()]) {
@@ -548,7 +606,31 @@ export function convertManga(
   // Pages.
   const ids = new Map<string, string[]>();
   const pages: PageFile[] = [];
-  const ctx: Context = { report, page: 0, prefix: "", nodes: 0, pageNodes: 0 };
+  // Definitions outside every page (a hidden <svg><defs> with patterns and gradients, say) are
+  // shared: each page gets a copy, under one "s-" prefix so url(#id) works on every page.
+  const sharedDefs = Array.from(doc.querySelectorAll("defs, symbol")).filter(
+    (element) =>
+      !roots.some((root) => root.contains(element)) &&
+      !element.parentElement?.closest("defs, symbol"),
+  );
+  const shared = new Set<string>();
+  for (const element of sharedDefs) {
+    for (const node of [element, ...Array.from(element.querySelectorAll("[id]"))]) {
+      const id = node.getAttribute("id");
+      if (id) {
+        shared.add(id);
+        ids.set(id, [`s-${id}`]);
+      }
+    }
+  }
+  if (sharedDefs.length > 0) {
+    report.add(
+      "info",
+      "shared-defs",
+      "Drawing definitions outside the pages (patterns, gradients) were copied into each page",
+    );
+  }
+  const ctx: Context = { report, page: 0, prefix: "", shared, nodes: 0, pageNodes: 0 };
   try {
     roots.forEach((root, index) => {
       ctx.page = index + 1;
@@ -556,14 +638,29 @@ export function convertManga(
       ctx.pageNodes = 0;
       for (const element of [root, ...Array.from(root.querySelectorAll("[id]"))]) {
         const id = element.getAttribute("id");
-        if (id) ids.set(id, [...(ids.get(id) ?? []), ctx.prefix + id]);
+        if (id && !shared.has(id)) ids.set(id, [...(ids.get(id) ?? []), ctx.prefix + id]);
       }
       const converted = convertNode(root, 0, ctx);
+      const definitions = sharedDefs.flatMap((element) => convertNode(element, 1, ctx));
       const tree = converted.find((child): child is MangaElement => typeof child !== "string");
-      const pageRoot: MangaElement =
+      let pageRoot: MangaElement =
         converted.length === 1 && tree
           ? tree
           : { t: "div", ...(converted.length ? { c: converted } : {}) };
+      if (definitions.length > 0) {
+        // Appended last so :first-child rules are unaffected; never display:none (Chromium
+        // does not paint gradients and patterns defined in a hidden subtree).
+        const holder: MangaElement =
+          pageRoot.t === "svg"
+            ? { t: "defs", c: definitions }
+            : {
+                t: "svg",
+                a: { width: "0", height: "0", "aria-hidden": "true" },
+                s: { position: "absolute", overflow: "hidden" },
+                c: definitions,
+              };
+        pageRoot = { ...pageRoot, c: [...(pageRoot.c ?? []), holder] };
+      }
       pages.push({ v: 1, kind: "page", id: `p${index + 1}`, ...pageSize(root), root: pageRoot });
     });
   } catch (error) {
@@ -583,7 +680,7 @@ export function convertManga(
       report.add("warning", "css-unreadable", "A stylesheet could not be read and was skipped");
       continue;
     }
-    collectRules(sheet.cssRules, undefined, ids, report, styleRules);
+    collectRules(sheet.cssRules, undefined, undefined, ids, report, styleRules);
   }
   if (styleRules.length > L.maxCssRules) return fail("The file has too many CSS rules to import.");
   const style: StyleFile = { v: 1, kind: "style", rules: styleRules };

@@ -1,4 +1,10 @@
-import { declarationProblem, mediaProblem, selectorProblem, type StyleRule } from "./model";
+import {
+  containerProblem,
+  declarationProblem,
+  mediaProblem,
+  selectorProblem,
+  type StyleRule,
+} from "./model";
 
 /**
  * Serialises a validated stylesheet, scoped under one page container (plan 2.2 step 5). Every
@@ -20,11 +26,16 @@ export function scopedCss(rules: readonly StyleRule[], scope: string): string {
       ([property, value]) => !declarationProblem(property, value),
     );
     if (selectors.length === 0 || declarations.length === 0) continue;
-    const body = `${selectors.join(", ")} { ${declarations.map(([p, v]) => `${p}: ${v};`).join(" ")} }`;
+    let body = `${selectors.join(", ")} { ${declarations.map(([p, v]) => `${p}: ${v};`).join(" ")} }`;
+    if (rule.container !== undefined) {
+      if (containerProblem(rule.container)) continue;
+      body = `@container ${rule.container} { ${body} }`;
+    }
     if (rule.media !== undefined) {
       if (mediaProblem(rule.media)) continue;
-      out.push(`@media ${rule.media} { ${body} }`);
-    } else out.push(body);
+      body = `@media ${rule.media} { ${body} }`;
+    }
+    out.push(body);
   }
   return out.join("\n");
 }

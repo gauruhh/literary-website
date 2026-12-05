@@ -157,3 +157,82 @@ export function hostileManga(): string {
 </script>
 </body></html>`;
 }
+
+/**
+ * F: the structure of the owner's chapters, with FABRICATED placeholder content only:
+ * article.pg pages carrying data-n and page ids; a hidden SVG of shared definitions (a halftone
+ * pattern and a linear gradient) used by every page through url(#id); a responsive panel grid
+ * with full-width panels, container-relative sizing (container-type, cqw, @container) and
+ * clamp(); absolutely positioned dialogue; speech and thought bubbles whose tails are drawn by
+ * ::before and ::after; SVG transforms, viewBox and preserveAspectRatio; Bangers and Patrick
+ * Hand; and the file's own JavaScript navigation.
+ */
+export function gridManga(pages = 2, panelsPerPage = [3, 4]): string {
+  const panel = (page: number, n: number, wide: boolean) => `
+    <div class="panel${wide ? " wide" : ""}" data-n="${n}">
+      <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" class="art">
+        <rect width="400" height="260" fill="url(#sky)"/>
+        <rect width="400" height="260" fill="url(#halftone)" opacity="0.5"/>
+        <g transform="translate(200 150) rotate(-8) scale(1.2)">
+          <circle r="${30 + n * 4}" fill="#f4c542" stroke="#111" stroke-width="4"/>
+          <path d="M-40 40 Q0 70 40 40" fill="none" stroke="#111" stroke-width="5"/>
+        </g>
+      </svg>
+      <p class="say" style="left: 6%; top: 8%">Placeholder line ${page}.${n}</p>
+      ${n % 2 === 0 ? `<p class="think" style="right: 6%; bottom: 10%">नमुना सोच ${page}.${n}</p>` : ""}
+      <span class="sfx">BAM ${n}</span>
+    </div>`;
+  const articles = Array.from({ length: pages }, (_, i) => {
+    const count = panelsPerPage[i % panelsPerPage.length]!;
+    const panels = Array.from({ length: count }, (_, j) => panel(i + 1, j + 1, j === 0)).join("");
+    return `<article class="pg" id="page-${i + 1}" data-n="${i + 1}">
+    <h2 class="pg-title">Placeholder page ${i + 1}</h2>
+    <div class="grid">${panels}</div>
+  </article>`;
+  }).join("\n");
+  return `<!DOCTYPE html>
+<html lang="ne"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Placeholder grid manga</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #111; --paper: #fffdf5; }
+  body { margin: 0; background: #ddd; font-family: "Patrick Hand", cursive; }
+  .pg { container-type: inline-size; max-width: 760px; margin: 0 auto 24px; background: var(--paper); padding: 12px; }
+  .pg-title { font-family: Bangers, cursive; font-size: clamp(18px, 5cqw, 40px); margin: 0 0 8px; letter-spacing: 1px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .panel { position: relative; aspect-ratio: 400 / 260; border: 3px solid var(--ink); overflow: hidden; container-type: inline-size; }
+  .panel.wide { grid-column: 1 / -1; }
+  .panel svg.art { display: block; width: 100%; height: 100%; }
+  .say, .think { position: absolute; margin: 0; max-width: 55%; padding: 0.4em 0.7em; background: #fff; border: 2px solid var(--ink); font-size: clamp(11px, 4.2cqw, 20px); line-height: 1.2; }
+  .say { border-radius: 1em; }
+  .say::after { content: ""; position: absolute; left: 18%; bottom: -12px; border-width: 12px 8px 0; border-style: solid; border-color: var(--ink) transparent transparent; }
+  .think { border-radius: 50%; }
+  .think::before, .think::after { content: ""; position: absolute; background: #fff; border: 2px solid var(--ink); border-radius: 50%; }
+  .think::before { width: 12px; height: 12px; right: 20%; bottom: -16px; }
+  .think::after { width: 7px; height: 7px; right: 14%; bottom: -26px; }
+  .sfx { position: absolute; right: 4%; top: 4%; font-family: Bangers, cursive; font-size: 7cqw; color: #c00; transform: rotate(-10deg); }
+  @container (min-width: 500px) { .pg-title { color: rgb(20, 40, 160); } }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  .controls { position: fixed; bottom: 8px; left: 50%; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="4" cy="4" r="1.6" fill="#000"/>
+    </pattern>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#8ec5ff"/><stop offset="1" stop-color="#fff6d8"/>
+    </linearGradient>
+  </defs>
+</svg>
+${articles}
+<div class="controls"><button id="prev" type="button">‹</button><button id="next" type="button">›</button></div>
+<script>
+  const pages = [...document.querySelectorAll("article.pg")]; let at = 0;
+  const show = (i) => { at = Math.max(0, Math.min(pages.length - 1, i)); pages[at].scrollIntoView(); };
+  document.getElementById("next").onclick = () => show(at + 1);
+  document.getElementById("prev").onclick = () => show(at - 1);
+</script>
+</body></html>`;
+}
