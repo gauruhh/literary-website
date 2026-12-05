@@ -131,6 +131,7 @@ async function addChapter(page: Page, slug: string) {
 async function importInto(page: Page, slug: string, upload: ReturnType<typeof file>) {
   await page.goto(`/admin/works/${work.id}/chapters/${chapters[slug]}`);
   const importer = page.getByTestId("manga-importer");
+  await expect(importer.getByLabel("HTML or SVG manga file")).toBeEnabled();
   await importer.getByLabel("HTML or SVG manga file").setInputFiles(upload);
   await expect(importer.getByTestId("import-result")).toBeVisible();
   await importer.getByRole("button", { name: /^Import \d+ pages? into this chapter$/ }).click();
@@ -173,7 +174,7 @@ test.describe("with the admin session", () => {
   }) => {
     await page.goto("/admin/media/manga-check");
     const importer = page.getByTestId("manga-importer");
-    await expect(importer).toBeVisible();
+    await expect(importer.getByLabel("HTML or SVG manga file")).toBeEnabled();
     const sent: string[] = [];
     page.on("request", (request) => {
       if (request.method() !== "GET" || !request.url().startsWith(new URL(page.url()).origin)) {
@@ -255,6 +256,7 @@ test.describe("with the admin session", () => {
   }, testInfo) => {
     await page.goto("/admin/media/manga-check");
     const importer = page.getByTestId("manga-importer");
+    await expect(importer.getByLabel("HTML or SVG manga file")).toBeEnabled();
     const posts: string[] = [];
     page.on("request", (request) => {
       if (request.method() !== "GET") posts.push(request.url());

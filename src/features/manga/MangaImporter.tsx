@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminStyles } from "@/components/admin/styles";
 import { mangaImportLimits } from "@/config/media";
+import { useHydrated } from "@/lib/react/use-hydrated";
 import type { PageRule, ReportItem } from "@/lib/manga/model";
 import { finalizeMangaImport, prepareMangaImport } from "./actions";
 import { convertManga, type ConvertResult } from "./import/convert";
@@ -85,6 +86,8 @@ export function MangaImporter({
   hasPages?: boolean;
 }) {
   const router = useRouter();
+  // Until React is attached a chosen file would be ignored, so the input waits for it.
+  const hydrated = useHydrated();
   const [file, setFile] = useState<{ file: File; text: string; format: "html" | "svg" } | null>(
     null,
   );
@@ -253,7 +256,7 @@ export function MangaImporter({
           id={`manga-file-${mode}`}
           type="file"
           accept=".html,.htm,.svg,text/html,image/svg+xml"
-          disabled={working}
+          disabled={working || !hydrated}
           onChange={(event) => void choose(event.target.files?.[0])}
           className="text-sm"
         />
