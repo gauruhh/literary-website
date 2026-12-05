@@ -3,6 +3,8 @@ import { ConfirmImportForm } from "./forms";
 import { MangaImporter, ReportList } from "./MangaImporter";
 import { MangaPage } from "./MangaPage";
 import { PageFrame } from "./PageFrame";
+import { ReorderList } from "@/features/publishing/ReorderList";
+import { moveMangaPage } from "@/features/structure/actions";
 import { getMangaDraft, loadMangaPage } from "./queries";
 
 const RULES: Record<string, string> = {
@@ -94,6 +96,36 @@ export async function MangaChapter({
               </>
             )}
           </div>
+        </section>
+      ) : null}
+
+      {count > 0 ? (
+        <section
+          aria-labelledby="page-order"
+          className="space-y-2 rounded border border-parchment p-4"
+          data-testid="page-order"
+        >
+          <h2 id="page-order" className="font-semibold">
+            Page order
+          </h2>
+          <p className="text-sm text-ink-muted">
+            Move pages with ↑ and ↓. Each move is saved at once and recorded.
+          </p>
+          <ReorderList
+            items={doc.pages.map((entry, i) => ({
+              id: entry.id,
+              title: `Page ${i + 1}`,
+              href: `/admin/works/${workId}/chapters/${sectionId}?page=${i + 1}`,
+              details: <code>{entry.id}</code>,
+            }))}
+            move={moveMangaPage}
+            fields={{ sectionId, version: String(draft.version) }}
+            itemField="pageId"
+            label="Pages, in reading order"
+            emptyText="No pages."
+            listTestId="page-list"
+            rowTestId="page-row"
+          />
         </section>
       ) : null}
 

@@ -5,6 +5,8 @@ import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { EditorLoader } from "@/features/editor/EditorLoader";
 import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
+import { PartsPanel } from "@/features/structure/PartsPanel";
+import { coverOptions, listParts } from "@/features/structure/queries";
 import { getWorkPublication, listChapters } from "@/features/publishing/queries";
 import { getRecoveryKey, getWorkForEditing } from "@/features/works/queries";
 import { CHAPTERED_KINDS, EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
@@ -32,6 +34,9 @@ export default async function EditWorkPage({
   const editable = (EDITABLE_KINDS as readonly string[]).includes(work.kind);
   const chaptered = (CHAPTERED_KINDS as readonly string[]).includes(work.kind);
   const chapters = chaptered ? await listChapters(work.id) : [];
+  const [parts, covers] = chaptered
+    ? await Promise.all([listParts(work.id), coverOptions(work.id)])
+    : [[], []];
 
   return (
     <>
@@ -74,6 +79,7 @@ export default async function EditWorkPage({
             chapters={chapters}
           />
         ) : null}
+        {chaptered ? <PartsPanel workId={work.id} parts={parts} covers={covers} /> : null}
       </div>
     </>
   );

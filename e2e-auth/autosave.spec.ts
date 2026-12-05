@@ -200,6 +200,13 @@ test.describe("with the admin session", () => {
     // emulation first, and the editor would see the connection return and save. Crashing the
     // renderer takes the whole test context (and its storage) down with it.
     page.on("dialog", (dialog) => void dialog.accept()); // "leave with unsaved changes?"
+    // Playwright can lift the offline emulation while the old document is still unloading; the
+    // editor then sees "online" and saves, as it should when a connection returns (cause of the
+    // intermittent failures, checkpoint 2 item 12). A crashed tab sends nothing, so this tab's
+    // save requests are refused for the crash; the reopened tab below is not affected.
+    await page.route(workUrl, (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue(),
+    );
     await page.goto("about:blank");
     expect(storedDraft().text).not.toContain("दुर्घटना");
     await context.setOffline(false);

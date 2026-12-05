@@ -726,7 +726,7 @@ test.describe("with the admin session", () => {
     await expect(reader).toHaveAttribute("data-zoom", "1");
     await reader.getByLabel("Theme").selectOption("dark");
     await expect(reader).toHaveAttribute("data-theme", "dark");
-    await reader.getByLabel("Page", { exact: true }).selectOption("2");
+    await reader.getByLabel("Page", { exact: true }).selectOption({ label: "3" });
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
     await reader.getByLabel("Layout").selectOption("vertical");
     await expect(reader.locator("[data-reader-page]")).toHaveCount(3);
@@ -801,6 +801,131 @@ test.describe("with the admin session", () => {
     // The administrator still previews the draft.
     expect((await page.request.get(`/media/${trees[0]}`)).status()).toBe(200);
     await visitor.close();
+  });
+
+  test("structure: parts, a chapter's part and cover, page order", async ({ page, browser }) => {
+    // Parts: add two, move the second up, check the stored order.
+    await page.goto(`/admin/works/${work.id}`);
+    const parts = page.getByTestId("parts-panel");
+    for (const [title, slug] of [
+      ["नमुना भाग १ (placeholder part one)", "part-one"],
+      ["Placeholder part two", "part-two"],
+    ] as const) {
+      const form = parts.getByTestId("new-part");
+      await expect(form.getByRole("button", { name: "Add part" })).toBeEnabled();
+      await form.getByLabel("Part title").fill(title);
+      await form.getByLabel("Part web address").fill(slug);
+      await form.getByRole("button", { name: "Add part" }).click();
+      await expect(form.getByRole("status")).toHaveText("Part added.");
+    }
+    const order = () =>
+      sql(
+        `select string_agg(slug, ',' order by position) from public.work_parts where work_id = ${quote(work.id)}`,
+      );
+    expect(order()).toBe("part-one,part-two");
+    await parts.getByRole("button", { name: "Move “Placeholder part two” up" }).click();
+    await expect.poll(order).toBe("part-two,part-one");
+
+    // A placeholder cover image belonging to this work.
+    const png = await sharp({
+      create: { width: 64, height: 96, channels: 3, background: { r: 200, g: 120, b: 40 } },
+    })
+      .png()
+      .toBuffer();
+    await page.goto("/admin/media");
+    const upload = page.getByTestId("media-upload-form");
+    await expect(upload.getByRole("button", { name: "Upload" })).toBeEnabled();
+    await upload.getByLabel("Belongs to").selectOption({ label: `${work.title} (${work.slug})` });
+    await upload
+      .getByLabel("Files")
+      .setInputFiles({ name: "placeholder-cover.png", mimeType: "image/png", buffer: png });
+    await upload.getByRole("button", { name: "Upload" }).click();
+    await expect(page.getByTestId("upload-list").locator("li").first()).toHaveAttribute(
+      "data-phase",
+      "done",
+      { timeout: 60_000 },
+    );
+
+    // The chapter's part and cover.
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    const details = page.getByTestId("chapter-details");
+    await expect(details.getByRole("button", { name: "Save part and cover" })).toBeEnabled();
+    await details.getByLabel("Part").selectOption({ label: "Placeholder part two" });
+    await details.getByLabel("Chapter cover").selectOption({ label: "placeholder-cover.png" });
+    await details.getByRole("button", { name: "Save part and cover" }).click();
+    await expect(details.getByRole("status")).toHaveText("Chapter details saved.");
+    const cover = sql(
+      `select cover_media_id from public.work_sections where id = ${quote(chapters.four!)}`,
+    );
+    expect(cover).toMatch(/^[0-9a-f-]{36}$/);
+    const variant = sql(
+      `select id from public.media where original_id = ${quote(cover)} and role = 'variant' limit 1`,
+    );
+
+    // Page order: the draft changes (audited), the published edition does not until republished.
+    const before = draft(chapters.four!);
+    const pageList = page.getByTestId("page-order");
+    await pageList.getByRole("button", { name: "Move “Page 1” down" }).click();
+    await expect
+      .poll(() =>
+        draft(chapters.four!)
+          .doc.pages.map((p) => p.id)
+          .join(","),
+      )
+      .toBe("p2,p1,p3");
+    expect(draft(chapters.four!).version).toBe(before.version + 1);
+    expect(
+      sql(
+        `select count(*) from public.audit_log where action = 'manga.page_moved' and entity_id = ${quote(chapters.four!)}`,
+      ),
+    ).toBe("1");
+
+    // Publish again (confirming the moved pages if asked); the public work page shows the part.
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    const gate = page.getByTestId("import-confirmation");
+    if ((await gate.getAttribute("data-confirmed")) === "no") {
+      if ((await gate.getByRole("checkbox").count()) > 0) await gate.getByRole("checkbox").check();
+      await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
+      await expect(page.getByTestId("import-confirmation")).toHaveAttribute(
+        "data-confirmed",
+        "yes",
+      );
+    }
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}/preview`);
+    await page.getByRole("button", { name: "Publish this version" }).click();
+    await expect(page).toHaveURL(/\?published=1$/);
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const reading = await visitor.newPage();
+    await reading.goto(`/en/works/${work.slug}`);
+    await expect(reading.getByTestId("part-heading")).toHaveText(["Placeholder part two"]);
+    await expect(reading.getByTestId("chapters")).toContainText("नमुना अध्याय four (placeholder)");
+    expect((await visitor.request.get(`/media/${variant}`)).status()).toBe(200);
+    await reading.goto(`/en/works/${work.slug}/four`);
+    await expect(reading.getByTestId("manga-reader").getByTestId("manga-page")).toContainText(
+      "Placeholder page 2",
+    );
+
+    // Unpublishing the chapter also withdraws its cover.
+    await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    await page.getByRole("button", { name: "Unpublish chapter" }).click();
+    await expect
+      .poll(() =>
+        sql(`select status from public.work_sections where id = ${quote(chapters.four!)}`),
+      )
+      .toBe("draft");
+    expect((await visitor.request.get(`/media/${variant}`)).status()).toBe(404);
+    await visitor.close();
+
+    // Removing a part keeps its chapters.
+    await page.goto(`/admin/works/${work.id}`);
+    await page.getByRole("button", { name: "Remove part “Placeholder part two”" }).click();
+    await expect.poll(order).toBe("part-one");
+    expect(
+      sql(
+        `select coalesce(part_id::text, 'none') from public.work_sections where id = ${quote(chapters.four!)}`,
+      ),
+    ).toBe("none");
   });
 
   test("the import screen and the dry run are accessible (axe, WCAG 2.2 AA)", async ({ page }) => {

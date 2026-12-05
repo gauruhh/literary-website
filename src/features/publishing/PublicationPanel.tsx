@@ -123,6 +123,7 @@ export function ChaptersPanel({
           details: (
             <>
               {STATUS_LABELS[chapter.status]} · <code>{chapter.slug}</code>
+              {chapter.part ? <> · part “{chapter.part}”</> : null}
             </>
           ),
         }))}

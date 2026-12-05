@@ -6,6 +6,8 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { adminStyles } from "@/components/admin/styles";
 import { EditorLoader } from "@/features/editor/EditorLoader";
 import { MangaChapter } from "@/features/manga/MangaChapter";
+import { ChapterDetailsForm } from "@/features/structure/forms";
+import { chapterStructure, coverOptions, listParts } from "@/features/structure/queries";
 import { trashChapter, unpublishChapter } from "@/features/publishing/actions";
 import { ActionButton } from "@/features/publishing/forms";
 import { PublicLinks, STATUS_LABELS } from "@/features/publishing/PublicationPanel";
@@ -29,6 +31,11 @@ export default async function EditChapterPage({
   const paged = chapter.workKind === "manga" || chapter.workKind === "illustrated";
   const pageNumber = Number(typeof query.page === "string" ? query.page : "1") || 1;
   const lang = chapter.lang === "mixed" ? undefined : chapter.lang;
+  const [parts, covers, structure] = await Promise.all([
+    listParts(id),
+    coverOptions(id),
+    chapterStructure(sectionId),
+  ]);
 
   return (
     <>
@@ -90,6 +97,22 @@ export default async function EditChapterPage({
           {chapter.status !== "draft" && chapter.workStatus === "published" ? (
             <PublicLinks path={`/works/${chapter.workSlug}/${chapter.slug}`} />
           ) : null}
+        </section>
+        <section
+          aria-labelledby="chapter-structure"
+          className="space-y-2 rounded border border-parchment p-4"
+        >
+          <h2 id="chapter-structure" className="font-semibold">
+            Part and cover
+          </h2>
+          <ChapterDetailsForm
+            workId={id}
+            sectionId={sectionId}
+            parts={parts}
+            partId={structure?.partId ?? null}
+            covers={covers}
+            coverId={structure?.coverId ?? null}
+          />
         </section>
         {paged ? (
           <MangaChapter workId={id} sectionId={sectionId} page={pageNumber} />

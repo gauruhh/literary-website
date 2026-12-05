@@ -88,6 +88,7 @@ export type ChapterRow = {
   title: string;
   status: PublicationStatus;
   inTrash: boolean;
+  part: string | null;
 };
 
 /** Chapters of a work in reading order (not those in Trash unless asked). */
@@ -96,7 +97,7 @@ export async function listChapters(workId: string, includeTrash = false): Promis
   let query = supabase
     .from("work_sections")
     .select(
-      "id, slug, position, status, title, published_doc, published_manga_doc, deleted_at, work_section_drafts(title, doc, manga_doc)",
+      "id, slug, position, status, title, published_doc, published_manga_doc, deleted_at, work_section_drafts(title, doc, manga_doc), work_parts(title)",
     )
     .eq("work_id", workId)
     .order("position", { ascending: true });
@@ -114,6 +115,7 @@ export async function listChapters(workId: string, includeTrash = false): Promis
       manga_doc: row.published_manga_doc,
     }),
     inTrash: row.deleted_at !== null,
+    part: row.work_parts?.title ?? null,
   }));
 }
 

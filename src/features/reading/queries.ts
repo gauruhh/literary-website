@@ -21,7 +21,12 @@ export const isSlug = (value: string) => value.length <= 120 && SLUG.test(value)
 
 export type ReadingLang = "ne" | "en" | "mixed";
 
-export type PublishedChapterSummary = { slug: string; title: string };
+export type PublishedChapterSummary = {
+  slug: string;
+  title: string;
+  /** The part the chapter belongs to (parts are public once one of their chapters is). */
+  part: { slug: string; title: string } | null;
+};
 
 export type PublishedWork = {
   id: string;
@@ -50,7 +55,7 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
   const { data, error } = await createSupabasePublicClient()
     .from("works")
     .select(
-      "id, slug, kind, lang, title, subtitle, published_doc, published_at, work_sections(slug, title, position)",
+      "id, slug, kind, lang, title, subtitle, published_doc, published_at, work_sections(slug, title, position, work_parts(slug, title, position))",
     )
     .eq("slug", slug)
     .order("position", { referencedTable: "work_sections", ascending: true })
@@ -68,9 +73,21 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
     subtitle: data.subtitle,
     doc: validDoc(data.published_doc, "work"),
     publishedAt: data.published_at,
+    // Reading order: chapters outside parts first, then each part's chapters, parts in order.
     chapters: data.work_sections
       .filter((section) => section.title !== null)
-      .map((section) => ({ slug: section.slug, title: section.title as string })),
+      .map((section) => ({
+        slug: section.slug,
+        title: section.title as string,
+        position: section.position,
+        part: section.work_parts,
+      }))
+      .sort((a, b) => (a.part?.position ?? 0) - (b.part?.position ?? 0) || a.position - b.position)
+      .map(({ slug, title, part }) => ({
+        slug,
+        title,
+        part: part ? { slug: part.slug, title: part.title } : null,
+      })),
   };
 }
 

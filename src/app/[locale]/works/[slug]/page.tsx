@@ -58,7 +58,16 @@ export default async function WorkPage({ params }: Props) {
           </h2>
           <ol className="mt-6 space-y-3" data-testid="chapters">
             {work.chapters.map((chapter, index) => (
-              <li key={chapter.slug} className="flex items-baseline gap-3">
+              <li key={chapter.slug} className="flex flex-wrap items-baseline gap-3">
+                {chapter.part && chapter.part.slug !== work.chapters[index - 1]?.part?.slug ? (
+                  <h3
+                    className="mt-4 w-full text-xl"
+                    lang={textLang(work.lang)}
+                    data-testid="part-heading"
+                  >
+                    {chapter.part.title}
+                  </h3>
+                ) : null}
                 <span className="smallcaps min-w-16 text-sm text-ink-muted">
                   {t("chapterNumber", { number: toLocaleDigits(index + 1, locale) })}
                 </span>
