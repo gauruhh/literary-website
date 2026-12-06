@@ -78,12 +78,17 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Start local Supabase at migration 9 (10a and 10b held back)
+        # Migrations after 10 (11 onwards) stay held back for the whole job: it tests exactly the
+        # push of migration 10 the owner ran, and the script checks the resulting version list.
         run: |
-          mkdir -p "$RUNNER_TEMP/held"
+          mkdir -p "$RUNNER_TEMP/held" "$RUNNER_TEMP/later"
           mv supabase/migrations/20261204120000_media_enums.sql supabase/migrations/20261204120100_media_manga.sql "$RUNNER_TEMP/held/"
+          for f in supabase/migrations/*.sql; do
+            [[ "$(basename "$f")" > "20261204120100" ]] && mv "$f" "$RUNNER_TEMP/later/"
+          done
           npx -y "$SUPABASE_CLI" start
           mv "$RUNNER_TEMP/held/"*.sql supabase/migrations/
-          git diff --exit-code -- supabase/migrations
+          git diff --exit-code -- supabase/migrations/20261204120000_media_enums.sql supabase/migrations/20261204120100_media_manga.sql
       - name: Refusal, rollback and recovery with fabricated data
         run: scripts/db/test-migration-10-guard.sh
       - name: Stop Supabase

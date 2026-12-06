@@ -469,20 +469,22 @@ $$;
 
 -- ── 5. Audit of settings and structure changes (C) ────────────────────────────────────────
 -- Identifiers and values only, never titles or text. An entry only when a value changes.
-create function private.audit_change(p_old anyelement, p_new anyelement)
+-- '{}' when unchanged, else {key: {from, to}} (a null side is kept as JSON null).
+create function private.audit_change(p_key text, p_old anyelement, p_new anyelement)
 returns jsonb language sql immutable set search_path = '' as $$
   select case when p_old is distinct from p_new
-              then jsonb_build_object('from', to_jsonb(p_old), 'to', to_jsonb(p_new)) end;
+              then jsonb_build_object(p_key, jsonb_build_object('from', to_jsonb(p_old), 'to', to_jsonb(p_new)))
+              else '{}'::jsonb end;
 $$;
 
 create function private.audit_work_settings()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
-  v_meta jsonb := jsonb_strip_nulls(jsonb_build_object(
-    'cover_media_id', private.audit_change(old.cover_media_id, new.cover_media_id),
-    'pdf_media_id', private.audit_change(old.pdf_media_id, new.pdf_media_id),
-    'pdf_download_allowed', private.audit_change(old.pdf_download_allowed, new.pdf_download_allowed),
-    'reading_direction', private.audit_change(old.reading_direction, new.reading_direction)));
+  v_meta jsonb :=
+    private.audit_change('cover_media_id', old.cover_media_id, new.cover_media_id)
+    || private.audit_change('pdf_media_id', old.pdf_media_id, new.pdf_media_id)
+    || private.audit_change('pdf_download_allowed', old.pdf_download_allowed, new.pdf_download_allowed)
+    || private.audit_change('reading_direction', old.reading_direction, new.reading_direction);
 begin
   if v_meta <> '{}'::jsonb then
     perform private.audit('work.settings_changed', 'works', new.id, v_meta);
@@ -494,9 +496,9 @@ $$;
 create function private.audit_section_details()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
-  v_meta jsonb := jsonb_strip_nulls(jsonb_build_object(
-    'part_id', private.audit_change(old.part_id, new.part_id),
-    'cover_media_id', private.audit_change(old.cover_media_id, new.cover_media_id)));
+  v_meta jsonb :=
+    private.audit_change('part_id', old.part_id, new.part_id)
+    || private.audit_change('cover_media_id', old.cover_media_id, new.cover_media_id);
 begin
   if v_meta <> '{}'::jsonb then
     perform private.audit('section.details_changed', 'work_sections', new.id,
@@ -509,8 +511,7 @@ $$;
 create function private.audit_collection_settings()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
-  v_meta jsonb := jsonb_strip_nulls(jsonb_build_object(
-    'cover_media_id', private.audit_change(old.cover_media_id, new.cover_media_id)));
+  v_meta jsonb := private.audit_change('cover_media_id', old.cover_media_id, new.cover_media_id);
 begin
   if v_meta <> '{}'::jsonb then
     perform private.audit('collection.settings_changed', 'collections', new.id, v_meta);
@@ -583,7 +584,7 @@ grant execute on function
   private.move_part_audited(uuid, integer)
 to authenticated, service_role;
 
-revoke all on function private.audit_change(anyelement, anyelement),
+revoke all on function private.audit_change(text, anyelement, anyelement),
   private.audit_work_settings(), private.audit_section_details(),
   private.audit_collection_settings()
 from public, anon, authenticated;

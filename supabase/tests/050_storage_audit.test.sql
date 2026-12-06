@@ -13,8 +13,8 @@ select results_eq(
      where id in ('avatars', 'media-private', 'media-public') order by id $$,
   $$ values ('avatars'::text, true, 1048576::bigint),
             ('media-private'::text, false, 52428800::bigint),
-            ('media-public'::text, true, 52428800::bigint) $$,
-  'buckets exist with the intended visibility and size limits');
+            ('media-public'::text, false, 52428800::bigint) $$,
+  'buckets exist with the intended visibility and size limits (media-public private since M6, OI-34 N4)');
 select ok(
   (select not ('image/svg+xml' = any (allowed_mime_types)) and not ('text/html' = any (allowed_mime_types))
    from storage.buckets where id = 'media-public'),
