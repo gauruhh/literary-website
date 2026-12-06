@@ -100,19 +100,19 @@ select results_eq(
   array['role.insert'], 'granting the admin role is audited');
 
 select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
+-- M6 (OI-33): works are created through create_work (direct inserts are refused).
+select lives_ok($$ select public.create_work('essay', 'en', 'placeholder-essay', 'Placeholder Essay') $$,
+  'the admin creates a work');
 select lives_ok($$
-  insert into public.works (id, kind, slug, lang)
-  values ('00000000-0000-0000-0000-00000000a001', 'essay', 'placeholder-essay', 'en')
-$$, 'the admin creates a work');
-select lives_ok($$
-  insert into public.work_drafts (work_id, title, doc)
-  values ('00000000-0000-0000-0000-00000000a001', 'Placeholder Essay', tests.doc())
+  update public.work_drafts set doc = tests.doc()
+  where work_id = (select id from public.works where slug = 'placeholder-essay')
 $$, 'the admin writes its draft');
-select lives_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000a001', 1) $$,
+select lives_ok($$ select public.publish_work((select id from public.works where slug = 'placeholder-essay'), 1) $$,
   'the admin publishes it');
 select results_eq(
   $$ select action, actor_id from public.audit_log
-     where entity = 'works' and entity_id = '00000000-0000-0000-0000-00000000a001' order by id $$,
+     where entity = 'works' and entity_id = (select id from public.works where slug = 'placeholder-essay')
+     order by id $$,
   $$ values ('work.created'::text, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid),
             ('work.status'::text, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid) $$,
   'creating and publishing a work are audited with the acting admin');

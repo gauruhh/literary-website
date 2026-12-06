@@ -157,15 +157,24 @@ select throws_ok(
        (select id from first_checkpoint), 1) $$,
   'P0002', null, 'a revision of another work cannot be restored into this one');
 
--- Unsaved copies are written directly (RLS: admin only).
+-- Unsaved copies are kept through keep_unsaved_copy, with a fixed reason (M6, OI-33).
 select lives_ok(
-  $$ insert into public.work_revisions (work_id, title, doc, reason)
-     values ('00000000-0000-0000-0000-00000000f061', 'Placeholder copy', tests.doc('Placeholder unsaved.'), 'unsaved_copy') $$,
+  $$ select public.keep_unsaved_copy('00000000-0000-0000-0000-00000000f061', null, 'Placeholder copy',
+       tests.doc('Placeholder unsaved.')) $$,
   'an aal2 admin can keep an unsaved copy as a revision');
+select is(
+  (select reason from public.work_revisions where title = 'Placeholder copy'), 'unsaved_copy',
+  'the copy is recorded as an unsaved copy');
+select throws_ok(
+  $$ insert into public.work_revisions (work_id, title, doc, reason)
+     values ('00000000-0000-0000-0000-00000000f061', 'Placeholder copy', tests.doc(), 'publish') $$,
+  '42501', null, 'not even the aal2 admin can write a revision directly (no forged reason)');
+select tests.as_owner();
 select throws_ok(
   $$ insert into public.work_revisions (work_id, title, doc, reason)
      values ('00000000-0000-0000-0000-00000000f061', 'x', tests.doc(), 'other') $$,
   '23514', null, 'unknown revision reasons are refused');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa061', 'aal2');
 
 -- ── Recovery keys ───────────────────────────────────────────────────────────────────────
 select lives_ok(

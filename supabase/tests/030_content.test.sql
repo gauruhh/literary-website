@@ -89,9 +89,9 @@ select is_empty($$ select doc from public.work_section_drafts $$,
 select is_empty($$ select id from public.work_revisions $$, 'a reader cannot read revisions');
 select throws_ok($$ insert into public.works (kind, slug, lang) values ('poem', 'reader-work', 'en') $$,
   '42501', null, 'ST-03: a reader cannot insert works');
-select is_empty(
-  $$ update public.works set title = 'Hijacked' where id = '00000000-0000-0000-0000-00000000a001' returning id $$,
-  'ST-03: a reader cannot update works');
+select throws_ok(
+  $$ update public.works set title = 'Hijacked' where id = '00000000-0000-0000-0000-00000000a001' $$,
+  '42501', null, 'ST-03: a reader cannot update works');
 select is_empty(
   $$ delete from public.works where id = '00000000-0000-0000-0000-00000000a001' returning id $$,
   'ST-03: a reader cannot delete works');
@@ -107,9 +107,9 @@ select throws_ok($$ select public.publish_work('00000000-0000-0000-0000-00000000
 
 -- ── Administrator without MFA (aal1) ────────────────────────────────────────────────────
 select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal1');
-select is_empty(
-  $$ update public.works set featured_rank = 1 where id = '00000000-0000-0000-0000-00000000a001' returning id $$,
-  'ST-04: an aal1 admin cannot update works');
+select throws_ok(
+  $$ update public.works set featured_rank = 1 where id = '00000000-0000-0000-0000-00000000a001' $$,
+  '42501', null, 'ST-04: an aal1 admin cannot update works');
 select throws_ok($$ insert into public.works (kind, slug, lang) values ('poem', 'aal1-work', 'en') $$,
   '42501', null, 'ST-04: an aal1 admin cannot insert works');
 select is_empty($$ select doc from public.work_drafts $$, 'ST-04: an aal1 admin cannot read drafts');
@@ -130,10 +130,15 @@ select results_eq($$ select count(*) from public.works $$, array[5::bigint],
 select results_eq($$ select count(*) from public.work_drafts $$, array[5::bigint],
   'the aal2 admin reads drafts');
 
-select lives_ok($$
+-- M6 (OI-33): works are created only through create_work; the fixed-id fixture is the owner's.
+select throws_ok($$
   insert into public.works (id, kind, slug, lang)
   values ('00000000-0000-0000-0000-00000000a010', 'poem', 'placeholder-verse', 'ne')
-$$, 'the aal2 admin creates a work');
+$$, '42501', null, 'even the aal2 admin cannot insert works directly');
+select tests.as_owner();
+insert into public.works (id, kind, slug, lang)
+values ('00000000-0000-0000-0000-00000000a010', 'poem', 'placeholder-verse', 'ne');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
 select lives_ok($$
   insert into public.work_drafts (work_id, title, doc)
   values ('00000000-0000-0000-0000-00000000a010', 'नमुना कविता',
@@ -183,13 +188,14 @@ select tests.as_anon();
 select is_empty($$ select id from public.works where id = '00000000-0000-0000-0000-00000000a010' $$,
   'an unpublished work disappears for anon');
 
--- Integrity checks
-select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
+-- Integrity checks (constraints hold for every role, including the owner)
+select tests.as_owner();
 select throws_ok(
   $$ update public.works set status = 'published' where id = '00000000-0000-0000-0000-00000000a002' $$,
   '23514', null, 'a work cannot be marked published without a snapshot (use publish_work)');
 select throws_ok($$ insert into public.works (kind, slug, lang) values ('poem', 'Not A Slug', 'en') $$,
   '23514', null, 'slugs are lowercase-hyphenated');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aal2');
 select throws_ok(
   $$ update public.work_drafts set title = 'e' || U&'\0301'
      where work_id = '00000000-0000-0000-0000-00000000a002' $$,

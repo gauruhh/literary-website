@@ -303,11 +303,14 @@ select throws_ok($$ insert into public.work_sections (work_id, position, slug, s
           '{"type":"manga","pages":[{"id":"x"}],"media":[]}') $$, '42501', null,
   'F1: a published manga edition cannot be inserted directly');
 
-select lives_ok($$ update public.work_sections set part_id = '00000000-0000-0000-0000-0000000000b1'
-                   where id in (tests.m5_section('m5-one'), tests.m5_section('m5-two')) $$,
+-- M6 (OI-33): a chapter's part and cover change only through set_chapter_details.
+select lives_ok($$ select public.set_chapter_details('00000000-0000-0000-0000-00000000e081', tests.m5_section('m5-one'),
+                     '00000000-0000-0000-0000-0000000000b1', null);
+                   select public.set_chapter_details('00000000-0000-0000-0000-00000000e081', tests.m5_section('m5-two'),
+                     '00000000-0000-0000-0000-0000000000b1', null) $$,
   'chapters join a part of their own work');
-select throws_ok($$ update public.work_sections set part_id = '00000000-0000-0000-0000-0000000000b1'
-                    where id = tests.m5_section('m5-other-one') $$,
+select throws_ok($$ select public.set_chapter_details('00000000-0000-0000-0000-00000000e082', tests.m5_section('m5-other-one'),
+                      '00000000-0000-0000-0000-0000000000b1', null) $$,
   '23503', null, 'a chapter cannot join a part of another work');
 select is((select part_id from public.work_sections where id = tests.m5_section('m5-other-one')), null,
   'parts stay optional');
@@ -375,6 +378,8 @@ select throws_ok(
      where section_id = tests.m5_section('m5-one') $$,
   '22023', null, 'F6: nor text into a manga draft by a direct write');
 
+-- Revisions are written only by functions (M6); their database checks hold for every role.
+select tests.as_owner();
 select throws_ok(
   $$ insert into public.work_revisions (work_id, section_id, title, manga_doc, reason)
      values ('00000000-0000-0000-0000-00000000e081', tests.m5_section('m5-one'), 'Placeholder',
@@ -384,6 +389,7 @@ select throws_ok(
   $$ insert into public.work_revisions (work_id, section_id, title, reason)
      values ('00000000-0000-0000-0000-00000000e081', tests.m5_section('m5-one'), 'Placeholder', 'manual') $$,
   '23514', null, 'a revision has text or pages');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa080', 'aal2');
 
 -- ── 7. Visibility and storage before publication ────────────────────────────────────────
 select tests.as_anon();
