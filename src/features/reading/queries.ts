@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
 import { mangaDocSchema, type MangaDoc } from "@/lib/manga/model";
+import { isSlug } from "@/lib/reading/public-address";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 /*
@@ -16,8 +17,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
  * cached) and the reader sees the error page.
  */
 
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-export const isSlug = (value: string) => value.length <= 120 && SLUG.test(value);
+export { isSlug };
 
 export type ReadingLang = "ne" | "en" | "mixed";
 

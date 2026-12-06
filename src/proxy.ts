@@ -9,6 +9,8 @@ import {
   isHttpsOnly,
   originOf,
 } from "./lib/security/headers";
+import { hasSupabaseEnv, readPublicEnv } from "./lib/env";
+import { parsePublicAddress, publicAddressExists } from "./lib/reading/public-address";
 import { refreshSession } from "./lib/supabase/proxy";
 
 const handleLocale = createMiddleware(routing);
@@ -16,7 +18,9 @@ const handleLocale = createMiddleware(routing);
 /**
  * Public pages:
  *   1. Locale routing (`/` → `/ne`; unknown prefixes handled by next-intl).
- *   2. Supabase session refresh, only when an auth cookie is present (anonymous reading does
+ *   2. Real 404s for reading addresses (OI-26): a work, chapter or collection that RLS does
+ *      not show `anon` is rewritten to the static not-found route before its page streams.
+ *   3. Supabase session refresh, only when an auth cookie is present (anonymous reading does
  *      no auth work and stays cacheable).
  *   Their security headers, including the static CSP, are set in next.config.ts.
  *
@@ -24,9 +28,29 @@ const handleLocale = createMiddleware(routing);
  */
 export default async function proxy(request: NextRequest) {
   if (isAdminPath(request.nextUrl.pathname)) return handleAdmin(request);
-  const response = handleLocale(request);
+  const missing = await missingReadingAddress(request);
+  const response = missing ?? handleLocale(request);
   await refreshSession(request, response);
   return response;
+}
+
+/**
+ * The 404 response for a reading address that does not exist publicly, or null. The rewrite
+ * target is the locale's catch-all route, whose `notFound()` runs before anything streams, so
+ * the localised not-found page is sent with status 404. When the lookup cannot answer, the page
+ * renders as before (fail open: its own reads still show nothing unpublished).
+ */
+async function missingReadingAddress(request: NextRequest): Promise<NextResponse | null> {
+  const address = parsePublicAddress(request.nextUrl.pathname);
+  if (!address || !hasSupabaseEnv()) return null;
+  const env = readPublicEnv();
+  const existence = await publicAddressExists(address, {
+    url: env.NEXT_PUBLIC_SUPABASE_URL,
+    key: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
+  if (existence !== "missing") return null;
+  const target = new URL(`/${address.locale}/_missing`, request.url);
+  return NextResponse.rewrite(target, { status: 404 });
 }
 
 /**

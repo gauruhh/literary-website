@@ -14,9 +14,9 @@ import { textLang, WorkText } from "@/features/reading/WorkText";
  * snapshot, so draft edits never appear before republishing.
  *
  * Rendered per request from cached data (`instant = false` opts the route out of
- * instant-navigation validation). An unknown or unpublished address shows the not-found page,
- * noindex and no-store; Next.js streams it with status 200 because the layout shell is sent
- * first (open item OI-26).
+ * instant-navigation validation). An unknown or unpublished address is answered with a real
+ * 404 by the proxy (src/lib/reading/public-address.ts, OI-26); the `notFound()` here remains
+ * the safety net when that check cannot answer.
  */
 export const instant = false;
 

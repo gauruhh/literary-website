@@ -78,7 +78,7 @@ async function expectWorkShows(text: string, hidden: string[] = []) {
 async function expectWorkHidden() {
   for (const path of workPaths(poem.slug)) {
     const page = await visit(path);
-    // Not-found pages may still be sent with status 200 (OI-26); the content is what matters.
+    // Hidden at once; the status becomes 404 within 5 s (the proxy's existence cache, OI-26).
     expect([200, 404], path).toContain(page.status);
     expect(page.body, path).toMatch(/<meta name="robots" content="noindex/);
     for (const value of [poem.title, textV1, textV2]) {

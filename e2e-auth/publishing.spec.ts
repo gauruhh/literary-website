@@ -44,14 +44,14 @@ async function anonymous(path: string) {
 }
 
 /**
- * The address shows a visitor nothing: the not-found page, no work content, never indexed and
- * never stored by a shared cache. Next.js streams the not-found page with status 200 for
- * addresses unknown at build time (Cache Components fallback shell; open item OI-26), so the
- * status may be 404 or 200; everything else is asserted exactly.
+ * The address shows a visitor nothing: a real 404 (OI-26: the proxy's existence check, whose
+ * cache may still answer 200 for up to 5 s after unpublishing), the not-found page, no work content,
+ * never indexed and never stored by a shared cache.
  */
 async function expectNotPublic(page: Page, path: string) {
+  await expect.poll(async () => (await anonymous(path)).status, { timeout: 10_000 }).toBe(404);
   const visitor = await anonymous(path);
-  expect([200, 404], path).toContain(visitor.status);
+  expect(visitor.status, path).toBe(404);
   expect(visitor.body, path).toMatch(/<meta name="robots" content="noindex/);
   expect(visitor.headers["cache-control"], path).toContain("no-store");
   // No work markup, neither as HTML nor in the streamed React payload.
