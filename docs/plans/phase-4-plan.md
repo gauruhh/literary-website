@@ -1,6 +1,6 @@
 # Phase 4 (reading experiences): implementation plan
 
-Status: **proposal, awaiting owner approval** (2026-12-07). Scope and acceptance criteria are
+Status: **approved by the owner 2026-12-07**; OI-11 deferred to after V1; artistic refinement deferred to Phase 7. Scope and acceptance criteria are
 taken from ROADMAP.md, Phase 4. Nothing here adds scope; the open items are the ones the register
 already assigns to Phase 4.
 
@@ -27,15 +27,14 @@ already assigns to Phase 4.
 | R6 | Performance, accessibility, review | Font subsetting and static weights, client-island strings as props, Lora italic on reading pages only. Lighthouse (Slow 4G) budgets on poem, chapter, essay and manga pages. axe on every template and reflow at 320 px. Screen-reader pass with NVDA and TalkBack (the owner's or a scripted check where possible). Phase 4 security review | OI-01, OI-02, OI-03, OI-09; performance and a11y AC |
 
 OI-11 (Bikram Sambat dates and a remembered locale) is assigned to Phase 4 in the register. It
-is proposed as an **owner decision** in R2: implement now, or defer to after V1.
+was **deferred to after V1** by the owner (2026-12-07); Nepali-default routing stays.
 
 ## Owner involvement
 
 Only these points need the owner:
 1. Approval of this plan.
-2. The OI-11 decision.
-3. A short review of the reading layouts at the end of R3 and R4, which is subjective.
-4. The NVDA/TalkBack pass, if it cannot be scripted.
+2. A short review of the reading layouts at the end of R3 and R4, which is subjective.
+3. The NVDA/TalkBack pass, if it cannot be scripted.
 
 No migration is foreseen. If one becomes necessary (for example a resume-position table), it is
 written and CI-tested, and the owner applies it as before.
