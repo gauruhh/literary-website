@@ -36,11 +36,20 @@ Everything else keeps working.
 - no name collisions in `private`;
 - counts before: works 11, chapters 4, parts 1, revisions 58, audit entries 102, media 30.
 
+## Readiness (2026-12-07)
+
+| Check | Result |
+|---|---|
+| CI on the final code | Database 47667508494 ✅ · CI 47667508463 ✅ · Backup restore test 47666838772 ✅ · Admin auth 47667508571 ✅ (92/92) |
+| Migration file | SHA-256 `a2247d17…6cf4`, equal to the reviewed hash; unchanged since commit 0132bb5 |
+| Hosted preconditions (read-only, re-checked) | last migration `20261204120100`; `media-public` 0 objects; no `private` name collisions; `reading_direction` absent; counts unchanged (works 11, chapters 4, parts 1, revisions 58, audit 102, media 30); no audit activity since 2026-12-06 14:29 UTC |
+| Pre-migration backup | Backup 47668902835 ✅ (started by Claude at the owner's request): database `db-backup-20261206T154604Z` sha256 `3f089c86…8910`; media `media-backup-20261206T154604Z`, 30 files (9 originals, 21 derived) all matching, sha256 `4b5753f5…791e` |
+
 ## 0. Before you start (all must hold)
 
 1. You have explicitly authorised the application.
-2. Run **Actions → Backup → Run workflow**, with "Also back up original media" ticked. It must
-   be green. Nothing may change in the database between this backup and the push.
+2. A green Backup with original media exists (done: run 47668902835). Nothing may change in
+   the database between that backup and the push; if you edit anything first, run Backup again.
 3. Your working copy is clean, on `develop` at the reviewed commit or later:
    ```powershell
    git status
