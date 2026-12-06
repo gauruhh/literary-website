@@ -22,6 +22,13 @@ export type PagesState = { error?: string; done?: string };
 
 type Chapter = { title: string; version: number; doc: MangaDoc };
 
+/** Filename and owning work of media rows: not readable directly, only through this function. */
+async function details(supabase: Supabase, ids: string[]) {
+  const { data, error } = await supabase.rpc("admin_media_details", { p_ids: ids });
+  if (error || !data) return null;
+  return new Map(data.map((row) => [row.id, row]));
+}
+
 async function chapter(supabase: Supabase, workId: string, sectionId: string) {
   const { data } = await supabase
     .from("work_sections")
@@ -112,14 +119,17 @@ export async function addImagePages(_: PagesState, formData: FormData): Promise<
 
   const { data: rows, error } = await supabase
     .from("media")
-    .select("id, kind, role, width, height, filename, work_id, alt_text_ne, alt_text_en, variants")
+    .select("id, kind, role, width, height, alt_text_ne, alt_text_en, variants")
     .in("id", input.data.media);
-  if (error) return { error: "The images could not be read. Try again." };
+  const owners = await details(supabase, input.data.media);
+  if (error || !owners) return { error: "The images could not be read. Try again." };
   const variantList = z
     .array(z.object({ id: uuid, width: z.number().int().positive() }).loose())
     .min(1);
   const images = [];
-  for (const row of rows ?? []) {
+  for (const media of rows ?? []) {
+    const owner = owners.get(media.id);
+    const row = { ...media, filename: owner?.filename ?? null, work_id: owner?.work_id ?? null };
     if (row.kind !== "image" || row.role !== "original" || row.work_id !== input.data.workId) {
       return { error: "Only images uploaded to this work can become its pages." };
     }
@@ -178,10 +188,16 @@ export async function addPdfPages(_: PagesState, formData: FormData): Promise<Pa
 
   const { data: row } = await supabase
     .from("media")
-    .select("id, kind, role, pages, work_id, variants")
+    .select("id, kind, role, pages, variants")
     .eq("id", input.data.media)
     .maybeSingle();
-  if (!row || row.kind !== "pdf" || row.role !== "original" || row.work_id !== input.data.workId) {
+  const owner = (await details(supabase, [input.data.media]))?.get(input.data.media);
+  if (
+    !row ||
+    row.kind !== "pdf" ||
+    row.role !== "original" ||
+    owner?.work_id !== input.data.workId
+  ) {
     return { error: "Only PDFs uploaded to this work can become its pages." };
   }
   const copy = z
