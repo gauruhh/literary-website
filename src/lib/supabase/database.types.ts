@@ -407,14 +407,14 @@ isOneToOne: false
                   ]
                 },"works": {
                   Row: {
-                    "comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_version": number | null,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
+                    "comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Update: {
-                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Relationships: [
                     {
@@ -448,6 +448,9 @@ isOneToOne: false
 "confirm_manga_import":
 { Args: { "p_acknowledge_warnings": boolean,"p_expected_version": number,"p_section_id": string }; Returns: undefined
                            },
+"create_part":
+{ Args: { "p_cover_media_id": string,"p_slug": string,"p_title": string,"p_work_id": string }; Returns: string
+                           },
 "create_section":
 { Args: { "p_slug": string,"p_title": string,"p_work_id": string }; Returns: string
                            },
@@ -456,6 +459,9 @@ isOneToOne: false
                            },
 "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
+                           },
+"keep_unsaved_copy":
+{ Args: { "p_doc": Json,"p_section_id": string,"p_title": string,"p_work_id": string }; Returns: string
                            },
 "media_storage_usage":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -467,6 +473,9 @@ isOneToOne: false
                            },
 "move_manga_page":
 { Args: { "p_direction": number,"p_expected_version": number,"p_page_id": string,"p_section_id": string }; Returns: boolean
+                           },
+"move_part":
+{ Args: { "p_direction": number,"p_part_id": string }; Returns: boolean
                            },
 "move_section":
 { Args: { "p_direction": number,"p_section_id": string }; Returns: boolean
@@ -531,6 +540,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_version": number | null,
+"reading_direction": string,
 "reading_minutes": number | null,
 "scheduled_for": string | null,
 "search_tsv": unknown,
@@ -602,6 +612,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_version": number | null,
+"reading_direction": string,
 "reading_minutes": number | null,
 "scheduled_for": string | null,
 "search_tsv": unknown,
@@ -638,6 +649,15 @@ isOneToOne: false
 { Args: { "p_doc": Json,"p_expected_version": number,"p_mode": string,"p_title": string,"p_work_id": string }; Returns: {
               "new_version": number,"outcome": string,"saved_at": string
             }[]
+                           },
+"set_chapter_details":
+{ Args: { "p_cover_media_id": string,"p_part_id": string,"p_section_id": string,"p_work_id": string }; Returns: undefined
+                           },
+"set_work_media":
+{ Args: { "p_media_id": string,"p_slot": string,"p_work_id": string }; Returns: string
+                           },
+"set_work_reading_direction":
+{ Args: { "p_direction": string,"p_work_id": string }; Returns: string
                            },
 "trash_section":
 { Args: { "p_section_id": string }; Returns: {
@@ -679,6 +699,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_version": number | null,
+"reading_direction": string,
 "reading_minutes": number | null,
 "scheduled_for": string | null,
 "search_tsv": unknown,
@@ -756,6 +777,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_version": number | null,
+"reading_direction": string,
 "reading_minutes": number | null,
 "scheduled_for": string | null,
 "search_tsv": unknown,

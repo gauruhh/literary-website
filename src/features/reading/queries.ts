@@ -37,6 +37,8 @@ export type PublishedWork = {
   subtitle: string | null;
   doc: LiteraryDoc;
   publishedAt: string;
+  /** Default reading direction of a manga or illustrated work (M6); readers may change it. */
+  readingDirection: "ltr" | "rtl";
   chapters: PublishedChapterSummary[];
 };
 
@@ -55,7 +57,7 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
   const { data, error } = await createSupabasePublicClient()
     .from("works")
     .select(
-      "id, slug, kind, lang, title, subtitle, published_doc, published_at, work_sections(slug, title, position, work_parts(slug, title, position))",
+      "id, slug, kind, lang, title, subtitle, published_doc, published_at, reading_direction, work_sections(slug, title, position, work_parts(slug, title, position))",
     )
     .eq("slug", slug)
     .order("position", { referencedTable: "work_sections", ascending: true })
@@ -73,6 +75,7 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
     subtitle: data.subtitle,
     doc: validDoc(data.published_doc, "work"),
     publishedAt: data.published_at,
+    readingDirection: data.reading_direction === "rtl" ? "rtl" : "ltr",
     // Reading order: chapters outside parts first, then each part's chapters, parts in order.
     chapters: data.work_sections
       .filter((section) => section.title !== null)

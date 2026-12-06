@@ -127,6 +127,8 @@ export type ChapterForEditing = {
   workKind: WorkKind;
   workStatus: string;
   workInTrash: boolean;
+  /** The work's default reading direction (manga and illustrated works). */
+  readingDirection: "ltr" | "rtl";
   slug: string;
   lang: WorkLang;
   status: PublicationStatus;
@@ -147,7 +149,7 @@ export async function getChapterForEditing(
   const { data, error } = await supabase
     .from("work_sections")
     .select(
-      "id, work_id, slug, status, title, published_doc, published_manga_doc, published_at, deleted_at, work_section_drafts(title, doc, manga_doc, version, updated_at), works(slug, kind, lang, status, deleted_at, work_drafts(title))",
+      "id, work_id, slug, status, title, published_doc, published_manga_doc, published_at, deleted_at, work_section_drafts(title, doc, manga_doc, version, updated_at), works(slug, kind, lang, status, deleted_at, reading_direction, work_drafts(title))",
     )
     .eq("id", sectionId)
     .eq("work_id", workId)
@@ -164,6 +166,7 @@ export async function getChapterForEditing(
     workKind: data.works.kind,
     workStatus: data.works.status,
     workInTrash: data.works.deleted_at !== null,
+    readingDirection: data.works.reading_direction === "rtl" ? "rtl" : "ltr",
     slug: data.slug,
     lang: data.works.lang,
     status: sectionStatus(data.status, draft, {

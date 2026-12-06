@@ -370,13 +370,12 @@ export async function setWorkMedia(
   });
   if (!parsed.success) return { error: "The request was not valid." };
   const { workId, slot, mediaId } = parsed.data;
-  const change = slot === "cover" ? { cover_media_id: mediaId } : { pdf_media_id: mediaId };
-  const { data, error } = await session.supabase
-    .from("works")
-    .update(change)
-    .eq("id", workId)
-    .select("slug")
-    .maybeSingle();
+  // Through set_work_media (M6, OI-33): the column is not directly writable; the change is audited.
+  const { data: slug, error } = await session.supabase.rpc("set_work_media", {
+    p_work_id: workId,
+    p_slot: slot,
+    p_media_id: mediaId as string,
+  });
   if (error) {
     return {
       error:
@@ -384,12 +383,16 @@ export async function setWorkMedia(
           ? slot === "cover"
             ? "A cover must be an image of this work or a shared image."
             : "The PDF must be a PDF of this work."
-          : "The change could not be saved. Try again.",
+          : error.code === "P0002"
+            ? "That work was not found."
+            : error.code === "42501"
+              ? SESSION_ENDED
+              : "The change could not be saved. Try again.",
     };
   }
-  if (!data) return { error: "That work was not found." };
+  if (!slug) return { error: "That work was not found." };
   updateTag(cacheTags.work(workId));
-  updateTag(cacheTags.workSlug(data.slug));
+  updateTag(cacheTags.workSlug(slug));
   refresh();
   const what = slot === "cover" ? "Cover" : "PDF";
   return { done: mediaId ? `${what} set.` : `${what} removed.` };

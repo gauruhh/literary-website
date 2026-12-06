@@ -4,7 +4,13 @@ import { useActionState, useId } from "react";
 import { adminStyles } from "@/components/admin/styles";
 import type { ActionState } from "@/features/publishing/actions";
 import { useHydrated } from "@/lib/react/use-hydrated";
-import { createPart, deletePart, setChapterDetails, updatePart } from "./actions";
+import {
+  createPart,
+  deletePart,
+  setChapterDetails,
+  setReadingDirection,
+  updatePart,
+} from "./actions";
 import type { CoverOption, PartRow } from "./queries";
 
 function Outcome({ state }: { state: ActionState }) {
@@ -217,6 +223,44 @@ export function ChapterDetailsForm({
       </div>
       <button type="submit" className={adminStyles.secondary} disabled={pending || !hydrated}>
         {pending ? "Saving…" : "Save part and cover"}
+      </button>
+      <Outcome state={state} />
+    </form>
+  );
+}
+
+/** The direction readers start in (manga and illustrated works). */
+export function ReadingDirectionForm({
+  workId,
+  direction,
+}: {
+  workId: string;
+  direction: "ltr" | "rtl";
+}) {
+  const [state, action, pending] = useActionState(setReadingDirection, {});
+  const hydrated = useHydrated();
+  const id = useId();
+  return (
+    <form
+      action={action}
+      className="space-y-2 rounded border border-parchment p-4"
+      data-testid="reading-direction"
+    >
+      <input type="hidden" name="workId" value={workId} />
+      <div className="flex flex-col gap-1 text-sm">
+        <label htmlFor={id} className="font-medium">
+          Reading direction
+        </label>
+        <select id={id} name="direction" defaultValue={direction} className={adminStyles.field}>
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </select>
+        <p className="text-ink-muted">
+          The direction readers start in. A reader who changes it keeps their own choice.
+        </p>
+      </div>
+      <button type="submit" className={adminStyles.secondary} disabled={pending || !hydrated}>
+        {pending ? "Saving…" : "Save reading direction"}
       </button>
       <Outcome state={state} />
     </form>

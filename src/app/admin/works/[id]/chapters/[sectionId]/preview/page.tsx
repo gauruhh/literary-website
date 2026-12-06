@@ -36,6 +36,7 @@ export default async function PreviewChapterPage({
           sectionId={sectionId}
           workTitle={chapter.workTitle}
           title={chapter.title}
+          readingDirection={chapter.readingDirection}
           warning={warning}
         />
       </>

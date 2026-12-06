@@ -73,6 +73,9 @@ async function fetchJson(id: string): Promise<unknown> {
   return response.json();
 }
 
+// The direction is remembered only when the reader chose it (`dirChoice`); otherwise the
+// work's default applies, even if it changes later (M6-2). An older `dir` entry is ignored:
+// it was saved on every visit, so it does not show a choice.
 function readSettings(key: string): { mode?: Mode; dir?: Dir; theme?: ThemeChoice; page?: number } {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
@@ -80,7 +83,7 @@ function readSettings(key: string): { mode?: Mode; dir?: Dir; theme?: ThemeChoic
       mode: ["single", "spread", "vertical"].includes(value.mode as string)
         ? (value.mode as Mode)
         : undefined,
-      dir: value.dir === "rtl" || value.dir === "ltr" ? value.dir : undefined,
+      dir: value.dirChoice === "rtl" || value.dirChoice === "ltr" ? value.dirChoice : undefined,
       theme: ["system", "light", "dark"].includes(value.theme as string)
         ? (value.theme as ThemeChoice)
         : undefined,
@@ -103,6 +106,7 @@ export function MangaReader({
   labels,
   locale,
   lang,
+  defaultDir = "ltr",
   scope = "reader",
 }: {
   pages: ReaderPage[];
@@ -113,6 +117,8 @@ export function MangaReader({
   labels: ReaderLabels;
   locale: "ne" | "en";
   lang?: string;
+  /** The work's reading direction; a direction the reader chose on this device wins. */
+  defaultDir?: Dir;
   scope?: string;
 }) {
   const count = pages.length;
@@ -121,7 +127,8 @@ export function MangaReader({
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<Mode>("single");
-  const [dir, setDir] = useState<Dir>("ltr");
+  const [dir, setDir] = useState<Dir>(defaultDir);
+  const [dirChosen, setDirChosen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>("system");
   const [zoom, setZoom] = useState(1);
   const [wide, setWide] = useState(false);
@@ -140,7 +147,10 @@ export function MangaReader({
     const saved = readSettings(storageKey);
     /* eslint-disable react-hooks/set-state-in-effect -- reading the device's saved settings once */
     if (saved.mode) setMode(saved.mode);
-    if (saved.dir) setDir(saved.dir);
+    if (saved.dir) {
+      setDir(saved.dir);
+      setDirChosen(true);
+    }
     if (saved.theme) setTheme(saved.theme);
     const fromHash = /^#p-(\d{1,4})$/.exec(window.location.hash);
     const wanted = fromHash ? Number(fromHash[1]) - 1 : (saved.page ?? 0);
@@ -169,7 +179,10 @@ export function MangaReader({
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ mode, dir, theme, page: index }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ mode, theme, page: index, ...(dirChosen ? { dirChoice: dir } : {}) }),
+      );
     } catch {
       // Storage full or blocked: reading still works.
     }
@@ -177,7 +190,7 @@ export function MangaReader({
     if (window.location.hash !== hash) {
       window.history.replaceState(window.history.state, "", hash);
     }
-  }, [ready, storageKey, mode, dir, theme, index]);
+  }, [ready, storageKey, mode, dir, dirChosen, theme, index]);
 
   /* ── Loading (validated) ────────────────────────────────────────────────────────────── */
   const load = useCallback((page: ReaderPage | undefined) => {
@@ -448,7 +461,10 @@ export function MangaReader({
             id={`${uid}-direction`}
             className={control}
             value={dir}
-            onChange={(e) => setDir(e.target.value as Dir)}
+            onChange={(e) => {
+              setDir(e.target.value as Dir);
+              setDirChosen(true);
+            }}
           >
             <option value="ltr">{labels.ltr}</option>
             <option value="rtl">{labels.rtl}</option>

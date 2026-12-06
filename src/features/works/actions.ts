@@ -182,12 +182,13 @@ export async function keepUnsavedCopy(input: unknown): Promise<{ ok: true } | { 
   if (copy.sectionId && !(await chapterBelongsTo(supabase, copy.sectionId, copy.workId))) {
     return { error: "Your text could not be kept, so nothing was changed." };
   }
-  const { error } = await supabase.from("work_revisions").insert({
-    work_id: copy.workId,
-    section_id: copy.sectionId ?? null,
-    title: copy.title,
-    doc: copy.doc as unknown as NonNullable<Json>,
-    reason: "unsaved_copy",
+  // keep_unsaved_copy fixes the reason and checks the chapter's work (M6: revisions are not
+  // directly writable).
+  const { error } = await supabase.rpc("keep_unsaved_copy", {
+    p_work_id: copy.workId,
+    p_section_id: (copy.sectionId ?? null) as string,
+    p_title: copy.title,
+    p_doc: copy.doc as unknown as NonNullable<Json>,
   });
   return error ? { error: "Your text could not be kept, so nothing was changed." } : { ok: true };
 }

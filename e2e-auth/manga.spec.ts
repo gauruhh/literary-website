@@ -832,6 +832,13 @@ test.describe("with the admin session", () => {
     await expect(page.locator('[data-testid="part-list"][data-ready]')).toBeVisible();
     await parts.getByRole("button", { name: "Move “Placeholder part two” up" }).click();
     await expect.poll(order).toBe("part-two,part-one");
+    // OI-36 (M6): one database transaction, one audit entry.
+    expect(
+      sql(
+        `select count(*) from public.audit_log a join public.work_parts p on p.id = a.entity_id
+         where a.action = 'part.moved' and p.work_id = ${quote(work.id)}`,
+      ),
+    ).toBe("1");
 
     // A placeholder cover image belonging to this work.
     const png = await sharp({
@@ -865,6 +872,11 @@ test.describe("with the admin session", () => {
       `select cover_media_id from public.work_sections where id = ${quote(chapters.four!)}`,
     );
     expect(cover).toMatch(/^[0-9a-f-]{36}$/);
+    expect(
+      sql(
+        `select count(*) from public.audit_log where action = 'section.details_changed' and entity_id = ${quote(chapters.four!)}`,
+      ),
+    ).toBe("1");
     const variant = sql(
       `select id from public.media where original_id = ${quote(cover)} and role = 'variant' limit 1`,
     );
@@ -906,6 +918,22 @@ test.describe("with the admin session", () => {
     await page.getByRole("button", { name: "Publish this version" }).click();
     await expect(page).toHaveURL(/\?published=1$/);
 
+    // Reading direction (M6-2): the work sets where readers start (audited).
+    await page.goto(`/admin/works/${work.id}`);
+    const direction = page.getByTestId("reading-direction");
+    await expect(direction.getByRole("button", { name: "Save reading direction" })).toBeEnabled();
+    await direction.getByLabel("Reading direction").selectOption("rtl");
+    await direction.getByRole("button", { name: "Save reading direction" }).click();
+    await expect(direction.getByRole("status")).toHaveText("Reading direction saved.");
+    expect(sql(`select reading_direction from public.works where id = ${quote(work.id)}`)).toBe(
+      "rtl",
+    );
+    expect(
+      sql(
+        `select count(*) from public.audit_log where action = 'work.settings_changed' and entity_id = ${quote(work.id)}`,
+      ),
+    ).toBe("1");
+
     const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const reading = await visitor.newPage();
     await reading.goto(`/en/works/${work.slug}`);
@@ -916,6 +944,12 @@ test.describe("with the admin session", () => {
     await expect(reading.getByTestId("manga-reader").getByTestId("manga-page")).toContainText(
       "Placeholder page 2",
     );
+    // The reader starts in the work's direction; a visitor's own choice wins on this device.
+    await expect(reading.getByTestId("manga-reader")).toHaveAttribute("data-dir", "rtl");
+    await reading.getByTestId("manga-reader").getByLabel("Reading direction").selectOption("ltr");
+    await expect(reading.getByTestId("manga-reader")).toHaveAttribute("data-dir", "ltr");
+    await reading.reload();
+    await expect(reading.getByTestId("manga-reader")).toHaveAttribute("data-dir", "ltr");
 
     // Unpublishing the chapter also withdraws its cover.
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);

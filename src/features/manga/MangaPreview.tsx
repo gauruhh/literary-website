@@ -44,12 +44,14 @@ export async function MangaPreview({
   workTitle,
   title,
   warning,
+  readingDirection = "ltr",
 }: {
   workId: string;
   sectionId: string;
   workTitle: string;
   title: string;
   warning?: string;
+  readingDirection?: "ltr" | "rtl";
 }) {
   const draft = await getMangaDraft(sectionId);
   const back = `/admin/works/${workId}/chapters/${sectionId}`;
@@ -107,6 +109,7 @@ export async function MangaPreview({
         pages={doc.pages}
         styleId={doc.style ?? null}
         storageKey={`manga-preview:${workId}:${sectionId}`}
+        defaultDir={readingDirection}
         fontClass={mangaFontVariables}
         labels={ADMIN_READER_LABELS}
         locale="en"

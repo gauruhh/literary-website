@@ -6,7 +6,8 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { EditorLoader } from "@/features/editor/EditorLoader";
 import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
 import { PartsPanel } from "@/features/structure/PartsPanel";
-import { coverOptions, listParts } from "@/features/structure/queries";
+import { ReadingDirectionForm } from "@/features/structure/forms";
+import { coverOptions, listParts, readingDirection } from "@/features/structure/queries";
 import { getWorkPublication, listChapters } from "@/features/publishing/queries";
 import { getRecoveryKey, getWorkForEditing } from "@/features/works/queries";
 import { CHAPTERED_KINDS, EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
@@ -37,6 +38,8 @@ export default async function EditWorkPage({
   const [parts, covers] = chaptered
     ? await Promise.all([listParts(work.id), coverOptions(work.id)])
     : [[], []];
+  const paged = work.kind === "manga" || work.kind === "illustrated";
+  const direction = paged ? await readingDirection(work.id) : "ltr";
 
   return (
     <>
@@ -80,6 +83,7 @@ export default async function EditWorkPage({
           />
         ) : null}
         {chaptered ? <PartsPanel workId={work.id} parts={parts} covers={covers} /> : null}
+        {paged ? <ReadingDirectionForm workId={work.id} direction={direction} /> : null}
       </div>
     </>
   );

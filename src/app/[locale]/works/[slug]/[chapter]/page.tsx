@@ -99,6 +99,7 @@ export default async function ChapterPage({ params }: Props) {
             pages={manga.pages}
             styleId={manga.style ?? null}
             storageKey={`manga:${work.id}:${chapter.slug}`}
+            defaultDir={work.readingDirection}
             fontClass={mangaFontVariables}
             labels={readerLabels}
             locale={locale}

@@ -74,18 +74,12 @@ export async function createPart(_: ActionState, formData: FormData): Promise<Ac
   });
   if (!input.success) return { error: input.error.issues[0]?.message ?? FAILED };
   const supabase = await createSupabaseServerClient();
-  const { data: last } = await supabase
-    .from("work_parts")
-    .select("position")
-    .eq("work_id", input.data.workId)
-    .order("position", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const { error } = await supabase.from("work_parts").insert({
-    work_id: input.data.workId,
-    title: input.data.title,
-    slug: input.data.slug,
-    position: (last?.position ?? 0) + 1,
+  // create_part places the part last in one transaction (M6: positions are not writable).
+  const { error } = await supabase.rpc("create_part", {
+    p_work_id: input.data.workId,
+    p_slug: input.data.slug,
+    p_title: input.data.title,
+    p_cover_media_id: null as unknown as string,
   });
   if (error) return { error: explain(error.code) };
   await expire(supabase, input.data.workId);
@@ -148,40 +142,48 @@ export async function movePart(_: ActionState, formData: FormData): Promise<Acti
   });
   if (!input.success) return { error: FAILED };
   const supabase = await createSupabaseServerClient();
-  const { data: parts, error } = await supabase
-    .from("work_parts")
-    .select("id, work_id, position, slug, title, cover_media_id")
-    .eq("work_id", input.data.workId)
-    .order("position", { ascending: true });
-  if (error || !parts) return { error: explain(error?.code) };
-  const at = parts.findIndex((part) => part.id === input.data.partId);
-  if (at < 0) return { error: "This part no longer exists." };
-  const other = parts[at + input.data.direction];
-  if (!other) {
+  // OI-36: one database transaction swaps the two parts and audits the move.
+  const { data: moved, error } = await supabase.rpc("move_part", {
+    p_part_id: input.data.partId,
+    p_direction: input.data.direction,
+  });
+  if (error) {
+    return { error: error.code === "P0002" ? "This part no longer exists." : explain(error.code) };
+  }
+  if (!moved) {
     return {
       moved: false,
       done: `The part is already ${input.data.direction < 0 ? "first" : "last"}.`,
     };
   }
-  const part = parts[at]!;
-  // Positions are unique per work and only position, slug, title and cover may be updated
-  // (Tier 1), so the swap goes through a free position: three updates, each valid alone. If a
-  // step fails, the part is put back where it was.
-  const free = Math.max(...parts.map((p) => p.position)) + 1;
-  const place = (partId: string, position: number) =>
-    supabase.from("work_parts").update({ position }).eq("id", partId).eq("work_id", part.work_id);
-  const first = await place(part.id, free);
-  if (first.error) return { error: explain(first.error.code) };
-  const second = await place(other.id, part.position);
-  if (second.error) {
-    await place(part.id, part.position);
-    return { error: explain(second.error.code) };
-  }
-  const third = await place(part.id, other.position);
-  if (third.error) return { error: explain(third.error.code) };
   await expire(supabase, input.data.workId);
   refresh();
   return { moved: true, done: input.data.direction < 0 ? "Part moved up." : "Part moved down." };
+}
+
+/* ── Work: reading direction (M6, decision M6-2) ─────────────────────────────────────── */
+
+/** Sets the direction a manga or illustrated work opens in; a reader's own choice still wins. */
+export async function setReadingDirection(
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!(await admin())) return { error: SESSION_EXPIRED };
+  const input = z
+    .object({ workId: id, direction: z.enum(["ltr", "rtl"]) })
+    .safeParse({ workId: text(formData, "workId"), direction: text(formData, "direction") });
+  if (!input.success) return { error: FAILED };
+  const supabase = await createSupabaseServerClient();
+  const { data: slug, error } = await supabase.rpc("set_work_reading_direction", {
+    p_work_id: input.data.workId,
+    p_direction: input.data.direction,
+  });
+  if (error?.code === "P0002") return { error: "This work no longer exists." };
+  if (error || !slug) return { error: explain(error?.code) };
+  updateTag(cacheTags.work(input.data.workId));
+  updateTag(cacheTags.workSlug(slug));
+  refresh();
+  return { done: "Reading direction saved." };
 }
 
 /* ── Chapters: part and cover ───────────────────────────────────────────────────────── */
@@ -198,14 +200,15 @@ export async function setChapterDetails(_: ActionState, formData: FormData): Pro
     });
   if (!input.success) return { error: FAILED };
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("work_sections")
-    .update({ part_id: input.data.part, cover_media_id: input.data.cover })
-    .eq("id", input.data.sectionId)
-    .eq("work_id", input.data.workId)
-    .select("id");
+  // Through set_chapter_details (M6, OI-33): validated and audited in the database.
+  const { error } = await supabase.rpc("set_chapter_details", {
+    p_work_id: input.data.workId,
+    p_section_id: input.data.sectionId,
+    p_part_id: input.data.part as string,
+    p_cover_media_id: input.data.cover as string,
+  });
+  if (error?.code === "P0002") return { error: "This chapter no longer exists." };
   if (error) return { error: explain(error.code) };
-  if (!data?.length) return { error: "This chapter no longer exists." };
   await expire(supabase, input.data.workId);
   refresh();
   return { done: "Chapter details saved." };

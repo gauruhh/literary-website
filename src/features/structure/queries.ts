@@ -22,6 +22,18 @@ export async function listParts(workId: string): Promise<PartRow[]> {
   }));
 }
 
+/** A manga or illustrated work's default reading direction (admin, RLS: aal2). */
+export async function readingDirection(workId: string): Promise<"ltr" | "rtl"> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("works")
+    .select("reading_direction")
+    .eq("id", workId)
+    .maybeSingle();
+  if (error) throw new Error("Could not load the reading direction");
+  return data?.reading_direction === "rtl" ? "rtl" : "ltr";
+}
+
 /** Images that may be a cover here: this work's own images and shared images (database rule). */
 export async function coverOptions(workId: string): Promise<CoverOption[]> {
   const media = await listMedia();
