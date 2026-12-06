@@ -92,3 +92,6 @@ messages/*.d.json.ts
 
 # ── Playwright MCP inspection artefacts ─
 .playwright-mcp/
+
+# M5 owner acceptance placeholder files (generated)
+acceptance-placeholders/
