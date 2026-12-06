@@ -74,3 +74,28 @@ export async function loadMangaPage(
     style: style && styleFileProblems(style).length === 0 ? (style as StyleFile) : null,
   };
 }
+
+export type MangaRevision = { id: string; reason: string; createdAt: string; pages: number };
+
+/** The chapter's saved versions that hold pages, newest first (admin, RLS aal2). */
+export async function listMangaRevisions(sectionId: string): Promise<MangaRevision[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("work_revisions")
+    .select("id, reason, created_at, manga_doc")
+    .eq("section_id", sectionId)
+    .not("manga_doc", "is", null)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(50);
+  if (error) throw new Error("Could not load the history");
+  return data.map((row) => {
+    const doc = mangaDocSchema.safeParse(row.manga_doc);
+    return {
+      id: row.id,
+      reason: row.reason,
+      createdAt: row.created_at,
+      pages: doc.success ? doc.data.pages.length : 0,
+    };
+  });
+}

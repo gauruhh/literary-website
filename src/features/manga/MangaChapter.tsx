@@ -5,7 +5,8 @@ import { MangaPage } from "./MangaPage";
 import { PageFrame } from "./PageFrame";
 import { ReorderList } from "@/features/publishing/ReorderList";
 import { moveMangaPage } from "@/features/structure/actions";
-import { getMangaDraft, loadMangaPage } from "./queries";
+import { getMangaDraft, listMangaRevisions, loadMangaPage } from "./queries";
+import { MangaHistory } from "./MangaHistory";
 import { removeMangaPage } from "./page-actions";
 import { PageSources } from "./PageSources";
 import { MediaUploader } from "@/features/media/MediaUploader";
@@ -49,6 +50,7 @@ export async function MangaChapter({
   const index = Math.min(Math.max(page, 1), Math.max(count, 1)) - 1;
   const loaded = count > 0 ? await loadMangaPage(doc, index) : null;
   const href = (n: number) => `/admin/works/${workId}/chapters/${sectionId}?page=${n}`;
+  const revisions = await listMangaRevisions(sectionId);
   const used = new Set(doc.media);
   const ownMedia = (await listMedia()).filter((item) => item.workId === workId);
   const inChapter = (item: (typeof ownMedia)[number]) =>
@@ -264,6 +266,24 @@ export async function MangaChapter({
           </PageFrame>
         </section>
       ) : null}
+      <section
+        aria-labelledby="manga-history-heading"
+        className="space-y-2 rounded border border-parchment p-4"
+      >
+        <h2 id="manga-history-heading" className="font-semibold">
+          History
+        </h2>
+        <p className="text-sm text-ink-muted">
+          Every change to the pages is kept. Restoring puts an earlier version into the draft only;
+          readers keep the published edition until you confirm and publish again.
+        </p>
+        <MangaHistory
+          workId={workId}
+          sectionId={sectionId}
+          version={draft.version}
+          revisions={revisions}
+        />
+      </section>
     </div>
   );
 }

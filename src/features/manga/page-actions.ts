@@ -238,3 +238,48 @@ export async function removeMangaPage(_: PagesState, formData: FormData): Promis
   refresh();
   return { done: "Page removed. Its file stays in the media library." };
 }
+
+const restoreSchema = z.object({ workId: uuid, sectionId: uuid, revisionId: uuid, version });
+
+/**
+ * Restores an earlier version of a manga chapter's pages into the private draft (database:
+ * version-checked, the current pages kept first as "before restoring", the appearance
+ * confirmation withdrawn, file references re-checked). The published edition is unchanged
+ * until the chapter is confirmed and published again.
+ */
+export async function restoreMangaRevision(_: PagesState, formData: FormData): Promise<PagesState> {
+  const session = await adminSession();
+  if (!session) return { error: SESSION_ENDED };
+  const input = restoreSchema.safeParse({
+    workId: formData.get("workId"),
+    sectionId: formData.get("sectionId"),
+    revisionId: formData.get("revisionId"),
+    version: formData.get("version"),
+  });
+  if (!input.success) return { error: "The request could not be read." };
+  const { supabase } = session;
+  const current = await chapter(supabase, input.data.workId, input.data.sectionId);
+  if (!current) return { error: "This chapter no longer exists." };
+  const { data, error } = await supabase
+    .rpc("restore_section_revision", {
+      p_section_id: input.data.sectionId,
+      p_revision_id: input.data.revisionId,
+      p_expected_version: input.data.version,
+    })
+    .single();
+  if (error || !data) {
+    return {
+      error:
+        error?.code === "42501"
+          ? SESSION_ENDED
+          : error?.code === "23514" || error?.code === "23503"
+            ? "This version uses files that no longer belong to the work, so it cannot be restored."
+            : "The version could not be restored. Nothing was changed.",
+    };
+  }
+  if (data.outcome === "conflict") {
+    return { error: "The chapter changed since this page was loaded. Reload it and try again." };
+  }
+  refresh();
+  return { done: "The earlier version was restored. Confirm its pages before publishing." };
+}

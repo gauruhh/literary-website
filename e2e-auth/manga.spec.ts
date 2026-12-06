@@ -1074,6 +1074,23 @@ test.describe("with the admin session", () => {
     expect((await visitor.request.get(`/media/${pdfCopy}`)).status()).toBe(404);
     expect((await page.request.get(`/media/${variant}`)).status()).toBe(200);
     await visitor.close();
+
+    // History: restore the version with five pages (before the removal) into the draft.
+    await page.goto(chapterUrl);
+    const history = page.getByTestId("manga-history");
+    const before = draft(chapters.five!);
+    const row = history.locator("li", { hasText: "· 5 pages" }).first();
+    await expect(row.getByRole("button", { name: /^Restore: / })).toBeEnabled();
+    await row.getByRole("button", { name: /^Restore: / }).click();
+    await expect.poll(() => draft(chapters.five!).doc.pages.length).toBe(5);
+    const restored = draft(chapters.five!);
+    expect(restored.version).toBe(before.version + 1);
+    expect(restored.confirmed).not.toBe(restored.version); // confirmation withdrawn
+    expect(
+      sql(
+        `select count(*) from public.work_revisions where section_id = ${quote(chapters.five!)} and reason = 'before_restore'`,
+      ),
+    ).toBe("1");
   });
 
   test("the import screen and the dry run are accessible (axe, WCAG 2.2 AA)", async ({ page }) => {
