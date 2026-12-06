@@ -1,0 +1,49 @@
+# Phase 4 (reading experiences): implementation plan
+
+Status: **proposal, awaiting owner approval** (2026-12-07). Scope and acceptance criteria are
+taken from ROADMAP.md, Phase 4. Nothing here adds scope; the open items are the ones the register
+already assigns to Phase 4.
+
+## Constraints carried forward
+
+- Placeholder works only. Existing dev works stay untouched and unread.
+- Major visual redesign is still deferred (OI-12). Phase 4 builds the reading layouts in the
+  current design tokens.
+- No new dependency without approval. `react-pdf` is **not** proposed: the PDF viewer reuses
+  the installed `pdfjs-dist` (already in the reader's on-demand chunk), which keeps one PDF stack.
+- No deployment. Option B (a hosted database and media restoration) and the OI-26 fix both stay
+  gates before any deployment.
+- Automation-first verification and bounded CI waits, as before.
+
+## Milestones (each CI-green before the next)
+
+| | Milestone | Content | Closes |
+|---|---|---|---|
+| R1 | Correct status codes and caching | Real HTTP 404 for unknown, unpublished and trashed public addresses under Cache Components. Check that publishing still updates pages within 5 s through cache tags | **OI-26** (gate), the "within 5 s" AC |
+| R2 | Home and listings | Homepage (selected and recent), form listings, collections and series pages, reading-time display (validated within ±20% on placeholder samples) | AC reading time |
+| R3 | Text readers | Poem (book layout, previous and next in a collection), story (chapters, table of contents, resume position), essay (side-notes). Native `<details>` contents menu without JavaScript | OI-17 |
+| R4 | Manga and PDF readers | Scroll, paged and spread modes with the per-work reading direction from M6. Keyboard and swipe navigation, next-3 preload, no layout shift on page change, alt text on every page. Interactive HTML pages in the sandbox. PDF viewer (lazy pdf.js) honouring `pdf_download_allowed`. Public cover display (deferred from M5) | Manga AC (FR-24 to FR-26, SR-14) |
+| R5 | SEO and metadata | Metadata, JSON-LD, sitemap, robots, hreflang, and OG images with Devanagari. The site stays `noindex` during preview (OI-13 is Phase 7) | — |
+| R6 | Performance, accessibility, review | Font subsetting and static weights, client-island strings as props, Lora italic on reading pages only. Lighthouse (Slow 4G) budgets on poem, chapter, essay and manga pages. axe on every template and reflow at 320 px. Screen-reader pass with NVDA and TalkBack (the owner's or a scripted check where possible). Phase 4 security review | OI-01, OI-02, OI-03, OI-09; performance and a11y AC |
+
+OI-11 (Bikram Sambat dates and a remembered locale) is assigned to Phase 4 in the register. It
+is proposed as an **owner decision** in R2: implement now, or defer to after V1.
+
+## Owner involvement
+
+Only these points need the owner:
+1. Approval of this plan.
+2. The OI-11 decision.
+3. A short review of the reading layouts at the end of R3 and R4, which is subjective.
+4. The NVDA/TalkBack pass, if it cannot be scripted.
+
+No migration is foreseen. If one becomes necessary (for example a resume-position table), it is
+written and CI-tested, and the owner applies it as before.
+
+## Risks
+
+- **OI-26:** with Cache Components, a 404 status needs the not-found decision before the shell
+  streams. If no clean pattern exists in Next.js 16.4, R1 reports the options before building.
+- **Budgets:** reader JS is about 166 KB against the 120 KB target (OI-02). The manga reader must
+  not add to the initial bundle.
+- **OI-28** (intermittent autosave test) stays tracked; it does not block Phase 4.

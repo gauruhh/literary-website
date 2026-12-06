@@ -105,6 +105,23 @@ so a failure changes nothing. Send Claude the error output, which contains no pa
 
    Claude checks the audit entries read-only.
 
+## Result (2026-12-07)
+
+The owner applied the migration. Claude's read-only verification passed every item in 3.1:
+- 55 of 55 function bodies are identical to the reviewed files;
+- privileges, triggers, the reading direction, the buckets and the counts are as expected;
+- the migration wrote no audit entries;
+- hosted types equal the committed ones;
+- advisors show no new finding.
+
+Post-migration Backup 47669924291 ✅:
+- database archive sha256 `8a729cc4…3ff2`;
+- media: 30 files (9 originals, 21 derived), all matching, sha256 `3b2f77f3…cfa5`;
+- no secrets in the log.
+
+Details: `docs/security/phase-3-review.md` section 1. The optional step 3 was not needed for
+closure: the same actions are covered by Admin auth E2E and pgTAP 090.
+
 ## Release gates (unchanged)
 
 Option B, a hosted database **and** media restoration, is still required before launch. No
