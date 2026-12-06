@@ -12,6 +12,7 @@ import {
   hostileManga,
   standaloneSvg,
 } from "../tests/support/manga-fixtures";
+import { buildPdf } from "../tests/support/media-fixtures";
 import { publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
 
 /**
@@ -937,6 +938,142 @@ test.describe("with the admin session", () => {
         `select coalesce(part_id::text, 'none') from public.work_sections where id = ${quote(chapters.four!)}`,
       ),
     ).toBe("none");
+  });
+
+  test("image and PDF pages: file-name order, reader, publication-aware delivery", async ({
+    page,
+    browser,
+  }) => {
+    await addChapter(page, "five");
+    const chapterUrl = `/admin/works/${work.id}/chapters/${chapters.five}`;
+    await page.goto(chapterUrl);
+    const add = page.getByTestId("add-pages");
+
+    // Upload three placeholder images (chosen out of order) and a two-page placeholder PDF.
+    const png = (r: number, g: number, b: number) =>
+      sharp({ create: { width: 600, height: 900, channels: 3, background: { r, g, b } } })
+        .png()
+        .toBuffer();
+    const upload = add.getByTestId("media-upload-form");
+    await expect(upload.getByRole("button", { name: "Upload" })).toBeEnabled();
+    await expect(upload.getByLabel("Belongs to")).toHaveValue(work.id);
+    await upload.getByLabel("Files").setInputFiles([
+      { name: "page-10.png", mimeType: "image/png", buffer: await png(200, 40, 40) },
+      { name: "page-2.png", mimeType: "image/png", buffer: await png(40, 200, 40) },
+      { name: "page-1.png", mimeType: "image/png", buffer: await png(40, 40, 200) },
+      { name: "placeholder.pdf", mimeType: "application/pdf", buffer: buildPdf({ pages: 2 }) },
+    ]);
+    await upload.getByRole("button", { name: "Upload" }).click();
+    await expect(add.getByTestId("upload-list").locator("li[data-phase=done]")).toHaveCount(4, {
+      timeout: 120_000,
+    });
+
+    // Add the images: ordered by file name, numbers compared as numbers.
+    await page.goto(chapterUrl);
+    const images = page.getByTestId("add-image-pages");
+    await expect(
+      images.getByRole("button", { name: "Add the chosen images as pages" }),
+    ).toBeEnabled();
+    for (const name of ["page-10.png", "page-2.png", "page-1.png"]) {
+      await images.getByRole("checkbox", { name, exact: true }).check();
+    }
+    await images.getByRole("button", { name: "Add the chosen images as pages" }).click();
+    await expect(images.getByRole("status")).toHaveText("3 image pages added.");
+    const filenames = () =>
+      sql(
+        `select string_agg(o.filename, ',' order by p.n) from public.work_section_drafts d, jsonb_array_elements(d.manga_doc -> 'pages') with ordinality p(page, n) join public.media v on v.id = (p.page -> 'img' -> 0 ->> 'id')::uuid join public.media o on o.id = v.original_id where d.section_id = ${quote(chapters.five!)}`,
+      );
+    expect(filenames()).toBe("page-1.png,page-2.png,page-10.png");
+
+    // Add the PDF's two pages, then remove the last one again.
+    const pdfForm = page.getByTestId("add-pdf-pages");
+    await pdfForm
+      .getByLabel("PDF of this work")
+      .selectOption({ label: "placeholder.pdf (2 pages)" });
+    await pdfForm.getByRole("button", { name: "Add every page of the PDF" }).click();
+    await expect(pdfForm.getByRole("status")).toHaveText("2 PDF pages added.");
+    expect(draft(chapters.five!).doc.pages.map((p) => p.id)).toEqual([
+      "img1",
+      "img2",
+      "img3",
+      "pdf4",
+      "pdf5",
+    ]);
+    await expect(page.locator('[data-testid="page-list"][data-ready]')).toBeVisible();
+    await page.getByRole("button", { name: "Remove “Page 5”" }).click();
+    await expect.poll(() => draft(chapters.five!).doc.pages.length).toBe(4);
+    // Only derived files are listed (never an original), built on the server.
+    const doc = draft(chapters.five!).doc;
+    expect(
+      sql(
+        `select count(*) from public.media where id = any(array[${doc.media.map(quote).join(",")}]::uuid[]) and role = 'original'`,
+      ),
+    ).toBe("0");
+
+    // The administrator previews the draft: image pages load, the PDF page is drawn.
+    const previewUrl = `${chapterUrl}/preview`;
+    await page.goto(previewUrl);
+    const reader = page.getByTestId("manga-reader");
+    const firstImage = reader.getByTestId("manga-image-page").first();
+    await expect(firstImage).toBeVisible();
+    await expect
+      .poll(() => firstImage.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await reader.getByLabel("Page", { exact: true }).selectOption({ label: "4" });
+    await expect(reader.getByTestId("manga-pdf-page")).toHaveAttribute("data-state", "ready", {
+      timeout: 30_000,
+    });
+
+    // Confirm the pages, publish, and read as a visitor.
+    await page.goto(chapterUrl);
+    const gate = page.getByTestId("import-confirmation");
+    await gate.getByRole("button", { name: "Confirm the imported appearance" }).click();
+    await expect(page.getByTestId("import-confirmation")).toHaveAttribute("data-confirmed", "yes");
+    await page.goto(previewUrl);
+    await page.getByRole("button", { name: "Publish this version" }).click();
+    await expect(page).toHaveURL(/\?published=1$/);
+
+    const pages = doc.pages as unknown as { img?: { id: string }[]; pdf?: string }[];
+    const variant = pages[0]!.img![0]!.id;
+    const pdfCopy = pages[3]!.pdf!;
+    const original = sql(`select original_id from public.media where id = ${quote(variant)}`);
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const reading = await visitor.newPage();
+    const outside = watchOutside(reading);
+    await reading.goto(`/en/works/${work.slug}/five`);
+    const publicReader = reading.getByTestId("manga-reader");
+    const publicImage = publicReader.getByTestId("manga-image-page").first();
+    await expect
+      .poll(() => publicImage.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await publicReader.getByLabel("Page", { exact: true }).selectOption({ label: "4" });
+    await expect(publicReader.getByTestId("manga-pdf-page")).toHaveAttribute(
+      "data-state",
+      "ready",
+      { timeout: 30_000 },
+    );
+    expect((await visitor.request.get(`/media/${variant}`)).status()).toBe(200);
+    expect((await visitor.request.get(`/media/${pdfCopy}`)).status()).toBe(200);
+    expect((await visitor.request.get(`/media/${original}`)).status()).toBe(404);
+    await outside.verify();
+    const scan = await new AxeBuilder({ page: reading })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .include("[data-testid=manga-reader]")
+      .analyze();
+    expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // Unpublishing revokes the image and PDF files on the next request.
+    await page.goto(chapterUrl);
+    await page.getByRole("button", { name: "Unpublish chapter" }).click();
+    await expect
+      .poll(() =>
+        sql(`select status from public.work_sections where id = ${quote(chapters.five!)}`),
+      )
+      .toBe("draft");
+    expect((await visitor.request.get(`/media/${variant}`)).status()).toBe(404);
+    expect((await visitor.request.get(`/media/${pdfCopy}`)).status()).toBe(404);
+    expect((await page.request.get(`/media/${variant}`)).status()).toBe(200);
+    await visitor.close();
   });
 
   test("the import screen and the dry run are accessible (axe, WCAG 2.2 AA)", async ({ page }) => {

@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  isTreePage,
   mangaDocSchema,
   pageFileProblems,
   styleFileProblems,
@@ -58,7 +59,7 @@ export async function loadMangaPage(
   index: number,
 ): Promise<{ page: PageFile; style: StyleFile | null } | null> {
   const entry = doc.pages[index];
-  if (!entry) return null;
+  if (!entry || !isTreePage(entry)) return null;
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

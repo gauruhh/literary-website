@@ -30,6 +30,9 @@ const eslintConfig = defineConfig([
       "src/lib/media/image-core.ts",
       "src/lib/media/pdf/inspect-core.mjs",
       "src/lib/media/pdf/worker.mjs",
+      // The reader draws PDF pages (plan D1: "page rendering in the reader (lazy)"); loaded
+      // only by dynamic import when a PDF page is shown. Canvas only, no scripting.
+      "src/features/manga/reader/pdf-render.ts",
       "**/*.test.ts",
       "tests/**",
       "e2e-auth/**",

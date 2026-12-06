@@ -61,7 +61,14 @@ function storageError(status: number): string {
   return `Storage refused the upload (status ${status}). Try again.`;
 }
 
-export function MediaUploader({ works }: { works: WorkOption[] }) {
+export function MediaUploader({
+  works,
+  defaultWork,
+}: {
+  works: WorkOption[];
+  /** The work preselected in "Belongs to" (on a chapter's page: its own work). */
+  defaultWork?: string;
+}) {
   const hydrated = useHydrated();
   const fileId = useId();
   const workId = useId();
@@ -151,7 +158,13 @@ export function MediaUploader({ works }: { works: WorkOption[] }) {
           <label htmlFor={workId} className="font-medium">
             Belongs to
           </label>
-          <select id={workId} name="workId" className={adminStyles.field} disabled={running}>
+          <select
+            id={workId}
+            name="workId"
+            defaultValue={defaultWork ?? ""}
+            className={adminStyles.field}
+            disabled={running}
+          >
             <option value="">Shared image (no work)</option>
             {works.map((work) => (
               <option key={work.id} value={work.id}>

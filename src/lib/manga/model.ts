@@ -952,21 +952,68 @@ export type ReportItem = z.infer<typeof reportItemSchema>;
 export const PAGE_RULES = ["data-page", "containers", "svg", "standalone-svg"] as const;
 export type PageRule = (typeof PAGE_RULES)[number];
 
+const pageId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const size = z.number().positive().max(100_000);
+const altText = z.string().max(1000);
+
+/** A vector page: a validated page tree (HTML/SVG import). */
+export const treePageSchema = z
+  .object({ id: pageId, tree: uuid, w: size.nullable(), h: size.nullable() })
+  .strict();
+
+/**
+ * An image page: the WebP variants of one image original (never the original itself), in
+ * ascending width, with the page's alt text copied from the media library when it was added.
+ */
+export const imagePageSchema = z
+  .object({
+    id: pageId,
+    img: z
+      .array(z.object({ id: uuid, w: z.number().int().positive().max(100_000) }).strict())
+      .min(1)
+      .max(8),
+    w: size,
+    h: size,
+    alt: z.object({ ne: altText, en: altText }).strict(),
+  })
+  .strict();
+
+/** A PDF page: page `n` of the served copy of a PDF original (drawn by pdf.js in the reader). */
+export const pdfPageSchema = z
+  .object({
+    id: pageId,
+    pdf: uuid,
+    n: z.number().int().min(1).max(10_000),
+    w: size.nullable(),
+    h: size.nullable(),
+  })
+  .strict();
+
+export const mangaPageSchema = z.union([treePageSchema, imagePageSchema, pdfPageSchema]);
+export type MangaPageEntry = z.infer<typeof mangaPageSchema>;
+export type TreePageEntry = z.infer<typeof treePageSchema>;
+export type ImagePageEntry = z.infer<typeof imagePageSchema>;
+export type PdfPageEntry = z.infer<typeof pdfPageSchema>;
+export const isTreePage = (page: MangaPageEntry): page is TreePageEntry => "tree" in page;
+export const isImagePage = (page: MangaPageEntry): page is ImagePageEntry => "img" in page;
+export const isPdfPage = (page: MangaPageEntry): page is PdfPageEntry => "pdf" in page;
+
+/** Every derived file a document uses (requirement R1: built on the server, from the pages). */
+export function docMedia(pages: readonly MangaPageEntry[], style?: string | null): string[] {
+  const ids = new Set<string>();
+  for (const page of pages) {
+    if (isTreePage(page)) ids.add(page.tree);
+    else if (isImagePage(page)) for (const variant of page.img) ids.add(variant.id);
+    else ids.add(page.pdf);
+  }
+  if (style) ids.add(style);
+  return [...ids];
+}
+
 export const mangaDocSchema = z
   .object({
     type: z.literal("manga"),
-    pages: z
-      .array(
-        z
-          .object({
-            id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
-            tree: uuid,
-            w: z.number().positive().max(100_000).nullable(),
-            h: z.number().positive().max(100_000).nullable(),
-          })
-          .strict(),
-      )
-      .max(L.maxPages),
+    pages: z.array(mangaPageSchema).max(L.maxPages),
     media: z.array(uuid).max(5000),
     style: uuid.nullable().optional(),
     import: z

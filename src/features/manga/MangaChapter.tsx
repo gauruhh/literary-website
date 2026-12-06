@@ -6,6 +6,17 @@ import { PageFrame } from "./PageFrame";
 import { ReorderList } from "@/features/publishing/ReorderList";
 import { moveMangaPage } from "@/features/structure/actions";
 import { getMangaDraft, loadMangaPage } from "./queries";
+import { removeMangaPage } from "./page-actions";
+import { PageSources } from "./PageSources";
+import { MediaUploader } from "@/features/media/MediaUploader";
+import { listMedia } from "@/features/media/queries";
+import { isImagePage, isPdfPage, type MangaPageEntry } from "@/lib/manga/model";
+
+function pageKind(page: MangaPageEntry): string {
+  if (isImagePage(page)) return "image";
+  if (isPdfPage(page)) return `PDF page ${page.n}`;
+  return "drawing";
+}
 
 const RULES: Record<string, string> = {
   "data-page": "elements marked data-page",
@@ -38,6 +49,25 @@ export async function MangaChapter({
   const index = Math.min(Math.max(page, 1), Math.max(count, 1)) - 1;
   const loaded = count > 0 ? await loadMangaPage(doc, index) : null;
   const href = (n: number) => `/admin/works/${workId}/chapters/${sectionId}?page=${n}`;
+  const used = new Set(doc.media);
+  const ownMedia = (await listMedia()).filter((item) => item.workId === workId);
+  const inChapter = (item: (typeof ownMedia)[number]) =>
+    item.derived.some((derived) => used.has(derived.id));
+  const images = ownMedia
+    .filter((item) => item.kind === "image")
+    .map((item) => ({
+      id: item.id,
+      filename: item.filename || item.id,
+      inChapter: inChapter(item),
+    }));
+  const pdfs = ownMedia
+    .filter((item) => item.kind === "pdf")
+    .map((item) => ({
+      id: item.id,
+      filename: item.filename || item.id,
+      pages: item.pages ?? 0,
+      inChapter: inChapter(item),
+    }));
 
   return (
     <div className="space-y-6">
@@ -57,6 +87,52 @@ export async function MangaChapter({
           hasPages={count > 0}
         />
       </section>
+
+      <section
+        aria-labelledby="add-pages"
+        className="space-y-4 rounded border border-parchment p-4"
+        data-testid="add-pages"
+      >
+        <h2 id="add-pages" className="font-semibold">
+          Add image or PDF pages
+        </h2>
+        <p className="text-sm">
+          Upload images (several at once) or a PDF to this work, then choose which become pages.
+          Readers only ever receive the prepared copies, never the originals.
+        </p>
+        <MediaUploader works={[{ id: workId, label: "This work" }]} defaultWork={workId} />
+        <PageSources
+          workId={workId}
+          sectionId={sectionId}
+          version={draft.version}
+          images={images}
+          pdfs={pdfs}
+        />
+      </section>
+
+      {count > 0 && !doc.import ? (
+        <section
+          aria-labelledby="pages-confirm"
+          className="space-y-2 rounded border border-parchment p-4"
+          data-testid="import-confirmation"
+          data-confirmed={draft.confirmed ? "yes" : "no"}
+        >
+          <h2 id="pages-confirm" className="font-semibold">
+            Pages ({count})
+          </h2>
+          {draft.confirmed ? (
+            <p className="text-sm font-medium">Appearance confirmed.</p>
+          ) : (
+            <>
+              <p className="text-sm">
+                Check the pages in the preview (Preview and publish), then confirm. A chapter can be
+                published only after this confirmation; any later change withdraws it.
+              </p>
+              <ConfirmImportForm sectionId={sectionId} version={draft.version} warnings={0} />
+            </>
+          )}
+        </section>
+      ) : null}
 
       {count > 0 && doc.import ? (
         <section
@@ -116,10 +192,20 @@ export async function MangaChapter({
               id: entry.id,
               title: `Page ${i + 1}`,
               href: `/admin/works/${workId}/chapters/${sectionId}?page=${i + 1}`,
-              details: <code>{entry.id}</code>,
+              details: (
+                <>
+                  {pageKind(entry)} · <code>{entry.id}</code>
+                </>
+              ),
             }))}
             move={moveMangaPage}
-            fields={{ sectionId, version: String(draft.version) }}
+            rowAction={{
+              action: removeMangaPage,
+              label: "Remove",
+              ariaLabel: "Remove “{title}”",
+              confirm: "Remove this page from the chapter? Its file stays in the media library.",
+            }}
+            fields={{ workId, sectionId, version: String(draft.version) }}
             itemField="pageId"
             label="Pages, in reading order"
             emptyText="No pages."

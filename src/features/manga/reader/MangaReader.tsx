@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ReaderTheme } from "@/lib/manga/css";
 import {
+  isImagePage,
+  isPdfPage,
   pageFileProblems,
   styleFileProblems,
+  type MangaPageEntry,
   type PageFile,
   type StyleFile,
 } from "@/lib/manga/model";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
+import { ImagePage, PdfPage } from "./MediaPages";
 
 /*
  * The manga reader (Phase 3 M5, plan section 2.3), shared by the admin preview and the public
@@ -22,7 +26,8 @@ import { PageFrame } from "../PageFrame";
  * and rendering itself uses only the allow-list (React elements, scoped CSS).
  */
 
-export type ReaderPage = { id: string; tree: string; w: number | null; h: number | null };
+/** A page of the reader: a vector page tree, an image page or a PDF page. */
+export type ReaderPage = MangaPageEntry;
 
 export type ReaderLabels = {
   region: string;
@@ -176,7 +181,8 @@ export function MangaReader({
 
   /* ── Loading (validated) ────────────────────────────────────────────────────────────── */
   const load = useCallback((page: ReaderPage | undefined) => {
-    if (!page || requested.current.has(page.tree)) return;
+    // Image and PDF pages load themselves (the browser and pdf.js); page trees are fetched here.
+    if (!page || !("tree" in page) || requested.current.has(page.tree)) return;
     requested.current.add(page.tree);
     fetchJson(page.tree)
       .then((value) => {
@@ -340,8 +346,16 @@ export function MangaReader({
   const renderPage = (i: number): ReactNode => {
     const page = pages[i];
     if (!page) return null;
-    const value = loaded[page.tree];
     const label = fill(labels.counter, { page: digits(i + 1), total: digits(count) });
+    if (isImagePage(page)) {
+      const alt =
+        (locale === "ne" ? page.alt.ne || page.alt.en : page.alt.en || page.alt.ne) || label;
+      return <ImagePage page={page} alt={alt} zoom={zoom} spread={spread} />;
+    }
+    if (isPdfPage(page)) {
+      return <PdfPage page={page} label={label} loading={labels.loading} failed={labels.failed} />;
+    }
+    const value = loaded[page.tree];
     if (!value || !styleReady) {
       return (
         <p
@@ -466,7 +480,8 @@ export function MangaReader({
           <button
             type="button"
             className={button}
-            aria-label={labels.zoomReset}
+            // The name starts with the visible text (WCAG 2.5.3, label in name).
+            aria-label={`${digits(Math.round(zoom * 100))}%, ${labels.zoomReset}`}
             disabled={zoom === 1}
             onClick={() => setZoom(1)}
             data-testid="zoom-level"
