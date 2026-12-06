@@ -92,3 +92,7 @@ added. Claude cannot add them: they are your Storage credentials.
 | 2026-12-06 | **Part A** | **Complete** | A1–A11 passed |
 | 2026-12-06 | B0 | **Done** (owner) | Four S3 secrets added (names confirmed by Claude; values never shown) |
 | 2026-12-06 | B1 | **Passed**, Claude's checks | Backup 47663942117 (manual, `develop`, originals ticked): every step green; "media checked: 30 recorded (9 originals, 21 derived), all present and matching" = database (9 original rows; 9 `originals/` and 21 `derived/` objects); `media-backup-20261206T145749Z.tar.gz.age` 31 files, sha256 `11148f9b…a5f5`. Log scan: secrets masked (`***`); no project URL, connection string, S3 endpoint or key; the only `age1pq1` matches are the format check's source lines |
+| 2026-12-06 | B2 | **Passed** (owner) | Archive SHA-256 equal to the run summary; decrypted with the owner's encrypted identity: "Verified: 31 files, every checksum matches" |
+| 2026-12-06 | B3 | **Done** (owner) | Decrypted folder removed (`Test-Path` False); encrypted archive kept in the owner's backup archive and re-hashed |
+| 2026-12-06 | **Part B** | **Complete** | Hosted media backup complete, intact, opens with the owner's key. Not a hosted restoration: option B remains open |
+| 2026-12-07 | **M5** | **Closed** | Release gates carried forward: option B (hosted database **and** media restoration); no valuable originals before it passes; OI-26 (Phase 4), OI-33, OI-34, OI-36 (M6) |
