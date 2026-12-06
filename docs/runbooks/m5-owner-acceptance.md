@@ -84,3 +84,6 @@ added. Claude cannot add them: they are your Storage credentials.
 
 | Date | Part | Result | Notes |
 |---|---|---|---|
+| 2026-12-06 | A1–A7 | **Passed** (owner) | |
+| 2026-12-06 | A8, first attempt | Failed: public pages 404 | Cause (logs, audit, read-only): the work was never published (`publish_section` called twice, `publish_work` never); the chapter's part/cover save (14:10:01 UTC) preceded the part's creation. Access rules correct (anonymous API saw nothing); the admin already warns in three places; rule covered by pgTAP 070 and E2E. No code change |
+| 2026-12-06 | A8, after the owner published the work and set part and cover | **Passed** (owner) and Claude's checks | Work and chapter published (one `work.status` audit entry); published edition 4 pages, no import block, no originals listed; chapter in `part-1`, part and chapter covers set. `check-public.mjs published`: both languages 200, part listed, 10 page files served `private, no-cache`; the 4 originals 404 at `/media`, admin route redirects to sign-in |
