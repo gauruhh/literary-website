@@ -1,3 +1,4 @@
+import { ExportWithMedia } from "./ExportWithMedia";
 import Link from "next/link";
 import { adminStyles } from "@/components/admin/styles";
 import { createChapter, moveChapter, trashChapter, trashWork, unpublishWork } from "./actions";
@@ -79,6 +80,9 @@ export function PublicationPanel({
         <a href={`/admin/works/${work.id}/export`} className={adminStyles.secondary} download>
           Export (ZIP)
         </a>
+        {work.kind === "manga" || work.kind === "illustrated" ? (
+          <ExportWithMedia workId={work.id} />
+        ) : null}
         <ActionButton
           action={trashWork}
           fields={{ workId: work.id }}

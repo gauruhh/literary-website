@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
@@ -1091,6 +1092,53 @@ test.describe("with the admin session", () => {
         `select count(*) from public.work_revisions where section_id = ${quote(chapters.five!)} and reason = 'before_restore'`,
       ),
     ).toBe("1");
+  });
+
+  test("export with media files: originals byte-for-byte, SHA-256 checked, tampering refused", async ({
+    page,
+  }, testInfo) => {
+    await page.goto(`/admin/works/${work.id}`);
+    const exporter = page.getByTestId("export-with-media");
+    const button = exporter.getByRole("button", { name: "Export with media files (ZIP)" });
+    await expect(button).toBeEnabled();
+    const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+    await expect(exporter.getByRole("status")).toContainText("each checked against its SHA-256");
+    const file = testInfo.outputPath("export.zip");
+    await download.saveAs(file);
+    const read = (name: string) =>
+      execFileSync("unzip", ["-p", file, name], { maxBuffer: 1 << 28 });
+
+    const manifest = JSON.parse(read("manifest.json").toString("utf8")) as {
+      mediaIncluded: boolean;
+      chapters: { slug: string; folder: string }[];
+      media: { id: string; role: string; path: string; sha256: string; bytes: number }[];
+    };
+    expect(manifest.mediaIncluded).toBe(true);
+    // Every original and imported page file of the work, each byte-identical to the stored one.
+    const expected = sql(
+      `select string_agg(id::text, ',' order by id) from public.media where work_id = ${quote(work.id)} and role in ('original', 'page_tree')`,
+    ).split(",");
+    expect(manifest.media.map((m) => m.id).sort()).toEqual([...expected].sort());
+    for (const media of manifest.media) {
+      const bytes = read(media.path);
+      const sha = createHash("sha256").update(bytes).digest("hex");
+      expect(sha).toBe(media.sha256);
+      expect(sql(`select sha256 from public.media where id = ${quote(media.id)}`)).toBe(sha);
+    }
+    expect(manifest.media.some((m) => m.role === "original" && m.path.endsWith(".pdf"))).toBe(true);
+    const five = manifest.chapters.find((chapter) => chapter.slug === "five")!;
+    expect(JSON.parse(read(`${five.folder}/draft-pages.json`).toString("utf8")).type).toBe("manga");
+
+    // A file that does not match its SHA-256 stops the export; no archive is offered.
+    const original = manifest.media.find((m) => m.role === "original")!;
+    await page.route(`**/admin/media/${original.id}/original`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/octet-stream", body: "altered" }),
+    );
+    let downloads = 0;
+    page.on("download", () => (downloads += 1));
+    await button.click();
+    await expect(exporter.getByRole("alert")).toContainText("does not match its recorded SHA-256");
+    expect(downloads).toBe(0);
   });
 
   test("the import screen and the dry run are accessible (axe, WCAG 2.2 AA)", async ({ page }) => {

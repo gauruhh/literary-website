@@ -2,7 +2,61 @@ import { z } from "zod";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/session";
 import { parseLiteraryDoc } from "@/lib/content/doc/model";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { buildExportZip, type ExportText } from "@/features/publishing/export";
+import {
+  buildExportEntries,
+  buildExportZip,
+  type ExportMedia,
+  type ExportText,
+} from "@/features/publishing/export";
+import { EXT_BY_MIME } from "@/lib/media/route-helpers";
+
+type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/**
+ * The work's media for the export (M5): its originals, the page and style files of imported
+ * manga, and shared images used as covers of the work, its parts or chapters. Derived image
+ * widths and PDF copies are left out (rebuilt from, or identical to, the originals).
+ */
+async function workMedia(supabase: Supabase, workId: string): Promise<ExportMedia[] | null> {
+  const [{ data: rows, error }, work, parts, sections] = await Promise.all([
+    supabase.from("media").select("id, kind, role, mime, bytes").limit(5000),
+    supabase.from("works").select("cover_media_id").eq("id", workId).maybeSingle(),
+    supabase.from("work_parts").select("cover_media_id").eq("work_id", workId),
+    supabase.from("work_sections").select("cover_media_id").eq("work_id", workId),
+  ]);
+  if (error || !rows) return null;
+  if (rows.length === 0) return [];
+  const { data: details, error: detailsError } = await supabase.rpc("admin_media_details", {
+    p_ids: rows.map((row) => row.id),
+  });
+  if (detailsError || !details) return null;
+  const detail = new Map(details.map((row) => [row.id, row]));
+  const covers = new Set(
+    [work.data, ...(parts.data ?? []), ...(sections.data ?? [])]
+      .map((row) => row?.cover_media_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const media: ExportMedia[] = [];
+  for (const row of rows) {
+    const d = detail.get(row.id);
+    const ext = EXT_BY_MIME[row.mime];
+    if (!d || !ext) continue;
+    const own = d.work_id === workId && (row.role === "original" || row.role === "page_tree");
+    const sharedCover = d.work_id === null && row.role === "original" && covers.has(row.id);
+    if (!own && !sharedCover) continue;
+    media.push({
+      id: row.id,
+      role: row.role,
+      kind: row.kind,
+      mime: row.mime,
+      filename: d.filename,
+      bytes: row.bytes,
+      sha256: d.sha256,
+      path: `media/${row.role === "original" ? "originals" : "derived"}/${row.id}.${ext}`,
+    });
+  }
+  return media.sort((a, b) => a.path.localeCompare(b.path));
+}
 
 /*
  * Download of one work as a ZIP archive (Phase 3 M4). Admin only: the proxy gates /admin, and
@@ -21,7 +75,7 @@ function text(title: string | null, stored: unknown): ExportText {
   return { title, doc: parsed.ok ? parsed.doc : null, stored };
 }
 
-export async function GET(_request: Request, { params }: RouteContext<"/admin/works/[id]/export">) {
+export async function GET(request: Request, { params }: RouteContext<"/admin/works/[id]/export">) {
   try {
     await requireAdmin();
   } catch (error) {
@@ -45,7 +99,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/wo
     supabase
       .from("work_sections")
       .select(
-        "slug, position, status, deleted_at, published_at, title, published_doc, work_section_drafts(title, doc)",
+        "slug, position, status, deleted_at, published_at, title, published_doc, published_manga_doc, work_section_drafts(title, doc, manga_doc)",
       )
       .eq("work_id", id)
       .order("position", { ascending: true }),
@@ -59,8 +113,14 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/wo
   const row = work.data;
   const drafts = row.work_drafts!;
   const exportedAt = new Date();
+  const paged = row.kind === "manga" || row.kind === "illustrated";
+  const media = paged ? await workMedia(supabase, row.id) : [];
+  if (media === null) {
+    return new Response("The export could not be prepared.", { status: 500, headers });
+  }
+  const withMedia = new URL(request.url).searchParams.get("format") === "entries";
 
-  const zip = buildExportZip({
+  const input = {
     work: {
       id: row.id,
       slug: row.slug,
@@ -84,18 +144,49 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/wo
         chapter.work_section_drafts?.doc ?? null,
       ),
       published: chapter.published_doc !== null ? text(chapter.title, chapter.published_doc) : null,
+      ...(paged
+        ? {
+            manga: {
+              draft: chapter.work_section_drafts?.manga_doc ?? null,
+              published: chapter.published_manga_doc,
+            },
+          }
+        : {}),
     })),
     exportedAt,
-  });
-
+    media,
+    mediaIncluded: withMedia,
+  };
   const date = exportedAt.toISOString().slice(0, 10).replaceAll("-", "");
+  const filename = `${row.slug}-${date}.zip`;
+
+  // For "Export with media files": the text entries and the media list; the browser fetches
+  // each file through the admin routes, checks its SHA-256 and writes the archive itself
+  // (files can be larger than a server response may be).
+  if (withMedia) {
+    return Response.json(
+      {
+        filename,
+        exportedAt: exportedAt.toISOString(),
+        entries: buildExportEntries(input).map((entry) => ({
+          name: entry.name,
+          data: typeof entry.data === "string" ? entry.data : "",
+        })),
+        media,
+      },
+      { headers },
+    );
+  }
+
+  const zip = buildExportZip(input);
+
   return new Response(zip as Uint8Array<ArrayBuffer>, {
     headers: {
       ...headers,
       "Content-Type": "application/zip",
       "Content-Length": String(zip.length),
       // The slug is lowercase Latin letters, digits and hyphens (database check), so it is safe.
-      "Content-Disposition": `attachment; filename="${row.slug}-${date}.zip"`,
+      "Content-Disposition": `attachment; filename="${filename}"`,
     },
   });
 }

@@ -71,7 +71,38 @@ jobs:
             sha=$(sha256sum "$RUNNER_TEMP/source/$id.png" | cut -d' ' -f1)
             psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into public.media (id, kind, private_path, mime, bytes, sha256)
               values ('$id', 'image', 'originals/$id.png', 'image/png', $((4096 * i)), '$sha')"
+            last_image="$id"
           done
+          # Derived files (M5): an image width, a PDF and its served copy, and the page file of
+          # an imported HTML manga (converted in the browser: it can only come from the backup).
+          work=$(psql "$DB" -At -c "select id from public.works order by created_at limit 1")
+          [ -n "$work" ] || { echo "::error::test-seed.sql has no work"; exit 1; }
+          put() { # put <path> <mime> <file>
+            aws s3 cp "$3" "s3://media-private/$1" --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" \
+              --content-type "$2" --only-show-errors
+            cp "$3" "$RUNNER_TEMP/source/$(basename "$1")"
+          }
+          row() { # row <id> <kind> <role> <original|null> <work|null> <path> <mime> <file>
+            psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into public.media
+              (id, kind, role, original_id, work_id, private_path, mime, bytes, sha256) values
+              ('$1', '$2', '$3', $4, $5, '$6', '$7', $(stat -c %s "$8"), '$(sha256sum "$8" | cut -d' ' -f1)')"
+          }
+          v=$(cat /proc/sys/kernel/random/uuid); head -c 3000 /dev/urandom > "$RUNNER_TEMP/v.webp"
+          row "$v" image variant "'$last_image'" null "derived/$v.webp" image/webp "$RUNNER_TEMP/v.webp"
+          put "derived/$v.webp" image/webp "$RUNNER_TEMP/v.webp"
+          pdf=$(cat /proc/sys/kernel/random/uuid); copy=$(cat /proc/sys/kernel/random/uuid)
+          printf '%%PDF-1.7\n%% placeholder\n%%%%EOF\n' > "$RUNNER_TEMP/p.pdf"
+          row "$pdf" pdf original null "'$work'" "originals/$pdf.pdf" application/pdf "$RUNNER_TEMP/p.pdf"
+          put "originals/$pdf.pdf" application/pdf "$RUNNER_TEMP/p.pdf"
+          row "$copy" pdf variant "'$pdf'" "'$work'" "derived/$copy.pdf" application/pdf "$RUNNER_TEMP/p.pdf"
+          put "derived/$copy.pdf" application/pdf "$RUNNER_TEMP/p.pdf"
+          html=$(cat /proc/sys/kernel/random/uuid); tree=$(cat /proc/sys/kernel/random/uuid)
+          printf '<!doctype html><p>placeholder</p>\n' > "$RUNNER_TEMP/m.html"
+          printf '{"v":1,"kind":"page","id":"p1","w":1,"h":1,"root":{"t":"div","c":["placeholder"]}}\n' > "$RUNNER_TEMP/t.json"
+          row "$html" html original null "'$work'" "originals/$html.html" text/html "$RUNNER_TEMP/m.html"
+          put "originals/$html.html" text/html "$RUNNER_TEMP/m.html"
+          row "$tree" page_tree page_tree "'$html'" "'$work'" "derived/$tree.json" application/json "$RUNNER_TEMP/t.json"
+          put "derived/$tree.json" application/json "$RUNNER_TEMP/t.json"
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/before.txt"
           wc -l "$RUNNER_TEMP/before.txt"
 
@@ -109,8 +140,10 @@ jobs:
         run: |
           scripts/backup/open.sh db.tar.gz.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/restore-db"
           scripts/backup/open.sh media.tar.gz.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/restore-media"
-          for f in "$RUNNER_TEMP"/source/*; do cmp "$f" "$RUNNER_TEMP/restore-media/originals/$(basename "$f")"; done
-          echo "originals byte-identical"
+          for f in "$RUNNER_TEMP"/source/*; do
+            cmp "$f" "$(find "$RUNNER_TEMP/restore-media/originals" "$RUNNER_TEMP/restore-media/derived" -name "$(basename "$f")")"
+          done
+          echo "originals and derived files byte-identical ($(ls "$RUNNER_TEMP/source" | wc -l) files)"
 
       - name: Restore into a fresh stack (runbook procedure)
         run: |
@@ -118,10 +151,7 @@ jobs:
           mv supabase/migrations "$RUNNER_TEMP/migrations-aside"
           npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
           scripts/backup/restore-db.sh "$RUNNER_TEMP/restore-db" "$DB"
-          for f in "$RUNNER_TEMP"/restore-media/originals/*; do
-            aws s3 cp "$f" "s3://media-private/originals/$(basename "$f")" \
-              --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" --content-type image/png --only-show-errors
-          done
+          scripts/backup/restore-media.sh "$RUNNER_TEMP/restore-media"
 
       - name: Compare the restored copy with the original
         run: |
@@ -135,8 +165,16 @@ jobs:
           [ "$after" = "$(cat "$RUNNER_TEMP/storage-policies-before.txt")" ] || { echo "::error::storage policies: $after restored"; exit 1; }
           echo "storage policies restored: $after"
           scripts/backup/fetch-originals.sh "$DB" "$RUNNER_TEMP/again"
-          for f in "$RUNNER_TEMP"/source/*; do cmp "$f" "$RUNNER_TEMP/again/originals/$(basename "$f")"; done
-          echo "re-uploaded originals byte-identical"
+          for f in "$RUNNER_TEMP"/source/*; do
+            cmp "$f" "$(find "$RUNNER_TEMP/again/originals" "$RUNNER_TEMP/again/derived" -name "$(basename "$f")")"
+          done
+          echo "re-uploaded originals and derived files byte-identical"
+          # Every stored object has its media row's type (Storage access depends on it).
+          rows=$(psql "$DB" -At -c "select count(*) from public.media")
+          match=$(psql "$DB" -At -c "select count(*) from public.media m join storage.objects o
+            on o.bucket_id = 'media-private' and o.name = m.private_path and o.metadata ->> 'mimetype' = m.mime")
+          [ "$rows" = "$match" ] || { echo "::error::$match of $rows restored files have their recorded type"; exit 1; }
+          echo "all $rows restored files have their recorded type"
 
       - name: Stop Supabase
         if: always()

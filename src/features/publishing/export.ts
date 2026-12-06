@@ -24,6 +24,26 @@ export type ExportChapter = {
   publishedAt: string | null;
   draft: ExportText;
   published: ExportText | null;
+  /** A manga or illustrated chapter's page documents, exactly as stored (M5). */
+  manga?: { draft: unknown; published: unknown };
+};
+
+/**
+ * A media file of the work (M5): its originals (byte-for-byte), the page and style files of
+ * imported manga, and shared images used as covers. Each is listed with its SHA-256; the
+ * files themselves are added to the archive by the browser ("Export with media files"),
+ * which checks every one against this SHA-256 before writing the archive.
+ */
+export type ExportMedia = {
+  id: string;
+  role: string;
+  kind: string;
+  mime: string;
+  filename: string | null;
+  bytes: number;
+  sha256: string;
+  /** Path inside the archive. */
+  path: string;
 };
 
 export type ExportInput = {
@@ -41,6 +61,9 @@ export type ExportInput = {
   published: ExportText | null;
   chapters: ExportChapter[];
   exportedAt: Date;
+  media?: ExportMedia[];
+  /** Whether the media files themselves are in this archive (only when the browser adds them). */
+  mediaIncluded?: boolean;
 };
 
 export const EXPORT_FORMAT = "literary-website-export/1";
@@ -122,6 +145,17 @@ function readme(input: ExportInput, files: string[]): string {
     "draft/      The current draft (what the editor shows).",
     "published/  The text readers see (only when it has been published).",
     "chapters/   One folder per chapter, in reading order, with its draft and published text.",
+    "            Manga chapters: draft-pages.json and published-pages.json (the page lists).",
+    ...(input.media?.length
+      ? [
+          input.mediaIncluded
+            ? "media/      The work's original files byte-for-byte, imported manga page and style"
+            : 'media/      NOT in this archive: use "Export with media files" in the admin to',
+          input.mediaIncluded
+            ? "            files, and shared cover images; each checked against its SHA-256."
+            : "            include the originals (listed with their SHA-256 in manifest.json).",
+        ]
+      : []),
     "manifest.json  Details of the work and of every file.",
     "",
     ...files.map((file) => `- ${file}`),
@@ -147,6 +181,12 @@ export function buildExportEntries(input: ExportInput): ZipEntry[] {
       add(`${folder}/published.json`, textJson(chapter.published));
       add(`${folder}/published.txt`, exportPlainText(chapter.published));
     }
+    if (chapter.manga) {
+      add(`${folder}/draft-pages.json`, json(chapter.manga.draft));
+      if (chapter.manga.published != null) {
+        add(`${folder}/published-pages.json`, json(chapter.manga.published));
+      }
+    }
   }
 
   const files = entries.map((entry) => entry.name);
@@ -163,9 +203,19 @@ export function buildExportEntries(input: ExportInput): ZipEntry[] {
       folder: chapterFolder(chapter),
     })),
     files,
+    ...(input.media?.length
+      ? { mediaIncluded: Boolean(input.mediaIncluded), media: input.media }
+      : {}),
   };
   return [
-    { name: "README.txt", data: readme(input, [...files, "manifest.json"]) },
+    {
+      name: "README.txt",
+      data: readme(input, [
+        ...files,
+        ...(input.mediaIncluded ? (input.media ?? []).map((m) => m.path) : []),
+        "manifest.json",
+      ]),
+    },
     { name: "manifest.json", data: json(manifest) },
     ...entries,
   ];

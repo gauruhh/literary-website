@@ -114,3 +114,51 @@ describe("buildExportEntries", () => {
     expect(byName.get("README.txt")).toContain("Published version: 4");
   });
 });
+
+describe("export of a manga work (M5)", () => {
+  const media = [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      role: "original",
+      kind: "image",
+      mime: "image/png",
+      filename: "page-1.png",
+      bytes: 10,
+      sha256: "a".repeat(64),
+      path: "media/originals/11111111-1111-4111-8111-111111111111.png",
+    },
+  ];
+  const manga = { draft: { type: "manga", pages: [], media: [] }, published: null };
+  const mangaInput: ExportInput = {
+    ...input,
+    chapters: input.chapters.map((chapter) => ({ ...chapter, manga })),
+    media,
+  };
+
+  it("writes each chapter's page list and lists the media with their SHA-256", () => {
+    const entries = buildExportEntries(mangaInput);
+    const names = entries.map((entry) => entry.name);
+    const folder = names.find((name) => name.endsWith("/draft-pages.json"));
+    expect(folder).toBeDefined();
+    expect(names.some((name) => name.endsWith("/published-pages.json"))).toBe(false);
+    const manifest = JSON.parse(entries.find((e) => e.name === "manifest.json")!.data as string);
+    expect(manifest.mediaIncluded).toBe(false);
+    expect(manifest.media).toEqual(media);
+    expect(entries.find((e) => e.name === "README.txt")!.data).toContain("NOT in this archive");
+  });
+
+  it("names the media files in the README when the browser adds them", () => {
+    const readme = buildExportEntries({ ...mangaInput, mediaIncluded: true }).find(
+      (e) => e.name === "README.txt",
+    )!.data as string;
+    expect(readme).toContain(media[0]!.path);
+    expect(readme).not.toContain("NOT in this archive");
+  });
+
+  it("adds nothing about media to a text work", () => {
+    const manifest = JSON.parse(
+      buildExportEntries(input).find((e) => e.name === "manifest.json")!.data as string,
+    );
+    expect(manifest.media).toBeUndefined();
+  });
+});

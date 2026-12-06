@@ -9,8 +9,8 @@ tested restore. Cloudflare R2 and Backblaze B2 are deferred until more storage i
 | Asset | Primary | Automated backup | Kept | RPO |
 |---|---|---|---|---|
 | Database (works, drafts, revisions, collections, roles, audit) | Supabase Postgres | Nightly logical dump, checksummed and age-encrypted (`.github/workflows/backup.yml`) | 30 days | ≤ 24 h |
-| Original media (`media-private/originals/`, from M5) | Supabase Storage | Weekly byte-for-byte copy, checked against `media.sha256`, checksummed and age-encrypted | 15 days (2–3 copies) | ≤ 7 days |
-| Processed and public media (variants, public copies) | Supabase Storage | Not backed up: rebuilt from the originals | – | rebuild |
+| Media files (`media-private/originals/` and `media-private/derived/`, from M5) | Supabase Storage | Weekly byte-for-byte copy of originals **and** derived files (image widths, PDF copies, imported manga page and style files), each checked against `media.sha256`, checksummed and age-encrypted | 15 days (2–3 copies) | ≤ 7 days |
+| Why derived files too (M5, 2026-12-07) | – | The page and style files of an imported HTML manga are converted in the browser at import and cannot be rebuilt on the server, and a restore must not depend on re-running the pipeline | – | – |
 | Code, migrations, tests | Git (GitHub) | Every clone | – | 0 |
 | Everything above, by hand | – | Owner's **local copies** (section 6) | owner | per copy |
 
@@ -21,9 +21,9 @@ backups are the safety net.
 
 1. `scripts/backup/dump-db.sh` writes `roles.sql`, `schema.sql`, `data.sql` (Supabase's
    documented restore format) and `storage-policies.sql` (the policies on `storage.objects`,
-   which that format leaves out; added 2026-12-03 after the restore drill found the gap); `fetch-originals.sh` copies every original through Storage's
-   S3 endpoint and fails if any original recorded in `public.media` is missing or its SHA-256
-   differs.
+   which that format leaves out; added 2026-12-03 after the restore drill found the gap); `fetch-originals.sh` copies every media file (originals and
+   derived files) through Storage's S3 endpoint and fails if any file recorded in `public.media`
+   is missing or its SHA-256 differs; it also records each file's MIME type for the restore.
 2. `seal.sh` writes `SHA256SUMS` for every file, packs and **encrypts with age to the owner's
    public key**, checks that the result is an age file and not a readable archive, then shreds
    the plaintext. Only the `.age` file is uploaded; a final step removes any leftover.
@@ -144,10 +144,14 @@ Do not load the three files by hand with `psql`: a fresh Supabase project gives 
 `public`, and the dump can only add GRANTs, so a plain load would silently undo our
 revoke-then-grant privileges. `restore-db.sh` switches those defaults off for the restore,
 in the same transaction; the restore test proves the restored privileges equal the source's.
-Then re-upload `originals/` to the new project's `media-private` bucket under the same names
-(`aws s3 cp --recursive` against its S3 endpoint), compare row counts with the drill log, and
-open a few works in the app pointed at the new project. Processed media are rebuilt from the
-originals.
+Then put the media back with `scripts/backup/restore-media.sh <opened media backup>` (S3
+credentials of the new project in the environment). It checks every file against its recorded
+SHA-256 **before** uploading anything, then uploads each file under its own name with the MIME
+type recorded in `public.media`: Storage access compares the object's type with the media row,
+so a plain `aws s3 cp --recursive` (which guesses types, e.g. none for `.json`) would leave
+published manga pages unservable. Compare row counts with the drill log and open a few works in
+the app pointed at the new project. Tested end to end with fabricated files (originals, image
+widths, a PDF and its copy, a manga page file) in `backup-restore-test.yml`.
 
 **Backups made before 2026-12-03 (including run 47049870031) have no `storage-policies.sql`.**
 `restore-db.sh` warns; after such a restore, recreate the four `storage.objects` policies by
@@ -207,7 +211,7 @@ has passed B, and a full restore of a real backup (C) has succeeded once.
 | A work moved to Trash | Trash → Restore |
 | A work deleted permanently | Restore its rows from the latest dump into a scratch project and copy them back |
 | An original file damaged or deleted | Take it from the latest media backup or a local copy; check its SHA-256 against `media.sha256` |
-| Project lost or corrupted | New project → restore (C) → re-upload originals → rebuild processed media |
+| Project lost or corrupted | New project → restore (C) → `restore-media.sh` (originals and derived files, recorded types) |
 | Leaked database password or S3 key | Reset or revoke it in the dashboard, update the GitHub secret, review `audit_log` |
 | Lost backup key | Old backups are unreadable: create a new key at once, update `BACKUP_AGE_RECIPIENT`, run a backup |
 
