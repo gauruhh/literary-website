@@ -437,6 +437,13 @@ test.describe("with the admin session", () => {
         `select count(*) from public.media where original_id = ${quote(d.doc.import.original)} and role = 'page_tree' and kind = 'page_tree'`,
       ),
     ).toBe("4");
+    // OI-34 R1: the draft's media list is built on the server, exactly the page trees and the
+    // stylesheet this import created (the import request has no media field; zod drops extras).
+    expect(
+      sql(
+        `select (select string_agg(m, ',' order by m) from public.work_section_drafts d, jsonb_array_elements_text(d.manga_doc -> 'media') m where d.section_id = ${quote(chapters.one!)}) = (select string_agg(id::text, ',' order by id::text) from public.media where original_id = ${quote(d.doc.import.original)} and role = 'page_tree')`,
+      ),
+    ).toBe("t");
     expect(
       sql(
         `select count(*) from storage.objects where bucket_id = 'media-private' and metadata->>'cacheControl' = 'no-cache' and name in (select private_path from public.media where id = ${quote(d.doc.import.original)} or original_id = ${quote(d.doc.import.original)})`,
