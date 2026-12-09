@@ -30,6 +30,7 @@ type Context = {
   idPrefix: string;
   labels: LiteraryTextLabels;
   notes: string[];
+  sidenotes: boolean;
 };
 
 function withMarks(text: string, marks: Marks | undefined, key: number): ReactNode {
@@ -63,7 +64,8 @@ function renderInline(content: LiteraryInline[] | undefined, ctx: Context): Reac
         ctx.notes.push(node.attrs.note);
         const number = ctx.notes.length;
         const shown = toLocaleDigits(number, ctx.lang);
-        return (
+        const note = node.attrs.note;
+        const ref = (
           <sup key={index} className="doc-footnote-ref">
             <a
               id={`${ctx.idPrefix}fnref-${number}`}
@@ -73,6 +75,18 @@ function renderInline(content: LiteraryInline[] | undefined, ctx: Context): Reac
               {shown}
             </a>
           </sup>
+        );
+        if (!ctx.sidenotes) return ref;
+        // Essays (Phase 4 R3): the note also sits in the margin on wide screens. It is a visual
+        // copy only; the numbered notes list stays the accessible source, so this is hidden
+        // from assistive technology.
+        return (
+          <span key={index}>
+            {ref}
+            <span className="doc-sidenote" aria-hidden="true">
+              <span className="doc-note-number">{shown}.</span> {note}
+            </span>
+          </span>
         );
       }
     }
@@ -133,13 +147,16 @@ export function LiteraryText({
   lang,
   labels,
   idPrefix = "",
+  sidenotes = false,
 }: {
   doc: LiteraryDoc;
   lang: string | undefined;
   labels: LiteraryTextLabels;
   idPrefix?: string;
+  /** Also show each note in the margin on wide screens (essays). */
+  sidenotes?: boolean;
 }) {
-  const ctx: Context = { lang: lang ?? "en", idPrefix, labels, notes: [] };
+  const ctx: Context = { lang: lang ?? "en", idPrefix, labels, notes: [], sidenotes };
   const body = (doc.content ?? []).map((node, index) => renderBlock(node, index, ctx));
   const notesHeadingId = `${idPrefix}notes-heading`;
   return (

@@ -12,15 +12,19 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Desktop: inline form links. Mobile: a "Contents" disclosure styled like a book's contents page. */
+/**
+ * Desktop: inline form links. Mobile: a "Contents" disclosure styled like a book's contents
+ * page. The disclosure is a native <details>, so it opens before hydration and without
+ * JavaScript (OI-17); the script adds Escape to close, focus return and closing on navigation.
+ */
 export function SiteNav() {
   const t = useTranslations("Nav");
   const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  // false during SSR and hydration, true once the button responds to clicks.
+  const summaryRef = useRef<HTMLElement>(null);
+  // false during SSR and hydration, true once the enhancements (Escape, focus) are active.
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,
@@ -33,7 +37,7 @@ export function SiteNav() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
-        buttonRef.current?.focus();
+        summaryRef.current?.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
@@ -65,15 +69,16 @@ export function SiteNav() {
         </ul>
       </nav>
 
-      <div className="md:hidden">
-        <button
-          ref={buttonRef}
-          type="button"
-          aria-expanded={open}
+      <details
+        className="md:hidden"
+        open={open}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
+        <summary
+          ref={summaryRef}
           aria-controls={panelId}
           data-ready={hydrated ? "" : undefined}
-          onClick={() => setOpen((value) => !value)}
-          className="smallcaps inline-flex h-10 items-center gap-1.5 rounded-full px-2 whitespace-nowrap sm:gap-2 sm:px-3 text-ink-muted hover:bg-surface hover:text-ink"
+          className="smallcaps inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink sm:gap-2 sm:px-3 [&::-webkit-details-marker]:hidden"
         >
           <svg
             aria-hidden="true"
@@ -89,14 +94,13 @@ export function SiteNav() {
               <path d="M3 6h14M3 10h14M3 14h9" strokeLinecap="round" />
             )}
           </svg>
-          {/* Constant label; open/closed state is conveyed by aria-expanded and the icon. */}
+          {/* Constant label; the open state is conveyed natively by <details>. */}
           <span>{t("menu")}</span>
-        </button>
+        </summary>
 
         <nav
           id={panelId}
           aria-label={t("primary")}
-          hidden={!open}
           className="absolute inset-x-0 top-full z-40 border-b border-parchment bg-paper px-5 pt-4 pb-8 shadow-[0_12px_24px_-18px_rgb(0_0_0/0.35)]"
         >
           <p className="smallcaps mb-2 text-sm text-sepia-text">{t("menu")}</p>
@@ -125,7 +129,7 @@ export function SiteNav() {
             })}
           </ol>
         </nav>
-      </div>
+      </details>
     </>
   );
 }

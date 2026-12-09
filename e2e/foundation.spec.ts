@@ -43,9 +43,7 @@ test.describe("navigation (FR-20)", () => {
     await page.goto("/en");
     for (const name of ["Poetry", "Stories", "Writings", "Manga"]) {
       if (isMobile(testInfo.project.name)) {
-        const contents = page.getByRole("button", { name: "Contents" });
-        await expect(contents).toHaveAttribute("data-ready", "");
-        await contents.click();
+        await page.locator("summary", { hasText: "Contents" }).click();
       }
       const nav = page.getByRole("navigation", { name: "Primary" });
       await nav.getByRole("link", { name, exact: true }).click();
@@ -64,11 +62,12 @@ test.describe("navigation (FR-20)", () => {
   }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), "mobile only");
     await page.goto("/en");
-    const toggle = page.getByRole("button", { name: "Contents" });
-    // Wait for hydration; before it the menu cannot open (OI-17).
+    const menu = page.locator("header details");
+    const toggle = menu.locator("summary");
+    // Escape and focus return are enhancements: wait until they are active.
     await expect(toggle).toHaveAttribute("data-ready", "");
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(menu).toHaveAttribute("open", "");
     await expect(
       page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Poetry" }),
     ).toBeVisible();
@@ -77,8 +76,25 @@ test.describe("navigation (FR-20)", () => {
     );
     expect(overflow).toBeLessThanOrEqual(0);
     await page.keyboard.press("Escape");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).not.toHaveAttribute("open");
     await expect(toggle).toBeFocused();
+  });
+
+  test("the mobile contents menu works without JavaScript (OI-17)", async ({ browser }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 800 },
+    });
+    const page = await context.newPage();
+    await page.goto("/en");
+    await page.locator("header summary", { hasText: "Contents" }).click();
+    const poetry = page
+      .locator("header details nav")
+      .getByRole("link", { name: "Poetry", exact: true });
+    await expect(poetry).toBeVisible();
+    await poetry.click();
+    await expect(page).toHaveURL(/\/en\/poetry$/);
+    await context.close();
   });
 
   test("the skip link moves focus to the main content", async ({ page, browserName }) => {

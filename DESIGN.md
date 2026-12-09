@@ -66,6 +66,13 @@ Measure: 60–70 characters for prose, auto-width for verse (the longest line se
 | **Manga / illustrated** | Dark immersive canvas (Night background in both themes), chrome hidden after 2 s idle. Modes: *vertical scroll* (webtoon) and *paged* (with an optional two-page spread on wide screens, and right-to-left toggle per work). Tap zones, swipe, keys, pinch-zoom. The next 3 images are preloaded. Each page has alt text. |
 | **PDF** | Embedded viewer in a paper frame: page thumbnails (desktop), page n/N, zoom, fullscreen, download only if allowed. |
 
+**As built in Phase 4 R3 (V1).** The reading mechanics are in place; the ornaments wait for Phase 7.
+- **Poem:** previous and next work within each collection or series that lists it, plus a link back to the collection.
+- **Story:** chapter list on the work page. The browser stores the reader's last chapter and scroll position locally, never on the server, and the work page offers "Continue reading".
+- **Essay:** a copy of each note in the right margin from 90 rem; the numbered notes list stays the accessible version, and the margin copy is hidden from assistive technology. On narrower screens the note number links to the list instead of opening inline.
+- **Contents menu:** the mobile menu is a native `<details>`, so it works before hydration and without JavaScript (OI-17).
+- **Deferred to Phase 7 (artistic refinement):** "page N of M", end ornaments, drop caps and a contents drawer styled as a book.
+
 Common to all: reading-time estimate, progress hairline, reactions placed **after** the text (never interrupting it), comments collapsed by default below.
 
 ## 5. Information architecture

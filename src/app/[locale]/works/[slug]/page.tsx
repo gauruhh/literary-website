@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { docToPlainText } from "@/lib/content/doc/model";
-import { getPublishedWork } from "@/features/reading/queries";
+import { CollectionNav } from "@/features/reading/CollectionNav";
+import { getCollectionNeighbours, getPublishedWork } from "@/features/reading/queries";
+import { ResumeLink } from "@/features/reading/ResumeLink";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 
@@ -35,6 +37,8 @@ export default async function WorkPage({ params }: Props) {
   if (!work) notFound();
   const t = await getTranslations({ locale, namespace: "Reading" });
   const hasIntro = docToPlainText(work.doc).trim().length > 0;
+  // A failed read only hides the collection links; the work itself still shows.
+  const collections = await getCollectionNeighbours(work.id).catch(() => []);
 
   return (
     <article className="layout-reading" data-testid="work">
@@ -48,7 +52,12 @@ export default async function WorkPage({ params }: Props) {
       />
       {hasIntro ? (
         <div className="py-10 text-lg">
-          <WorkText doc={work.doc} lang={work.lang} locale={locale} />
+          <WorkText
+            doc={work.doc}
+            lang={work.lang}
+            locale={locale}
+            sidenotes={work.kind === "essay"}
+          />
         </div>
       ) : null}
       {work.chapters.length > 0 ? (
@@ -81,8 +90,16 @@ export default async function WorkPage({ params }: Props) {
               </li>
             ))}
           </ol>
+          <ResumeLink
+            workId={work.id}
+            workSlug={work.slug}
+            chapters={work.chapters}
+            label={t("continueReading")}
+            lang={textLang(work.lang)}
+          />
         </nav>
       ) : null}
+      <CollectionNav collections={collections} locale={locale} />
     </article>
   );
 }

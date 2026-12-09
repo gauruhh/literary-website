@@ -281,6 +281,26 @@
     padding-inline: 0.15em;
     text-align: center;
   }
+  /* Essay side-notes (Phase 4 R3): a visual copy of each note in the right margin, only where
+     the reading column leaves room for it; the notes list below stays. */
+  .literary-text .doc-sidenote {
+    display: none;
+  }
+  @media (min-width: 90rem) {
+    .literary-text .doc-sidenote {
+      display: block;
+      float: right;
+      clear: right;
+      inline-size: 15rem;
+      margin-inline-end: -18rem;
+      margin-block: 0.25rem;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      white-space: normal;
+    }
+  }
+
   .literary-text .doc-notes {
     margin-top: 3rem;
     padding-top: 1rem;

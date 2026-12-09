@@ -329,6 +329,19 @@ test.describe("with the admin session", () => {
       /chapter-two/,
       /chapter-one/,
     ]);
+    // Phase 4 R3: the work page offers to continue where this browser stopped.
+    await expect(visitor.getByTestId("resume")).toHaveCount(0);
+    await visitor.goto(`/ne/works/${story.slug}/chapter-one`);
+    await expect
+      .poll(() =>
+        visitor.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("resume:"))),
+      )
+      .toBe(true);
+    await visitor.goto(`/ne/works/${story.slug}`);
+    const resume = visitor.getByTestId("resume").getByRole("link");
+    await expect(resume).toHaveAttribute("href", `/ne/works/${story.slug}/chapter-one`);
+    await resume.click();
+    await expect(visitor).toHaveURL(new RegExp(`/ne/works/${story.slug}/chapter-one$`));
     await close();
 
     // A chapter in Trash disappears; restoring brings it back as an unpublished draft.
@@ -389,6 +402,22 @@ test.describe("with the admin session", () => {
     await expect(page.getByTestId("entry").first()).toContainText(poem.title);
     body = (await anonymous(`/ne/collections/${series.slug}`)).body;
     expect(body.indexOf(poem.slug)).toBeLessThan(body.indexOf(story.slug));
+
+    // Phase 4 R3: each work links to its neighbours in the series, in the series' order.
+    const poemNav = await publicPage(page, `/en/works/${poem.slug}`);
+    const nav = poemNav.visitor.getByTestId("collection-nav");
+    await expect(nav.getByRole("link", { name: /^Next/ })).toHaveAttribute(
+      "href",
+      `/en/works/${story.slug}`,
+    );
+    await expect(nav.getByRole("link", { name: /^Previous/ })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: `All works in ${series.title}` })).toHaveAttribute(
+      "href",
+      `/en/collections/${series.slug}`,
+    );
+    await poemNav.close();
+    const storyBody = (await anonymous(`/en/works/${story.slug}`)).body;
+    expect(storyBody).toContain(`href="/en/works/${poem.slug}"`);
 
     // Phase 4 R2: collection pages are wide listings, without horizontal overflow.
     const { visitor, close } = await publicPage(page, `/en/collections/${series.slug}`);

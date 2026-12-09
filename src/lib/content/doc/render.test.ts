@@ -138,3 +138,38 @@ describe("LiteraryText (allow-listed renderer)", () => {
     expect(html).toBe('<div lang="en" class="literary-text" data-testid="literary-text"></div>');
   });
 });
+
+describe("essay side-notes (Phase 4 R3)", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Placeholder sentence" },
+          { type: "footnote", attrs: { note: "Placeholder note <b>one</b>" } },
+        ],
+      },
+    ],
+  };
+  const parsed = parseLiteraryDoc(doc);
+  if (!parsed.ok) throw new Error("fixture invalid");
+  const html = (sidenotes: boolean) =>
+    renderToStaticMarkup(
+      createElement(LiteraryText, { doc: parsed.doc, lang: "en", labels, sidenotes }),
+    );
+
+  it("are off by default: the markup is unchanged", () => {
+    expect(html(false)).not.toContain("doc-sidenote");
+  });
+
+  it("repeat each note beside its reference, escaped and hidden from assistive technology", () => {
+    const markup = html(true);
+    expect(markup).toContain(
+      '<span class="doc-sidenote" aria-hidden="true"><span class="doc-note-number">1.</span> Placeholder note &lt;b&gt;one&lt;/b&gt;</span>',
+    );
+    // The accessible notes list and the link to it are still there, once.
+    expect(markup.match(/id="fn-1"/g)).toHaveLength(1);
+    expect(markup).toContain('href="#fn-1"');
+  });
+});

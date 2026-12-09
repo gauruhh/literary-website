@@ -73,7 +73,13 @@ export function DraftPreview({
       <article className="layout-reading rounded border border-parchment" data-testid="preview">
         <ReadingHeader locale="en" kind={kind} lang={lang} title={title} above={above} />
         <div className="py-10 text-lg">
-          <WorkText doc={doc} lang={lang} locale="en" idPrefix="preview-" />
+          <WorkText
+            doc={doc}
+            lang={lang}
+            locale="en"
+            idPrefix="preview-"
+            sidenotes={kind === "essay"}
+          />
         </div>
       </article>
     </div>

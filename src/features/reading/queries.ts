@@ -201,3 +201,56 @@ export async function getPublishedCollection(slug: string): Promise<PublishedCol
     works,
   };
 }
+
+export type CollectionNeighbours = {
+  slug: string;
+  title: string;
+  kind: "collection" | "series";
+  previous: { slug: string; title: string; lang: ReadingLang } | null;
+  next: { slug: string; title: string; lang: ReadingLang } | null;
+};
+
+/**
+ * The neighbours of a work in every public collection that lists it (Phase 4 R3: a poem's
+ * previous and next in its book). Read as `anon`, so hidden works and collections are never
+ * neighbours. Tagged `catalogue`, which every publishing, structure and collection action
+ * expires.
+ */
+export async function getCollectionNeighbours(workId: string): Promise<CollectionNeighbours[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.catalogue);
+  cacheTag(cacheTags.work(workId));
+
+  const { data, error } = await createSupabasePublicClient()
+    .from("collection_items")
+    .select(
+      "collections(slug, title, kind, collection_items(position, works(id, slug, title, lang)))",
+    )
+    .eq("work_id", workId);
+  if (error) throw new Error("Could not load the collections of the work");
+
+  const result: CollectionNeighbours[] = [];
+  for (const row of data) {
+    const collection = row.collections;
+    if (!collection) continue;
+    const works = [...collection.collection_items]
+      .sort((a, b) => a.position - b.position)
+      .map((item) => item.works)
+      .filter((work): work is { id: string; slug: string; title: string; lang: ReadingLang } =>
+        Boolean(work?.title),
+      );
+    const index = works.findIndex((work) => work.id === workId);
+    if (index < 0) continue;
+    const pick = (work: (typeof works)[number] | undefined) =>
+      work ? { slug: work.slug, title: work.title, lang: work.lang } : null;
+    result.push({
+      slug: collection.slug,
+      title: collection.title,
+      kind: collection.kind,
+      previous: pick(works[index - 1]),
+      next: pick(works[index + 1]),
+    });
+  }
+  return result.sort((a, b) => a.slug.localeCompare(b.slug));
+}

@@ -35,6 +35,7 @@ describe("interface messages (FR-19)", () => {
     number: 0,
     lang: "x",
     date: "x",
+    title: "x",
     // MangaReader: filled in by the reader (raw texts, locale digits).
     page: "1",
     total: "2",

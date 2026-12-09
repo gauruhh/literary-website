@@ -127,7 +127,12 @@
     "works": "रचनाहरू",
     "emptyCollection": "यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन।",
     "inLanguage": "{lang}मा लेखिएको",
-    "langMixed": "नेपाली र अङ्ग्रेजी"
+    "langMixed": "नेपाली र अङ्ग्रेजी",
+    "continueReading": "पढ्न जारी राख्नुहोस्",
+    "collectionNav": "{title}का रचनाहरू",
+    "previousWork": "अघिल्लो",
+    "nextWork": "अर्को",
+    "backToCollection": "{title}का सबै रचनाहरू"
   },
   "MangaReader": {
     "region": "मङ्गा पाठक",

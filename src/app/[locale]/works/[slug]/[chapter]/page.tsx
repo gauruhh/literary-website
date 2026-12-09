@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { getPublishedChapter } from "@/features/reading/queries";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
+import { RememberChapter } from "@/features/reading/RememberChapter";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import { MangaReader, type ReaderLabels } from "@/features/manga/reader/MangaReader";
 import { mangaFontVariables } from "@/styles/fonts";
@@ -105,9 +106,15 @@ export default async function ChapterPage({ params }: Props) {
         </div>
       ) : chapter.doc ? (
         <div className="py-10 text-lg">
-          <WorkText doc={chapter.doc} lang={work.lang} locale={locale} />
+          <WorkText
+            doc={chapter.doc}
+            lang={work.lang}
+            locale={locale}
+            sidenotes={work.kind === "essay"}
+          />
         </div>
       ) : null}
+      <RememberChapter workId={work.id} chapter={chapter.slug} />
       <nav
         aria-label={t("chapterNav")}
         className="flex flex-wrap justify-between gap-4 border-t border-parchment py-8"

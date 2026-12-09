@@ -14,12 +14,15 @@ export async function WorkText({
   lang,
   idPrefix,
   locale,
+  sidenotes,
 }: {
   doc: LiteraryDoc;
   lang: string;
   idPrefix?: string;
   /** Interface language of the labels (the public locale, or "en" in the admin area). */
   locale: "ne" | "en";
+  /** Margin notes on wide screens (essays, Phase 4 R3). */
+  sidenotes?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Reading" });
   return (
@@ -27,6 +30,7 @@ export async function WorkText({
       doc={doc}
       lang={textLang(lang)}
       idPrefix={idPrefix}
+      sidenotes={sidenotes}
       labels={{
         notes: t("notes"),
         noteReference: (number) => t("noteReference", { number }),

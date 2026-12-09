@@ -127,7 +127,12 @@
     "works": "Works",
     "emptyCollection": "No works are published in this collection yet.",
     "inLanguage": "Written in {lang}",
-    "langMixed": "Nepali and English"
+    "langMixed": "Nepali and English",
+    "continueReading": "Continue reading",
+    "collectionNav": "Works in {title}",
+    "previousWork": "Previous",
+    "nextWork": "Next",
+    "backToCollection": "All works in {title}"
   },
   "MangaReader": {
     "region": "Manga reader",
