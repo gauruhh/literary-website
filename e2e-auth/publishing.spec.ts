@@ -489,10 +489,11 @@ test.describe("with the admin session", () => {
     for (const width of [1280, 390]) {
       await visitor.setViewportSize({ width, height: 800 });
       await expect(sidenote).toBeHidden();
-      await text.getByRole("link", { name: "Note 1" }).click();
+      // The essay is in Nepali, so its note numbers use Devanagari digits (by design).
+      await text.getByRole("link", { name: "Note १" }).click();
       await expect(visitor).toHaveURL(/#fn-1$/);
       await expect(visitor.locator("#fn-1")).toBeInViewport();
-      await text.getByRole("link", { name: "Back to note 1 in the text" }).click();
+      await text.getByRole("link", { name: "Back to note १ in the text" }).click();
       await expect(visitor).toHaveURL(/#fnref-1$/);
     }
     // Screen readers meet the note once: in the notes list.
