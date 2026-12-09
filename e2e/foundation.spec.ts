@@ -201,6 +201,50 @@ test.describe("responsive layout (FR-20)", () => {
   }
 });
 
+/**
+ * Page widths (Phase 4 R2, hybrid full-width layout): header, hero and footer reach the window's
+ * edges (with the gutter), listings stay wide on every screen, nothing overflows horizontally
+ * from a phone to an ultrawide display. Reading columns are checked with published works in
+ * e2e-auth/publishing.spec.ts.
+ */
+test.describe("page widths (Phase 4 R2)", () => {
+  const GUTTER_MAX = 48; // --gutter: clamp(1rem, …, 3rem)
+  const WIDE_MAX = 2560; // --width-wide: 160rem
+
+  for (const width of [360, 768, 1280, 1920, 3440]) {
+    test(`at ${width} px: full-width chrome, wide listings, no horizontal overflow`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chromium", "viewport set explicitly");
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ["/en", "/ne/poetry", "/en/manga", "/en/no-such-page"]) {
+        await page.goto(path);
+        const box = await page.evaluate(() => {
+          const rect = (selector: string) =>
+            document.querySelector(selector)?.getBoundingClientRect();
+          return {
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            viewport: document.documentElement.clientWidth,
+            header: rect("body > header > div")?.width ?? rect("header > div")?.width ?? 0,
+            footer: rect("footer > div")?.width ?? 0,
+            wide: rect("main .layout-wide")?.width ?? null,
+            hero: rect("main .layout-full")?.width ?? null,
+          };
+        });
+        expect(box.overflow, `${path} overflow`).toBeLessThanOrEqual(0);
+        expect(box.header, `${path} header`).toBeGreaterThanOrEqual(box.viewport - 1);
+        expect(box.footer, `${path} footer`).toBeGreaterThanOrEqual(box.viewport - 1);
+        if (path === "/en") expect(box.hero, "hero").toBeGreaterThanOrEqual(box.viewport - 1);
+        if (box.wide !== null) {
+          // Edge to edge up to the cap; beyond it, centred with the cap's width.
+          const expected = Math.min(box.viewport, WIDE_MAX + 2 * GUTTER_MAX);
+          expect(box.wide, `${path} listing width`).toBeGreaterThanOrEqual(expected - 1);
+        }
+      }
+    });
+  }
+});
+
 test.describe("security headers (SR-11, ST-14)", () => {
   test("are present on public pages", async ({ request }) => {
     const response = await request.get("/ne");

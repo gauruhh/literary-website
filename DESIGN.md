@@ -84,6 +84,25 @@ Common to all: reading-time estimate, progress hairline, reactions placed **afte
 
 Homepage layout (desktop): a masthead with the site name in display type and the date/issue line. A 12-column editorial grid follows: one lead "Selected" work (title plus first lines, or a cover image for manga), then 2–4 secondary selections, then a "Recent" list as a typographic index rather than cards. On mobile it becomes a single column in the same order.
 
+## 5a. Page widths (Phase 4 R2, owner-approved hybrid full-width layout, 2026-12-09)
+
+There is no global max-width container. Each page uses one of four primitives, defined as
+Tailwind utilities in `src/styles/globals.css`. All of them share the fluid gutter
+`--gutter: clamp(1rem, …, 3rem)`.
+
+| Primitive | Used for | Width |
+|---|---|---|
+| `layout-full` | Navigation, footer, homepage hero | Edge to edge, inside the gutter |
+| `layout-wide` | Home sections, poetry/stories/writings/manga listings, collection and series pages | Fluid; capped at 160rem (2560 px) of content on ultrawide screens. Grids add columns at `2xl` and 120rem |
+| `layout-reading` | Poems, stories, essays (work, chapter, admin preview) | Centred column, 48rem measure |
+| `layout-viewport` | Manga reader, admin area | Whole window with a slim gutter (`--gutter-slim`) |
+
+Pages never repeat `mx-auto max-w-* px-*` rules; they pick a primitive. Forms and messages inside
+these may keep their own readable caps (`max-w-prose`, `max-w-xl`). Covered by
+`e2e/foundation.spec.ts`, "page widths": 360 to 3440 px, with no horizontal overflow, full-width
+chrome and wide listings. The reading column and collection width are checked in
+`e2e-auth/publishing.spec.ts`. Typography, colour and artistic refinement remain Phase 7.
+
 ## 6. Components (initial inventory)
 
 `Masthead`, `SiteNav` (form-based), `LocaleSwitch`, `ThemeToggle`, `WorkTitleBlock`, `Byline`, `VerseBlock`, `ProseBlock`, `Epigraph`, `SectionBreak` (ornament), `Footnote`, `ChapterNav`, `TOCDrawer`, `MangaReader`, `PdfViewer` (lazy), `ReadingProgress`, `ReactionBar`, `CommentList`, `CommentForm`, `CollectionShelf`, `WorkIndexList`, `Pagination`, `EmptyState`, `ErrorState`, `Toast` (admin only). Admin: `Editor` (TipTap), `SaveIndicator`, `PublishPanel`, `MediaPicker`, `ModerationQueue`, `StatsTable`, `Sparkline`.

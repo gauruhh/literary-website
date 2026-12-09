@@ -11,7 +11,7 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-24 border-t border-parchment">
-      <div className="mx-auto max-w-6xl px-5 pt-10 pb-14 sm:px-8">
+      <div className="layout-full pt-10 pb-14">
         <Ornament className="mx-auto mb-10 text-sepia" />
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr]">
           <div>

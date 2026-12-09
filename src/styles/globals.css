@@ -50,6 +50,44 @@
   --breakpoint-xs: 26rem;
 }
 
+/* ── Layout primitives (Phase 4 R2, DESIGN.md "Page widths") ───────────────────────────────
+   Hybrid full-width layout: no global max-width container. Every page picks one of four widths;
+   all share the same fluid gutter, so edges line up from mobile to ultrawide.
+   - layout-full      edge to edge with gutters (navigation, footer, homepage hero)
+   - layout-wide      listings; fluid, capped only on very wide screens (2560 px of content)
+   - layout-reading   centred reading column (poems, stories, essays): comfortable line length
+   - layout-viewport  tools that use the whole window (manga reader, admin) with a slim gutter */
+:root {
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 3rem);
+  --gutter-slim: clamp(0.5rem, 0.2rem + 1.2vw, 1.5rem);
+  --width-wide: 160rem;
+  --width-reading: 48rem;
+}
+
+@utility layout-full {
+  inline-size: 100%;
+  padding-inline: var(--gutter);
+}
+
+@utility layout-wide {
+  inline-size: 100%;
+  max-inline-size: calc(var(--width-wide) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility layout-reading {
+  inline-size: 100%;
+  max-inline-size: calc(var(--width-reading) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility layout-viewport {
+  inline-size: 100%;
+  padding-inline: var(--gutter-slim);
+}
+
 /* ── Base ─────────────────────────────────────────────────────────────────────────────── */
 @layer base {
   html {

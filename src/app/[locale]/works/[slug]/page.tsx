@@ -37,7 +37,7 @@ export default async function WorkPage({ params }: Props) {
   const hasIntro = docToPlainText(work.doc).trim().length > 0;
 
   return (
-    <article className="mx-auto max-w-3xl px-5 sm:px-8" data-testid="work">
+    <article className="layout-reading" data-testid="work">
       <ReadingHeader
         locale={locale}
         kind={work.kind}

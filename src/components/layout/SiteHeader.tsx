@@ -12,7 +12,7 @@ export function SiteHeader() {
 
   return (
     <header className="relative border-b border-parchment">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-8">
+      <div className="layout-full flex items-center justify-between gap-2 py-2 sm:gap-4">
         <Link
           href="/"
           className="group flex min-w-0 items-baseline gap-2 py-2 font-display text-xl text-ink no-underline sm:text-2xl"

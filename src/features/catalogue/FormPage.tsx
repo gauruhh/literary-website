@@ -19,7 +19,7 @@ export function FormPage({ form }: { form: LiteraryForm }) {
   const collections = getCollections(form);
 
   return (
-    <div className="mx-auto max-w-6xl px-5 sm:px-8">
+    <div className="layout-wide">
       <header className="border-b border-ink pt-12 pb-10 sm:pt-16">
         <h1 className="text-[clamp(3rem,1.8rem+5.5vw,6.5rem)] leading-none text-ink">
           {t(`${form}.title`)}
@@ -38,13 +38,13 @@ export function FormPage({ form }: { form: LiteraryForm }) {
         {works.length === 0 ? (
           <p className="text-ink-muted">{page("empty")}</p>
         ) : form === "manga" ? (
-          <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[120rem]:grid-cols-5">
             {works.map((work) => (
               <MangaCard key={work.id} work={work} />
             ))}
           </div>
         ) : (
-          <div className="grid gap-x-14 md:grid-cols-2">
+          <div className="grid gap-x-14 md:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4">
             {works.map((work) => (
               <div key={work.id} className="border-t border-parchment py-10">
                 <PublicationCard work={work} variant="feature" showForm={false} />
@@ -57,7 +57,7 @@ export function FormPage({ form }: { form: LiteraryForm }) {
       {collections.length > 0 && (
         <section aria-labelledby="form-collections" className="mt-16">
           <SectionHeading id="form-collections">{page("collections")}</SectionHeading>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {collections.map((collection, index) => (
               <CollectionCard key={collection.id} collection={collection} index={index} />
             ))}

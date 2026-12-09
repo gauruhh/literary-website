@@ -190,6 +190,24 @@ test.describe("with the admin session", () => {
         .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
         .analyze();
       expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+      // Phase 4 R2: a centred reading column of comfortable width on every screen.
+      for (const width of [360, 1920]) {
+        await visitor.setViewportSize({ width, height: 900 });
+        const column = await visitor.getByTestId("work").evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const viewport = document.documentElement.clientWidth;
+          const style = getComputedStyle(element);
+          return {
+            content: rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+            left: rect.left,
+            right: viewport - rect.right,
+            overflow: document.documentElement.scrollWidth - viewport,
+          };
+        });
+        expect(column.overflow, `overflow at ${width}`).toBeLessThanOrEqual(0);
+        expect(column.content, `measure at ${width}`).toBeLessThanOrEqual(768); // 48rem
+        expect(Math.abs(column.left - column.right), `centred at ${width}`).toBeLessThanOrEqual(1);
+      }
       await close();
     }
   });
@@ -352,6 +370,20 @@ test.describe("with the admin session", () => {
     await expect(page.getByTestId("entry").first()).toContainText(poem.title);
     body = (await anonymous(`/ne/collections/${series.slug}`)).body;
     expect(body.indexOf(poem.slug)).toBeLessThan(body.indexOf(story.slug));
+
+    // Phase 4 R2: collection pages are wide listings, without horizontal overflow.
+    const { visitor, close } = await publicPage(page, `/en/collections/${series.slug}`);
+    for (const width of [360, 1920]) {
+      await visitor.setViewportSize({ width, height: 900 });
+      const box = await visitor.getByTestId("collection").evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        viewport: document.documentElement.clientWidth,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      expect(box.overflow, `overflow at ${width}`).toBeLessThanOrEqual(0);
+      expect(box.width, `width at ${width}`).toBeGreaterThanOrEqual(box.viewport - 1);
+    }
+    await close();
   });
 
   test("Trash unpublishes, restore returns a draft, permanent deletion removes only that work", async ({

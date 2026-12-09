@@ -36,14 +36,14 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           Skip to content
         </a>
         <header className="border-b border-parchment">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
+          <div className="layout-viewport flex items-center justify-between gap-4 py-3">
             <p className="font-display text-lg">
               {siteConfig.name.en} <span className="text-ink-muted">· Admin</span>
             </p>
           </div>
         </header>
         <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
-          <div className="mx-auto max-w-4xl px-4 py-10">
+          <div className="layout-viewport py-10">
             {/* Pages read the session; the boundary streams them after the header. */}
             <Suspense fallback={<p className="text-ink-muted">Loading…</p>}>{children}</Suspense>
           </div>

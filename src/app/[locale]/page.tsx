@@ -17,9 +17,9 @@ export default function HomePage() {
   const collections = getCollections();
 
   return (
-    <div className="mx-auto max-w-6xl px-5 sm:px-8">
-      {/* Masthead */}
-      <section aria-labelledby="masthead" className="pt-8 sm:pt-12">
+    <div>
+      {/* Masthead: full width (hero) */}
+      <section aria-labelledby="masthead" className="layout-full pt-8 sm:pt-12">
         <div className="rule-double" />
         <div className="smallcaps flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2 text-sm text-ink-muted">
           <span>{t("issue", { number: 0 })}</span>
@@ -39,42 +39,44 @@ export default function HomePage() {
         <div className="border-t border-ink" />
       </section>
 
-      {/* Selected */}
-      {lead && (
-        <section aria-labelledby="selected" className="mt-14 sm:mt-20">
-          <SectionHeading id="selected">{t("selected")}</SectionHeading>
-          <div className="grid gap-14 lg:grid-cols-12 lg:gap-0">
-            <div className="lg:col-span-7 lg:pe-12">
-              <PublicationCard work={lead} variant="lead" />
+      <div className="layout-wide">
+        {/* Selected */}
+        {lead && (
+          <section aria-labelledby="selected" className="mt-14 sm:mt-20">
+            <SectionHeading id="selected">{t("selected")}</SectionHeading>
+            <div className="grid gap-14 lg:grid-cols-12 lg:gap-0">
+              <div className="lg:col-span-7 lg:pe-12">
+                <PublicationCard work={lead} variant="lead" />
+              </div>
+              <div className="divide-y divide-parchment lg:col-span-5 lg:border-s lg:border-parchment lg:ps-12">
+                {secondary.map((work) => (
+                  <div key={work.id} className="py-8 first:pt-0 last:pb-0">
+                    <PublicationCard work={work} variant="feature" />
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="divide-y divide-parchment lg:col-span-5 lg:border-s lg:border-parchment lg:ps-12">
-              {secondary.map((work) => (
-                <div key={work.id} className="py-8 first:pt-0 last:pb-0">
-                  <PublicationCard work={work} variant="feature" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Recent + forms */}
-      <div className="mt-20 grid gap-16 lg:grid-cols-12 lg:gap-12">
-        <section aria-labelledby="recent" className="lg:col-span-7">
-          <SectionHeading id="recent">{t("recent")}</SectionHeading>
-          <PublicationIndex works={recent} caption={t("recentCaption")} />
-        </section>
-        <section aria-labelledby="by-form" className="lg:col-span-5">
-          <SectionHeading id="by-form">{t("byForm")}</SectionHeading>
-          <FormDoorways />
+        {/* Recent + forms */}
+        <div className="mt-20 grid gap-16 lg:grid-cols-12 lg:gap-12">
+          <section aria-labelledby="recent" className="lg:col-span-7">
+            <SectionHeading id="recent">{t("recent")}</SectionHeading>
+            <PublicationIndex works={recent} caption={t("recentCaption")} />
+          </section>
+          <section aria-labelledby="by-form" className="lg:col-span-5">
+            <SectionHeading id="by-form">{t("byForm")}</SectionHeading>
+            <FormDoorways />
+          </section>
+        </div>
+
+        {/* Collections shelf */}
+        <section aria-labelledby="collections" className="mt-20">
+          <SectionHeading id="collections">{t("collections")}</SectionHeading>
+          <CollectionShelf collections={collections} label={t("shelfLabel")} />
         </section>
       </div>
-
-      {/* Collections shelf */}
-      <section aria-labelledby="collections" className="mt-20">
-        <SectionHeading id="collections">{t("collections")}</SectionHeading>
-        <CollectionShelf collections={collections} label={t("shelfLabel")} />
-      </section>
     </div>
   );
 }

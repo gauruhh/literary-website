@@ -70,10 +70,7 @@ export function DraftPreview({
           variant="primary"
         />
       </section>
-      <article
-        className="mx-auto max-w-3xl rounded border border-parchment px-5 sm:px-8"
-        data-testid="preview"
-      >
+      <article className="layout-reading rounded border border-parchment" data-testid="preview">
         <ReadingHeader locale="en" kind={kind} lang={lang} title={title} above={above} />
         <div className="py-10 text-lg">
           <WorkText doc={doc} lang={lang} locale="en" idPrefix="preview-" />

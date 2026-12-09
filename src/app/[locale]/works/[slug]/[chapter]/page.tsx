@@ -68,10 +68,7 @@ export default async function ChapterPage({ params }: Props) {
   }
 
   return (
-    <article
-      className={`mx-auto ${manga ? "max-w-6xl" : "max-w-3xl"} px-5 sm:px-8`}
-      data-testid="chapter"
-    >
+    <article className={manga ? "layout-viewport" : "layout-reading"} data-testid="chapter">
       <ReadingHeader
         locale={locale}
         kind={work.kind}

@@ -29,7 +29,7 @@ export default async function CollectionPage({ params }: Props) {
   const kinds = await getTranslations({ locale, namespace: "Collection" });
 
   return (
-    <article className="mx-auto max-w-3xl px-5 sm:px-8" data-testid="collection">
+    <article className="layout-wide" data-testid="collection">
       <header className="border-b border-ink pt-12 pb-8 sm:pt-16">
         <p className="smallcaps text-sm text-ink-muted">{kinds(collection.kind)}</p>
         <h1
@@ -39,7 +39,7 @@ export default async function CollectionPage({ params }: Props) {
           {collection.title}
         </h1>
         {collection.description ? (
-          <p lang={textLang(collection.lang)} className="mt-4 text-lg text-ink-muted">
+          <p lang={textLang(collection.lang)} className="mt-4 max-w-prose text-lg text-ink-muted">
             {collection.description}
           </p>
         ) : null}
@@ -51,7 +51,10 @@ export default async function CollectionPage({ params }: Props) {
         {collection.works.length === 0 ? (
           <p className="mt-4 text-ink-muted">{t("emptyCollection")}</p>
         ) : (
-          <ol className="mt-6 space-y-3" data-testid="collection-works">
+          <ol
+            className="mt-6 grid gap-x-12 gap-y-3 md:grid-cols-2 xl:grid-cols-3"
+            data-testid="collection-works"
+          >
             {collection.works.map((work, index) => (
               <li key={work.slug} className="flex items-baseline gap-3">
                 <span className="min-w-8 text-sm text-ink-muted">
