@@ -1,0 +1,134 @@
+import { docToPlainText, parseLiteraryDoc } from "@/lib/content/doc/model";
+import { countWords } from "@/lib/content/reading-time";
+import type {
+  CollectionSummary,
+  CollectionTone,
+  ContentLang,
+  LiteraryForm,
+  PublicationSummary,
+} from "@/lib/content/types";
+
+/*
+ * Maps published rows (read as `anon`, so RLS has already removed everything unpublished) to
+ * the catalogue's card data (Phase 4 R2). Pure, so it is unit-tested without a database.
+ * The author's text is never changed: the "opening" is the first block of the published
+ * document, split only at its own line breaks; cards clamp it with CSS.
+ */
+
+export type CatalogueWorkRow = {
+  id: string;
+  slug: string;
+  kind: string;
+  lang: string;
+  title: string | null;
+  excerpt: string | null;
+  published_at: string | null;
+  featured_rank: number | null;
+  published_doc: unknown;
+  work_sections: { slug: string }[];
+};
+
+export type CatalogueCollectionRow = {
+  id: string;
+  slug: string;
+  kind: "collection" | "series";
+  lang: string;
+  title: string;
+  collection_items: { works: { kind: string; title: string | null } | null }[];
+};
+
+export type Catalogue = {
+  /** Newest first. */
+  works: PublicationSummary[];
+  /** The homepage's "Selected" works, in display order. */
+  selected: PublicationSummary[];
+  collections: CollectionSummary[];
+};
+
+const FORM_OF_KIND: Record<string, LiteraryForm> = {
+  poem: "poetry",
+  story: "stories",
+  essay: "writings",
+  pdf: "writings",
+  manga: "manga",
+  illustrated: "manga",
+};
+
+export const formOf = (kind: string): LiteraryForm => FORM_OF_KIND[kind] ?? "writings";
+
+/** Card language: a mixed-language work is presented (and counted) as Nepali. */
+export const cardLang = (lang: string): ContentLang => (lang === "en" ? "en" : "ne");
+
+/** The first block of the published text, as authored, split at its own line breaks. */
+export function openingLines(doc: unknown, excerpt: string | null): string[] {
+  if (excerpt && excerpt.trim()) return excerpt.split("\n");
+  const parsed = parseLiteraryDoc(doc);
+  if (!parsed.ok) return [];
+  const first = docToPlainText(parsed.doc).split("\n\n")[0] ?? "";
+  return first ? first.split("\n") : [];
+}
+
+export function toPublication(row: CatalogueWorkRow): PublicationSummary | null {
+  if (!row.title || !row.published_at) return null;
+  const form = formOf(row.kind);
+  const lang = cardLang(row.lang);
+  const chapterCount = row.work_sections.length;
+  const parsed = parseLiteraryDoc(row.published_doc);
+  // Reading time only where the whole work is this document (no chapters, not pictures).
+  const wordCount =
+    chapterCount === 0 && form !== "manga" && parsed.ok
+      ? countWords(docToPlainText(parsed.doc), lang)
+      : undefined;
+  return {
+    id: row.id,
+    slug: row.slug,
+    form,
+    lang,
+    title: row.title,
+    opening: form === "manga" ? [] : openingLines(row.published_doc, row.excerpt),
+    publishedOn: row.published_at.slice(0, 10),
+    wordCount,
+    chapterCount: chapterCount > 0 ? chapterCount : undefined,
+    href: `/works/${row.slug}`,
+    isPlaceholder: false,
+  };
+}
+
+const TONES: readonly CollectionTone[] = ["ink", "sepia", "parchment", "night"];
+
+export function toCollection(row: CatalogueCollectionRow, index: number): CollectionSummary {
+  const works = row.collection_items
+    .map((item) => item.works)
+    .filter((work): work is { kind: string; title: string } => Boolean(work?.title));
+  // The collection's form is the form most of its works share (poetry when empty).
+  const tally = new Map<LiteraryForm, number>();
+  for (const work of works) tally.set(formOf(work.kind), (tally.get(formOf(work.kind)) ?? 0) + 1);
+  const form = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "poetry";
+  return {
+    id: row.id,
+    slug: row.slug,
+    kind: row.kind,
+    form,
+    lang: cardLang(row.lang),
+    title: row.title,
+    workCount: works.length,
+    tone: TONES[index % TONES.length]!,
+    href: `/collections/${row.slug}`,
+    isPlaceholder: false,
+  };
+}
+
+/**
+ * "Selected": works the author ranked (featured_rank), in rank order. Until ranking exists in
+ * the admin, or when nothing is ranked, the three most recent works (`works` is newest first).
+ */
+export function selectedWorks(
+  works: readonly PublicationSummary[],
+  ranks: ReadonlyMap<string, number>,
+  count = 3,
+): PublicationSummary[] {
+  const ranked = works
+    .filter((work) => ranks.has(work.id))
+    .sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
+  return (ranked.length > 0 ? ranked : works).slice(0, count);
+}

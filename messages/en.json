@@ -37,7 +37,8 @@
     "byForm": "Browse by form",
     "collections": "Collections & series",
     "shelfLabel": "Collections and series shelf (scroll sideways)",
-    "worksInForm": "{count, plural, =0 {Nothing yet} one {# work} other {# works}}"
+    "worksInForm": "{count, plural, =0 {Nothing yet} one {# work} other {# works}}",
+    "empty": "Nothing has been published yet."
   },
   "Forms": {
     "poetry": {
@@ -81,6 +82,10 @@
     "works": "Works",
     "collections": "Collections & series",
     "empty": "Nothing has been published here yet."
+  },
+  "Catalogue": {
+    "loading": "Loading the latest publications…",
+    "unavailable": "The publications could not be loaded just now. Please try again in a moment."
   },
   "Specimen": {
     "title": "Typesetting specimen",

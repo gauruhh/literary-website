@@ -58,6 +58,7 @@ function explain(code: string | undefined): string {
 
 /** Expires the work's public pages (structure changes what the work page lists). */
 async function expire(supabase: Supabase, workId: string) {
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.work(workId));
   const { data } = await supabase.from("works").select("slug").eq("id", workId).maybeSingle();
   if (data?.slug) updateTag(cacheTags.workSlug(data.slug));

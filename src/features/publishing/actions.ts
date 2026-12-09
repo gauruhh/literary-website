@@ -72,6 +72,7 @@ function explain(code: string | undefined, notFound: string, message?: string): 
 
 /** Expires a work's public pages and every collection page that lists it. */
 async function expireWork(supabase: Supabase, workId: string, slug?: string) {
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.work(workId));
   if (slug) updateTag(cacheTags.workSlug(slug));
   const { data } = await supabase
@@ -166,6 +167,7 @@ export async function purgeWork(_: ActionState, formData: FormData): Promise<Act
     p_confirm_slug: input.data.confirm,
   });
   if (error) return { error: explain(error.code, "This work is not in Trash.") };
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.work(input.data.workId));
   updateTag(cacheTags.workSlug(slug));
   for (const row of listed ?? []) updateTag(cacheTags.collection(row.collection_id));
@@ -398,6 +400,7 @@ export async function updateCollection(_: ActionState, formData: FormData): Prom
     .select("id, slug")
     .maybeSingle();
   if (error || !data) return { error: explain(error?.code, "This collection no longer exists.") };
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.collection(data.id));
   updateTag(cacheTags.collectionSlug(data.slug));
   refresh();
@@ -424,6 +427,7 @@ export async function setCollectionPublished(
     },
   );
   if (error || !data) return { error: explain(error?.code, "This collection no longer exists.") };
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.collection(data.id));
   updateTag(cacheTags.collectionSlug(data.slug));
   refresh();
@@ -457,12 +461,14 @@ export async function deleteCollection(_: ActionState, formData: FormData): Prom
   if (error || !data || data.length !== 1) {
     return { error: explain(error?.code, "The collection could not be deleted.") };
   }
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.collection(input.data.collectionId));
   updateTag(cacheTags.collectionSlug(collection.slug));
   redirect("/admin/collections?deleted=1");
 }
 
 async function expireCollection(supabase: Supabase, collectionId: string) {
+  updateTag(cacheTags.catalogue);
   updateTag(cacheTags.collection(collectionId));
   const { data } = await supabase
     .from("collections")

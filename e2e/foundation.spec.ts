@@ -152,23 +152,23 @@ test.describe("theme (FR-18)", () => {
 });
 
 test.describe("literary content", () => {
-  test("home shows selected, recent, forms and the collection shelf", async ({ page }) => {
+  // Published works come from the database (Phase 4 R2); this suite runs without one, so it
+  // checks the page and its catalogue state. Works, order and privacy are checked with
+  // published placeholder works in e2e-auth/publishing.spec.ts.
+  test("home shows the masthead and the catalogue, or says it cannot load it", async ({ page }) => {
     await page.goto("/en");
-    await expect(page.getByRole("heading", { level: 2, name: "Selected" })).toBeVisible();
-    await expect(page.getByTestId("index-row")).toHaveCount(10);
-    await expect(page.getByRole("heading", { level: 2, name: "Browse by form" })).toBeVisible();
-    await expect(page.getByRole("region", { name: /Collections and series shelf/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page
+        .getByTestId("catalogue-unavailable")
+        .or(page.getByRole("heading", { level: 2, name: "Browse by form" })),
+    ).toBeVisible();
+    await expect(page.getByTestId("catalogue-loading")).toHaveCount(0);
   });
 
-  test("every work is visibly labelled as a placeholder", async ({ page }) => {
+  test("the preview notice says the site shows placeholders", async ({ page }) => {
     await page.goto("/en");
     await expect(page.getByRole("note")).toContainText("placeholder");
-    const cards = page.getByTestId("publication-card");
-    const count = await cards.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i += 1) {
-      await expect(cards.nth(i)).toContainText("Placeholder");
-    }
   });
 
   test("verse keeps authored indentation and line breaks", async ({ page }) => {
@@ -181,11 +181,6 @@ test.describe("literary content", () => {
     const whiteSpace = await lines.nth(1).evaluate((el) => getComputedStyle(el).whiteSpace);
     expect(whiteSpace).toBe("pre-wrap");
     await expect(specimen.locator('[lang="ne"] .verse-line').first()).toHaveText("नमुना पङ्क्ति एक।");
-  });
-
-  test("work titles carry their own content language", async ({ page }) => {
-    await page.goto("/en");
-    await expect(page.locator('h3[lang="ne"]').first()).toBeVisible();
   });
 });
 
@@ -219,6 +214,9 @@ test.describe("page widths (Phase 4 R2)", () => {
       await page.setViewportSize({ width, height: 900 });
       for (const path of ["/en", "/ne/poetry", "/en/manga", "/en/no-such-page"]) {
         await page.goto(path);
+        // The not-found document is rendered in the browser: measure once it is there.
+        if (path.includes("no-such")) await expect(page.getByTestId("not-found")).toBeVisible();
+        await expect(page.locator("body > header, header").first()).toBeVisible();
         const box = await page.evaluate(() => {
           const rect = (selector: string) =>
             document.querySelector(selector)?.getBoundingClientRect();

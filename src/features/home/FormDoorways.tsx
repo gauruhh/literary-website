@@ -1,10 +1,10 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { Link } from "@/i18n/navigation";
-import { countByForm } from "@/lib/content/placeholder";
+import type { LiteraryForm } from "@/lib/content/types";
 
 /** The four forms as a short contents page: number, name in both scripts, count. */
-export function FormDoorways() {
+export function FormDoorways({ counts }: { counts: Readonly<Record<LiteraryForm, number>> }) {
   const t = useTranslations("Forms");
   const home = useTranslations("Home");
   const format = useFormatter();
@@ -37,7 +37,7 @@ export function FormDoorways() {
               </span>
             </span>
             <span className="text-sm whitespace-nowrap text-ink-muted">
-              {home("worksInForm", { count: countByForm(item.key) })}
+              {home("worksInForm", { count: counts[item.key] })}
             </span>
           </Link>
         </li>

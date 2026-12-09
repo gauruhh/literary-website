@@ -177,6 +177,25 @@ test.describe("with the admin session", () => {
     );
     expect(workStatus(story.slug)).toMatch(/^published:\d+$/);
 
+    // Phase 4 R2: the home page and the story listing show it at once (catalogue tag),
+    // linked, in its own language; the poem, still a draft, appears nowhere.
+    for (const path of ["/en", "/ne", "/en/stories", "/ne/stories"]) {
+      const listing = await anonymous(path);
+      expect(listing.status, path).toBe(200);
+      expect(listing.body, `${path} lists the story`).toContain(`/works/${story.slug}"`);
+      expect(listing.body, `${path} hides the draft`).not.toContain(poem.slug);
+    }
+    {
+      const { visitor, close } = await publicPage(page, "/en");
+      const row = visitor.getByTestId("index-row").filter({ hasText: story.title });
+      await expect(row.getByRole("link", { name: story.title })).toHaveAttribute(
+        "href",
+        `/en/works/${story.slug}`,
+      );
+      await expect(row.locator('[lang="ne"]').first()).toBeVisible();
+      await close();
+    }
+
     for (const locale of ["ne", "en"]) {
       const { visitor, status, close } = await publicPage(page, `/${locale}/works/${story.slug}`);
       expect(status).toBe(200);
@@ -394,6 +413,11 @@ test.describe("with the admin session", () => {
     await expect(page).toHaveURL(/\/admin\/trash$/);
     await expectNotPublic(page, `/ne/works/${poem.slug}`);
     expect((await anonymous(`/ne/collections/${series.slug}`)).body).not.toContain(poem.slug);
+    for (const path of ["/en", "/en/poetry"]) {
+      expect((await anonymous(path)).body, `${path} drops the trashed poem`).not.toContain(
+        poem.slug,
+      );
+    }
 
     const entry = () => page.getByTestId("trash-entry").filter({ hasText: poem.slug });
     await entry().getByRole("button", { name: "Restore as draft" }).click();

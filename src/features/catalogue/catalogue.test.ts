@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import {
+  formOf,
+  openingLines,
+  selectedWorks,
+  toCollection,
+  toPublication,
+  type CatalogueWorkRow,
+} from "./catalogue";
+
+// All text is labelled placeholder (CLAUDE.md rule 1).
+const VERSE = "नमुना पङ्क्ति १ (placeholder)\n    नमुना पङ्क्ति २ (placeholder)";
+const verseDoc = {
+  type: "doc",
+  content: [
+    { type: "verse", content: [{ type: "text", text: VERSE }] },
+    { type: "paragraph", content: [{ type: "text", text: "placeholder second block" }] },
+  ],
+};
+
+const row = (over: Partial<CatalogueWorkRow> = {}): CatalogueWorkRow => ({
+  id: "w1",
+  slug: "placeholder-poem",
+  kind: "poem",
+  lang: "ne",
+  title: "नमुना कविता (placeholder)",
+  excerpt: null,
+  published_at: "2026-12-09T10:20:30+00:00",
+  featured_rank: null,
+  published_doc: verseDoc,
+  work_sections: [],
+  ...over,
+});
+
+describe("catalogue mapping", () => {
+  it("maps every kind to a public form", () => {
+    expect(["poem", "story", "essay", "pdf", "manga", "illustrated"].map(formOf)).toEqual([
+      "poetry",
+      "stories",
+      "writings",
+      "writings",
+      "manga",
+      "manga",
+    ]);
+  });
+
+  it("takes the opening exactly as authored: the first block, split only at its line breaks", () => {
+    expect(openingLines(verseDoc, null)).toEqual(VERSE.split("\n"));
+    expect(openingLines(verseDoc, null)[1]).toBe("    नमुना पङ्क्ति २ (placeholder)");
+    expect(openingLines(verseDoc, "placeholder excerpt\nline two")).toEqual([
+      "placeholder excerpt",
+      "line two",
+    ]);
+    expect(openingLines({ type: "doc", content: [{ type: "script" }] }, null)).toEqual([]);
+  });
+
+  it("builds a linked card with reading time for a single-text work", () => {
+    const work = toPublication(row())!;
+    expect(work).toMatchObject({
+      form: "poetry",
+      lang: "ne",
+      href: "/works/placeholder-poem",
+      publishedOn: "2026-12-09",
+      isPlaceholder: false,
+    });
+    expect(work.wordCount).toBeGreaterThan(0);
+    expect(work.chapterCount).toBeUndefined();
+  });
+
+  it("counts chapters instead of words for works told in chapters, and none for manga", () => {
+    const story = toPublication(
+      row({ kind: "story", work_sections: [{ slug: "a" }, { slug: "b" }] }),
+    )!;
+    expect(story.chapterCount).toBe(2);
+    expect(story.wordCount).toBeUndefined();
+    const manga = toPublication(row({ kind: "manga", lang: "mixed" }))!;
+    expect(manga.wordCount).toBeUndefined();
+    expect(manga.opening).toEqual([]);
+    expect(manga.lang).toBe("ne");
+  });
+
+  it("never lists a row without a title or publication time", () => {
+    expect(toPublication(row({ title: null }))).toBeNull();
+    expect(toPublication(row({ published_at: null }))).toBeNull();
+  });
+
+  it("selects ranked works in rank order, else the most recent three", () => {
+    const works = ["a", "b", "c", "d"].map((id) => toPublication(row({ id }))!);
+    expect(selectedWorks(works, new Map()).map((w) => w.id)).toEqual(["a", "b", "c"]);
+    expect(
+      selectedWorks(
+        works,
+        new Map([
+          ["d", 1],
+          ["b", 2],
+        ]),
+      ).map((w) => w.id),
+    ).toEqual(["d", "b"]);
+  });
+
+  it("gives a collection the form most of its listed works share, counting only visible ones", () => {
+    const collection = toCollection(
+      {
+        id: "c1",
+        slug: "placeholder-series",
+        kind: "series",
+        lang: "en",
+        title: "Placeholder series",
+        collection_items: [
+          { works: { kind: "story", title: "a" } },
+          { works: { kind: "story", title: "b" } },
+          { works: { kind: "poem", title: "c" } },
+          { works: null },
+        ],
+      },
+      1,
+    );
+    expect(collection).toMatchObject({
+      form: "stories",
+      workCount: 3,
+      tone: "sepia",
+      href: "/collections/placeholder-series",
+    });
+  });
+});

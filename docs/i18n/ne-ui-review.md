@@ -61,139 +61,147 @@
 | 26 | `Home.collections` | Collections & series | सङ्ग्रह र शृङ्खला |  |
 | 27 | `Home.shelfLabel` | Collections and series shelf (scroll sideways) | सङ्ग्रह र शृङ्खलाको दराज (छेउतिर सार्नुहोस्) |  |
 | 28 | `Home.worksInForm` | {count, plural, =0 {Nothing yet} one {# work} other {# works}} | {count, plural, =0 {अहिलेसम्म केही छैन} other {# रचना}} |  |
+| 29 | `Home.empty` | Nothing has been published yet. | अहिलेसम्म केही प्रकाशित भएको छैन। |  |
 
 ## Forms
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 29 | `Forms.poetry.title` | Poetry | कविता |  |
-| 30 | `Forms.poetry.otherName` | कविता | Poetry |  |
-| 31 | `Forms.poetry.description` | Single poems and collections, set like the pages of a book. | एकल कविता र कविता सङ्ग्रह, पुस्तकका पानाझैँ। |  |
-| 32 | `Forms.stories.title` | Stories | कथा |  |
-| 33 | `Forms.stories.otherName` | कथा | Stories |  |
-| 34 | `Forms.stories.description` | Short stories and stories told in chapters. | छोटा कथा र अध्यायमा बाँडिएका कथा। |  |
-| 35 | `Forms.writings.title` | Writings | लेखन |  |
-| 36 | `Forms.writings.otherName` | लेखन | Writings |  |
-| 37 | `Forms.writings.description` | Essays, reflections and personal writing. | निबन्ध, चिन्तन र निजी लेखन। |  |
-| 38 | `Forms.manga.title` | Manga | चित्रकथा |  |
-| 39 | `Forms.manga.otherName` | चित्रकथा | Manga |  |
-| 40 | `Forms.manga.description` | Manga and illustrated stories, read panel by panel. | मङ्गा र चित्रकथा, एक-एक फ्रेम गरेर पढ्न। |  |
+| 30 | `Forms.poetry.title` | Poetry | कविता |  |
+| 31 | `Forms.poetry.otherName` | कविता | Poetry |  |
+| 32 | `Forms.poetry.description` | Single poems and collections, set like the pages of a book. | एकल कविता र कविता सङ्ग्रह, पुस्तकका पानाझैँ। |  |
+| 33 | `Forms.stories.title` | Stories | कथा |  |
+| 34 | `Forms.stories.otherName` | कथा | Stories |  |
+| 35 | `Forms.stories.description` | Short stories and stories told in chapters. | छोटा कथा र अध्यायमा बाँडिएका कथा। |  |
+| 36 | `Forms.writings.title` | Writings | लेखन |  |
+| 37 | `Forms.writings.otherName` | लेखन | Writings |  |
+| 38 | `Forms.writings.description` | Essays, reflections and personal writing. | निबन्ध, चिन्तन र निजी लेखन। |  |
+| 39 | `Forms.manga.title` | Manga | चित्रकथा |  |
+| 40 | `Forms.manga.otherName` | चित्रकथा | Manga |  |
+| 41 | `Forms.manga.description` | Manga and illustrated stories, read panel by panel. | मङ्गा र चित्रकथा, एक-एक फ्रेम गरेर पढ्न। |  |
 
 ## Work
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 41 | `Work.minutes` | {minutes, plural, one {# min read} other {# min read}} | {minutes, plural, other {# मिनेट पठन}} |  |
-| 42 | `Work.chapters` | {count, plural, one {# chapter} other {# chapters}} | {count, plural, other {# अध्याय}} |  |
-| 43 | `Work.pages` | {count, plural, one {# page} other {# pages}} | {count, plural, other {# पृष्ठ}} |  |
-| 44 | `Work.placeholder` | Placeholder | नमुना |  |
-| 45 | `Work.lang` | In {lang} | {lang}मा |  |
-| 46 | `Work.langNe` | Nepali | नेपाली |  |
-| 47 | `Work.langEn` | English | अङ्ग्रेजी |  |
-| 48 | `Work.comingSoon` | Reading pages open in a later phase. | पठन पृष्ठ पछिल्लो चरणमा खुल्नेछन्। |  |
-| 49 | `Work.number` | No. | क्र.सं. |  |
+| 42 | `Work.minutes` | {minutes, plural, one {# min read} other {# min read}} | {minutes, plural, other {# मिनेट पठन}} |  |
+| 43 | `Work.chapters` | {count, plural, one {# chapter} other {# chapters}} | {count, plural, other {# अध्याय}} |  |
+| 44 | `Work.pages` | {count, plural, one {# page} other {# pages}} | {count, plural, other {# पृष्ठ}} |  |
+| 45 | `Work.placeholder` | Placeholder | नमुना |  |
+| 46 | `Work.lang` | In {lang} | {lang}मा |  |
+| 47 | `Work.langNe` | Nepali | नेपाली |  |
+| 48 | `Work.langEn` | English | अङ्ग्रेजी |  |
+| 49 | `Work.comingSoon` | Reading pages open in a later phase. | पठन पृष्ठ पछिल्लो चरणमा खुल्नेछन्। |  |
+| 50 | `Work.number` | No. | क्र.सं. |  |
 
 ## Collection
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 50 | `Collection.collection` | Collection | सङ्ग्रह |  |
-| 51 | `Collection.series` | Series | शृङ्खला |  |
-| 52 | `Collection.works` | {count, plural, one {# work} other {# works}} | {count, plural, other {# रचना}} |  |
+| 51 | `Collection.collection` | Collection | सङ्ग्रह |  |
+| 52 | `Collection.series` | Series | शृङ्खला |  |
+| 53 | `Collection.works` | {count, plural, one {# work} other {# works}} | {count, plural, other {# रचना}} |  |
 
 ## FormPage
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 53 | `FormPage.works` | Works | रचनाहरू |  |
-| 54 | `FormPage.collections` | Collections & series | सङ्ग्रह र शृङ्खला |  |
-| 55 | `FormPage.empty` | Nothing has been published here yet. | यहाँ अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+| 54 | `FormPage.works` | Works | रचनाहरू |  |
+| 55 | `FormPage.collections` | Collections & series | सङ्ग्रह र शृङ्खला |  |
+| 56 | `FormPage.empty` | Nothing has been published here yet. | यहाँ अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+
+## Catalogue
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 57 | `Catalogue.loading` | Loading the latest publications… | पछिल्ला प्रकाशनहरू खुल्दै छन्… |  |
+| 58 | `Catalogue.unavailable` | The publications could not be loaded just now. Please try again in a moment. | अहिले प्रकाशनहरू खुल्न सकेनन्। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
 
 ## Specimen
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 56 | `Specimen.title` | Typesetting specimen | टाइपसेटिङ नमुना |  |
-| 57 | `Specimen.note` | Placeholder lines showing how verse is set: indentation and line breaks are preserved exactly as authored, and long lines wrap with a hanging indent. | कविता कसरी मिलाइन्छ भनेर देखाउने नमुना पङ्क्तिहरू: इन्डेन्ट र पङ्क्ति-विच्छेद लेखकले लेखेझैँ जस्ताको तस्तै रहन्छन्, र लामा पङ्क्ति झुन्डिएको इन्डेन्टसहित अर्को हरफमा जान्छन्। |  |
+| 59 | `Specimen.title` | Typesetting specimen | टाइपसेटिङ नमुना |  |
+| 60 | `Specimen.note` | Placeholder lines showing how verse is set: indentation and line breaks are preserved exactly as authored, and long lines wrap with a hanging indent. | कविता कसरी मिलाइन्छ भनेर देखाउने नमुना पङ्क्तिहरू: इन्डेन्ट र पङ्क्ति-विच्छेद लेखकले लेखेझैँ जस्ताको तस्तै रहन्छन्, र लामा पङ्क्ति झुन्डिएको इन्डेन्टसहित अर्को हरफमा जान्छन्। |  |
 
 ## Footer
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 58 | `Footer.colophon` | Colophon | मुद्रण-विवरण |  |
-| 59 | `Footer.typeset` | Set in Playfair Display, Lora and Noto Serif Devanagari. | Playfair Display, Lora र Noto Serif Devanagari अक्षरमा मिलाइएको। |  |
-| 60 | `Footer.preview` | Foundation preview. No real works have been published yet. | आधारभूत पूर्वावलोकन। अहिलेसम्म कुनै वास्तविक रचना प्रकाशित भएको छैन। |  |
+| 61 | `Footer.colophon` | Colophon | मुद्रण-विवरण |  |
+| 62 | `Footer.typeset` | Set in Playfair Display, Lora and Noto Serif Devanagari. | Playfair Display, Lora र Noto Serif Devanagari अक्षरमा मिलाइएको। |  |
+| 63 | `Footer.preview` | Foundation preview. No real works have been published yet. | आधारभूत पूर्वावलोकन। अहिलेसम्म कुनै वास्तविक रचना प्रकाशित भएको छैन। |  |
 
 ## NotFound
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 61 | `NotFound.title` | This page is not in the catalogue | यो पृष्ठ सूचीमा छैन |  |
-| 62 | `NotFound.body` | The page you were looking for doesn't exist, or hasn't been published. | तपाईंले खोज्नुभएको पृष्ठ अवस्थित छैन, वा प्रकाशित भएको छैन। |  |
-| 63 | `NotFound.home` | Return to the home page | गृहपृष्ठमा फर्कनुहोस् |  |
+| 64 | `NotFound.title` | This page is not in the catalogue | यो पृष्ठ सूचीमा छैन |  |
+| 65 | `NotFound.body` | The page you were looking for doesn't exist, or hasn't been published. | तपाईंले खोज्नुभएको पृष्ठ अवस्थित छैन, वा प्रकाशित भएको छैन। |  |
+| 66 | `NotFound.home` | Return to the home page | गृहपृष्ठमा फर्कनुहोस् |  |
 
 ## Error
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 64 | `Error.title` | Something went wrong | केही गडबड भयो |  |
-| 65 | `Error.body` | The page could not be shown. Please try again. | पृष्ठ देखाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस्। |  |
-| 66 | `Error.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
+| 67 | `Error.title` | Something went wrong | केही गडबड भयो |  |
+| 68 | `Error.body` | The page could not be shown. Please try again. | पृष्ठ देखाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस्। |  |
+| 69 | `Error.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
 
 ## Reactions
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 67 | `Reactions.loved` | Loved it | मन पर्‍यो |  |
-| 68 | `Reactions.heartbreaking` | Heartbreaking | मन दुख्यो |  |
-| 69 | `Reactions.thought_provoking` | Thought-provoking | सोच्न बाध्य बनायो |  |
-| 70 | `Reactions.beautiful` | Beautiful | सुन्दर |  |
-| 71 | `Reactions.emotional` | Emotional | भावुक बनायो |  |
+| 70 | `Reactions.loved` | Loved it | मन पर्‍यो |  |
+| 71 | `Reactions.heartbreaking` | Heartbreaking | मन दुख्यो |  |
+| 72 | `Reactions.thought_provoking` | Thought-provoking | सोच्न बाध्य बनायो |  |
+| 73 | `Reactions.beautiful` | Beautiful | सुन्दर |  |
+| 74 | `Reactions.emotional` | Emotional | भावुक बनायो |  |
 
 ## Reading
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 72 | `Reading.notes` | Notes | टिप्पणीहरू |  |
-| 73 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
-| 74 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
-| 75 | `Reading.chapters` | Chapters | अध्यायहरू |  |
-| 76 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
-| 77 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
-| 78 | `Reading.next` | Next chapter | अर्को अध्याय |  |
-| 79 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
-| 80 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
-| 81 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
-| 82 | `Reading.works` | Works | रचनाहरू |  |
-| 83 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
-| 84 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
-| 85 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |
+| 75 | `Reading.notes` | Notes | टिप्पणीहरू |  |
+| 76 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
+| 77 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
+| 78 | `Reading.chapters` | Chapters | अध्यायहरू |  |
+| 79 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
+| 80 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
+| 81 | `Reading.next` | Next chapter | अर्को अध्याय |  |
+| 82 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
+| 83 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
+| 84 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
+| 85 | `Reading.works` | Works | रचनाहरू |  |
+| 86 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
+| 87 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
+| 88 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |
 
 ## MangaReader
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 86 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
-| 87 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
-| 88 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
-| 89 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
-| 90 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
-| 91 | `MangaReader.goTo` | Page | पृष्ठ |  |
-| 92 | `MangaReader.layout` | Layout | ढाँचा |  |
-| 93 | `MangaReader.single` | One page | एक पृष्ठ |  |
-| 94 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
-| 95 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
-| 96 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
-| 97 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
-| 98 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
-| 99 | `MangaReader.theme` | Theme | रङ |  |
-| 100 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
-| 101 | `MangaReader.themeLight` | Light | उज्यालो |  |
-| 102 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
-| 103 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
-| 104 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
-| 105 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
-| 106 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
-| 107 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
-| 108 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
-| 109 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
+| 89 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
+| 90 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
+| 91 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
+| 92 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
+| 93 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
+| 94 | `MangaReader.goTo` | Page | पृष्ठ |  |
+| 95 | `MangaReader.layout` | Layout | ढाँचा |  |
+| 96 | `MangaReader.single` | One page | एक पृष्ठ |  |
+| 97 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
+| 98 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
+| 99 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
+| 100 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
+| 101 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
+| 102 | `MangaReader.theme` | Theme | रङ |  |
+| 103 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
+| 104 | `MangaReader.themeLight` | Light | उज्यालो |  |
+| 105 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
+| 106 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
+| 107 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
+| 108 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
+| 109 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
+| 110 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
+| 111 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
+| 112 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |

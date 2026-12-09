@@ -1,22 +1,24 @@
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { CollectionCard } from "@/components/literary/CollectionCard";
 import { MangaCard } from "@/components/literary/MangaCard";
 import { PublicationCard } from "@/components/literary/PublicationCard";
 import { SectionHeading } from "@/components/literary/SectionHeading";
-import { getCollections, getWorksByForm } from "@/lib/content/placeholder";
 import type { LiteraryForm } from "@/lib/content/types";
+import { CatalogueNotice } from "./CatalogueNotice";
+import { loadCatalogue } from "./queries";
 import { VerseSpecimen } from "./VerseSpecimen";
 
-/** Shared template for the four form landing pages (poetry, stories, writings, manga). */
+/**
+ * Shared template for the four form landing pages (poetry, stories, writings, manga). The
+ * heading is static; the works and collections are read at request time from the cached
+ * catalogue (Phase 4 R2).
+ */
 export function FormPage({ form }: { form: LiteraryForm }) {
   const t = useTranslations("Forms");
-  const page = useTranslations("FormPage");
-  const home = useTranslations("Home");
   const locale = useLocale();
   const otherLocale = locale === "ne" ? "en" : "ne";
-
-  const works = getWorksByForm(form);
-  const collections = getCollections(form);
 
   return (
     <div className="layout-wide">
@@ -30,6 +32,25 @@ export function FormPage({ form }: { form: LiteraryForm }) {
         <p className="mt-6 max-w-xl text-lg text-ink-muted">{t(`${form}.description`)}</p>
       </header>
 
+      <Suspense fallback={<CatalogueNotice state="loading" />}>
+        <FormCatalogue form={form} />
+      </Suspense>
+
+      {form === "poetry" && <VerseSpecimen />}
+    </div>
+  );
+}
+
+async function FormCatalogue({ form }: { form: LiteraryForm }) {
+  const catalogue = await loadCatalogue();
+  const page = await getTranslations("FormPage");
+  const home = await getTranslations("Home");
+  if (!catalogue) return <CatalogueNotice state="unavailable" />;
+  const works = catalogue.works.filter((work) => work.form === form);
+  const collections = catalogue.collections.filter((collection) => collection.form === form);
+
+  return (
+    <>
       <section aria-labelledby="works" className="mt-14">
         <SectionHeading id="works" aside={home("worksInForm", { count: works.length })}>
           {page("works")}
@@ -64,8 +85,6 @@ export function FormPage({ form }: { form: LiteraryForm }) {
           </div>
         </section>
       )}
-
-      {form === "poetry" && <VerseSpecimen />}
-    </div>
+    </>
   );
 }
