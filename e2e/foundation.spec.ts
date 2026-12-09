@@ -120,6 +120,26 @@ test.describe("theme (FR-18)", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 
+  test("the not-found document keeps the stored theme and reports no script error", async ({
+    page,
+  }) => {
+    // The 404 document is rendered by React in the browser; the theme script must not be
+    // re-created there ("Encountered a script tag", ThemeScript.tsx).
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error" && !/status of 404/.test(message.text())) {
+        errors.push(message.text());
+      }
+    });
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+    const response = await page.goto("/en/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByTestId("not-found")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(errors).toEqual([]);
+  });
+
   test("the theme is applied before first paint (no flash)", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("theme", "dark"));
     let themeAtDomReady: string | undefined;
