@@ -19,7 +19,7 @@ already assigns to Phase 4.
 
 | | Milestone | Content | Closes |
 |---|---|---|---|
-| R1 | Correct status codes and caching | Real HTTP 404 for unknown, unpublished and trashed public addresses under Cache Components. Check that publishing still updates pages within 5 s through cache tags | **OI-26** (gate), the "within 5 s" AC |
+| R1 | Correct status codes and caching | Real HTTP 404 for unknown, unpublished and trashed public addresses under Cache Components. Check that publishing still updates pages within 5 s through cache tags | ✅ **Complete 2026-12-09**: OI-26 resolved (proxy existence check; status may lag up to 5 s after unpublishing, content never). CI 47672567928, Admin auth 47672567868 |
 | R2 | Home and listings | Homepage (selected and recent), form listings, collections and series pages, reading-time display (validated within ±20% on placeholder samples) | AC reading time |
 | R3 | Text readers | Poem (book layout, previous and next in a collection), story (chapters, table of contents, resume position), essay (side-notes). Native `<details>` contents menu without JavaScript | OI-17 |
 | R4 | Manga and PDF readers | Scroll, paged and spread modes with the per-work reading direction from M6. Keyboard and swipe navigation, next-3 preload, no layout shift on page change, alt text on every page. Interactive HTML pages in the sandbox. PDF viewer (lazy pdf.js) honouring `pdf_download_allowed`. Public cover display (deferred from M5) | Manga AC (FR-24 to FR-26, SR-14) |
@@ -41,8 +41,7 @@ written and CI-tested, and the owner applies it as before.
 
 ## Risks
 
-- **OI-26:** with Cache Components, a 404 status needs the not-found decision before the shell
-  streams. If no clean pattern exists in Next.js 16.4, R1 reports the options before building.
+- **OI-26:** resolved in R1 with the documented proxy check (Next.js 16.4 `notFound` docs).
 - **Budgets:** reader JS is about 166 KB against the 120 KB target (OI-02). The manga reader must
   not add to the initial bundle.
 - **OI-28** (intermittent autosave test) stays tracked; it does not block Phase 4.
