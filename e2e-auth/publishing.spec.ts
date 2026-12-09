@@ -17,6 +17,8 @@ const run = Date.now();
 const story = { slug: `e2e-story-${run}`, title: "नमुना कथा (placeholder story)", id: "" };
 const poem = { slug: `e2e-poem-${run}`, title: "नमुना कविता (placeholder poem)", id: "" };
 const series = { slug: `e2e-series-${run}`, title: "नमुना शृङ्खला (placeholder series)", id: "" };
+const essay = { slug: `e2e-essay-${run}`, title: "Placeholder essay (fabricated)", id: "" };
+const SHOTS = "test-results/screenshots";
 const STORAGE = "test-results/e2e-auth-publishing-session.json";
 
 test.describe.configure({ mode: "serial" });
@@ -210,7 +212,7 @@ test.describe("with the admin session", () => {
         .analyze();
       expect(axe.violations.map((violation) => violation.id)).toEqual([]);
       // Phase 4 R2: a centred reading column of comfortable width on every screen.
-      for (const width of [360, 1920]) {
+      for (const width of [360, 768, 1280, 1920, 3440]) {
         await visitor.setViewportSize({ width, height: 900 });
         const column = await visitor.getByTestId("work").evaluate((element) => {
           const rect = element.getBoundingClientRect();
@@ -331,17 +333,31 @@ test.describe("with the admin session", () => {
     ]);
     // Phase 4 R3: the work page offers to continue where this browser stopped.
     await expect(visitor.getByTestId("resume")).toHaveCount(0);
+    // A short window, so the chapter scrolls; stop near the end.
+    await visitor.setViewportSize({ width: 360, height: 300 });
     await visitor.goto(`/ne/works/${story.slug}/chapter-one`);
+    await expect(visitor.getByTestId("literary-text")).toBeVisible();
     await expect
       .poll(() =>
         visitor.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("resume:"))),
       )
       .toBe(true);
+    await visitor.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect
+      .poll(() =>
+        visitor.evaluate(() => {
+          const key = Object.keys(localStorage).find((k) => k.startsWith("resume:"))!;
+          return (JSON.parse(localStorage.getItem(key)!) as { scroll: number }).scroll;
+        }),
+      )
+      .toBeGreaterThan(0.9);
     await visitor.goto(`/ne/works/${story.slug}`);
     const resume = visitor.getByTestId("resume").getByRole("link");
     await expect(resume).toHaveAttribute("href", `/ne/works/${story.slug}/chapter-one`);
     await resume.click();
     await expect(visitor).toHaveURL(new RegExp(`/ne/works/${story.slug}/chapter-one$`));
+    // The scroll position is restored, not just the chapter.
+    await expect.poll(() => visitor.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await close();
 
     // A chapter in Trash disappears; restoring brings it back as an unpublished draft.
@@ -434,6 +450,89 @@ test.describe("with the admin session", () => {
     await close();
   });
 
+  test("essay notes sit in the margin on wide screens and stay one accessible list", async ({
+    page,
+  }) => {
+    await createWork(page, essay, "essay");
+    await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
+    await typeAtEnd(page, "Placeholder essay paragraph with a note.");
+    await page.getByRole("button", { name: "Footnote", exact: true }).click();
+    await page.getByLabel("Footnote text").fill("Placeholder note one.");
+    await page.getByRole("button", { name: "Insert footnote" }).click();
+    await save(page);
+    await publishFromPreview(page, `/admin/works/${essay.id}/preview`);
+
+    const { visitor, close } = await publicPage(page, `/en/works/${essay.slug}`);
+    const text = visitor.getByTestId("literary-text");
+    const sidenote = text.locator(".doc-sidenote");
+    await expect(sidenote).toHaveAttribute("aria-hidden", "true");
+
+    // 1600 px: the note is in the right margin, outside the reading column, without overflow.
+    await visitor.setViewportSize({ width: 1600, height: 900 });
+    await expect(sidenote).toBeVisible();
+    await expect(sidenote).toContainText("Placeholder note one.");
+    const placed = await visitor.evaluate(() => {
+      const note = document.querySelector(".doc-sidenote")!.getBoundingClientRect();
+      const column = document.querySelector("[data-testid=literary-text]")!.getBoundingClientRect();
+      const viewport = document.documentElement.clientWidth;
+      return {
+        outside: note.left >= column.right - 1,
+        inView: note.right <= viewport,
+        overflow: Math.max(0, document.documentElement.scrollWidth - viewport),
+      };
+    });
+    expect(placed).toEqual({ outside: true, inView: true, overflow: 0 });
+    mkdirSync(SHOTS, { recursive: true });
+    await visitor.screenshot({ path: `${SHOTS}/essay-1600.png`, fullPage: true });
+
+    // 1280 px and phones: no margin copy; the reference jumps to the notes list and back.
+    for (const width of [1280, 390]) {
+      await visitor.setViewportSize({ width, height: 800 });
+      await expect(sidenote).toBeHidden();
+      await text.getByRole("link", { name: "Note 1" }).click();
+      await expect(visitor).toHaveURL(/#fn-1$/);
+      await expect(visitor.locator("#fn-1")).toBeInViewport();
+      await text.getByRole("link", { name: "Back to note 1 in the text" }).click();
+      await expect(visitor).toHaveURL(/#fnref-1$/);
+    }
+    // Screen readers meet the note once: in the notes list.
+    const tree = await text.ariaSnapshot();
+    expect(tree.match(/Placeholder note one\./g)).toHaveLength(1);
+    const axe = await new AxeBuilder({ page: visitor })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+    await close();
+  });
+
+  test("screenshots of the placeholder pages for the owner's visual review", async ({ page }) => {
+    // Fabricated works on the local CI stack only; uploaded as the placeholder-screenshots artifact.
+    mkdirSync(SHOTS, { recursive: true });
+    const shots: [string, string, number][] = [
+      ["home", "/en", 1920],
+      ["home", "/ne", 390],
+      ["poetry", "/en/poetry", 1920],
+      ["series", `/en/collections/${series.slug}`, 1920],
+      ["poem", `/ne/works/${poem.slug}`, 1280],
+      ["poem", `/ne/works/${poem.slug}`, 390],
+      ["story", `/ne/works/${story.slug}`, 1280],
+      ["chapter", `/ne/works/${story.slug}/chapter-one`, 390],
+    ];
+    const { visitor, close } = await publicPage(page, "/en");
+    for (const [name, path, width] of shots) {
+      await visitor.setViewportSize({ width, height: 900 });
+      await visitor.goto(path);
+      await expect(visitor.locator("main")).toBeVisible();
+      await visitor.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
+    }
+    await visitor.setViewportSize({ width: 390, height: 800 });
+    await visitor.goto("/ne");
+    await expect(visitor.locator("header summary")).toHaveAttribute("data-ready", "");
+    await visitor.locator("header summary").click();
+    await visitor.screenshot({ path: `${SHOTS}/menu-open-390.png` });
+    await close();
+  });
+
   test("Trash unpublishes, restore returns a draft, permanent deletion removes only that work", async ({
     page,
   }) => {
@@ -442,7 +541,7 @@ test.describe("with the admin session", () => {
     await expect(page).toHaveURL(/\/admin\/trash$/);
     await expectNotPublic(page, `/ne/works/${poem.slug}`);
     expect((await anonymous(`/ne/collections/${series.slug}`)).body).not.toContain(poem.slug);
-    for (const path of ["/en", "/en/poetry"]) {
+    for (const path of ["/en", "/en/poetry", `/en/works/${story.slug}`]) {
       expect((await anonymous(path)).body, `${path} drops the trashed poem`).not.toContain(
         poem.slug,
       );
