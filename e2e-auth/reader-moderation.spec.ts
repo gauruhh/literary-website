@@ -99,7 +99,12 @@ test("the administrator hides, restores, marks spam, removes and resolves report
 
   // Resolve the report: the comment stays public, the report is gone.
   await reported.getByRole("button", { name: "Resolve reports" }).click();
-  await expect(page.getByTestId("reported-comments")).toHaveCount(0);
+  // Only this test's report: an earlier test that stopped half-way may have left its own.
+  await expect(
+    page.getByTestId("reported-comments").getByTestId("moderation-comment").filter({
+      hasText: text.reported,
+    }),
+  ).toHaveCount(0);
   expect(
     sql(`select count(*) from public.comment_reports where comment_id = ${quote(ids.reported)}`),
   ).toBe("0");

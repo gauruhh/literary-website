@@ -744,7 +744,10 @@ test.describe("with the admin session", () => {
     await reader.getByLabel("Layout").selectOption("single");
     // Progress is remembered on the device.
     await page.goto(previewUrl);
-    await expect(reader.getByTestId("page-counter")).toHaveText(/Page \d of 3/);
+    // The remembered page (3) shows once the reader has started; only then is the address
+    // changed, so the jump is a hash change the started reader follows, not a race with it.
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
+    await expect(page).toHaveURL(/#p-3$/);
     await page.goto(`${previewUrl}#p-2`);
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
 
