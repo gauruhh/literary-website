@@ -26,25 +26,36 @@ export const V1_LIMITS = {
  * in V1: React DOM, Next.js and the bundler runtimes alone are about 120 KB, and the bilingual
  * type needs three families (Devanagari alone is about 124 KB). Reported, never asserted.
  */
-export const LONG_TERM_TARGETS = { jsKb: 120, fontKb: 160 };
+export const LONG_TERM_TARGETS = { jsKb: 120, fontKb: 160, tbtMs: 200 };
+/*
+ * TBT (ROADMAP Phase 4 AC: 200 ms) is measured and reported, not asserted, pending the owner's
+ * decision (Phase 4 report, 2026-12-10). Without throttling no task reaches 50 ms; at 4x CPU
+ * the framework's script evaluation and hydration form two tasks of about 250 ms each.
+ */
 
 /** Asserts the V1 limits for one measurement; returns a line for the log. */
 export function describeMeasure(path: string, m: PageMeasure): string {
   const gap = (value: number, target: number) => (value > target ? ` (target ${target})` : "");
   return (
     `[measure] ${path}: LCP ${m.lcpMs} ms, CLS ${m.cls}, ` +
+    `TBT ${m.tbtMs} ms${gap(m.tbtMs, LONG_TERM_TARGETS.tbtMs)}, ` +
     `JS ${m.jsKb} KB${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
     `fonts ${m.fontKb} KB in ${m.fontFiles} files${gap(m.fontKb, LONG_TERM_TARGETS.fontKb)}` +
-    (m.lazyChunks.length ? `, lazy chunks loaded: ${m.lazyChunks.join(" ")}` : "")
+    (m.lazyChunks.length ? `, lazy chunks loaded: ${m.lazyChunks.join(" ")}` : "") +
+    ` [fonts: ${m.fontNames.join(" ")}]`
   );
 }
 
 export type PageMeasure = {
   lcpMs: number;
   cls: number;
+  /** Long-task time beyond 50 ms each, from First Contentful Paint (Lighthouse's TBT, lab). */
+  tbtMs: number;
   jsKb: number;
   fontKb: number;
   fontFiles: number;
+  /** Font file names (hashed), to tell which family or subset a breach comes from. */
+  fontNames: string[];
   /** On-demand code (pdf.js, the reader) that came with the first load. */
   lazyChunks: string[];
 };
@@ -64,9 +75,13 @@ export async function throttle(page: Page) {
 /** Loads `path` throttled (cold cache) and reads LCP, CLS and transferred JS and font bytes. */
 export async function measure(page: Page, path: string): Promise<PageMeasure> {
   await page.addInitScript(() => {
-    const store = window as unknown as { __lcp: number; __cls: number };
+    const store = window as unknown as { __lcp: number; __cls: number; __long: [number, number][] };
     store.__lcp = 0;
     store.__cls = 0;
+    store.__long = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) store.__long.push([entry.startTime, entry.duration]);
+    }).observe({ type: "longtask", buffered: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) store.__lcp = entry.startTime;
     }).observe({ type: "largest-contentful-paint", buffered: true });
@@ -84,7 +99,13 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
   // Let late shifts and the final LCP candidate settle, then stop observing by interacting.
   await page.waitForTimeout(1500);
   const measured = await page.evaluate(() => {
-    const store = window as unknown as { __lcp: number; __cls: number };
+    const store = window as unknown as { __lcp: number; __cls: number; __long: [number, number][] };
+    const fcp = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
+    const tbt = store.__long.reduce((total, [start, duration]) => {
+      const end = start + duration;
+      const from = Math.max(start, fcp);
+      return end - from > 50 ? total + (end - from - 50) : total;
+    }, 0);
     const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
     // encodedBodySize: bytes on the wire after compression, excluding headers.
     const sum = (filter: (r: PerformanceResourceTiming) => boolean) =>
@@ -93,9 +114,11 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
     return {
       lcpMs: Math.round(store.__lcp),
       cls: Math.round(store.__cls * 1000) / 1000,
+      tbtMs: Math.round(tbt),
       jsKb: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname))),
       fontKb: Math.round(fonts.reduce((t, r) => t + r.encodedBodySize, 0) / 1024),
       fontFiles: fonts.length,
+      fontNames: fonts.map((r) => new URL(r.name).pathname.split("/").pop() ?? ""),
       scripts: resources
         .map((r) => r.name)
         .filter((name) => /\.m?js($|\?)/.test(new URL(name).pathname)),

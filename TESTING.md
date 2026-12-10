@@ -127,15 +127,26 @@ is added in M3.
 
 Golden tests: `doc → render → text` round-trip equals the source byte-for-byte (after NFC). Visual regression snapshots (Playwright `toHaveScreenshot`) for poem, chapter and manga templates in both themes and both locales.
 
-## 5. Performance budgets (Lighthouse CI, mobile, Slow 4G)
+## 5. Performance budgets (mobile, Slow 4G, 4× CPU)
 
-| Metric | Budget |
-|---|---|
-| LCP | ≤ 2.5 s |
-| CLS | ≤ 0.1 |
-| TBT (INP proxy) | ≤ 200 ms |
-| JS (first load, reader pages) | ≤ 120 KB gzip |
-| Fonts | ≤ 2 families loaded per page, ≤ 160 KB total |
+Measured with Chrome's own DevTools throttling and the browser's performance entries
+(`e2e/support/performance.ts`; no Lighthouse dependency). The method is the same for every
+measurement. A breach is investigated, not answered by changing the limit.
+
+| Metric | Provisional V1 limit (owner, 2026-12-10), asserted | Long-term target (OI-02) |
+|---|---|---|
+| LCP | ≤ 2.5 s | ≤ 2.5 s |
+| CLS | ≤ 0.1 | ≤ 0.1 |
+| Initial JS, compressed | ≤ 160 KB | ≤ 120 KB, **not met** (≈155 KB) |
+| Initial fonts, compressed | ≤ 205 KB | ≤ 160 KB, **not met** (≈199 KB in 3 files) |
+| TBT (INP proxy) | measured and reported, not asserted (OI-37, owner decision) | ≤ 200 ms, **not met** at 4× CPU locally |
+
+Where it runs: the **Admin auth suite**, the only one with a real (local) database and
+published placeholder works. The public suite's fake endpoint would measure a page waiting for
+a catalogue that never loads.
+- **Pages:** home and listings in Nepali and English, poem (Nepali and English), chapter and
+  essay (`publishing.spec.ts`), and the cover and PDF page (`media.spec.ts`).
+- **Text pages** must load no reader or pdf.js code.
 
 ## 6. Environments for tests
 

@@ -35,3 +35,55 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+/*
+ * OI-09, automated part: the structure a screen reader announces and navigates by. This does
+ * not replace listening with NVDA and TalkBack (see the Phase 4 report); it guards what such a
+ * pass relies on: landmarks with names, one h1, no skipped heading levels, the page language.
+ */
+test.describe("screen-reader structure (OI-09)", () => {
+  for (const path of PAGES) {
+    test(`${path}: landmarks, headings and language`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("main")).toBeVisible();
+      const locale = path.slice(1, 3);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+
+      await expect(page.getByRole("banner")).toHaveCount(1);
+      await expect(page.getByRole("main")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+      // Every navigation landmark has a name, so a screen reader can tell them apart.
+      const navs = page.getByRole("navigation");
+      for (let i = 0; i < (await navs.count()); i += 1) {
+        expect(
+          await navs.nth(i).getAttribute("aria-label"),
+          `${path} navigation ${i}`,
+        ).toBeTruthy();
+      }
+
+      const levels = await page
+        .locator("h1, h2, h3, h4, h5, h6")
+        .evaluateAll((headings) =>
+          headings
+            .filter(
+              (h) => (h as HTMLElement).offsetParent !== null || h.closest("[hidden]") === null,
+            )
+            .map((h) => Number(h.tagName[1])),
+        );
+      expect(
+        levels.filter((level) => level === 1),
+        `${path}: one h1`,
+      ).toHaveLength(1);
+      for (let i = 1; i < levels.length; i += 1) {
+        expect(
+          levels[i]! - levels[i - 1]!,
+          `${path}: no skipped heading level`,
+        ).toBeLessThanOrEqual(1);
+      }
+
+      // The skip link is the first focusable element and leads to the main content.
+      await page.keyboard.press("Tab");
+      await expect(page.locator(":focus")).toHaveAttribute("href", "#content");
+    });
+  }
+});

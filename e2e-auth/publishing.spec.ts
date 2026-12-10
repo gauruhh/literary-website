@@ -571,7 +571,13 @@ test.describe("with the admin session", () => {
     page,
   }, testInfo) => {
     // Fresh signed-out context per page (cold cache), mobile, Slow 4G and 4x CPU.
+    // Measured here, not in the public suite: these pages need a real database (the public
+    // suite's fake endpoint made the home page wait for a catalogue that never loads).
     for (const path of [
+      "/ne",
+      "/en",
+      "/ne/poetry",
+      "/en/stories",
       `/ne/works/${poem.slug}`,
       `/en/works/${poem.slug}`,
       `/ne/works/${story.slug}/chapter-one`,
@@ -593,7 +599,7 @@ test.describe("with the admin session", () => {
       expect(result.cls, `${path} CLS`).toBeLessThanOrEqual(V1_LIMITS.cls);
       expect(result.jsKb, `${path} initial JS`).toBeLessThanOrEqual(V1_LIMITS.jsKb);
       expect(result.fontKb, `${path} fonts`).toBeLessThanOrEqual(V1_LIMITS.fontKb);
-      // Text pages never load the manga/PDF reader or pdf.js.
+      // Home, listings and text pages never load the manga/PDF reader or pdf.js.
       expect(result.lazyChunks, `${path} on-demand code`).toEqual([]);
     }
   });
