@@ -263,9 +263,20 @@ test("narrow screens: the account link is in the Contents menu and nothing overf
   await page.setViewportSize({ width: 320, height: 700 });
   for (const path of ["/ne", "/en/account/sign-up", "/ne/account/sign-in"]) {
     await page.goto(path);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    // On failure, the elements that stick out (tag, classes, right edge), to find the cause.
+    const overflow = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth <= width) return [];
+      return [...document.querySelectorAll("body *")]
+        .map((element) => ({ element, right: element.getBoundingClientRect().right }))
+        .filter(({ right }) => right > width + 0.5)
+        .slice(0, 8)
+        .map(
+          ({ element, right }) =>
+            `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 60)} → ${Math.round(right)}`,
+        );
+    });
+    expect(overflow, `${path} overflows at 320 px`).toEqual([]);
   }
   await page.goto("/en");
   await expect(page.getByTestId("account-link")).toBeHidden();
