@@ -50,7 +50,13 @@ async function missingReadingAddress(request: NextRequest): Promise<NextResponse
   });
   if (existence !== "missing") return null;
   const target = new URL(`/${address.locale}/_missing`, request.url);
-  return NextResponse.rewrite(target, { status: 404 });
+  const response = NextResponse.rewrite(target, { status: 404 });
+  // Set here, not left to the page: the not-found page may be served from the prerender cache
+  // without any Cache-Control, and a 404 without one may be cached heuristically by shared
+  // caches (RFC 9111), which would hide a work after it is published.
+  response.headers.set("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 /**
