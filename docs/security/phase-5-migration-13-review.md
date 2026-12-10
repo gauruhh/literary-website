@@ -1,6 +1,6 @@
 # Security review: Phase 5 migration 13 (`20261211120000_reader_engagement`)
 
-Status: **draft, pending CI** (Database and Admin auth). Not applied anywhere but the CI stack.
+Status: **reviewed; CI green** (Database 48500915569: 12 pgTAP files, 685 tests; Admin auth 48500915595, 103/103). Not applied anywhere but the CI stack.
 The owner applies it after this review and its pre-apply checklist (section 5).
 
 ## 1. What it changes
@@ -44,10 +44,8 @@ The owner applies it after this review and its pre-apply checklist (section 5).
 
 ## 4. CI evidence
 
-To be filled in: Database run (pgTAP 040 and 110, 010 guards, db lint, types diff), Admin auth.
+Database 48500915569 ✅: pgTAP 12 files and 685 tests (010 guards, 040 rewritten, 110 new), db lint, generated types equal the committed types. CI 48500915555 ✅. Admin auth 48500915595 ✅ (103/103, the local stack with migration 13 applied). File SHA-256 `32a62560…de08ab0`.
 
 ## 5. Pre-apply checklist (owner)
 
-To be written with the apply runbook once CI is green: an encrypted pre-migration backup, a
-SHA check of the file, `supabase db push`, read-only verification by Claude, and a
-post-migration backup.
+`docs/runbooks/apply-migration-13.md`.

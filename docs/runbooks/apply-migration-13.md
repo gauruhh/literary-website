@@ -1,0 +1,104 @@
+# Runbook: apply migration 13, reader engagement (owner only)
+
+> Claude never applies migrations: the Supabase MCP is read-only by design (CLAUDE.md rule 7).
+> Apply only **after** you have explicitly authorised it. The security review is
+> `docs/security/phase-5-migration-13-review.md`.
+
+## What it does
+
+| File | SHA-256 (as reviewed) |
+|---|---|
+| `20261211120000_reader_engagement.sql` | `32a62560c9077bcba2d8351861b12523f3363f6e016afbc96df0b0c25de08ab0` |
+
+It is one transaction:
+- **Comments are post-moderated** (your decision of 2026-12-10, ADR-018 revised):
+  - an email-verified reader's comment is public once the database checks pass;
+  - readers edit only their own public comments, and an edit can never bring back a hidden or
+    spam comment;
+  - comments held under the old policy are never published automatically.
+- **A database limiter** that deleting and re-posting cannot reset (OI-21). Readers can never
+  read or change its records.
+- **An audit entry** when you remove a reader's comment.
+- **`delete_own_account()`:**
+  - it deletes only the calling reader's own account;
+  - it is refused for the administrator;
+  - it needs a password sign-in within the last five minutes.
+
+It changes two comment policies and three trigger functions, and adds one private table and
+six functions. No existing row changes.
+
+**Hosted pre-checks (Claude, read-only, 2026-12-10):**
+- last migration `20261210120000`;
+- no name collisions;
+- both policies it replaces exist;
+- counts: works 11, chapters 4, revisions 58, audit 102, media 30, profiles 1, roles 1;
+- comments, reactions and reports are all 0;
+- last audit entry 2026-12-06 14:29 UTC.
+
+**Effect on the site:** none visible until the C2 to C4 screens ship. Reading stays free and
+unchanged.
+
+## Readiness
+
+| Check | Result |
+|---|---|
+| CI on the final file | Database 48500540724: pgTAP all 12 files passed, including `010_schema_guards`, `040_community` (rewritten for post-moderation) and `110_reader_engagement`; the only failure was the types diff, fixed by committing the generated types. Confirmed on the types commit: Database 48500915569 ✅ (12 files, 685 tests, generated types equal the committed types), CI 48500915555 ✅, Admin auth 48500915595 ✅ (103/103) |
+| Pre-migration backup | To be run (Backup workflow, originals included) after you authorise, with no change on the dev project afterwards |
+
+## 0. Before you start (all must hold)
+
+1. You have explicitly authorised the application.
+2. **Backup is green**, run after the last change on the dev project.
+3. Your working copy is clean and on `develop`:
+   ```powershell
+   git status
+   git pull
+   Get-FileHash supabase\migrations\20261211120000_reader_engagement.sql
+   ```
+   The hash must equal the one in the table above.
+
+## 1. Dry run, then apply
+
+```powershell
+npx supabase@3.5.0 db push --remote=neguwjvndpyeayuxvgtk --dry-run
+```
+
+Check the output:
+- the `Target:` line names **literary-website-dev (neguwjvndpyeayuxvgtk)**;
+- **exactly one** migration is listed: `20261211120000_reader_engagement.sql`.
+
+If anything else is listed, stop and send Claude the output. Otherwise:
+
+```powershell
+npx supabase@3.5.0 db push --remote=neguwjvndpyeayuxvgtk
+```
+
+Answer `y` at the prompt. If the password is asked for, type it only at the prompt.
+
+> Never run `supabase test db`, `supabase db reset` or `supabase config push` against a hosted
+> project.
+
+## 2. If it fails
+
+Don't retry, edit anything or run SQL by hand. The migration is one transaction, so a failure
+changes nothing. Send Claude the error output, which contains no password.
+
+## 3. After applying
+
+1. Tell Claude "applied". Claude verifies read-only:
+   - the migration is listed;
+   - the function bodies equal the reviewed file;
+   - the policies are the new ones;
+   - `private.rate_events` has RLS and no grants to anon or authenticated;
+   - anon cannot execute `delete_own_account`;
+   - counts are unchanged and no audit entry was written;
+   - the types match;
+   - the advisors show nothing new.
+2. Run **Backup** again (post-migration backup).
+
+## Release gates (unchanged)
+
+- **Option B:** a full hosted database and media restoration rehearsal, before launch and
+  before valuable original files are uploaded.
+- **Turnstile:** only after its review and your activation.
+- **Production email provider:** chosen before launch.
