@@ -157,126 +157,130 @@
 | 72 | `Reactions.thought_provoking` | Thought-provoking | सोच्न बाध्य बनायो |  |
 | 73 | `Reactions.beautiful` | Beautiful | सुन्दर |  |
 | 74 | `Reactions.emotional` | Emotional | भावुक बनायो |  |
+| 75 | `Reactions.title` | Reactions | प्रतिक्रिया |  |
+| 76 | `Reactions.signIn` | Sign in to react | प्रतिक्रिया दिन साइन इन गर्नुहोस् |  |
+| 77 | `Reactions.rateLimited` | Too many reactions at once. Wait a minute, then try again. | एकैचोटि धेरै प्रतिक्रिया भयो। एक मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 78 | `Reactions.failed` | Your reaction could not be saved. Try again. | तपाईंको प्रतिक्रिया सुरक्षित हुन सकेन। फेरि प्रयास गर्नुहोस्। |  |
 
 ## Reading
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 75 | `Reading.notes` | Notes | टिप्पणीहरू |  |
-| 76 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
-| 77 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
-| 78 | `Reading.chapters` | Chapters | अध्यायहरू |  |
-| 79 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
-| 80 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
-| 81 | `Reading.next` | Next chapter | अर्को अध्याय |  |
-| 82 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
-| 83 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
-| 84 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
-| 85 | `Reading.works` | Works | रचनाहरू |  |
-| 86 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
-| 87 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
-| 88 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |
-| 89 | `Reading.continueReading` | Continue reading | पढ्न जारी राख्नुहोस् |  |
-| 90 | `Reading.collectionNav` | Works in {title} | {title}का रचनाहरू |  |
-| 91 | `Reading.previousWork` | Previous | अघिल्लो |  |
-| 92 | `Reading.nextWork` | Next | अर्को |  |
-| 93 | `Reading.backToCollection` | All works in {title} | {title}का सबै रचनाहरू |  |
-| 94 | `Reading.downloadPdf` | Download the PDF | PDF डाउनलोड गर्नुहोस् |  |
+| 79 | `Reading.notes` | Notes | टिप्पणीहरू |  |
+| 80 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
+| 81 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
+| 82 | `Reading.chapters` | Chapters | अध्यायहरू |  |
+| 83 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
+| 84 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
+| 85 | `Reading.next` | Next chapter | अर्को अध्याय |  |
+| 86 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
+| 87 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
+| 88 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
+| 89 | `Reading.works` | Works | रचनाहरू |  |
+| 90 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
+| 91 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
+| 92 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |
+| 93 | `Reading.continueReading` | Continue reading | पढ्न जारी राख्नुहोस् |  |
+| 94 | `Reading.collectionNav` | Works in {title} | {title}का रचनाहरू |  |
+| 95 | `Reading.previousWork` | Previous | अघिल्लो |  |
+| 96 | `Reading.nextWork` | Next | अर्को |  |
+| 97 | `Reading.backToCollection` | All works in {title} | {title}का सबै रचनाहरू |  |
+| 98 | `Reading.downloadPdf` | Download the PDF | PDF डाउनलोड गर्नुहोस् |  |
 
 ## MangaReader
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 95 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
-| 96 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
-| 97 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
-| 98 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
-| 99 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
-| 100 | `MangaReader.goTo` | Page | पृष्ठ |  |
-| 101 | `MangaReader.layout` | Layout | ढाँचा |  |
-| 102 | `MangaReader.single` | One page | एक पृष्ठ |  |
-| 103 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
-| 104 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
-| 105 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
-| 106 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
-| 107 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
-| 108 | `MangaReader.theme` | Theme | रङ |  |
-| 109 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
-| 110 | `MangaReader.themeLight` | Light | उज्यालो |  |
-| 111 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
-| 112 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
-| 113 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
-| 114 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
-| 115 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
-| 116 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
-| 117 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
-| 118 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
+| 99 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
+| 100 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
+| 101 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
+| 102 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
+| 103 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
+| 104 | `MangaReader.goTo` | Page | पृष्ठ |  |
+| 105 | `MangaReader.layout` | Layout | ढाँचा |  |
+| 106 | `MangaReader.single` | One page | एक पृष्ठ |  |
+| 107 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
+| 108 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
+| 109 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
+| 110 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
+| 111 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
+| 112 | `MangaReader.theme` | Theme | रङ |  |
+| 113 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
+| 114 | `MangaReader.themeLight` | Light | उज्यालो |  |
+| 115 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
+| 116 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
+| 117 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
+| 118 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
+| 119 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
+| 120 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
+| 121 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
+| 122 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
 
 ## Account
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 119 | `Account.title` | Account | खाता |  |
-| 120 | `Account.nav` | Account | खाता |  |
-| 121 | `Account.signInTitle` | Sign in | साइन इन |  |
-| 122 | `Account.signUpTitle` | Create an account | खाता बनाउनुहोस् |  |
-| 123 | `Account.forgotTitle` | Reset your password | पासवर्ड रिसेट गर्नुहोस् |  |
-| 124 | `Account.newPasswordTitle` | Choose a new password | नयाँ पासवर्ड रोज्नुहोस् |  |
-| 125 | `Account.intro` | Reading is free and needs no account. An account lets you react to works and comment. | पढ्न निःशुल्क छ र खाता चाहिँदैन। खाताले तपाईंलाई रचनामा प्रतिक्रिया र टिप्पणी गर्न दिन्छ। |  |
-| 126 | `Account.email` | Email address | इमेल ठेगाना |  |
-| 127 | `Account.password` | Password | पासवर्ड |  |
-| 128 | `Account.newPassword` | New password | नयाँ पासवर्ड |  |
-| 129 | `Account.confirmPassword` | Repeat the new password | नयाँ पासवर्ड फेरि लेख्नुहोस् |  |
-| 130 | `Account.displayName` | Display name | देखिने नाम |  |
-| 131 | `Account.displayNameHint` | Shown with your comments. 1 to 60 characters. | तपाईंका टिप्पणीसँग देखिन्छ। १ देखि ६० अक्षर। |  |
-| 132 | `Account.passwordHint` | At least 12 characters, with lower-case and capital letters and a digit. | कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क सहित। |  |
-| 133 | `Account.website` | Leave this field empty | यो ठाउँ खाली छोड्नुहोस् |  |
-| 134 | `Account.signIn` | Sign in | साइन इन |  |
-| 135 | `Account.signingIn` | Signing in… | साइन इन हुँदै… |  |
-| 136 | `Account.signUp` | Create account | खाता बनाउनुहोस् |  |
-| 137 | `Account.signingUp` | Creating… | बनाउँदै… |  |
-| 138 | `Account.sendReset` | Send reset link | रिसेट लिङ्क पठाउनुहोस् |  |
-| 139 | `Account.sending` | Sending… | पठाउँदै… |  |
-| 140 | `Account.savePassword` | Save password | पासवर्ड सुरक्षित गर्नुहोस् |  |
-| 141 | `Account.saving` | Saving… | सुरक्षित गर्दै… |  |
-| 142 | `Account.signOut` | Sign out | साइन आउट |  |
-| 143 | `Account.toSignUp` | No account yet? Create one | खाता छैन? बनाउनुहोस् |  |
-| 144 | `Account.toSignIn` | Already have an account? Sign in | खाता छ? साइन इन गर्नुहोस् |  |
-| 145 | `Account.toForgot` | Forgot your password? | पासवर्ड बिर्सनुभयो? |  |
-| 146 | `Account.invalidInput` | Check the highlighted information and try again. | दिइएको जानकारी जाँचेर फेरि प्रयास गर्नुहोस्। |  |
-| 147 | `Account.passwordRule` | The password needs at least 12 characters, with lower-case and capital letters and a digit. | पासवर्डमा कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क चाहिन्छ। |  |
-| 148 | `Account.passwordsDiffer` | The two passwords are different. | दुई पासवर्ड फरक छन्। |  |
-| 149 | `Account.signInFailed` | Sign-in failed. Check your email address and password. If you have just signed up, confirm your address first. | साइन इन हुन सकेन। इमेल ठेगाना र पासवर्ड जाँच्नुहोस्। भर्खरै खाता बनाउनुभएको हो भने पहिले ठेगाना पुष्टि गर्नुहोस्। |  |
-| 150 | `Account.rateLimited` | Too many attempts. Wait a few minutes, then try again. | धेरै प्रयास भयो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
-| 151 | `Account.unavailable` | Accounts are not available in this environment. | यस वातावरणमा खाता उपलब्ध छैन। |  |
-| 152 | `Account.checkEmail` | Check your email. If the address can be used, we have sent a link to confirm it. | आफ्नो इमेल हेर्नुहोस्। ठेगाना प्रयोग गर्न मिल्ने भए, हामीले पुष्टि गर्ने लिङ्क पठाएका छौँ। |  |
-| 153 | `Account.resetSent` | Check your email. If an account uses this address, we have sent a link to reset the password. | आफ्नो इमेल हेर्नुहोस्। यो ठेगानामा खाता भए, हामीले पासवर्ड रिसेट गर्ने लिङ्क पठाएका छौँ। |  |
-| 154 | `Account.failed` | That did not work. Try again in a moment. | त्यो काम भएन। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
-| 155 | `Account.linkInvalid` | That link is invalid or has expired. Sign in, or ask for a new link. | त्यो लिङ्क अमान्य छ वा म्याद सकिएको छ। साइन इन गर्नुहोस्, वा नयाँ लिङ्क माग्नुहोस्। |  |
-| 156 | `Account.recoveryExpired` | To choose a new password, open the newest reset link from your email. | नयाँ पासवर्ड रोज्न इमेलमा आएको सबैभन्दा नयाँ रिसेट लिङ्क खोल्नुहोस्। |  |
-| 157 | `Account.welcome` | Your email address is confirmed. Welcome. | तपाईंको इमेल ठेगाना पुष्टि भयो। स्वागत छ। |  |
-| 158 | `Account.passwordChanged` | Your password has been changed. | तपाईंको पासवर्ड परिवर्तन भयो। |  |
-| 159 | `Account.signedInAs` | Signed in as {email}. | {email} बाट साइन इन गरिएको छ। |  |
-| 160 | `Account.nameLabel` | Display name: {name} | देखिने नाम: {name} |  |
-| 161 | `Account.profileTitle` | Profile | प्रोफाइल |  |
-| 162 | `Account.preferencesTitle` | Preferences | रोजाइहरू |  |
-| 163 | `Account.preferredLocale` | Language of the site | साइटको भाषा |  |
-| 164 | `Account.preferredTheme` | Theme | रङ्ग |  |
-| 165 | `Account.themeSystem` | As on this device | यो उपकरणमा जस्तै |  |
-| 166 | `Account.themeLight` | Light | उज्यालो |  |
-| 167 | `Account.themeDark` | Dark | अँध्यारो |  |
-| 168 | `Account.localeNe` | नेपाली | नेपाली |  |
-| 169 | `Account.localeEn` | English | English |  |
-| 170 | `Account.save` | Save | सुरक्षित गर्नुहोस् |  |
-| 171 | `Account.saved` | Saved. | सुरक्षित भयो। |  |
-| 172 | `Account.dataTitle` | Your data | तपाईंको डाटा |  |
-| 173 | `Account.exportIntro` | Download everything this site stores about your account as a JSON file. | यो साइटले तपाईंको खाताबारे राखेका सबै कुरा JSON फाइलका रूपमा डाउनलोड गर्नुहोस्। |  |
-| 174 | `Account.exportLink` | Download my data | मेरो डाटा डाउनलोड गर्नुहोस् |  |
-| 175 | `Account.deleteTitle` | Delete account | खाता मेटाउनुहोस् |  |
-| 176 | `Account.deleteIntro` | This permanently deletes your account, your profile and all your comments, reactions and reports. It cannot be undone. Enter your password to confirm. | यसले तपाईंको खाता, प्रोफाइल र तपाईंका सबै टिप्पणी, प्रतिक्रिया र रिपोर्टहरू सधैँका लागि मेटाउँछ। यो फर्काउन सकिँदैन। पुष्टि गर्न आफ्नो पासवर्ड लेख्नुहोस्। |  |
-| 177 | `Account.deleteConfirm` | I understand that my account and my comments will be deleted permanently. | मेरो खाता र टिप्पणीहरू सधैँका लागि मेटिनेछन् भन्ने मैले बुझेँ। |  |
-| 178 | `Account.deleteButton` | Delete my account permanently | मेरो खाता सधैँका लागि मेटाउनुहोस् |  |
-| 179 | `Account.deleting` | Deleting… | मेटाउँदै… |  |
-| 180 | `Account.deletePasswordWrong` | The password is not correct. Your account has not been deleted. | पासवर्ड मिलेन। तपाईंको खाता मेटिएको छैन। |  |
-| 181 | `Account.deleteConfirmMissing` | Tick the box to confirm that you want to delete your account. | खाता मेटाउन चाहनुहुन्छ भनी पुष्टि गर्न बाकसमा चिन्ह लगाउनुहोस्। |  |
-| 182 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |
+| 123 | `Account.title` | Account | खाता |  |
+| 124 | `Account.nav` | Account | खाता |  |
+| 125 | `Account.signInTitle` | Sign in | साइन इन |  |
+| 126 | `Account.signUpTitle` | Create an account | खाता बनाउनुहोस् |  |
+| 127 | `Account.forgotTitle` | Reset your password | पासवर्ड रिसेट गर्नुहोस् |  |
+| 128 | `Account.newPasswordTitle` | Choose a new password | नयाँ पासवर्ड रोज्नुहोस् |  |
+| 129 | `Account.intro` | Reading is free and needs no account. An account lets you react to works and comment. | पढ्न निःशुल्क छ र खाता चाहिँदैन। खाताले तपाईंलाई रचनामा प्रतिक्रिया र टिप्पणी गर्न दिन्छ। |  |
+| 130 | `Account.email` | Email address | इमेल ठेगाना |  |
+| 131 | `Account.password` | Password | पासवर्ड |  |
+| 132 | `Account.newPassword` | New password | नयाँ पासवर्ड |  |
+| 133 | `Account.confirmPassword` | Repeat the new password | नयाँ पासवर्ड फेरि लेख्नुहोस् |  |
+| 134 | `Account.displayName` | Display name | देखिने नाम |  |
+| 135 | `Account.displayNameHint` | Shown with your comments. 1 to 60 characters. | तपाईंका टिप्पणीसँग देखिन्छ। १ देखि ६० अक्षर। |  |
+| 136 | `Account.passwordHint` | At least 12 characters, with lower-case and capital letters and a digit. | कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क सहित। |  |
+| 137 | `Account.website` | Leave this field empty | यो ठाउँ खाली छोड्नुहोस् |  |
+| 138 | `Account.signIn` | Sign in | साइन इन |  |
+| 139 | `Account.signingIn` | Signing in… | साइन इन हुँदै… |  |
+| 140 | `Account.signUp` | Create account | खाता बनाउनुहोस् |  |
+| 141 | `Account.signingUp` | Creating… | बनाउँदै… |  |
+| 142 | `Account.sendReset` | Send reset link | रिसेट लिङ्क पठाउनुहोस् |  |
+| 143 | `Account.sending` | Sending… | पठाउँदै… |  |
+| 144 | `Account.savePassword` | Save password | पासवर्ड सुरक्षित गर्नुहोस् |  |
+| 145 | `Account.saving` | Saving… | सुरक्षित गर्दै… |  |
+| 146 | `Account.signOut` | Sign out | साइन आउट |  |
+| 147 | `Account.toSignUp` | No account yet? Create one | खाता छैन? बनाउनुहोस् |  |
+| 148 | `Account.toSignIn` | Already have an account? Sign in | खाता छ? साइन इन गर्नुहोस् |  |
+| 149 | `Account.toForgot` | Forgot your password? | पासवर्ड बिर्सनुभयो? |  |
+| 150 | `Account.invalidInput` | Check the highlighted information and try again. | दिइएको जानकारी जाँचेर फेरि प्रयास गर्नुहोस्। |  |
+| 151 | `Account.passwordRule` | The password needs at least 12 characters, with lower-case and capital letters and a digit. | पासवर्डमा कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क चाहिन्छ। |  |
+| 152 | `Account.passwordsDiffer` | The two passwords are different. | दुई पासवर्ड फरक छन्। |  |
+| 153 | `Account.signInFailed` | Sign-in failed. Check your email address and password. If you have just signed up, confirm your address first. | साइन इन हुन सकेन। इमेल ठेगाना र पासवर्ड जाँच्नुहोस्। भर्खरै खाता बनाउनुभएको हो भने पहिले ठेगाना पुष्टि गर्नुहोस्। |  |
+| 154 | `Account.rateLimited` | Too many attempts. Wait a few minutes, then try again. | धेरै प्रयास भयो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 155 | `Account.unavailable` | Accounts are not available in this environment. | यस वातावरणमा खाता उपलब्ध छैन। |  |
+| 156 | `Account.checkEmail` | Check your email. If the address can be used, we have sent a link to confirm it. | आफ्नो इमेल हेर्नुहोस्। ठेगाना प्रयोग गर्न मिल्ने भए, हामीले पुष्टि गर्ने लिङ्क पठाएका छौँ। |  |
+| 157 | `Account.resetSent` | Check your email. If an account uses this address, we have sent a link to reset the password. | आफ्नो इमेल हेर्नुहोस्। यो ठेगानामा खाता भए, हामीले पासवर्ड रिसेट गर्ने लिङ्क पठाएका छौँ। |  |
+| 158 | `Account.failed` | That did not work. Try again in a moment. | त्यो काम भएन। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
+| 159 | `Account.linkInvalid` | That link is invalid or has expired. Sign in, or ask for a new link. | त्यो लिङ्क अमान्य छ वा म्याद सकिएको छ। साइन इन गर्नुहोस्, वा नयाँ लिङ्क माग्नुहोस्। |  |
+| 160 | `Account.recoveryExpired` | To choose a new password, open the newest reset link from your email. | नयाँ पासवर्ड रोज्न इमेलमा आएको सबैभन्दा नयाँ रिसेट लिङ्क खोल्नुहोस्। |  |
+| 161 | `Account.welcome` | Your email address is confirmed. Welcome. | तपाईंको इमेल ठेगाना पुष्टि भयो। स्वागत छ। |  |
+| 162 | `Account.passwordChanged` | Your password has been changed. | तपाईंको पासवर्ड परिवर्तन भयो। |  |
+| 163 | `Account.signedInAs` | Signed in as {email}. | {email} बाट साइन इन गरिएको छ। |  |
+| 164 | `Account.nameLabel` | Display name: {name} | देखिने नाम: {name} |  |
+| 165 | `Account.profileTitle` | Profile | प्रोफाइल |  |
+| 166 | `Account.preferencesTitle` | Preferences | रोजाइहरू |  |
+| 167 | `Account.preferredLocale` | Language of the site | साइटको भाषा |  |
+| 168 | `Account.preferredTheme` | Theme | रङ्ग |  |
+| 169 | `Account.themeSystem` | As on this device | यो उपकरणमा जस्तै |  |
+| 170 | `Account.themeLight` | Light | उज्यालो |  |
+| 171 | `Account.themeDark` | Dark | अँध्यारो |  |
+| 172 | `Account.localeNe` | नेपाली | नेपाली |  |
+| 173 | `Account.localeEn` | English | English |  |
+| 174 | `Account.save` | Save | सुरक्षित गर्नुहोस् |  |
+| 175 | `Account.saved` | Saved. | सुरक्षित भयो। |  |
+| 176 | `Account.dataTitle` | Your data | तपाईंको डाटा |  |
+| 177 | `Account.exportIntro` | Download everything this site stores about your account as a JSON file. | यो साइटले तपाईंको खाताबारे राखेका सबै कुरा JSON फाइलका रूपमा डाउनलोड गर्नुहोस्। |  |
+| 178 | `Account.exportLink` | Download my data | मेरो डाटा डाउनलोड गर्नुहोस् |  |
+| 179 | `Account.deleteTitle` | Delete account | खाता मेटाउनुहोस् |  |
+| 180 | `Account.deleteIntro` | This permanently deletes your account, your profile and all your comments, reactions and reports. It cannot be undone. Enter your password to confirm. | यसले तपाईंको खाता, प्रोफाइल र तपाईंका सबै टिप्पणी, प्रतिक्रिया र रिपोर्टहरू सधैँका लागि मेटाउँछ। यो फर्काउन सकिँदैन। पुष्टि गर्न आफ्नो पासवर्ड लेख्नुहोस्। |  |
+| 181 | `Account.deleteConfirm` | I understand that my account and my comments will be deleted permanently. | मेरो खाता र टिप्पणीहरू सधैँका लागि मेटिनेछन् भन्ने मैले बुझेँ। |  |
+| 182 | `Account.deleteButton` | Delete my account permanently | मेरो खाता सधैँका लागि मेटाउनुहोस् |  |
+| 183 | `Account.deleting` | Deleting… | मेटाउँदै… |  |
+| 184 | `Account.deletePasswordWrong` | The password is not correct. Your account has not been deleted. | पासवर्ड मिलेन। तपाईंको खाता मेटिएको छैन। |  |
+| 185 | `Account.deleteConfirmMissing` | Tick the box to confirm that you want to delete your account. | खाता मेटाउन चाहनुहुन्छ भनी पुष्टि गर्न बाकसमा चिन्ह लगाउनुहोस्। |  |
+| 186 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |

@@ -9,6 +9,8 @@
  *   publishing, unpublishing or deleting a work refreshes the collections that show it.
  * - The home and listing pages read one catalogue, tagged `catalogue`; every action that
  *   changes what is published, or a published title, expires it (Phase 4 R2).
+ * - A work's public reaction and comment totals are tagged `engagement:{id}`; a reader's
+ *   reaction expires only that tag (Phase 5 C3), so the work's text stays cached.
  */
 export const cacheTags = {
   work: (id: string) => `work:${id}`,
@@ -16,4 +18,5 @@ export const cacheTags = {
   collection: (id: string) => `collection:${id}`,
   collectionSlug: (slug: string) => `collection-slug:${slug}`,
   catalogue: "catalogue",
+  engagement: (workId: string) => `engagement:${workId}`,
 } as const;

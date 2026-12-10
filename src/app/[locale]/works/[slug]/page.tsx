@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { docToPlainText } from "@/lib/content/doc/model";
 import { CollectionNav } from "@/features/reading/CollectionNav";
+import { Reactions } from "@/features/engagement/Reactions";
 import {
   getCollectionNeighbours,
   getPublishedWork,
@@ -172,6 +173,7 @@ export default async function WorkPage({ params }: Props) {
           ) : null}
         </section>
       ) : null}
+      <Reactions workId={work.id} slug={work.slug} locale={locale} />
       <CollectionNav collections={collections} locale={locale} />
     </article>
   );

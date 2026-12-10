@@ -1,6 +1,12 @@
 # Phase 5 (readers and community): implementation plan
 
-Status: **approved by the owner 2026-12-10, with the revised comment policy below (post-moderation)**; implementation in progress. Phase 4 was approved as complete on 2026-12-10. **C1 complete 2026-12-10** (CI 48497887726; Admin auth 48497887759, 103/103, the reader-account journey with real emails through Mailpit); **accepted by the owner 2026-12-10**; hosted acceptance (email settings, templates, URLs, one live sign-up and reset) outstanding with the owner (`docs/runbooks/phase-5-c1-live-check.md`). **Migration 13** (`20261211120000_reader_engagement`, C2/C4/C5 database part) written, CI green and security-reviewed (`docs/security/phase-5-migration-13-review.md`); **approved by the owner 2026-12-10**; pre-migration Backup 48504453484 verified; awaiting the owner's application (`docs/runbooks/apply-migration-13.md`).
+Status: **approved by the owner 2026-12-10, with the revised comment policy below (post-moderation)**; implementation in progress. Phase 4 was approved as complete on 2026-12-10. **C1 complete 2026-12-10** (CI 48497887726; Admin auth 48497887759, 103/103, the reader-account journey with real emails through Mailpit); **accepted by the owner 2026-12-10**; hosted acceptance (email settings, templates, URLs, one live sign-up and reset) outstanding with the owner (`docs/runbooks/phase-5-c1-live-check.md`). **C2a complete 2026-12-10** (Admin auth 48539268644 and 48542325909, 104/104; CI 48539268371, 256 E2E): display name, language and theme, JSON export, own-account deletion. Verified end to end:
+- deletion needs the password (a wrong one is refused) and an explicit confirmation;
+- it removes the avatar file, then nothing of the reader remains (auth user, sessions, profile, settings, comments, reactions, reports, limiter events, avatar objects);
+- the old refresh token stops working and sign-in fails;
+- a refreshed token keeps the original password-sign-in time.
+
+C2b (avatar upload) follows later. **Migration 13** (`20261211120000_reader_engagement`, C2/C4/C5 database part) written, CI green and security-reviewed (`docs/security/phase-5-migration-13-review.md`); **approved by the owner 2026-12-10**; pre-migration Backup 48504453484 verified; awaiting the owner's application (`docs/runbooks/apply-migration-13.md`).
 Scope and acceptance criteria come from ROADMAP.md, Phase 5, and from REQUIREMENTS FR-12 to
 FR-15, FR-18, NFR-08 and SR-05/06/08. Nothing here adds scope.
 

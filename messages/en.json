@@ -111,7 +111,11 @@
     "heartbreaking": "Heartbreaking",
     "thought_provoking": "Thought-provoking",
     "beautiful": "Beautiful",
-    "emotional": "Emotional"
+    "emotional": "Emotional",
+    "title": "Reactions",
+    "signIn": "Sign in to react",
+    "rateLimited": "Too many reactions at once. Wait a minute, then try again.",
+    "failed": "Your reaction could not be saved. Try again."
   },
   "Reading": {
     "notes": "Notes",

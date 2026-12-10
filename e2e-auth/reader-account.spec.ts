@@ -285,6 +285,70 @@ async function authToken(body: Record<string, string>, grant: "password" | "refr
   return { ...tokens, passwordAt: amr.find((entry) => entry.method === "password")?.timestamp };
 }
 
+test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing personal cached", async ({
+  page,
+  browser,
+}) => {
+  const slug = sql(
+    "select slug from public.works where status = 'published' and deleted_at is null order by created_at limit 1",
+  );
+  expect(slug).not.toBe("");
+  const workId = sql(`select id from public.works where slug = ${quote(slug)}`);
+  const total = () =>
+    Number(
+      sql(
+        `select coalesce((select loved from public.work_engagement where work_id = ${quote(workId)}), 0)`,
+      ),
+    );
+  const before = total();
+
+  // A visitor: totals, disabled buttons and a sign-in link back to the work.
+  const visitorContext = await browser.newContext();
+  const visitor = await visitorContext.newPage();
+  await visitor.goto(`/en/works/${slug}`);
+  const visitorBar = visitor.locator('[data-testid="reactions"][data-ready]');
+  await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
+  await expect(visitorBar.locator('button[data-kind="loved"]')).toBeDisabled();
+  await expect(visitorBar.getByRole("link", { name: "Sign in to react" })).toHaveAttribute(
+    "href",
+    `/en/account/sign-in?next=${encodeURIComponent(`/en/works/${slug}`)}`,
+  );
+
+  // The reader reacts; the total and the pressed state follow, and survive a reload.
+  await page.context().clearCookies();
+  await fillSignIn(page, "en", reader.email, reader.newPassword);
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await page.goto(`/en/works/${slug}`);
+  let bar = page.locator('[data-testid="reactions"][data-ready]');
+  const loved = bar.locator('button[data-kind="loved"]');
+  await expect(loved).toHaveAttribute("aria-pressed", "false");
+  await loved.click();
+  await expect(loved).toHaveAttribute("aria-pressed", "true");
+  await expect(bar.getByTestId("count-loved")).toHaveText(String(before + 1));
+  await expect.poll(total).toBe(before + 1);
+  await page.reload();
+  bar = page.locator('[data-testid="reactions"][data-ready]');
+  await expect(bar.locator('button[data-kind="loved"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(bar.getByTestId("count-loved")).toHaveText(String(before + 1));
+  await axe(page);
+
+  // The served HTML holds the shared total only: never the reader's own state or identity.
+  const html = await (await page.request.get(`/en/works/${slug}`)).text();
+  expect(html).not.toContain('aria-pressed="true"');
+  expect(html).not.toContain(reader.email);
+  // Others see the new total (the engagement tag was expired, not the work's text).
+  await visitor.reload();
+  await expect(
+    visitor.locator('[data-testid="reactions"][data-ready]').getByTestId("count-loved"),
+  ).toHaveText(String(before + 1));
+  await visitorContext.close();
+
+  // And back off.
+  await bar.locator('button[data-kind="loved"]').click();
+  await expect(bar.locator('button[data-kind="loved"]')).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(total).toBe(before);
+});
+
 test("C2: profile, preferences, export, and deleting the account leaves nothing behind", async ({
   page,
 }) => {
