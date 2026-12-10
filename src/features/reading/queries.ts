@@ -41,8 +41,6 @@ export type PublishedWork = {
   publishedAt: string;
   /** Default reading direction of a manga or illustrated work (M6); readers may change it. */
   readingDirection: "ltr" | "rtl";
-  /** Whether readers may download the PDF (works.pdf_download_allowed). */
-  pdfDownloadAllowed: boolean;
   chapters: PublishedChapterSummary[];
 };
 
@@ -61,7 +59,7 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
   const { data, error } = await createSupabasePublicClient()
     .from("works")
     .select(
-      "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, pdf_download_allowed, work_sections(slug, title, position, work_parts(slug, title, position))",
+      "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, work_sections(slug, title, position, work_parts(slug, title, position))",
     )
     .eq("slug", slug)
     .order("position", { referencedTable: "work_sections", ascending: true })
@@ -81,7 +79,6 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
     doc: validDoc(data.published_doc, "work"),
     publishedAt: data.published_at,
     readingDirection: data.reading_direction === "rtl" ? "rtl" : "ltr",
-    pdfDownloadAllowed: data.pdf_download_allowed === true,
     // Reading order: chapters outside parts first, then each part's chapters, parts in order.
     chapters: data.work_sections
       .filter((section) => section.title !== null)
@@ -265,7 +262,8 @@ export type WorkMedia = {
   /** WebP copies of the cover, smallest first (empty without a cover). */
   cover: { id: string; w: number; h: number; alt: { ne: string; en: string } }[];
   /** The served copy of the work's PDF. */
-  pdf: { id: string; pages: number } | null;
+  /** Its served copy; `download` when the work allows readers to download it (FR-11). */
+  pdf: { id: string; pages: number; download: boolean } | null;
 };
 
 const NO_MEDIA: WorkMedia = { cover: [], pdf: null };
@@ -294,7 +292,7 @@ export async function getWorkMedia(workId: string): Promise<WorkMedia> {
         alt: { ne: row.alt_text_ne ?? "", en: row.alt_text_en ?? "" },
       });
     } else if (row.slot === "pdf" && row.pages && !media.pdf) {
-      media.pdf = { id: row.id, pages: row.pages };
+      media.pdf = { id: row.id, pages: row.pages, download: row.download === true };
     }
   }
   return media;

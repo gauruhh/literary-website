@@ -33,6 +33,8 @@ export type MediaItem = {
   derived: MediaVariant[];
   derivedBytes: number;
   usedAs: string[];
+  /** For a work's PDF: whether readers may download it (FR-11). */
+  downloadAllowed?: boolean;
 };
 
 export async function listMedia(): Promise<MediaItem[]> {
@@ -55,7 +57,7 @@ export async function listMedia(): Promise<MediaItem[]> {
 
   const { data: works } = await supabase
     .from("works")
-    .select("id, slug, cover_media_id, pdf_media_id")
+    .select("id, slug, cover_media_id, pdf_media_id, pdf_download_allowed")
     .or("cover_media_id.not.is.null,pdf_media_id.not.is.null");
 
   const items = new Map<string, MediaItem>();
@@ -90,7 +92,11 @@ export async function listMedia(): Promise<MediaItem[]> {
   }
   for (const work of works ?? []) {
     if (work.cover_media_id) items.get(work.cover_media_id)?.usedAs.push(`cover of ${work.slug}`);
-    if (work.pdf_media_id) items.get(work.pdf_media_id)?.usedAs.push(`PDF of ${work.slug}`);
+    const pdf = work.pdf_media_id ? items.get(work.pdf_media_id) : undefined;
+    if (pdf) {
+      pdf.usedAs.push(`PDF of ${work.slug}`);
+      pdf.downloadAllowed = work.pdf_download_allowed;
+    }
   }
   for (const item of items.values()) item.derived.sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
   return [...items.values()];

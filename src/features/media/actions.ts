@@ -31,6 +31,7 @@ import {
   PDF_REFUSALS,
   altTextSchema,
   attachSchema,
+  pdfDownloadSchema,
   claimedType,
   cleanFilename,
   finalizeUploadSchema,
@@ -351,6 +352,42 @@ export async function saveAltText(
   if (error) return { error: "The alternative text could not be saved. Try again." };
   refresh();
   return { done: "Alternative text saved." };
+}
+
+/**
+ * FR-11: allows or stops readers downloading a work's PDF, through the audited
+ * set_work_pdf_download (migration 12; the column is not directly writable).
+ */
+export async function setPdfDownload(
+  _state: MediaActionState,
+  formData: FormData,
+): Promise<MediaActionState> {
+  const session = await adminSession();
+  if (!session) return { error: SESSION_ENDED };
+  const parsed = pdfDownloadSchema.safeParse({
+    workId: field(formData, "workId"),
+    allowed: field(formData, "allowed"),
+  });
+  if (!parsed.success) return { error: "The request was not valid." };
+  const { workId, allowed } = parsed.data;
+  const { data: slug, error } = await session.supabase.rpc("set_work_pdf_download", {
+    p_work_id: workId,
+    p_allowed: allowed,
+  });
+  if (error || !slug) {
+    return {
+      error:
+        error?.code === "42501"
+          ? SESSION_ENDED
+          : error?.code === "P0002" || !slug
+            ? "That work was not found."
+            : "The change could not be saved. Try again.",
+    };
+  }
+  updateTag(cacheTags.work(workId));
+  updateTag(cacheTags.workSlug(slug));
+  refresh();
+  return { done: allowed ? "Readers may download the PDF." : "PDF downloads turned off." };
 }
 
 /**

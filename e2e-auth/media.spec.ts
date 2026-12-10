@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { describeMeasure, measure, V1_LIMITS } from "../e2e/support/performance";
 import sharp from "sharp";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import {
@@ -675,7 +676,105 @@ test.describe("with the admin session", () => {
     const html = await visitor.content();
     expect(html).not.toContain(state.photo.id);
     expect(html).not.toContain(state.pdf.id);
+
+    // Accessible (WCAG 2.2 AA) in both locales, and it reflows at 320 px (WCAG 1.4.10).
+    for (const locale of ["en", "ne"]) {
+      await visitor.goto(`/${locale}/works/${work.slug}`);
+      await expect(firstPage).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
+      const results = await new AxeBuilder({ page: visitor })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(results.violations.map((v) => `${locale} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+    }
+    await visitor.setViewportSize({ width: 320, height: 640 });
+    await visitor.reload();
+    await expect(firstPage).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
+    expect(
+      await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    // Performance: a media-heavy page within the V1 limits for LCP, CLS and fonts.
+    const measureContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      viewport: { width: 412, height: 823 },
+    });
+    const result = await measure(await measureContext.newPage(), `/en/works/${work.slug}`);
+    await measureContext.close();
+    process.stdout.write(`${describeMeasure(`/en/works/${work.slug} (cover + PDF)`, result)}
+`);
+    expect(result.cls, "CLS").toBeLessThanOrEqual(V1_LIMITS.cls);
+    expect(result.lcpMs, "LCP").toBeLessThanOrEqual(V1_LIMITS.lcpMs);
+    expect(result.fontKb, "fonts").toBeLessThanOrEqual(V1_LIMITS.fontKb);
+    // JS is reported, not asserted, here: the viewer fetches pdf.js on demand to show the PDF,
+    // which is this page's content. Text pages assert that none of it loads (publishing.spec).
     await visitorContext.close();
+  });
+
+  test("PDF downloads (FR-11): off by default, enforced by the media route, audited", async ({
+    page,
+    browser,
+  }) => {
+    page.on("dialog", (dialog) => void dialog.accept());
+    const { copyId, bytes } = state.pdf;
+    const asDownload = (workId: string, id = copyId) =>
+      anonymous(`/media/${id}?download=${workId}`);
+
+    // Off: the delivery boundary refuses a download, whatever the page shows.
+    expect((await asDownload(work.id)).status).toBe(404);
+    // The inline copy for the reader's own viewer is unchanged.
+    expect((await anonymous(`/media/${copyId}`)).headers.get("content-disposition")).toMatch(
+      /^inline;/,
+    );
+
+    await page.goto("/admin/media");
+    await expect(page.getByTestId("pdf-download-state")).toHaveText(
+      "Readers cannot download this PDF.",
+    );
+    await page.getByRole("button", { name: "Allow PDF downloads" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Readers may download the PDF." }),
+    ).toBeVisible();
+    expect(
+      sql(
+        `select meta::text from public.audit_log where action = 'work.settings_changed' ` +
+          `and entity_id = ${quote(work.id)} order by id desc limit 1`,
+      ),
+    ).toBe('{"pdf_download_allowed": {"to": true, "from": false}}');
+
+    // On: an attachment, byte for byte the served copy.
+    const allowed = await asDownload(work.id);
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get("content-disposition")).toMatch(/^attachment;/);
+    expect(allowed.headers.get("cache-control")).toBe("private, no-cache");
+    expect(allowed.body.equals(bytes)).toBe(true);
+    // Never for another file, a cover, a malformed or an unknown work.
+    expect((await asDownload(work.id, state.photo.variants[0]!.id)).status).toBe(404);
+    expect((await asDownload("not-a-uuid")).status).toBe(404);
+    expect((await asDownload("00000000-0000-0000-0000-000000000000")).status).toBe(404);
+    expect((await anonymous(`/media/${state.pdf.id}?download=${work.id}`)).status).toBe(404);
+
+    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await visitorContext.newPage();
+    await visitor.goto(`/en/works/${work.slug}`);
+    await expect(visitor.getByTestId("pdf-download")).toHaveAttribute(
+      "href",
+      `/media/${copyId}?download=${work.id}`,
+    );
+    await visitorContext.close();
+
+    // Unpublishing revokes the download at once; publishing again restores it.
+    await setPublished(page, false);
+    expect((await asDownload(work.id)).status).toBe(404);
+    await setPublished(page, true);
+    expect((await asDownload(work.id)).status).toBe(200);
+
+    // Off again: refused again.
+    await page.goto("/admin/media");
+    await page.getByRole("button", { name: "Turn off PDF downloads" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "PDF downloads turned off." }),
+    ).toBeVisible();
+    expect((await asDownload(work.id)).status).toBe(404);
   });
 
   test("original downloads: aal2 administrator only, attachment, no-store", async ({

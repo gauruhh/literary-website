@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { MangaImporter } from "@/features/manga/MangaImporter";
 import { requireAdminPage } from "@/lib/auth/session";
-import { mangaFontVariables } from "@/styles/fonts";
+import { mangaFontVariables } from "@/styles/manga-fonts";
 
 export const metadata: Metadata = { title: "Check a manga file" };
 

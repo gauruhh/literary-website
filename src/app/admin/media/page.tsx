@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { adminStyles } from "@/components/admin/styles";
-import { AltTextForm, AttachButton } from "@/features/media/forms";
+import { AltTextForm, AttachButton, PdfDownloadButton } from "@/features/media/forms";
 import { MediaUploader } from "@/features/media/MediaUploader";
 import { listMedia, listOrphans, storageUse, type MediaItem } from "@/features/media/queries";
 import { formatBytes } from "@/features/media/schema";
@@ -196,6 +196,13 @@ function MediaEntry({
             mediaId={isPdf ? "" : item.id}
             label={isPdf ? "Remove as the work's PDF" : `Use as the PDF of ${work.slug}`}
             filename={item.filename}
+            published={published}
+          />
+        )}
+        {work && isPdf && (
+          <PdfDownloadButton
+            workId={work.id}
+            allowed={item.downloadAllowed === true}
             published={published}
           />
         )}

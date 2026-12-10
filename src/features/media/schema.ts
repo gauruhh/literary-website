@@ -79,6 +79,12 @@ export const attachSchema = z.object({
   mediaId: id.or(z.literal("")).transform((value) => (value === "" ? null : value)),
 });
 
+/** FR-11: whether readers may download a work's PDF. */
+export const pdfDownloadSchema = z.object({
+  workId: id,
+  allowed: z.enum(["true", "false"]).transform((value) => value === "true"),
+});
+
 export const PDF_REFUSALS: Record<PdfRefusal, string> = {
   malformed: "The PDF could not be read completely. It may be damaged, cut short or not a PDF.",
   encrypted:

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 import {
   baseMediaHeaders,
   CACHE_NONE,
@@ -25,7 +26,23 @@ import { derivedPath, fetchObject } from "@/lib/media/storage-rest";
  * a copy but must ask again each time; shared caches never store it. Originals are never served
  * here, not even to the administrator. Manga page files (validated JSON, role page_tree) are
  * served the same way: to visitors only while a published, public chapter lists them.
+ *
+ * Downloads (FR-11): `?download=<work id>` sends a PDF as an attachment only when that public
+ * work's served PDF is this file and the work allows downloads (work_served_media, migration
+ * 12); otherwise 404. Without it a PDF is sent inline, for the reader's own viewer.
  */
+const downloadParam = z.uuid();
+
+/** Whether `workId` is public, serves `mediaId` as its PDF and allows downloads. */
+async function downloadAllowed(
+  supabase: Awaited<ReturnType<typeof requestSession>>["supabase"],
+  workId: string,
+  mediaId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("work_served_media", { p_work_id: workId });
+  if (error || !data) return false;
+  return data.some((row) => row.slot === "pdf" && row.id === mediaId && row.download === true);
+}
 export async function GET(request: NextRequest, context: RouteContext<"/media/[id]">) {
   const { id } = await context.params;
   if (!UUID.test(id)) return notFound();
@@ -43,13 +60,24 @@ export async function GET(request: NextRequest, context: RouteContext<"/media/[i
   if (!row || !ext || !servable) return notFound();
 
   const isPdf = row.mime === "application/pdf";
+  const download = request.nextUrl.searchParams.get("download");
+  if (download !== null) {
+    const workId = downloadParam.safeParse(download);
+    if (!isPdf || !workId.success || !(await downloadAllowed(supabase, workId.data, row.id))) {
+      return notFound();
+    }
+  }
   const decision = isPdf
     ? parseRange(request.headers.get("range"), row.bytes)
     : { kind: "full" as const };
   const headers: Record<string, string> = {
     ...baseMediaHeaders(row.mime),
     "Cache-Control": CACHE_PUBLISHED,
-    "Content-Disposition": contentDisposition("inline", `${row.id}.${ext}`, ext),
+    "Content-Disposition": contentDisposition(
+      download !== null ? "attachment" : "inline",
+      `${row.id}.${ext}`,
+      ext,
+    ),
     "Accept-Ranges": isPdf ? "bytes" : "none",
   };
   if (decision.kind === "unsatisfiable") {

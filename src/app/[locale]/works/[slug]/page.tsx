@@ -158,10 +158,10 @@ export default async function WorkPage({ params }: Props) {
             locale={locale}
             lang={textLang(work.lang)}
           />
-          {work.pdfDownloadAllowed ? (
+          {pdf.download ? (
             <p className="pt-4">
               <a
-                href={`/media/${pdf.id}`}
+                href={`/media/${pdf.id}?download=${work.id}`}
                 download={`${work.slug}.pdf`}
                 className="inline-flex min-h-6 items-center underline"
                 data-testid="pdf-download"

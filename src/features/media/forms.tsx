@@ -3,7 +3,7 @@
 import { useActionState, useId } from "react";
 import { adminStyles } from "@/components/admin/styles";
 import { useHydrated } from "@/lib/react/use-hydrated";
-import { saveAltText, setWorkMedia, type MediaActionState } from "./actions";
+import { saveAltText, setPdfDownload, setWorkMedia, type MediaActionState } from "./actions";
 
 /* Small forms of the media panel. Outcomes are announced; the server re-checks everything. */
 
@@ -71,6 +71,44 @@ export function AltTextForm({ id, altNe, altEn }: { id: string; altNe: string; a
  * Sets this file as a work's cover or PDF, or clears it. On a published work the change is
  * public at once, so the button asks first.
  */
+/** FR-11: turns readers' PDF downloads on or off for the work (default off). */
+export function PdfDownloadButton({
+  workId,
+  allowed,
+  published,
+}: {
+  workId: string;
+  allowed: boolean;
+  published: boolean;
+}) {
+  const [state, action, pending] = useActionState(setPdfDownload, {});
+  const hydrated = useHydrated();
+  return (
+    <form
+      action={action}
+      className="inline-flex flex-col gap-1"
+      onSubmit={(event) => {
+        if (
+          published &&
+          !window.confirm("This work is published: readers will see the change at once. Continue?")
+        ) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <input type="hidden" name="workId" value={workId} />
+      <input type="hidden" name="allowed" value={allowed ? "false" : "true"} />
+      <p className="text-sm text-ink-muted" data-testid="pdf-download-state">
+        {allowed ? "Readers may download this PDF." : "Readers cannot download this PDF."}
+      </p>
+      <button type="submit" className={adminStyles.small} disabled={pending || !hydrated}>
+        {pending ? "Working…" : allowed ? "Turn off PDF downloads" : "Allow PDF downloads"}
+      </button>
+      <Outcome state={state} />
+    </form>
+  );
+}
+
 export function AttachButton({
   workId,
   slot,
