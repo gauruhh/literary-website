@@ -10,17 +10,22 @@ create schema if not exists tests;
 grant usage on schema tests to anon, authenticated;
 
 -- Create an auth user; the on_auth_user_created trigger adds profile + settings.
-create or replace function tests.create_user(p_id uuid, p_email text, p_name text default null)
+-- Users have a confirmed email address unless p_confirmed is false (Phase 5: only
+-- email-verified readers comment).
+create or replace function tests.create_user(
+  p_id uuid, p_email text, p_name text default null, p_confirmed boolean default true
+)
 returns uuid
 language plpgsql
 security definer
 as $$
 begin
-  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at,
+                          updated_at, email_confirmed_at)
   values (
     p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
     case when p_name is null then '{}'::jsonb else jsonb_build_object('display_name', p_name) end,
-    now(), now()
+    now(), now(), case when p_confirmed then now() end
   );
   return p_id;
 end;
@@ -34,14 +39,22 @@ as $$ insert into public.user_roles (user_id, role) values (p_user, 'admin'); $$
 
 -- Switch to a signed-in user for the rest of the transaction. p_aal: 'aal1' or 'aal2'.
 -- (No SET clause on these functions, so the role change outlives the call.)
-create or replace function tests.authenticate_as(p_user uuid, p_aal text default 'aal1')
+-- p_password_age: seconds since a password sign-in (the `amr` claim), or null for none.
+create or replace function tests.authenticate_as(
+  p_user uuid, p_aal text default 'aal1', p_password_age integer default null
+)
 returns void
 language plpgsql
 as $$
 begin
   perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', jsonb_build_object(
-    'sub', p_user, 'role', 'authenticated', 'aud', 'authenticated', 'aal', p_aal)::text, true);
+  perform set_config('request.jwt.claims', (jsonb_build_object(
+    'sub', p_user, 'role', 'authenticated', 'aud', 'authenticated', 'aal', p_aal)
+    || case when p_password_age is null then '{}'::jsonb
+            else jsonb_build_object('amr', jsonb_build_array(jsonb_build_object(
+              'method', 'password',
+              'timestamp', extract(epoch from now())::bigint - p_password_age))) end)::text,
+    true);
 end;
 $$;
 

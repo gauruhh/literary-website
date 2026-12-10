@@ -32,6 +32,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "media.created": "File recorded",
   "media.deleted": "File record deleted",
   "comment.moderated": "Comment moderated",
+  "comment.removed": "Comment removed by the administrator",
 };
 
 export const auditLabel = (action: string) => AUDIT_LABELS[action] ?? action;
