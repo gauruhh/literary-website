@@ -73,6 +73,6 @@ server-side limiter in the actions, plus a CAPTCHA on sign-up.
 
 - **Caching:** signed-in state must not make work pages dynamic. Mitigation: islands, and a
   verified Cache-Control header in E2E.
-- **Email rate limits** on the hosted project during the live check (decision 2).
+- **Email rate limits** on the hosted project during the live check (owner decision 1).
 - **Spam before Turnstile:** pre-moderation already holds every comment, so nothing reaches
   readers unmoderated.

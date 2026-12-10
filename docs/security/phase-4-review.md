@@ -69,8 +69,7 @@ needs the owner's authorisation. The release gates are unchanged (section 6).
 - **Option B:** a full hosted database and media restoration rehearsal is mandatory before
   launch and before uploading valuable original literary files. Checksums and the CI restore
   test are not proof of hosted restoration.
-- **Migration 12:** to be applied by the owner after explicit authorisation
-  (`docs/runbooks/apply-migration-12.md`). Until then the hosted dev project shows no covers
-  or PDFs, and fails closed.
+- **Migration 12:** applied by the owner 2026-12-10 and verified read-only, including visitor
+  and direct-Storage checks (`docs/runbooks/apply-migration-12.md`, hosted completion record).
 - **No deployment** without the owner's approval. The site stays `noindex` until launch
   (OI-13).

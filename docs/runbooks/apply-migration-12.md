@@ -99,11 +99,25 @@ changes nothing. Send Claude the error output, which contains no password.
 ## Hosted completion record
 
 Recorded separately from the implementation and CI verification (complete 2026-12-10).
+**Hosted completion: 2026-12-10.**
 
 | Step | Result |
 |---|---|
-| Pre-migration backup | ✅ 48481049260 |
-| Applied by the owner | pending |
-| Read-only hosted verification | pending |
-| Publication-aware media checks | pending |
-| Post-migration backup | pending |
+| Pre-migration backup | ✅ 48481049260 (originals included) |
+| Applied by the owner | ✅ 2026-12-10, `npx supabase@3.5.0 db push` (CLI: "Finished supabase db push") |
+| Migration listed | ✅ `20261210120000 public_work_media` is the latest of 13 |
+| Function bodies | ✅ md5 of all four hosted bodies equals the reviewed file |
+| Security properties | ✅ helpers SECURITY DEFINER, wrappers INVOKER, all `search_path=""`; execute: anon only `work_served_media` (both layers), `set_work_pdf_download` authenticated and service_role only; PUBLIC none |
+| Permissions not relaxed | ✅ `media.original_id` unreadable by anon and authenticated; no table SELECT on `media` for anon; `works.pdf_download_allowed` not updatable by authenticated; 51 policies |
+| Data unchanged | ✅ works 11, chapters 4, revisions 58, audit 102 (no entry written), media 30, downloads on 0 |
+| Visitor (publishable key) | ✅ `work_served_media` for all 11 works: no rows (no published work has a cover or PDF assigned; the draft work that has both stays hidden; trashed and unknown works empty); `set_work_pdf_download` refused (401, 42501) |
+| Media route (plain visitor requests, local app against the hosted project) | ✅ 404 with `private, no-store` for the draft work's cover and PDF variants and originals, and for every original of the published work; `?download` refused (404) for the draft PDF, an original and a malformed value |
+| Direct Storage | ✅ `media-private` and `media-public` private buckets; anonymous listing returns no objects; public endpoint refused |
+| Types | ✅ hosted functions equal the committed `database.types.ts` (36 functions, incl. `work_served_media` with `download`, `set_work_pdf_download`) |
+| Advisors | ✅ no new finding: security only OI-23 (leaked-password check, accepted); performance only `unused_index` INFO (OI-24) |
+| Post-migration backup | ✅ 48482291147 (originals included): database `db-backup-20261210T054810Z` sha256 `a1bef366…fa56`; media 30 recorded (9 originals, 21 derived), all present and matching, sha256 `65d3e636…1fa`; no plaintext left; log scan: no credentials |
+
+The positive visitor path (a published work showing its cover and PDF, then revocation on
+unpublishing) is verified by Admin auth 48478401085 on the local stack. On the hosted project it
+needs a new placeholder work published from the admin session; it is optional and can be done at
+any later live check.
