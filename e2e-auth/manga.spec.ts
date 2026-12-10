@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { describeMeasure, measure, V1_LIMITS } from "../e2e/support/performance";
 import sharp from "sharp";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import {
@@ -796,6 +797,20 @@ test.describe("with the admin session", () => {
       .exclude("[data-testid=manga-page]")
       .analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // Phase 4 AC: a manga chapter within the V1 limits for LCP and CLS (mobile, Slow 4G, 4x
+    // CPU). JS (the reader) and fonts (the work's own approved fonts, D6) are this page's
+    // content: reported, as on the PDF page.
+    const measureContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      viewport: { width: 412, height: 823 },
+    });
+    const result = await measure(await measureContext.newPage(), `/en/works/${work.slug}/four`);
+    await measureContext.close();
+    process.stdout.write(`${describeMeasure(`/en/works/${work.slug}/four (manga)`, result)}
+`);
+    expect(result.lcpMs, "manga LCP").toBeLessThanOrEqual(V1_LIMITS.lcpMs);
+    expect(result.cls, "manga CLS").toBeLessThanOrEqual(V1_LIMITS.cls);
 
     // Unpublishing the chapter revokes the pages on the next request (route and Storage).
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
