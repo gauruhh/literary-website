@@ -42,7 +42,8 @@ export function describeMeasure(path: string, m: PageMeasure): string {
     `JS ${m.jsKb} KB${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
     `fonts ${m.fontKb} KB in ${m.fontFiles} files${gap(m.fontKb, LONG_TERM_TARGETS.fontKb)}` +
     (m.lazyChunks.length ? `, lazy chunks loaded: ${m.lazyChunks.join(" ")}` : "") +
-    ` [fonts: ${m.fontNames.join(" ")}]`
+    ` [fonts: ${m.fontNames.join(" ")}]` +
+    (m.cls > 0.05 ? ` [shifts: ${m.shifts.join(" | ")}]` : "")
   );
 }
 
@@ -56,6 +57,8 @@ export type PageMeasure = {
   fontFiles: number;
   /** Font file names (hashed), to tell which family or subset a breach comes from. */
   fontNames: string[];
+  /** Each layout shift: time, score and the elements that moved. */
+  shifts: string[];
   /** On-demand code (pdf.js, the reader) that came with the first load. */
   lazyChunks: string[];
 };
@@ -85,12 +88,30 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) store.__lcp = entry.startTime;
     }).observe({ type: "largest-contentful-paint", buffered: true });
+    const shifts: string[] = [];
+    (window as unknown as { __shifts: string[] }).__shifts = shifts;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & {
         value: number;
         hadRecentInput: boolean;
+        sources?: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[];
       })[]) {
-        if (!entry.hadRecentInput) store.__cls += entry.value;
+        if (entry.hadRecentInput) continue;
+        store.__cls += entry.value;
+        // Which elements moved, for diagnosing a breach (selector-like name, y before → after).
+        const moved = (entry.sources ?? []).map((source) => {
+          const node = source.node as Element | undefined;
+          const name =
+            node?.nodeType === 1
+              ? `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}${
+                  node.getAttribute("data-testid") ? `[${node.getAttribute("data-testid")}]` : ""
+                }`
+              : "text";
+          return `${name} y${Math.round(source.previousRect.y)}→${Math.round(source.currentRect.y)} h${Math.round(source.previousRect.height)}→${Math.round(source.currentRect.height)}`;
+        });
+        shifts.push(
+          `${Math.round(entry.startTime)}ms ${entry.value.toFixed(3)}: ${moved.join(", ")}`,
+        );
       }
     }).observe({ type: "layout-shift", buffered: true });
   });
@@ -118,6 +139,7 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
       jsKb: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname))),
       fontKb: Math.round(fonts.reduce((t, r) => t + r.encodedBodySize, 0) / 1024),
       fontFiles: fonts.length,
+      shifts: (window as unknown as { __shifts: string[] }).__shifts,
       fontNames: fonts.map((r) => new URL(r.name).pathname.split("/").pop() ?? ""),
       scripts: resources
         .map((r) => r.name)

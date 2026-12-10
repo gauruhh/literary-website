@@ -176,7 +176,8 @@ export function LiteraryText({
                   <a
                     href={`#${idPrefix}fnref-${i + 1}`}
                     aria-label={labels.backToText(shown)}
-                    className="doc-note-back"
+                    // System font: in Lora the arrow fetched its "math" subset (Phase 4 R6).
+                    className="doc-note-back font-sans"
                   >
                     ↩
                   </a>

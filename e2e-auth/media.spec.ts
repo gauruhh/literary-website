@@ -714,7 +714,7 @@ test.describe("with the admin session", () => {
     page,
     browser,
   }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
+    // Dialogs (the "published work" confirmation) are accepted by the beforeEach handler.
     const { copyId, bytes } = state.pdf;
     const asDownload = (workId: string, id = copyId) =>
       anonymous(`/media/${id}?download=${workId}`);
