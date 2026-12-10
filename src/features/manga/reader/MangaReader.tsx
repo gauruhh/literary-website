@@ -15,6 +15,7 @@ import { toLocaleDigits } from "@/lib/i18n/digits";
 import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
 import { ImagePage, PdfPage } from "./MediaPages";
+import { pickVariant, preloadIndices } from "./preload";
 
 /*
  * The manga reader (Phase 3 M5, plan section 2.3), shared by the admin preview and the public
@@ -220,9 +221,17 @@ export function MangaReader({
 
   useEffect(() => {
     if (!ready || mode === "vertical") return;
-    // The pages on screen and the ones next to them.
-    for (let i = first - step; i < first + 2 * step; i += 1) load(pages[i]);
-  }, [ready, mode, first, step, pages, load]);
+    // The view, the previous view and the next three pages (R4), so turning is instant.
+    const width = (window.innerWidth * Math.min(window.devicePixelRatio || 1, 3)) / step;
+    for (const i of preloadIndices(first, step, count)) {
+      const page = pages[i];
+      if (!page) continue;
+      if (isImagePage(page)) {
+        // Fetched into the browser cache through the same publication-aware route.
+        new Image().src = `/media/${pickVariant(page.img, width).id}`;
+      } else load(page);
+    }
+  }, [ready, mode, first, step, count, pages, load]);
 
   /* ── Navigation ────────────────────────────────────────────────────────────────────── */
   const go = useCallback(
