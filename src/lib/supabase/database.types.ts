@@ -794,7 +794,12 @@ isOneToOne: false
         to: "works"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"work_served_media":
+{ Args: { "p_work_id": string }; Returns: {
+              "alt_text_en": string,"alt_text_ne": string,"bytes": number,"height": number,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages": number,"slot": string,"width": number
+            }[]
+                           }
           }
           Enums: {
             "app_role": "admin","collection_kind": "collection"|"series","comment_status": "pending"|"approved"|"hidden"|"spam","content_lang": "ne"|"en"|"mixed","media_kind": "image"|"pdf"|"html"|"svg"|"page_tree","media_role": "original"|"variant"|"page_tree","publish_state": "draft"|"published","reaction_kind": "loved"|"heartbreaking"|"thought_provoking"|"beautiful"|"emotional","work_kind": "poem"|"story"|"essay"|"manga"|"illustrated"|"pdf","work_status": "draft"|"scheduled"|"published"|"archived"
