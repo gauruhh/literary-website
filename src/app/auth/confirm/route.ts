@@ -49,7 +49,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.redirect(new URL(target, request.url), 303);
+  // A relative Location keeps the browser on the host it used: the session cookie was just set
+  // for that host, and the server's own idea of its origin (request.url) can differ from it
+  // (for example `localhost` against `127.0.0.1`), which would lose the session.
+  const response = new NextResponse(null, { status: 303, headers: { Location: target } });
   response.headers.set("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
   response.headers.set("Referrer-Policy", "no-referrer");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
