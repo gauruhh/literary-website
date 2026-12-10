@@ -62,7 +62,9 @@ export function PublicationCard({
   return (
     <article className="group" data-testid="publication-card">
       {showForm && <FormLabel form={work.form} className="mb-2" />}
-      <Heading lang={work.lang} className={`text-ink ${style.title}`}>
+      {/* A title longer than a narrow screen wraps at the edge instead of widening the page
+          (reflow at 320 px); the text itself is unchanged and nothing is hyphenated. */}
+      <Heading lang={work.lang} className={`break-words text-ink ${style.title}`}>
         {title}
       </Heading>
 

@@ -27,11 +27,11 @@ export async function HomeCatalogue() {
         <section aria-labelledby="selected" className="mt-14 sm:mt-20">
           <SectionHeading id="selected">{t("selected")}</SectionHeading>
           <div className="grid gap-14 lg:grid-cols-12 lg:gap-0">
-            <div className="lg:col-span-7 lg:pe-12">
+            <div className="min-w-0 lg:col-span-7 lg:pe-12">
               <PublicationCard work={lead} variant="lead" />
             </div>
             {secondary.length > 0 ? (
-              <div className="divide-y divide-parchment lg:col-span-5 lg:border-s lg:border-parchment lg:ps-12">
+              <div className="min-w-0 divide-y divide-parchment lg:col-span-5 lg:border-s lg:border-parchment lg:ps-12">
                 {secondary.map((work) => (
                   <div key={work.id} className="py-8 first:pt-0 last:pb-0">
                     <PublicationCard work={work} variant="feature" />
@@ -49,7 +49,7 @@ export async function HomeCatalogue() {
 
       <div className="mt-20 grid gap-16 lg:grid-cols-12 lg:gap-12">
         {catalogue.works.length > 0 ? (
-          <section aria-labelledby="recent" className="lg:col-span-7">
+          <section aria-labelledby="recent" className="min-w-0 lg:col-span-7">
             <SectionHeading id="recent">{t("recent")}</SectionHeading>
             <PublicationIndex
               works={catalogue.works.slice(0, RECENT)}
@@ -59,7 +59,7 @@ export async function HomeCatalogue() {
         ) : null}
         <section
           aria-labelledby="by-form"
-          className={catalogue.works.length > 0 ? "lg:col-span-5" : "lg:col-span-12"}
+          className={`min-w-0 ${catalogue.works.length > 0 ? "lg:col-span-5" : "lg:col-span-12"}`}
         >
           <SectionHeading id="by-form">{t("byForm")}</SectionHeading>
           <FormDoorways counts={counts} />

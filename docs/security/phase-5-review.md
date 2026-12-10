@@ -1,0 +1,54 @@
+# Phase 5 security review (C6) — draft
+
+Status: **draft, 2026-12-11.** Completed when the C6 runs are green in all three browsers and
+the open items below are settled. Scope: C1–C5 as built: reader accounts, profile and data
+rights, avatars, reactions, post-moderated comments and moderation, abuse limits. C7 (protected
+works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected-works.md`).
+
+## 1. Controls and evidence
+
+| Area | Control | Evidence |
+|---|---|---|
+| Reader and administrator separation | Readers stay aal1; administrators cannot use the reader sign-in (signed out at once) and readers cannot reach `/admin`; moderation is aal2 only (RLS and the page guard) | E2E `reader-account` ("administrators cannot use the reader sign-in"; "signed-in readers are not administrators"), `reader-moderation` ("readers cannot reach moderation"); pgTAP `040_community`, `110_reader_engagement` |
+| Moderation cannot be bypassed (ST-05) | Readers insert only `approved` comments that pass the database checks; update only their own **public** comments, body only; status changes are administrator-only; hidden, spam and held rows are not updatable by readers, so an edit can never restore a moderated comment | pgTAP `040_community` (rewritten for post-moderation), `110_reader_engagement`; migration 13 review section 6 (direct API requests) |
+| Stored XSS (ST-11) | Comments are plain text, rendered as text nodes (no HTML rendering anywhere); `lang` from the script | E2E C4: markup posted is shown as typed, no element created, no script run; moderation page renders text only |
+| Spam and abuse limits (ST-13) | In the database (cannot be skipped through the API): comments 5/min and 50/day, edits 10/min and 100/day, reactions 30/min and 300/day; no repeat within a day; at most two links; email verification required; the limiter counts attempts in its own table (delete-and-repost does not reset it); honeypot on the forms | pgTAP `110_reader_engagement`; E2E C4 (link rule through the form) |
+| Counters | `comments_count` and reaction totals follow every status change and deletion | pgTAP `040_community`, `110_reader_engagement` |
+| No personal data in shared caches | Work pages stay cached and identical for everyone: comments and totals cached per work as `anon` (public rows only); per-reader state only in client islands loaded on demand; account pages `no-store` with a nonce CSP | E2E C3/C4: shared HTML has no `data-own`, no address; C1: account pages never cached or indexed |
+| Cache expiry after changes | Every comment, reaction and moderation action expires the work's engagement tag. **Found during C4 verification and fixed:** account deletion did not, so a deleted reader's comments could stay on cached public pages for the cache lifetime; the deletion now expires the tags of every work the reader engaged with | E2E C2: a visitor sees the reader's comment before deletion and not after |
+| No account enumeration | Sign-up, sign-in and reset give the same answer whether or not the address exists, rate limits included | E2E C1 |
+| Genuine re-authentication before deletion | `delete_own_account()` requires a password `amr` entry under five minutes old; a refreshed token keeps the original time; the action signs in again with the password first | pgTAP `110_reader_engagement`; E2E C2 (refresh keeps the time; wrong password refused) |
+| Account deletion removes everything | Auth user, sessions, profile, settings, comments, reactions, reports, limiter events and avatar files; the old refresh token stops working | E2E C2 ("nothing of the reader remains") |
+| Avatars | Optional; at most 900 KB and 4096 px per side; the whole image is decoded and refused on any damage, type mismatch, animation or decompression bomb; the server stores only its own 256 px WebP without metadata, never the uploaded bytes; written with the reader's own session into their own folder (Storage policy) | Unit tests `makeAvatar`; E2E C2 (a non-image is refused; the stored object is WebP; the old file is removed) |
+| Service-role key | Not used in any reader route; every reader action uses the publishable key and the reader's session | Code review: `src/features/{reader-auth,engagement,comments}` |
+| Data API exposure | Only `public` and `graphql_public` are exposed; the limiter table is in `private` with no grants | Migration 13 hosted completion record |
+| Theme hand-off (FR-18) | A one-shot, non-sensitive cookie (`light`, `dark` or `system`) set at sign-in and deleted on first read | Unit test (script and cookie name agree); E2E C2 |
+
+## 2. Findings during Phase 5 (all fixed unless noted)
+
+1. **Ambiguous embed (PGRST201):** `comment_reports` also links comments to profiles, so the
+   unnamed author embed failed on every work page. Fixed by naming the foreign key; error codes
+   now reach the server log.
+2. **Deletion left cached comments** (privacy): see section 1; fixed and tested.
+3. **Column grants:** the account page selected `profiles.updated_at`, which readers may not
+   read; the query failed and hid the profile sections. Fixed: only granted columns.
+4. **Admin navigation overflowed on phones** after the sixth link; fixed (wraps), guarded by an
+   E2E overflow check.
+5. **OI-41 (open, owner decision):** Nepali work pages load the Latin subset of Noto Serif
+   Devanagari (≈28 KB) whenever the text contains a zero-width joiner or ASCII punctuation;
+   227 KB against the provisional 205 KB font limit.
+6. **Home page overflow at 320 px (Firefox):** a featured title with a long unbroken word
+   (the test placeholder's numeric slug) widened the grid column to 474 px. Fixed: the home grid
+   columns may shrink (`min-w-0`) and card titles wrap at the edge (`overflow-wrap`; the text
+   is unchanged and nothing is hyphenated). Reflow, not security; recorded because the
+   cross-browser run found it.
+
+## 3. Open before Phase 5 is complete
+
+- Journeys 3 and 6 green in Chromium, WebKit and Firefox.
+- OI-41 decision.
+- Turnstile decision (review: `docs/security/turnstile-review.md`).
+- The C1 hosted acceptance with the owner (`docs/runbooks/phase-5-c1-live-check.md`).
+- C7, if approved: its own review before its migration.
+
+Release gates for launch are unchanged (ROADMAP Phase 8).
