@@ -130,7 +130,7 @@
 |---|---|---|---|---|
 | 61 | `Footer.colophon` | Colophon | मुद्रण-विवरण |  |
 | 62 | `Footer.typeset` | Set in Playfair Display, Lora and Noto Serif Devanagari. | Playfair Display, Lora र Noto Serif Devanagari अक्षरमा मिलाइएको। |  |
-| 63 | `Footer.preview` | Foundation preview. No real works have been published yet. | आधारभूत पूर्वावलोकन। अहिलेसम्म कुनै वास्तविक रचना प्रकाशित भएको छैन। |  |
+| 63 | `Footer.preview` | Development preview. The site and its wording are not final. | विकासाधीन पूर्वावलोकन। साइट र यसका शब्दहरू अन्तिम होइनन्। |  |
 
 ## NotFound
 

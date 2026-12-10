@@ -1,4 +1,4 @@
-import { mangaFontVariables } from "@/styles/fonts";
+import { mangaFontVariables } from "@/styles/manga-fonts";
 import { ConfirmImportForm } from "./forms";
 import { MangaImporter, ReportList } from "./MangaImporter";
 import { MangaPage } from "./MangaPage";

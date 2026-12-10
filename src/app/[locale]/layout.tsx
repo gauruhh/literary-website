@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { PreviewNotice } from "@/components/layout/PreviewNotice";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -50,8 +50,10 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
         <ThemeScript />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
-        <NextIntlClientProvider>
-          <SkipLink />
+        {/* Client components take their strings as props (OI-02); only the error boundary,
+            which cannot, reads its texts from the provider. */}
+        <NextIntlClientProvider messages={{ Error: (await getMessages()).Error }}>
+          <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
           <SiteHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">

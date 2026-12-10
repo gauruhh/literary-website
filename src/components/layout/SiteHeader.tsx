@@ -2,12 +2,21 @@ import { useLocale, useTranslations } from "next-intl";
 import { siteConfig } from "@/config/site";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitch } from "./LocaleSwitch";
-import { SiteNav } from "./SiteNav";
+import { NAV_ITEMS } from "./nav-items";
+import { SiteNav, type SiteNavLabels } from "./SiteNav";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader() {
   const locale = useLocale();
   const t = useTranslations("Meta");
+  const nav = useTranslations("Nav");
+  const localeNames = useTranslations("Locale");
+  const theme = useTranslations("Theme");
+  const navLabels = Object.fromEntries([
+    ...NAV_ITEMS.map((item) => [item.key, nav(item.key)]),
+    ["primary", nav("primary")],
+    ["menu", nav("menu")],
+  ]) as SiteNavLabels;
   const name = siteConfig.name[locale];
 
   return (
@@ -24,10 +33,14 @@ export function SiteHeader() {
           )}
         </Link>
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-          <SiteNav />
+          <SiteNav labels={navLabels} />
           <span aria-hidden="true" className="hidden h-5 w-px bg-parchment md:block" />
-          <LocaleSwitch />
-          <ThemeToggle />
+          <LocaleSwitch
+            labels={{ label: localeNames("label"), ne: localeNames("ne"), en: localeNames("en") }}
+          />
+          <ThemeToggle
+            labels={{ label: theme("label"), toLight: theme("toLight"), toDark: theme("toDark") }}
+          />
         </div>
       </div>
     </header>

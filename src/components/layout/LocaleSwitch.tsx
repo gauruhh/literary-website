@@ -1,17 +1,19 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
-/** Plain links (work without JavaScript) to the same page in the other interface language. */
-export function LocaleSwitch() {
-  const t = useTranslations("Locale");
+/**
+ * Plain links (work without JavaScript) to the same page in the other interface language.
+ * Strings come as props from the server (Phase 4 R6, OI-02: no message formatter in the client).
+ */
+export function LocaleSwitch({ labels }: { labels: { label: string; ne: string; en: string } }) {
   const current = useLocale();
   const pathname = usePathname();
 
   return (
-    <nav aria-label={t("label")} className="flex items-center text-sm">
+    <nav aria-label={labels.label} className="flex items-center text-sm">
       {routing.locales.map((locale, index) => {
         const isCurrent = locale === current;
         return (
@@ -33,7 +35,7 @@ export function LocaleSwitch() {
                   : "px-1.5 py-2 text-ink-muted no-underline hover:text-ink"
               }
             >
-              {t(locale)}
+              {labels[locale]}
             </Link>
           </span>
         );

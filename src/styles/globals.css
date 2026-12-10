@@ -232,6 +232,12 @@
     white-space: break-spaces;
     tab-size: 4;
   }
+  /* OI-03: italics in a literary text use Lora's real italic (loaded only when shown). */
+  .literary-text em,
+  .literary-text .doc-epigraph,
+  .literary-text .doc-dedication {
+    font-family: var(--font-lora-italic), var(--font-deva), Georgia, serif;
+  }
   .literary-text > * + * {
     margin-top: 1em;
   }

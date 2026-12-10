@@ -12,7 +12,7 @@ import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, ogLocale, pageAlternates, schemaType } from "@/lib/seo/metadata";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import { MangaReader, type ReaderLabels } from "@/features/manga/reader/MangaReader";
-import { mangaFontVariables } from "@/styles/fonts";
+import { mangaFontVariables } from "@/styles/manga-fonts";
 
 /*
  * Public chapter page (Phase 3 M4). A chapter exists here only when it is published, not in

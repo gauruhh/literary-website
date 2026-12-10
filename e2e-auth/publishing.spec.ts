@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { describeMeasure, measure, V1_LIMITS } from "../e2e/support/performance";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
 import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
@@ -212,7 +213,7 @@ test.describe("with the admin session", () => {
         .analyze();
       expect(axe.violations.map((violation) => violation.id)).toEqual([]);
       // Phase 4 R2: a centred reading column of comfortable width on every screen.
-      for (const width of [360, 768, 1280, 1920, 3440]) {
+      for (const width of [320, 360, 768, 1280, 1920, 3440]) {
         await visitor.setViewportSize({ width, height: 900 });
         const column = await visitor.getByTestId("work").evaluate((element) => {
           const rect = element.getBoundingClientRect();
@@ -564,6 +565,37 @@ test.describe("with the admin session", () => {
     await visitor.locator("header summary").click();
     await visitor.screenshot({ path: `${SHOTS}/menu-open-390.png` });
     await close();
+  });
+
+  test("reading pages stay within the V1 performance limits (Phase 4 R6)", async ({
+    page,
+  }, testInfo) => {
+    // Fresh signed-out context per page (cold cache), mobile, Slow 4G and 4x CPU.
+    for (const path of [
+      `/ne/works/${poem.slug}`,
+      `/en/works/${poem.slug}`,
+      `/ne/works/${story.slug}/chapter-one`,
+      `/en/works/${essay.slug}`,
+    ]) {
+      const context = await page
+        .context()
+        .browser()!
+        .newContext({ storageState: NO_SESSION, viewport: { width: 412, height: 823 } });
+      const result = await measure(await context.newPage(), path);
+      await context.close();
+      process.stdout.write(`${describeMeasure(path, result)}
+`);
+      void testInfo.attach(`measure ${path}`, {
+        body: JSON.stringify(result, null, 2),
+        contentType: "application/json",
+      });
+      expect(result.lcpMs, `${path} LCP`).toBeLessThanOrEqual(V1_LIMITS.lcpMs);
+      expect(result.cls, `${path} CLS`).toBeLessThanOrEqual(V1_LIMITS.cls);
+      expect(result.jsKb, `${path} initial JS`).toBeLessThanOrEqual(V1_LIMITS.jsKb);
+      expect(result.fontKb, `${path} fonts`).toBeLessThanOrEqual(V1_LIMITS.fontKb);
+      // Text pages never load the manga/PDF reader or pdf.js.
+      expect(result.lazyChunks, `${path} on-demand code`).toEqual([]);
+    }
   });
 
   test("Trash unpublishes, restore returns a draft, permanent deletion removes only that work", async ({

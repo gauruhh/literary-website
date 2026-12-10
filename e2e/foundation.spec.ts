@@ -222,7 +222,7 @@ test.describe("page widths (Phase 4 R2)", () => {
   const GUTTER_MAX = 48; // --gutter: clamp(1rem, …, 3rem)
   const WIDE_MAX = 2560; // --width-wide: 160rem
 
-  for (const width of [360, 768, 1280, 1920, 3440]) {
+  for (const width of [320, 360, 768, 1280, 1920, 3440]) {
     test(`at ${width} px: full-width chrome, wide listings, no horizontal overflow`, async ({
       page,
     }, testInfo) => {
@@ -310,6 +310,12 @@ test.describe("search metadata (Phase 4 R5)", () => {
       );
       // The preview stays out of search engines.
       await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      // One static sharing image for V1 (owner decision 2026-12-10; final image in Phase 7).
+      const image = await head.locator('meta[property="og:image"]').getAttribute("content");
+      expect(image).toMatch(/\/opengraph-image\.png/);
+      const served = await page.request.get(new URL(image!, page.url()).pathname);
+      expect(served.status()).toBe(200);
+      expect(served.headers()["content-type"]).toBe("image/png");
     }
   });
 

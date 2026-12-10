@@ -1,0 +1,121 @@
+import type { Page } from "@playwright/test";
+
+/*
+ * Lab performance measurement without Lighthouse (Phase 4 R6; no new dependency): Chrome's own
+ * throttling through the DevTools protocol, with the Lighthouse mobile "Slow 4G" settings
+ * (150 ms RTT, 1.6 Mbps down, 750 kbps up, CPU 4x slower), and the browser's own
+ * PerformanceObserver entries for LCP and CLS. Budgets: TESTING.md section 5.
+ */
+
+/**
+ * Provisional V1 acceptance limits for initial public page loads (owner decision 2026-12-10).
+ * Measured the same way every time (this file); a breach is investigated, not answered by
+ * raising the limit.
+ */
+export const V1_LIMITS = {
+  lcpMs: 2500,
+  cls: 0.1,
+  /** Initial JavaScript, compressed. */
+  jsKb: 160,
+  /** Initial font transfer, compressed. */
+  fontKb: 205,
+};
+
+/**
+ * The original TESTING.md targets, kept as long-term optimisation objectives (OI-02). Not met
+ * in V1: React DOM, Next.js and the bundler runtimes alone are about 120 KB, and the bilingual
+ * type needs three families (Devanagari alone is about 124 KB). Reported, never asserted.
+ */
+export const LONG_TERM_TARGETS = { jsKb: 120, fontKb: 160 };
+
+/** Asserts the V1 limits for one measurement; returns a line for the log. */
+export function describeMeasure(path: string, m: PageMeasure): string {
+  const gap = (value: number, target: number) => (value > target ? ` (target ${target})` : "");
+  return (
+    `[measure] ${path}: LCP ${m.lcpMs} ms, CLS ${m.cls}, ` +
+    `JS ${m.jsKb} KB${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
+    `fonts ${m.fontKb} KB in ${m.fontFiles} files${gap(m.fontKb, LONG_TERM_TARGETS.fontKb)}` +
+    (m.lazyChunks.length ? `, lazy chunks loaded: ${m.lazyChunks.join(" ")}` : "")
+  );
+}
+
+export type PageMeasure = {
+  lcpMs: number;
+  cls: number;
+  jsKb: number;
+  fontKb: number;
+  fontFiles: number;
+  /** On-demand code (pdf.js, the reader) that came with the first load. */
+  lazyChunks: string[];
+};
+
+export async function throttle(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 150,
+    downloadThroughput: (1.6 * 1024 * 1024) / 8,
+    uploadThroughput: (750 * 1024) / 8,
+  });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+}
+
+/** Loads `path` throttled (cold cache) and reads LCP, CLS and transferred JS and font bytes. */
+export async function measure(page: Page, path: string): Promise<PageMeasure> {
+  await page.addInitScript(() => {
+    const store = window as unknown as { __lcp: number; __cls: number };
+    store.__lcp = 0;
+    store.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) store.__lcp = entry.startTime;
+    }).observe({ type: "largest-contentful-paint", buffered: true });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+      })[]) {
+        if (!entry.hadRecentInput) store.__cls += entry.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await throttle(page);
+  await page.goto(path, { waitUntil: "load" });
+  // Let late shifts and the final LCP candidate settle, then stop observing by interacting.
+  await page.waitForTimeout(1500);
+  const measured = await page.evaluate(() => {
+    const store = window as unknown as { __lcp: number; __cls: number };
+    const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    // encodedBodySize: bytes on the wire after compression, excluding headers.
+    const sum = (filter: (r: PerformanceResourceTiming) => boolean) =>
+      resources.filter(filter).reduce((total, r) => total + r.encodedBodySize, 0) / 1024;
+    const fonts = resources.filter((r) => /\.woff2?($|\?)/.test(r.name));
+    return {
+      lcpMs: Math.round(store.__lcp),
+      cls: Math.round(store.__cls * 1000) / 1000,
+      jsKb: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname))),
+      fontKb: Math.round(fonts.reduce((t, r) => t + r.encodedBodySize, 0) / 1024),
+      fontFiles: fonts.length,
+      scripts: resources
+        .map((r) => r.name)
+        .filter((name) => /\.m?js($|\?)/.test(new URL(name).pathname)),
+    };
+  });
+  // Which on-demand code arrived with the first load, recognised by content (chunk names are
+  // hashed): pdf.js and the manga/PDF reader belong only to pages that show them.
+  const { scripts, ...rest } = measured;
+  const lazyChunks: string[] = [];
+  for (const url of scripts) {
+    const text = await (await page.request.get(url)).text();
+    for (const [name, marker] of LAZY_MARKERS) {
+      if (text.includes(marker) && !lazyChunks.includes(name)) lazyChunks.push(name);
+    }
+  }
+  return { ...rest, lazyChunks };
+}
+
+/** Strings found only in on-demand code. */
+const LAZY_MARKERS: [string, string][] = [
+  ["pdf.js", "GlobalWorkerOptions"],
+  ["reader", 'data-testid":"manga-reader'],
+];

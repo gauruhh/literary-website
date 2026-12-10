@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useMessages } from "next-intl";
 
 export default function ErrorBoundary({
   reset,
@@ -8,7 +8,9 @@ export default function ErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const t = useTranslations("Error");
+  // Fixed texts without placeholders: read directly, without the message formatter (OI-02).
+  const { Error: text } = useMessages() as { Error: Record<"title" | "body" | "retry", string> };
+  const t = (key: "title" | "body" | "retry") => text[key];
   return (
     <div role="alert" className="mx-auto max-w-2xl px-5 py-24 text-center sm:px-8">
       <h1 className="text-4xl text-ink">{t("title")}</h1>

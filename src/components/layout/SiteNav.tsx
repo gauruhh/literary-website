@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
@@ -17,8 +17,10 @@ function isActive(pathname: string, href: string) {
  * page. The disclosure is a native <details>, so it opens before hydration and without
  * JavaScript (OI-17); the script adds Escape to close, focus return and closing on navigation.
  */
-export function SiteNav() {
-  const t = useTranslations("Nav");
+export type SiteNavLabels = Record<(typeof NAV_ITEMS)[number]["key"] | "primary" | "menu", string>;
+
+export function SiteNav({ labels }: { labels: SiteNavLabels }) {
+  const t = (key: keyof SiteNavLabels) => labels[key];
   const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);

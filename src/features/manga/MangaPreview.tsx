@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActionButton } from "@/features/publishing/forms";
 import { publishChapter } from "@/features/publishing/actions";
-import { mangaFontVariables } from "@/styles/fonts";
+import { mangaFontVariables } from "@/styles/manga-fonts";
 import { MangaReader, type ReaderLabels } from "./reader/MangaReader";
 import { getMangaDraft } from "./queries";
 

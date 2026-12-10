@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { useEffect, useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "./ThemeScript";
 
@@ -28,8 +27,12 @@ function readStoredTheme(): Theme | null {
   }
 }
 
-export function ThemeToggle() {
-  const t = useTranslations("Theme");
+export function ThemeToggle({
+  labels,
+}: {
+  /** From the server (OI-02): the neutral label and the two actions. */
+  labels: { label: string; toLight: string; toDark: string };
+}) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   // Follow OS changes until the reader makes an explicit choice.
@@ -60,7 +63,7 @@ export function ThemeToggle() {
     }
   }
 
-  const label = theme === null ? t("label") : theme === "dark" ? t("toLight") : t("toDark");
+  const label = theme === null ? labels.label : theme === "dark" ? labels.toLight : labels.toDark;
 
   return (
     <button
