@@ -366,6 +366,28 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   const refreshed = await authToken({ refresh_token: first.refresh_token }, "refresh_token");
   expect(refreshed.passwordAt).toBe(first.passwordAt);
 
+  // An avatar file, uploaded with the reader's own token (storage policy: own folder only), so
+  // the deletion has a file to remove.
+  const pixel = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const upload = await fetch(`${supabaseUrl()}/storage/v1/object/avatars/${userId}/avatar.png`, {
+    method: "POST",
+    headers: {
+      apikey: publishableKey(),
+      Authorization: `Bearer ${refreshed.access_token}`,
+      "Content-Type": "image/png",
+    },
+    body: pixel,
+  });
+  expect(upload.status).toBe(200);
+  expect(
+    sql(
+      `select count(*) from storage.objects where bucket_id = 'avatars' and name = ${quote(`${userId}/avatar.png`)}`,
+    ),
+  ).toBe("1");
+
   // Deletion: refused with a wrong password, then done with the right one.
   await page.goto("/en/account");
   let remove = page.locator('[data-testid="delete-account-form"][data-ready]');
