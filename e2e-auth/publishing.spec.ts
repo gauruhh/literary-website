@@ -537,6 +537,9 @@ test.describe("with the admin session", () => {
       await visitor.setViewportSize({ width, height: 900 });
       await visitor.goto(path);
       await expect(visitor.locator("main")).toBeVisible();
+      // Listings stream in after the static shell: capture them loaded, not the fallback.
+      await expect(visitor.getByTestId("catalogue-loading")).toHaveCount(0);
+      await expect(visitor.getByTestId("catalogue-unavailable")).toHaveCount(0);
       await visitor.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
     }
     await visitor.setViewportSize({ width: 390, height: 800 });

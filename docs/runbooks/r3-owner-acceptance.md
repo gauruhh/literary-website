@@ -43,3 +43,21 @@ are fabricated placeholder pages, at the widths shown in their file names.
 
 Reply "R3 accepted", or give the check number and what you would like changed. The owner's
 acceptance is required to close R3; Claude does not record it without that reply.
+
+## Result (2026-12-10): delegated acceptance
+
+The owner delegated the objective functional and visual acceptance to Claude (directive
+2026-12-10); subjective artistic approval is reserved for Phase 7.
+
+- **Automated:** final runs for f9a68e5. CI 48446668901: 315 unit, 215 E2E (17 skipped). Admin auth 48446668844: 94/94.
+- **Defects found and fixed during verification:**
+  - note references had a zero-height hit area, because the base styles give `<sup>` line-height 0 (pre-existing; now a 24 px target, asserted at 1280 and 390 px);
+  - two test faults: the Nepali note digits, and substring name matching.
+- **Screenshot review** (`placeholder-screenshots`, Admin auth 48446668844), against DESIGN.md 5a and the reading-mode notes:
+  1. **Full width:** header, footer and masthead run edge to edge. The series page lists across the full width. No horizontal overflow. Pass.
+  2. **Reading comfort:** poem, story and chapter columns are centred at about 48 rem with comfortable lines. The verse spacing in the story is preserved exactly. The essay note sits in the right margin at 1600 px. Pass.
+  3. **Mobile:** the chapter at 390 px reads in a single column. The contents menu opens as a numbered list over the page. Pass.
+  4. **Structure:** matches the hybrid layout (full / wide / reading / viewport). The visual identity is unchanged. Pass.
+- **Follow-ups (not blocking):**
+  - The home and Poetry screenshots captured the loading notice, because the test didn't wait for the listing. The screenshot test now waits for the listing to load.
+  - The footer copy "Foundation preview. No real works have been published yet." is out of date now that listings show published works. It is launch copy, to be decided with the site name (OI-13, Phase 7).

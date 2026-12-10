@@ -254,7 +254,7 @@ All six milestones complete; final review `docs/security/phase-3-review.md`. Ope
 
 ## Phase 4: Reading experiences (≈ 2 weeks)
 
-**Implementation plan:** `docs/plans/phase-4-plan.md`, **approved by the owner 2026-12-07** (OI-11 deferred to after V1; artistic refinement to Phase 7). Status: in progress. **R1 complete 2026-12-09** (OI-26 resolved: CI 47672567928, Admin auth 47672567868). **R2 complete 2026-12-09** (hybrid full-width layout, database-backed home and listings; CI 48307076083, Admin auth 48307075917). Selected = three newest works for V1; design skills: neither installed (`docs/status/2026-12-10-design-skills-evaluation.md`).
+**Implementation plan:** `docs/plans/phase-4-plan.md`, **approved by the owner 2026-12-07** (OI-11 deferred to after V1; artistic refinement to Phase 7). Status: in progress. **R1 complete 2026-12-09** (OI-26 resolved: CI 47672567928, Admin auth 47672567868). **R2 complete 2026-12-09** (hybrid full-width layout, database-backed home and listings; CI 48307076083, Admin auth 48307075917). **R3 complete 2026-12-10** (text readers, OI-17 closed; delegated acceptance; CI 48446668901, Admin auth 48446668844). Selected = three newest works for V1; design skills: neither installed (`docs/status/2026-12-10-design-skills-evaluation.md`).
 
 Homepage (selected and recent), form listings, the poem reader (book layout, prev/next in collection), the story reader (chapters, TOC, resume), the essay layout (side-notes), the manga reader (scroll/paged/spread, RTL, preload, gestures), the PDF viewer (lazy react-pdf), collections and series pages, reading-time display, SEO (metadata, JSON-LD, sitemap, robots, hreflang, OG images with Devanagari), and tag-based cache invalidation.
 
