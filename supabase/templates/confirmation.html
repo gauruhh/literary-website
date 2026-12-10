@@ -1,5 +1,12 @@
 <!-- Sign-up confirmation (Phase 5 C1). Placeholder site name until the owner chooses one. -->
 <h2>इमेल ठेगाना पुष्टि गर्नुहोस् · Confirm your email address</h2>
 <p>यो ठेगानाबाट खाता बनाउन तलको लिङ्क खोल्नुहोस्। तपाईंले खाता बनाउनुभएको होइन भने यो इमेल बेवास्ता गर्नुहोस्।</p>
-<p>To finish creating your account, open the link below. If you did not sign up, ignore this email.</p>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next={{ .RedirectTo | urlquery }}">पुष्टि गर्नुहोस् · Confirm</a></p>
+<p>
+  To finish creating your account, open the link below. If you did not sign up, ignore this email.
+</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next={{ .RedirectTo | urlquery }}"
+    >पुष्टि गर्नुहोस् · Confirm</a
+  >
+</p>

@@ -10,6 +10,7 @@ import {
   messageForAuthError,
   newPasswordFormSchema,
   signInSchema,
+  emailAnswer,
   signUpSchema,
   type AccountMessageKey,
 } from "./schema";
@@ -65,13 +66,8 @@ export async function signUp(
       data: { display_name: displayName, locale },
     },
   });
-  if (error) {
-    const message = messageForAuthError(error, "checkEmail");
-    // An existing address gets the same answer as a new one (no account enumeration).
-    if (message === "checkEmail") return { ok: true, message };
-    return { message };
-  }
-  return { ok: true, message: "checkEmail" };
+  // An existing or just-used address gets the same answer as a new one (no enumeration).
+  return emailAnswer(error, "checkEmail");
 }
 
 export async function signIn(
@@ -124,8 +120,7 @@ export async function requestPasswordReset(
     redirectTo: destination(`/${locale}/account/new-password`),
   });
   // Same answer whether or not the address has an account; only rate limiting is told apart.
-  const message = messageForAuthError(error, "resetSent");
-  return message === "resetSent" ? { ok: true, message } : { message };
+  return emailAnswer(error, "resetSent");
 }
 
 /** Sets a new password in the session a recovery link started (or a signed-in session). */

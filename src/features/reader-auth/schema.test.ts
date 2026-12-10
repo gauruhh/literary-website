@@ -7,6 +7,7 @@ import {
   newPasswordSchema,
   nextPathSchema,
   signInSchema,
+  emailAnswer,
   signUpSchema,
 } from "./schema";
 
@@ -116,5 +117,28 @@ describe("afterConfirm", () => {
   it("sends recovery links to the new-password form", () => {
     expect(afterConfirm("recovery", "en")).toBe("/en/account/new-password");
     expect(afterConfirm("signup", "ne")).toBe("/ne/account?welcome=1");
+  });
+});
+
+describe("emailAnswer (no account enumeration at sign-up and reset)", () => {
+  it("answers a re-send limit for the same address exactly like success", () => {
+    for (const success of ["checkEmail", "resetSent"] as const) {
+      const ok = emailAnswer(null, success);
+      expect(ok).toEqual({ ok: true, message: success });
+      expect(emailAnswer({ status: 429, code: "over_email_send_rate_limit" }, success)).toEqual(ok);
+      expect(emailAnswer({ status: 422, code: "user_already_exists" }, success)).toEqual(ok);
+      expect(emailAnswer({ status: 422, code: "email_exists" }, success)).toEqual(ok);
+    }
+  });
+
+  it("tells apart only the password rule and a general request limit", () => {
+    expect(emailAnswer({ status: 422, code: "weak_password" }, "checkEmail")).toEqual({
+      ok: false,
+      message: "passwordRule",
+    });
+    expect(emailAnswer({ status: 429, code: "over_request_rate_limit" }, "resetSent")).toEqual({
+      ok: false,
+      message: "rateLimited",
+    });
   });
 });

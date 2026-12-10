@@ -108,3 +108,19 @@ export function messageForAuthError(
   if (error.code === "weak_password") return "passwordRule";
   return fallback;
 }
+
+/**
+ * The answer for an Auth error when an email was asked for (sign-up confirmation or password
+ * reset). Auth limits how often it re-sends to the *same address*
+ * (`over_email_send_rate_limit`); telling that apart would reveal that the address exists or
+ * was just used, so it gets the normal answer, as does an address that already has an account.
+ * Only the password rule and a general request limit are told apart.
+ */
+export function emailAnswer(
+  error: AuthErrorLike,
+  success: "checkEmail" | "resetSent",
+): { ok: boolean; message: AccountMessageKey } {
+  if (error?.code === "over_email_send_rate_limit") return { ok: true, message: success };
+  const message = messageForAuthError(error, success);
+  return { ok: message === success, message };
+}
