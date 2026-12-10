@@ -490,7 +490,20 @@ test.describe("with the admin session", () => {
       await visitor.setViewportSize({ width, height: 800 });
       await expect(sidenote).toBeHidden();
       // The essay is in Nepali, so its note numbers use Devanagari digits (by design).
-      await text.getByRole("link", { name: "Note १", exact: true }).click();
+      const reference = text.getByRole("link", { name: "Note १", exact: true });
+      // A real target: visible, with at least 24 px of clickable area around the small number.
+      const target = await reference.evaluate((element) => {
+        const r = element.getBoundingClientRect();
+        const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+        return [
+          [-11, 0],
+          [11, 0],
+          [0, -11],
+          [0, 11],
+        ].every(([dx, dy]) => element.contains(document.elementFromPoint(x + dx!, y + dy!)));
+      });
+      expect(target, `24 px note target at ${width}`).toBe(true);
+      await reference.click();
       await expect(visitor).toHaveURL(/#fn-1$/);
       await expect(visitor.locator("#fn-1")).toBeInViewport();
       await text.getByRole("link", { name: "Back to note १ in the text", exact: true }).click();

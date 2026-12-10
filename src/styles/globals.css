@@ -277,9 +277,23 @@
   }
   .literary-text .doc-footnote-ref a {
     display: inline-block;
+    position: relative;
     min-width: 1.5em;
     padding-inline: 0.15em;
     text-align: center;
+    /* The base styles give <sup> line-height 0, which collapsed this box to zero height: the
+       number showed but could not be clicked reliably. */
+    line-height: 1;
+  }
+  /* A 24 px hit area around the small number, without changing the line spacing. */
+  .literary-text .doc-footnote-ref a::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: max(100%, 1.5rem);
+    block-size: max(100%, 1.5rem);
+    transform: translate(-50%, -50%);
   }
   /* Essay side-notes (Phase 4 R3): a visual copy of each note in the right margin, only where
      the reading column leaves room for it; the notes list below stays. */
