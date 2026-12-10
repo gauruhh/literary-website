@@ -65,8 +65,8 @@ Architectural decisions and their reasons are recorded as ADRs in `ARCHITECTURE.
   the proxy, and server-side admin authorisation helpers.
 - Generated database types (`src/lib/supabase/database.types.ts`), checked by CI against the
   migrations.
-- An encrypted nightly backup workflow (inactive until the owner adds its secrets) and
-  restore runbooks.
+- Encrypted backups (active): the database nightly (artifacts kept 30 days) and media,
+  originals included, weekly (kept 15 days) and on demand; restore runbooks.
 
 **Phase 3: authoring (in progress)**
 - Milestone 1: an English-only admin area at `/admin` with email/password sign-in, TOTP
@@ -128,7 +128,7 @@ Database tests (pgTAP), SQL lint and type generation run only in CI (`TESTING.md
 | `ci.yml` | Pushes to `develop`/`main` and PRs that change app code | Typecheck · lint · format · unit, then build, client-bundle secret scan, E2E and axe on Chromium, Firefox and WebKit |
 | `database.yml` | Changes under `supabase/`, the generated types, or the workflow itself | Ephemeral local Supabase: apply all migrations, pgTAP, `db lint`, type generation and a diff against the committed types |
 | `admin-auth.yml` | Changes to admin, auth, session, security or proxy code, dependencies, migrations or Auth config | Ephemeral local Supabase: real sign-in, TOTP enrolment and step-up, token claims, MFA enforcement in RLS, role revocation (Chromium) |
-| `backup.yml` | Nightly and on demand | Encrypted logical dump (inactive until secrets exist) |
+| `backup.yml` | Database nightly, media weekly, and on demand | Encrypted database dump (30-day artifacts) and media with originals (15-day artifacts) |
 
 Docs-only changes don't trigger CI. A newer push cancels the older run on the same branch.
 Dependabot opens grouped update PRs monthly, after a cooldown.

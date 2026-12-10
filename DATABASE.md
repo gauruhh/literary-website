@@ -179,8 +179,13 @@ back. **Never** run `supabase test db --linked`.
 fails if the committed file differs from types generated from the migrations.
 
 **Backups and recovery:** see `docs/runbooks/backup-restore.md`. In short: a nightly encrypted
-(`age`) logical dump via `.github/workflows/backup.yml` (inactive until the owner adds two
-secrets), 30-day retention, RPO ≤ 24 h, a restore drill before launch, `work_revisions` for
+(`age`) logical dump via `.github/workflows/backup.yml` (**active**: secrets configured by the
+owner; first verified run 47082795361, 2026-12-03), kept as artifacts for **30 days**, RPO ≤ 24 h;
+a **weekly** encrypted copy of media (originals and derived files, each checked against
+`media.sha256`), kept **15 days**, RPO ≤ 7 days; an on-demand run with originals before and after
+every migration; the owner keeps downloaded copies locally beyond artifact expiry; the full
+hosted restoration rehearsal (Option B) is mandatory before launch and before valuable originals
+are uploaded; `work_revisions` for
 content mistakes, and soft delete for works.
 
 ## 9. Administrator bootstrap

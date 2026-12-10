@@ -1,6 +1,8 @@
 # Phase 5 (readers and community): implementation plan
 
 Status: **approved by the owner 2026-12-10, with the revised comment policy below (post-moderation)**; implementation in progress. Phase 4 was approved as complete on 2026-12-10. **C1 complete 2026-12-10** (CI 48497887726; Admin auth 48497887759, 103/103, the reader-account journey with real emails through Mailpit); **accepted by the owner 2026-12-10**; hosted acceptance (email settings, templates, URLs, one live sign-up and reset) outstanding with the owner (`docs/runbooks/phase-5-c1-live-check.md`). **C2a complete 2026-12-10** (Admin auth 48539268644 and 48542325909, 104/104; CI 48539268371, 256 E2E): display name, language and theme, JSON export, own-account deletion. Verified end to end:
+
+**Update 2026-12-11:** migration 13 applied by the owner 2026-12-10 and verified read-only; post-migration Backup 48551719879 (originals) verified (hosted completion record: `docs/runbooks/apply-migration-13.md`). C3 and C4 implemented; their CI verification found and fixed an ambiguous embed (PGRST201) and is in progress; the V1 font limit on Nepali work pages needs an owner decision (ROADMAP OI-41). C7 proposed.
 - deletion needs the password (a wrong one is refused) and an explicit confirmation;
 - it removes the avatar file, then nothing of the reader remains (auth user, sessions, profile, settings, comments, reactions, reports, limiter events, avatar objects);
 - the old refresh token stops working and sign-in fails;
@@ -43,6 +45,7 @@ server-side limiter in the actions, plus a CAPTCHA on sign-up.
 | C4 | Comments and moderation | Post-moderated plain-text comments (section "Revised comment policy"): public at once for email-verified readers after the database checks; edit and delete your own, with a localised "Edited" mark; reports. Administrator view: reported and recent comments; hide, remove, mark spam, restore; all audited. **Immediate publication is enabled only together with the C5 database limits**: C4 and C5 ship their database part as one migration, and the comment form goes live only after it is applied | FR-15, SR-13; journey 6 |
 | C5 | Abuse protection | OI-21: limits enforced **in the database**, so direct API requests cannot skip them: comments and edits per minute and per day, links per comment, identical repeats; reactions as today. The limiter counts attempts in its own table (not existing rows), so delete-and-repost cannot reset it. Server actions add zod validation, a honeypot and friendly errors. Turnstile on sign-up and comment: approved in principle, **activated only after the review in owner decision 2** | SR-08, ST-13, OI-21 |
 | C6 | Verification and review | Journeys 3 and 6 in Chromium, WebKit and Firefox; ST-05, ST-06, ST-11 and ST-13; axe on every new page; cache headers of work pages with signed-in readers; performance limits unchanged on reading pages; Phase 5 security review | Phase 5 AC |
+| C7 | Protected literary works (**proposed**, owner requirement 2026-12-11; not authorised for implementation) | Every published work stays in the catalogue; public or protected (signed-in, email-verified account plus the work's own access key). Enforced in the database (one access rule for text, chapters, manga, media, comments and reactions), bcrypt key hashes, account-bound grants invalidated by key changes, per-account and per-work limits, no protected content in shared caches, metadata, sitemap, search or exports. Plan, security design and decisions D1–D10: `docs/plans/phase-5-c7-protected-works.md` | Owner requirement 2026-12-11 |
 
 ## Owner decisions (2026-12-10)
 
@@ -101,6 +104,39 @@ direct requests (ST-05); stored XSS (comments rendered as text only, ST-11); spa
 client islands or `no-store` responses); no account enumeration (sign-up, sign-in and reset
 give the same answer whether or not the address exists); genuine password re-authentication
 before deletion.
+
+## Clarifications (owner, 2026-12-11)
+
+- **Turnstile:** the complete review (`docs/security/turnstile-review.md`) comes before any
+  activation. **Scope conflict for the owner's decision:** this plan (decision 2) names sign-up
+  and the comment form; the review recommends sign-up (and reset, if abuse appears), not
+  comments (every comment already needs a confirmed account and passes the database limits).
+  Enabling CAPTCHA in Supabase Auth applies to every password sign-in, including the
+  administrator's, so activation must keep **administrator sign-in compatible**: the widget on
+  `/admin/login`, Cloudflare's test keys in CI, and TOTP unchanged.
+- **Avatars (C2b):** optional; at most 1 MiB uploaded; JPEG, PNG or WebP only; re-encoded on the
+  server with the existing `sharp` (metadata stripped, fixed small size, WebP) before storage in
+  the reader's own `avatars/{id}/` folder; never shown on reading pages from a third-party
+  origin (NFR-11); removed with the account.
+- **FR-18 and language:** FR-18 covers the **theme**: per device, and per account when signed
+  in. Resolution, implemented in C2:
+  - at sign-in, the account's theme is applied in that browser;
+  - while signed in, the header's theme switch also saves to the account.
+  
+  The **interface language** follows the address (FR-19, ADR-017):
+  - the account's language preference applies at sign-in (the destination opens in that
+    language) and on the account page;
+  - a new account's preference is the language used at sign-up (set when the email is
+    confirmed), so English readers are not sent to Nepali;
+  - a remembered language for visitors stays after V1 (OI-11).
+- **Screen readers (release gate, reconciled):** NVDA with Chrome or Firefox on Windows, TalkBack
+  with Chrome on Android, VoiceOver with Safari on iPhone (ROADMAP OI-09, Phase 8). Before
+  launch, not blocking Phase 5.
+- **Cross-browser:** journeys 3 and 6 in Chromium, WebKit and Firefox stay a Phase 5 acceptance
+  criterion (C6). The authenticated suite runs Chromium only today, so C6 adds the other two
+  engines for these journeys.
+- **TBT** stays a tracked diagnostic (200 ms reference), not a V1 gate. Enforced: LCP, CLS, JS
+  and fonts. The font limit needs a decision first (OI-41).
 
 ## Still to decide (later, not blocking C1)
 

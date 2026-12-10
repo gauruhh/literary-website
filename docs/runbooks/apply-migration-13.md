@@ -99,6 +99,28 @@ changes nothing. Send Claude the error output, which contains no password.
    - the advisors show nothing new.
 2. Run **Backup** again (post-migration backup).
 
+## Hosted completion record
+
+Recorded separately from the implementation and CI verification. **Hosted completion:
+2026-12-10.** Applied by the owner; every check below by Claude, read-only, except the backup
+(an existing workflow, started on the owner's authorisation).
+
+| Step | Result |
+|---|---|
+| Applied | Migration `20261211120000_reader_engagement` is listed on the hosted project (now the newest) |
+| No other change in between | Counts equal the pre-migration record: works 11, chapters 4, revisions 58, audit 102 (last entry 2026-12-06 14:29 UTC, so the migration wrote no audit entry), media 30, profiles 1, roles 1, comments 0, reactions 0, reports 0; `private.rate_events` empty |
+| Function bodies equal the reviewed file | MD5 of each body on the hosted project equals the body in the file (SHA-256 `32A62560…08AB0`) for all nine: `private.take_rate`, `is_email_confirmed`, `check_comment_body`, `comments_before_insert`, `comments_before_update`, `audit_comment_removal`, `reactions_before_insert`, `delete_own_account`, and `public.delete_own_account` |
+| Function properties | Definer functions (`take_rate`, `is_email_confirmed`, `audit_comment_removal`, `private.delete_own_account`) have `search_path=""`; `public.delete_own_account` is an invoker; **anon can execute none of the nine**; `audit_comment_removal` is not executable by readers either |
+| Policies | Comments: "approved on public works, own, or admin" (select), "readers add public comments to open works" (insert), "edit own public, or admin moderates" (update), "delete own, or admin" (delete); the two replaced policies are gone |
+| Triggers | Comments: before insert, before update, count, moderation audit, **removal audit** (new); reactions: before insert, count |
+| Limiter table | `private.rate_events`: RLS on, **no grants** to anon, authenticated or public; not reachable through the API (the hosted API exposes only `public` and `graphql_public`) |
+| Types | The hosted public schema generates the same tables and the same 37 functions as the committed `database.types.ts`; `delete_own_account` has the same signature |
+| Advisors | Security: new INFO `rls_enabled_no_policy` on `private.rate_events` (**by design**: no direct access; only the definer `take_rate` writes it); the existing WARN `auth_leaked_password_protection` (OI-23, accepted). Performance: new INFO `no_primary_key` on `private.rate_events` (**by design**: append-only event log, read through its index) and `unused_index` on `rate_events_user_action_idx` (empty table; expected, as OI-24). Nothing else new |
+| Post-migration backup | ✅ **Backup 48551719879** (2026-12-10 13:01 UTC, originals included): database `db-backup-20261210T130134Z.tar.gz.age` (4 files, sha256 `e60aceda…3f149`, kept until 2027-01-09); media `media-backup-20261210T130134Z.tar.gz.age` (30 recorded: 9 originals, 21 derived, all present and matching; 31 files; sha256 `f2911dd2…81ef`, kept until 2026-12-25); 4 storage policies saved; temporary files shredded; log scanned: secrets appear only masked (`***`), no connection string, key or token |
+
+Application code using the migration (C2a to C4) is verified in CI against the same file; its
+hosted use waits for a deployment, which needs separate approval.
+
 ## Release gates (unchanged)
 
 - **Option B:** a full hosted database and media restoration rehearsal, before launch and
