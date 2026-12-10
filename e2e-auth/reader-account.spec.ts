@@ -1,6 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { accessTokenFromCookies, decodeJwt, env } from "./support";
+import {
+  accessTokenFromCookies,
+  decodeJwt,
+  env,
+  publishableKey,
+  quote,
+  sql,
+  supabaseUrl,
+} from "./support";
 
 /*
  * Phase 5 C1: reader accounts against the LOCAL Supabase stack, with real emails caught by
@@ -262,4 +270,140 @@ test("narrow screens: the account link is in the Contents menu and nothing overf
   await page.locator("summary").filter({ hasText: "Contents" }).click();
   await page.getByTestId("menu-account-link").click();
   await expect(page).toHaveURL(/\/en\/account\/sign-in$/);
+});
+
+/** A password sign-in through the Auth API: the tokens, and the `amr` password time. */
+async function authToken(body: Record<string, string>, grant: "password" | "refresh_token") {
+  const response = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=${grant}`, {
+    method: "POST",
+    headers: { apikey: publishableKey(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  expect(response.status).toBe(200);
+  const tokens = (await response.json()) as { access_token: string; refresh_token: string };
+  const amr = decodeJwt(tokens.access_token).amr as { method: string; timestamp: number }[];
+  return { ...tokens, passwordAt: amr.find((entry) => entry.method === "password")?.timestamp };
+}
+
+test("C2: profile, preferences, export, and deleting the account leaves nothing behind", async ({
+  page,
+}) => {
+  await page.context().clearCookies();
+  await fillSignIn(page, "en", reader.email, reader.newPassword);
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await axe(page);
+  const userId = sql(`select id from auth.users where email = ${quote(reader.email)}`);
+  expect(userId).toMatch(/^[0-9a-f-]{36}$/);
+
+  // Display name.
+  const renamed = "Placeholder reader, renamed (fabricated)";
+  const profile = page.locator('[data-testid="profile-form"][data-ready]');
+  await profile.locator('input[name="displayName"]').fill(renamed);
+  await profile.locator('button[type="submit"]').click();
+  await expect(page.getByTestId("profile-message")).toHaveText("Saved.");
+  expect(sql(`select display_name from public.profiles where id = ${quote(userId)}`)).toBe(renamed);
+
+  // Theme applies at once; a new language reopens the account page in it.
+  let preferences = page.locator('[data-testid="preferences-form"][data-ready]');
+  await preferences.locator('input[name="preferredTheme"][value="dark"]').check();
+  await preferences.locator('input[name="preferredLocale"][value="en"]').check();
+  await preferences.locator('button[type="submit"]').click();
+  await expect(page.getByTestId("preferences-message")).toHaveText("Saved.");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  preferences = page.locator('[data-testid="preferences-form"][data-ready]');
+  await preferences.locator('input[name="preferredTheme"][value="light"]').check();
+  await preferences.locator('input[name="preferredLocale"][value="ne"]').check();
+  await preferences.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/ne\/account\?saved=1$/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    sql(
+      `select preferred_locale || ',' || preferred_theme from public.profile_settings where user_id = ${quote(userId)}`,
+    ),
+  ).toBe("ne,light");
+
+  // Fabricated engagement on a published work, so the export and the deletion have rows to show.
+  const workId = sql(
+    "select id from public.works where status = 'published' and deleted_at is null order by created_at limit 1",
+  );
+  expect(workId).toMatch(/^[0-9a-f-]{36}$/);
+  sql(`insert into public.comments (work_id, user_id, body, status)
+       values (${quote(workId)}, ${quote(userId)}, 'Placeholder comment (fabricated).', 'approved')`);
+  sql(`insert into public.reactions (work_id, user_id, kind)
+       values (${quote(workId)}, ${quote(userId)}, 'loved')`);
+
+  // Export: private, a file, the reader's own data only, never who moderated.
+  const exported = await page.request.get("/en/account/export");
+  expect(exported.status()).toBe(200);
+  expect(exported.headers()["cache-control"]).toContain("no-store");
+  expect(exported.headers()["content-disposition"]).toContain("attachment");
+  const text = await exported.text();
+  expect(text).not.toContain("moderated_by");
+  const data = JSON.parse(text) as {
+    account: { id: string; email: string };
+    profile: { display_name: string };
+    settings: { preferred_locale: string };
+    comments: { body: string }[];
+    reactions: { kind: string }[];
+  };
+  expect(data.account).toMatchObject({ id: userId, email: reader.email });
+  expect(data.profile.display_name).toBe(renamed);
+  expect(data.settings.preferred_locale).toBe("ne");
+  expect(data.comments.map((comment) => comment.body)).toEqual([
+    "Placeholder comment (fabricated).",
+  ]);
+  expect(data.reactions.map((reaction) => reaction.kind)).toEqual(["loved"]);
+  const anonymous = await page.context().browser()!.newContext();
+  const refused = await anonymous.request.get("/en/account/export", { maxRedirects: 0 });
+  expect(refused.status()).toBe(303);
+  expect(refused.headers()["location"]).toBe("/en/account/sign-in");
+  await anonymous.close();
+
+  // Refreshing a token keeps the time of the password sign-in (deletion needs a recent one).
+  const first = await authToken({ email: reader.email, password: reader.newPassword }, "password");
+  expect(first.passwordAt).toBeGreaterThan(0);
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  const refreshed = await authToken({ refresh_token: first.refresh_token }, "refresh_token");
+  expect(refreshed.passwordAt).toBe(first.passwordAt);
+
+  // Deletion: refused with a wrong password, then done with the right one.
+  await page.goto("/en/account");
+  let remove = page.locator('[data-testid="delete-account-form"][data-ready]');
+  await remove.locator('input[name="password"]').fill(`${reader.newPassword}-wrong`);
+  await remove.locator('input[name="confirm"]').check();
+  await remove.locator('button[type="submit"]').click();
+  await expect(page.getByTestId("delete-message")).toHaveText(/not correct/);
+  expect(sql(`select count(*) from auth.users where id = ${quote(userId)}`)).toBe("1");
+
+  remove = page.locator('[data-testid="delete-account-form"][data-ready]');
+  await remove.locator('input[name="password"]').fill(reader.newPassword);
+  await remove.locator('input[name="confirm"]').check();
+  await remove.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/en\/account\/sign-in\?deleted=1$/);
+  await expect(page.getByTestId("account-deleted")).toBeVisible();
+  expect(await accessTokenFromCookies(page.context())).toBeNull();
+
+  const id = quote(userId);
+  expect(
+    sql(`select (select count(*) from auth.users where id = ${id})
+              + (select count(*) from auth.sessions where user_id = ${id})
+              + (select count(*) from public.profiles where id = ${id})
+              + (select count(*) from public.profile_settings where user_id = ${id})
+              + (select count(*) from public.comments where user_id = ${id})
+              + (select count(*) from public.reactions where user_id = ${id})
+              + (select count(*) from public.comment_reports where reporter_id = ${id})
+              + (select count(*) from private.rate_events where user_id = ${id})
+              + (select count(*) from storage.objects where bucket_id = 'avatars' and name like ${quote(`${userId}/%`)})`),
+  ).toBe("0");
+
+  // The old session's refresh token is gone with the account.
+  const stale = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST",
+    headers: { apikey: publishableKey(), "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshed.refresh_token }),
+  });
+  expect(stale.status).toBeGreaterThanOrEqual(400);
+
+  await fillSignIn(page, "en", reader.email, reader.newPassword);
+  await expect(message(page)).toHaveText(/Sign-in failed/);
 });
