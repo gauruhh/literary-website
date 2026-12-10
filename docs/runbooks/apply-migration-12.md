@@ -115,7 +115,7 @@ Recorded separately from the implementation and CI verification (complete 2026-1
 | Direct Storage | ✅ `media-private` and `media-public` private buckets; anonymous listing returns no objects; public endpoint refused |
 | Types | ✅ hosted functions equal the committed `database.types.ts` (36 functions, incl. `work_served_media` with `download`, `set_work_pdf_download`) |
 | Advisors | ✅ no new finding: security only OI-23 (leaked-password check, accepted); performance only `unused_index` INFO (OI-24) |
-| Post-migration backup | ✅ 48482291147 (originals included): database `db-backup-20261210T054810Z` sha256 `a1bef366…fa56`; media 30 recorded (9 originals, 21 derived), all present and matching, sha256 `65d3e636…1fa`; no plaintext left; log scan: no credentials |
+| Post-migration backup | ✅ 48482291147 (originals included): database `db-backup-20261210T054810Z` sha256 `a1bef366…2fa56`; media 30 recorded (9 originals, 21 derived), all present and matching, sha256 `65d3e636…fb61fa`; no plaintext left; log scan: no credentials |
 
 The positive visitor path (a published work showing its cover and PDF, then revocation on
 unpublishing) is verified by Admin auth 48478401085 on the local stack. On the hosted project it
