@@ -2,9 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Signed-in admin flows against the LOCAL Supabase stack (CI only: .github/workflows/
- * admin-auth.yml). Never point this at a hosted project. Chromium only, one worker: the tests
- * share one test administrator and run in order.
+ * admin-auth.yml). Never point this at a hosted project. One worker: the tests share one test
+ * administrator and run in order. Everything runs in Chromium; Phase 5's reader journeys
+ * (3: accounts, 6: comments and moderation) also run in WebKit and Firefox (Phase 5 AC), after
+ * Chromium, whose publishing tests leave the placeholder works they use.
  */
+const READER_JOURNEYS = /reader-(account|moderation)\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 
 export default defineConfig({
@@ -20,7 +23,21 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+      testMatch: READER_JOURNEYS,
+      dependencies: ["chromium"],
+    },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+      testMatch: READER_JOURNEYS,
+      dependencies: ["webkit"],
+    },
+  ],
   webServer: {
     command: `npm run start -- -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/admin/login`,

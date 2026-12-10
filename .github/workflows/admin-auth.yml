@@ -120,7 +120,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit firefox
       - run: npx playwright test -c playwright.auth.config.ts
 
       # Screenshots of fabricated placeholder pages for the owner's visual review (Phase 4).
