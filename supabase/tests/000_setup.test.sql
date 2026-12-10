@@ -126,6 +126,6 @@ $$;
 grant execute on all functions in schema tests to anon, authenticated;
 
 select plan(1);
-select has_function('tests', 'authenticate_as', array['uuid', 'text'], 'test helpers installed');
+select has_function('tests', 'authenticate_as', array['uuid', 'text', 'integer'], 'test helpers installed');
 select * from finish();
 commit;

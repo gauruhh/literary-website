@@ -87,8 +87,8 @@ select is_empty(
   $$ delete from public.comments where id = '00000000-0000-0000-0000-0000000c0001' returning id $$,
   'ST-06: a reader cannot delete another reader''s comment');
 select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
-select results_eq($$ select status::text from public.comments order by status $$,
-  array['pending', 'approved'],
+select results_eq($$ select status::text as status from public.comments order by 1 $$,
+  array['approved', 'pending'],
   'ST-05b: the author sees their own comments with their status');
 
 -- ── Moderation: hide, restore (audited) ─────────────────────────────────────────────────

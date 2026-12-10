@@ -1,6 +1,6 @@
 # Phase 5 (readers and community): implementation plan
 
-Status: **approved by the owner 2026-12-10, with the revised comment policy below (post-moderation)**; implementation in progress from C1. Phase 4 was approved as complete on 2026-12-10.
+Status: **approved by the owner 2026-12-10, with the revised comment policy below (post-moderation)**; implementation in progress. Phase 4 was approved as complete on 2026-12-10. **C1 complete 2026-12-10** (CI 48497887726; Admin auth 48497887759, 103/103, the reader-account journey with real emails through Mailpit); hosted live check pending with the owner (`docs/runbooks/phase-5-c1-live-check.md`). **Migration 13** (`20261211120000_reader_engagement`, C2/C4/C5 database part) written, under CI and security review (`docs/security/phase-5-migration-13-review.md`); not applied.
 Scope and acceptance criteria come from ROADMAP.md, Phase 5, and from REQUIREMENTS FR-12 to
 FR-15, FR-18, NFR-08 and SR-05/06/08. Nothing here adds scope.
 
