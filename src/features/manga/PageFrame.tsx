@@ -9,8 +9,9 @@ import type { ReactNode } from "react";
  * middle of the screen while it scrolls. The page keeps its natural height; the document scrolls.
  */
 
+// font-sans: the arrow glyphs in Lora fetched its "symbols" subset on every reader page (R6).
 const arrow =
-  "sticky top-[calc(50vh-1.375rem)] bottom-[calc(50vh-1.375rem)] inline-flex h-11 w-11 items-center justify-center rounded-full border border-parchment bg-paper text-xl leading-none shadow-sm hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text sm:h-12 sm:w-12";
+  "font-sans sticky top-[calc(50vh-1.375rem)] bottom-[calc(50vh-1.375rem)] inline-flex h-11 w-11 items-center justify-center rounded-full border border-parchment bg-paper text-xl leading-none shadow-sm hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text sm:h-12 sm:w-12";
 const off = "opacity-40 cursor-not-allowed";
 
 type Control =
