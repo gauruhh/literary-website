@@ -132,7 +132,8 @@
     "collectionNav": "Works in {title}",
     "previousWork": "Previous",
     "nextWork": "Next",
-    "backToCollection": "All works in {title}"
+    "backToCollection": "All works in {title}",
+    "downloadPdf": "Download the PDF"
   },
   "MangaReader": {
     "region": "Manga reader",

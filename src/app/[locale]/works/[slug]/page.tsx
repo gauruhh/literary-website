@@ -5,7 +5,14 @@ import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { docToPlainText } from "@/lib/content/doc/model";
 import { CollectionNav } from "@/features/reading/CollectionNav";
-import { getCollectionNeighbours, getPublishedWork } from "@/features/reading/queries";
+import {
+  getCollectionNeighbours,
+  getPublishedWork,
+  loadWorkMedia,
+} from "@/features/reading/queries";
+import { WorkCover } from "@/features/reading/WorkCover";
+import { MangaReader } from "@/features/manga/reader/MangaReader";
+import { readerLabelsFor } from "@/features/manga/reader/labels";
 import { ResumeLink } from "@/features/reading/ResumeLink";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
@@ -58,9 +65,12 @@ export default async function WorkPage({ params }: Props) {
   const hasIntro = docToPlainText(work.doc).trim().length > 0;
   // A failed read only hides the collection links; the work itself still shows.
   const collections = await getCollectionNeighbours(work.id).catch(() => []);
+  const media = await loadWorkMedia(work.id);
+  const pdf = media.pdf;
+  const pdfLabels = pdf ? await readerLabelsFor(locale) : null;
 
   return (
-    <article className="layout-reading" data-testid="work">
+    <article className={pdf ? "layout-viewport" : "layout-reading"} data-testid="work">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -80,6 +90,7 @@ export default async function WorkPage({ params }: Props) {
         subtitle={work.subtitle}
         publishedAt={work.publishedAt}
       />
+      <WorkCover cover={media.cover} locale={locale} />
       {hasIntro ? (
         <div className="py-10 text-lg">
           <WorkText
@@ -128,6 +139,38 @@ export default async function WorkPage({ params }: Props) {
             lang={textLang(work.lang)}
           />
         </nav>
+      ) : null}
+      {pdf && pdfLabels ? (
+        <section className="py-6" data-testid="pdf-reader">
+          <MangaReader
+            pages={Array.from({ length: pdf.pages }, (_, i) => ({
+              id: `p${i + 1}`,
+              pdf: pdf.id,
+              n: i + 1,
+              w: null,
+              h: null,
+            }))}
+            styleId={null}
+            storageKey={`pdf:${work.id}`}
+            defaultDir="ltr"
+            fontClass=""
+            labels={pdfLabels}
+            locale={locale}
+            lang={textLang(work.lang)}
+          />
+          {work.pdfDownloadAllowed ? (
+            <p className="pt-4">
+              <a
+                href={`/media/${pdf.id}`}
+                download={`${work.slug}.pdf`}
+                className="inline-flex min-h-6 items-center underline"
+                data-testid="pdf-download"
+              >
+                {t("downloadPdf")}
+              </a>
+            </p>
+          ) : null}
+        </section>
       ) : null}
       <CollectionNav collections={collections} locale={locale} />
     </article>

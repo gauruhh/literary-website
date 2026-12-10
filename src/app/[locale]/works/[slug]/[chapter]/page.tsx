@@ -6,39 +6,13 @@ import { toLocaleDigits } from "@/lib/i18n/digits";
 import { getPublishedChapter } from "@/features/reading/queries";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { RememberChapter } from "@/features/reading/RememberChapter";
+import { readerLabelsFor } from "@/features/manga/reader/labels";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, ogLocale, pageAlternates, schemaType } from "@/lib/seo/metadata";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import { MangaReader, type ReaderLabels } from "@/features/manga/reader/MangaReader";
 import { mangaFontVariables } from "@/styles/fonts";
-
-const READER_LABELS = [
-  "region",
-  "previous",
-  "next",
-  "counter",
-  "counterSpread",
-  "goTo",
-  "layout",
-  "single",
-  "spread",
-  "vertical",
-  "direction",
-  "ltr",
-  "rtl",
-  "theme",
-  "themeSystem",
-  "themeLight",
-  "themeDark",
-  "zoomIn",
-  "zoomOut",
-  "zoomReset",
-  "fullscreen",
-  "exitFullscreen",
-  "loading",
-  "failed",
-] as const satisfies readonly (keyof ReaderLabels)[];
 
 /*
  * Public chapter page (Phase 3 M4). A chapter exists here only when it is published, not in
@@ -76,11 +50,7 @@ export default async function ChapterPage({ params }: Props) {
   const manga = chapter.manga;
   let readerLabels: ReaderLabels | null = null;
   if (manga) {
-    const r = await getTranslations({ locale, namespace: "MangaReader" });
-    // Raw texts: the reader fills in {page}, {total} and the rest in the reader's digits.
-    readerLabels = Object.fromEntries(
-      READER_LABELS.map((key) => [key, r.raw(key) as string]),
-    ) as ReaderLabels;
+    readerLabels = await readerLabelsFor(locale);
   }
 
   return (

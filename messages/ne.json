@@ -132,7 +132,8 @@
     "collectionNav": "{title}का रचनाहरू",
     "previousWork": "अघिल्लो",
     "nextWork": "अर्को",
-    "backToCollection": "{title}का सबै रचनाहरू"
+    "backToCollection": "{title}का सबै रचनाहरू",
+    "downloadPdf": "PDF डाउनलोड गर्नुहोस्"
   },
   "MangaReader": {
     "region": "मङ्गा पाठक",

@@ -41,6 +41,8 @@ export type PublishedWork = {
   publishedAt: string;
   /** Default reading direction of a manga or illustrated work (M6); readers may change it. */
   readingDirection: "ltr" | "rtl";
+  /** Whether readers may download the PDF (works.pdf_download_allowed). */
+  pdfDownloadAllowed: boolean;
   chapters: PublishedChapterSummary[];
 };
 
@@ -59,7 +61,7 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
   const { data, error } = await createSupabasePublicClient()
     .from("works")
     .select(
-      "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, work_sections(slug, title, position, work_parts(slug, title, position))",
+      "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, pdf_download_allowed, work_sections(slug, title, position, work_parts(slug, title, position))",
     )
     .eq("slug", slug)
     .order("position", { referencedTable: "work_sections", ascending: true })
@@ -79,6 +81,7 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
     doc: validDoc(data.published_doc, "work"),
     publishedAt: data.published_at,
     readingDirection: data.reading_direction === "rtl" ? "rtl" : "ltr",
+    pdfDownloadAllowed: data.pdf_download_allowed === true,
     // Reading order: chapters outside parts first, then each part's chapters, parts in order.
     chapters: data.work_sections
       .filter((section) => section.title !== null)
@@ -257,3 +260,46 @@ export async function getCollectionNeighbours(workId: string): Promise<Collectio
   }
   return result.sort((a, b) => a.slug.localeCompare(b.slug));
 }
+
+export type WorkMedia = {
+  /** WebP copies of the cover, smallest first (empty without a cover). */
+  cover: { id: string; w: number; h: number; alt: { ne: string; en: string } }[];
+  /** The served copy of the work's PDF. */
+  pdf: { id: string; pages: number } | null;
+};
+
+const NO_MEDIA: WorkMedia = { cover: [], pdf: null };
+
+/**
+ * The served copies of a public work's cover and PDF (Phase 4 R4), through the narrow
+ * `work_served_media` lookup (migration 12): nothing for a work that is not public. Where the
+ * lookup is not there yet (migration not applied) or fails, the page shows neither: a failure
+ * never reveals anything and is not cached.
+ */
+export async function getWorkMedia(workId: string): Promise<WorkMedia> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.work(workId));
+  const { data, error } = await createSupabasePublicClient().rpc("work_served_media", {
+    p_work_id: workId,
+  });
+  if (error) throw new Error("Could not load the work's media");
+  const media: WorkMedia = { cover: [], pdf: null };
+  for (const row of data ?? []) {
+    if (row.slot === "cover" && row.width && row.height) {
+      media.cover.push({
+        id: row.id,
+        w: row.width,
+        h: row.height,
+        alt: { ne: row.alt_text_ne ?? "", en: row.alt_text_en ?? "" },
+      });
+    } else if (row.slot === "pdf" && row.pages && !media.pdf) {
+      media.pdf = { id: row.id, pages: row.pages };
+    }
+  }
+  return media;
+}
+
+/** getWorkMedia for a page: on any failure, no cover and no PDF. */
+export const loadWorkMedia = (workId: string): Promise<WorkMedia> =>
+  getWorkMedia(workId).catch(() => NO_MEDIA);

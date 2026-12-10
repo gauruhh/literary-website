@@ -649,6 +649,35 @@ test.describe("with the admin session", () => {
     await setPublished(page, true);
   });
 
+  test("the public work page shows the cover and reads the PDF (Phase 4 R4)", async ({
+    browser,
+  }) => {
+    // Set by the two tests above: the cover (placeholder-photo.jpg) and the PDF.
+    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await visitorContext.newPage();
+    await visitor.goto(`/en/works/${work.slug}`);
+
+    const cover = visitor.getByTestId("work-cover").locator("img");
+    await expect(cover).toBeVisible();
+    const src = (await cover.getAttribute("src"))!;
+    expect(state.photo.variants.map((variant) => `/media/${variant.id}`)).toContain(src);
+    await expect
+      .poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    // pdf.js (loaded on demand) draws the first page of the served copy.
+    const firstPage = visitor.getByTestId("pdf-reader").getByTestId("manga-pdf-page").first();
+    await expect(firstPage).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
+    // Downloads are off unless the work allows them (pdf_download_allowed, default false).
+    await expect(visitor.getByTestId("pdf-download")).toHaveCount(0);
+
+    // Neither original is ever named in the page.
+    const html = await visitor.content();
+    expect(html).not.toContain(state.photo.id);
+    expect(html).not.toContain(state.pdf.id);
+    await visitorContext.close();
+  });
+
   test("original downloads: aal2 administrator only, attachment, no-store", async ({
     page,
     browser,

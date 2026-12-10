@@ -181,32 +181,33 @@
 | 91 | `Reading.previousWork` | Previous | अघिल्लो |  |
 | 92 | `Reading.nextWork` | Next | अर्को |  |
 | 93 | `Reading.backToCollection` | All works in {title} | {title}का सबै रचनाहरू |  |
+| 94 | `Reading.downloadPdf` | Download the PDF | PDF डाउनलोड गर्नुहोस् |  |
 
 ## MangaReader
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 94 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
-| 95 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
-| 96 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
-| 97 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
-| 98 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
-| 99 | `MangaReader.goTo` | Page | पृष्ठ |  |
-| 100 | `MangaReader.layout` | Layout | ढाँचा |  |
-| 101 | `MangaReader.single` | One page | एक पृष्ठ |  |
-| 102 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
-| 103 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
-| 104 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
-| 105 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
-| 106 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
-| 107 | `MangaReader.theme` | Theme | रङ |  |
-| 108 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
-| 109 | `MangaReader.themeLight` | Light | उज्यालो |  |
-| 110 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
-| 111 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
-| 112 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
-| 113 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
-| 114 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
-| 115 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
-| 116 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
-| 117 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
+| 95 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
+| 96 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
+| 97 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
+| 98 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
+| 99 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
+| 100 | `MangaReader.goTo` | Page | पृष्ठ |  |
+| 101 | `MangaReader.layout` | Layout | ढाँचा |  |
+| 102 | `MangaReader.single` | One page | एक पृष्ठ |  |
+| 103 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
+| 104 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
+| 105 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
+| 106 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
+| 107 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
+| 108 | `MangaReader.theme` | Theme | रङ |  |
+| 109 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
+| 110 | `MangaReader.themeLight` | Light | उज्यालो |  |
+| 111 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
+| 112 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
+| 113 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
+| 114 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
+| 115 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
+| 116 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
+| 117 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
+| 118 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
