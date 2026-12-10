@@ -9,6 +9,7 @@ import { PreviewNotice } from "@/components/layout/PreviewNotice";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
+import { ThemeHandoff } from "@/components/layout/ThemeHandoff";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { siteConfig } from "@/config/site";
 import { routing } from "@/i18n/routing";
@@ -63,6 +64,7 @@ export default async function AccountLayout({
       <body className="flex min-h-dvh flex-col antialiased">
         {/* The provider gives links their locale; forms take their strings as props. */}
         <NextIntlClientProvider messages={{}}>
+          <ThemeHandoff />
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
           <SiteHeader />
