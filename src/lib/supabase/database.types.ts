@@ -653,11 +653,11 @@ isOneToOne: false
 "set_chapter_details":
 { Args: { "p_cover_media_id": string,"p_part_id": string,"p_section_id": string,"p_work_id": string }; Returns: undefined
                            },
-"set_work_pdf_download":
-{ Args: { "p_allowed": boolean,"p_work_id": string }; Returns: string
-                           },
 "set_work_media":
 { Args: { "p_media_id": string,"p_slot": string,"p_work_id": string }; Returns: string
+                           },
+"set_work_pdf_download":
+{ Args: { "p_allowed": boolean,"p_work_id": string }; Returns: string
                            },
 "set_work_reading_direction":
 { Args: { "p_direction": string,"p_work_id": string }; Returns: string
