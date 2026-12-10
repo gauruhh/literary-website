@@ -6,6 +6,7 @@ import { toLocaleDigits } from "@/lib/i18n/digits";
 import { docToPlainText } from "@/lib/content/doc/model";
 import { CollectionNav } from "@/features/reading/CollectionNav";
 import { Reactions } from "@/features/engagement/Reactions";
+import { Comments } from "@/features/comments/Comments";
 import {
   getCollectionNeighbours,
   getPublishedWork,
@@ -174,6 +175,7 @@ export default async function WorkPage({ params }: Props) {
         </section>
       ) : null}
       <Reactions workId={work.id} slug={work.slug} locale={locale} />
+      <Comments workId={work.id} slug={work.slug} locale={locale} />
       <CollectionNav collections={collections} locale={locale} />
     </article>
   );

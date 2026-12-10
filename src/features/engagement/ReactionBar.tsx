@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { myReactions, toggleReaction, type MyReactions, type ToggleResult } from "./actions";
 import { REACTION_KINDS, type ReactionCounts, type ReactionKind } from "./schema";
+import { reactionChip } from "./styles";
 
 /*
  * Reactions island (Phase 5 C3). The totals arrive with the cached page; the reader's own
@@ -19,11 +20,6 @@ export type ReactionLabels = {
 };
 
 type Mine = { signedIn: boolean; kinds: Set<ReactionKind> } | null;
-
-const chip =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text " +
-  "disabled:cursor-default";
 
 export function ReactionBar({
   workId,
@@ -101,7 +97,7 @@ export function ReactionBar({
             <li key={kind}>
               <button
                 type="button"
-                className={`${chip} ${pressed ? "border-ink bg-surface font-medium" : "border-parchment"}`}
+                className={`${reactionChip} ${pressed ? "border-ink bg-surface font-medium" : "border-parchment"}`}
                 aria-pressed={mine?.signedIn ? pressed : undefined}
                 disabled={!mine?.signedIn || pending}
                 onClick={() => toggle(kind)}

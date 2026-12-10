@@ -230,5 +230,35 @@
     "deletePasswordWrong": "The password is not correct. Your account has not been deleted.",
     "deleteConfirmMissing": "Tick the box to confirm that you want to delete your account.",
     "accountDeleted": "Your account has been deleted."
+  },
+  "Comments": {
+    "title": "Comments",
+    "write": "Write a comment",
+    "reply": "Reply",
+    "post": "Post",
+    "posting": "Posting…",
+    "edit": "Edit",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "remove": "Delete",
+    "removeConfirm": "Delete this comment? This cannot be undone.",
+    "report": "Report",
+    "reportReason": "Why should the author look at this comment?",
+    "reportSend": "Send report",
+    "reported": "Reported. Thank you.",
+    "edited": "Edited",
+    "signIn": "Sign in to comment",
+    "closed": "Comments are closed for this work.",
+    "empty": "No comments yet.",
+    "website": "Leave this field empty",
+    "limit": "Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules.",
+    "errors": {
+      "signIn": "Your session has ended. Sign in again to comment.",
+      "invalid": "Write something first (up to 4,000 characters).",
+      "rateLimited": "You are commenting very quickly. Wait a few minutes, then try again.",
+      "rejected": "This comment cannot be posted: it may repeat a comment you posted today or contain more than two links.",
+      "notAllowed": "This cannot be done here: comments may be closed, or the comment is no longer public.",
+      "failed": "That did not work. Try again in a moment."
+    }
   }
 }

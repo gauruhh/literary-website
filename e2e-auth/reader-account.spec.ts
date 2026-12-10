@@ -349,6 +349,125 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   await expect.poll(total).toBe(before);
 });
 
+test("C4: comments: post, edit, reply, delete, report; text only; nothing personal cached", async ({
+  page,
+  browser,
+}) => {
+  const slug = sql(
+    "select slug from public.works where status = 'published' and deleted_at is null and comments_enabled order by created_at limit 1",
+  );
+  expect(slug).not.toBe("");
+  const workId = sql(`select id from public.works where slug = ${quote(slug)}`);
+  // Another account's public comment, to report (the E2E administrator, fabricated text).
+  const otherId = sql(`with added as (
+      insert into public.comments (work_id, user_id, body, status)
+      select ${quote(workId)}, id, 'Placeholder comment by someone else (fabricated).', 'approved'
+      from auth.users where email = ${quote(env("E2E_ADMIN_EMAIL"))}
+      returning id)
+    select id from added`);
+  expect(otherId).toMatch(/^[0-9a-f-]{36}$/);
+  const path = `/en/works/${slug}`;
+
+  // A visitor reads comments and is offered sign-in, never a form.
+  const visitorContext = await browser.newContext();
+  const visitor = await visitorContext.newPage();
+  await visitor.goto(path);
+  const visitorThread = visitor.locator('[data-testid="comments"][data-ready]');
+  await expect(
+    visitorThread.getByText("Placeholder comment by someone else (fabricated)."),
+  ).toBeVisible();
+  await expect(visitorThread.getByRole("link", { name: "Sign in to comment" })).toBeVisible();
+  await expect(visitorThread.getByTestId("comment-form")).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await fillSignIn(page, "en", reader.email, reader.newPassword);
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await page.goto(path);
+  const thread = page.locator('[data-testid="comments"][data-ready]');
+  const form = thread.getByTestId("comment-form").last();
+
+  // Post: public at once (post-moderation), marked as the reader's own.
+  const first = "Placeholder comment (fabricated), first.";
+  await form.locator("textarea").fill(first);
+  await form.getByRole("button", { name: "Post" }).click();
+  const mine = thread.locator('[data-testid="comment"][data-own]').filter({ hasText: first });
+  await expect(mine).toBeVisible();
+  await expect(form.locator("textarea")).toHaveValue("");
+
+  // Plain text only: markup is shown as typed and never runs.
+  const markup = '<b>Placeholder</b><img src=x onerror="window.__pwned=1"> (fabricated)';
+  await form.locator("textarea").fill(markup);
+  await form.getByRole("button", { name: "Post" }).click();
+  const shown = thread.getByTestId("comment-body").filter({ hasText: "<b>Placeholder</b>" });
+  await expect(shown).toHaveText(markup);
+  expect(await shown.locator("b, img").count()).toBe(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned),
+  ).toBeUndefined();
+
+  // The database's rules answer through the form: more than two links are refused.
+  await form.locator("textarea").fill("See https://a.example https://b.example https://c.example");
+  await form.getByRole("button", { name: "Post" }).click();
+  await expect(thread.getByTestId("comment-status")).toHaveText(/more than two links/);
+
+  // Edit: the text changes and an "Edited" mark appears.
+  await mine.getByRole("button", { name: "Edit" }).click();
+  const edited = "Placeholder comment (fabricated), edited.";
+  // The one comment being edited (its text is now in the textarea).
+  const editing = thread
+    .locator('[data-testid="comment"]')
+    .filter({ has: page.locator("textarea") });
+  await editing.locator("textarea").fill(edited);
+  await editing.getByRole("button", { name: "Save changes" }).click();
+  const mineEdited = thread
+    .locator('[data-testid="comment"][data-own]')
+    .filter({ hasText: edited });
+  await expect(mineEdited.getByTestId("comment-edited")).toHaveText("Edited");
+
+  // Reply (one level), then delete the reply.
+  await mineEdited.getByRole("button", { name: "Reply" }).click();
+  const reply = "Placeholder reply (fabricated).";
+  await mineEdited.getByTestId("comment-form").locator("textarea").fill(reply);
+  await mineEdited.getByTestId("comment-form").getByRole("button", { name: "Post" }).click();
+  const replyComment = thread
+    .locator('[data-testid="comment"][data-own]')
+    .filter({ hasText: reply });
+  await expect(replyComment).toBeVisible();
+  await expect(replyComment.getByRole("button", { name: "Reply" })).toHaveCount(0);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await replyComment.getByRole("button", { name: "Delete" }).click();
+  await expect(thread.getByText(reply)).toHaveCount(0);
+
+  // Report someone else's comment, once.
+  const other = thread.locator('[data-testid="comment"]').filter({
+    hasText: "Placeholder comment by someone else (fabricated).",
+  });
+  await expect(other.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await other.getByRole("button", { name: "Report" }).click();
+  await other.getByTestId("report-form").locator("input").fill("Placeholder reason (fabricated)");
+  await other.getByTestId("report-form").getByRole("button", { name: "Send report" }).click();
+  await expect(other.getByText("Reported. Thank you.")).toBeVisible();
+  expect(
+    sql(`select count(*) from public.comment_reports where comment_id = ${quote(otherId)}`),
+  ).toBe("1");
+  await axe(page);
+
+  // Shared HTML: public comments only, nobody's account state or address.
+  const html = await (await page.request.get(path)).text();
+  expect(html).toContain(edited);
+  expect(html).not.toContain("data-own");
+  expect(html).not.toContain(reader.email);
+  await visitor.reload();
+  await expect(
+    visitor.locator('[data-testid="comments"][data-ready]').getByText(edited),
+  ).toBeVisible();
+  await visitorContext.close();
+
+  // Leave nothing for the later tests (the C2 export expects only its own comment).
+  sql(`delete from public.comments where id = ${quote(otherId)}
+       or user_id = (select id from auth.users where email = ${quote(reader.email)})`);
+});
+
 test("C2: profile, preferences, export, and deleting the account leaves nothing behind", async ({
   page,
 }) => {

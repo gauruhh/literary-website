@@ -509,6 +509,9 @@ test.describe("with the admin session", () => {
       // The essay is in Nepali, so its note numbers use Devanagari digits (by design).
       const reference = text.getByRole("link", { name: "Note १", exact: true });
       // A real target: visible, with at least 24 px of clickable area around the small number.
+      // (elementFromPoint sees only the viewport: bring the reference into view first; after
+      // the resize the scroll position depends on the length of the whole page.)
+      await reference.scrollIntoViewIfNeeded();
       const target = await reference.evaluate((element) => {
         const r = element.getBoundingClientRect();
         const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
