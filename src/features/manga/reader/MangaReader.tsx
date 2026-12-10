@@ -500,7 +500,10 @@ export function MangaReader({
             disabled={zoom <= 1}
             onClick={() => zoomBy(-1)}
           >
-            <span aria-hidden="true">−</span>
+            {/* System font: in Lora this glyph fetched two extra font files (Phase 4 R6). */}
+            <span aria-hidden="true" className="font-sans">
+              −
+            </span>
           </button>
           <button
             type="button"

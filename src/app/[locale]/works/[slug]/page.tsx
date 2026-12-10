@@ -11,7 +11,7 @@ import {
   loadWorkMedia,
 } from "@/features/reading/queries";
 import { WorkCover } from "@/features/reading/WorkCover";
-import { MangaReader } from "@/features/manga/reader/MangaReader";
+import { LazyReader } from "@/features/manga/reader/LazyReader";
 import { readerLabelsFor } from "@/features/manga/reader/labels";
 import { ResumeLink } from "@/features/reading/ResumeLink";
 import { siteConfig } from "@/config/site";
@@ -142,7 +142,7 @@ export default async function WorkPage({ params }: Props) {
       ) : null}
       {pdf && pdfLabels ? (
         <section className="py-6" data-testid="pdf-reader">
-          <MangaReader
+          <LazyReader
             pages={Array.from({ length: pdf.pages }, (_, i) => ({
               id: `p${i + 1}`,
               pdf: pdf.id,

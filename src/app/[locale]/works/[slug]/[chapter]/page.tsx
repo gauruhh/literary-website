@@ -11,7 +11,8 @@ import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, ogLocale, pageAlternates, schemaType } from "@/lib/seo/metadata";
 import { textLang, WorkText } from "@/features/reading/WorkText";
-import { MangaReader, type ReaderLabels } from "@/features/manga/reader/MangaReader";
+import type { ReaderLabels } from "@/features/manga/reader/MangaReader";
+import { LazyReader } from "@/features/manga/reader/LazyReader";
 import { mangaFontVariables } from "@/styles/manga-fonts";
 
 /*
@@ -93,7 +94,7 @@ export default async function ChapterPage({ params }: Props) {
       />
       {manga && readerLabels ? (
         <div className="py-6">
-          <MangaReader
+          <LazyReader
             pages={manga.pages}
             styleId={manga.style ?? null}
             storageKey={`manga:${work.id}:${chapter.slug}`}
