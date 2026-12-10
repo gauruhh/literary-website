@@ -1,0 +1,98 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { viewerFromClaims } from "@/lib/auth/claims";
+import { hasSupabaseEnv } from "@/lib/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/**
+ * Self-service data export (Phase 5 C2, FR-13, NFR-08): everything the site stores about the
+ * signed-in reader, as JSON. Read with the reader's own session: RLS returns only their rows,
+ * and the column grants keep out what readers may not see (who moderated a comment). Private,
+ * never cached, never indexed, and downloaded as a file.
+ */
+const PRIVATE_HEADERS = {
+  "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex, nofollow",
+  "Referrer-Policy": "no-referrer",
+};
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ locale: string }> },
+) {
+  const { locale } = await params;
+  const signIn = `/${locale === "en" ? "en" : "ne"}/account/sign-in`;
+  if (!hasSupabaseEnv()) return new NextResponse(null, { status: 404, headers: PRIVATE_HEADERS });
+
+  const supabase = await createSupabaseServerClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const viewer = claims ? viewerFromClaims(claims.claims) : null;
+  if (!viewer || viewer.isAdmin) {
+    // Relative, so the browser stays on the host it used (see /auth/confirm).
+    return new NextResponse(null, {
+      status: 303,
+      headers: { ...PRIVATE_HEADERS, Location: signIn },
+    });
+  }
+  const id = viewer.userId;
+
+  const [user, profile, settings, comments, reactions, reports] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("profiles")
+      .select("display_name, avatar_path, created_at")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("profile_settings")
+      .select("preferred_locale, preferred_theme, updated_at")
+      .eq("user_id", id)
+      .maybeSingle(),
+    supabase
+      .from("comments")
+      .select(
+        "id, work_id, section_id, parent_id, body, status, created_at, edited_at, moderated_at",
+      )
+      .eq("user_id", id)
+      .order("created_at"),
+    supabase
+      .from("reactions")
+      .select("work_id, kind, created_at")
+      .eq("user_id", id)
+      .order("created_at"),
+    supabase
+      .from("comment_reports")
+      .select("comment_id, reason, created_at")
+      .eq("reporter_id", id)
+      .order("created_at"),
+  ]);
+  const failed = [user, profile, settings, comments, reactions, reports].some((part) => part.error);
+  if (failed || !user.data.user) {
+    return NextResponse.json({ error: "export_failed" }, { status: 500, headers: PRIVATE_HEADERS });
+  }
+
+  const body = {
+    format: "reader-account-export",
+    version: 1,
+    exported_at: new Date().toISOString(),
+    account: {
+      id,
+      email: user.data.user.email ?? null,
+      created_at: user.data.user.created_at,
+      email_confirmed_at: user.data.user.email_confirmed_at ?? null,
+    },
+    profile: profile.data,
+    settings: settings.data,
+    comments: comments.data,
+    reactions: reactions.data,
+    reports: reports.data,
+  };
+  return new NextResponse(`${JSON.stringify(body, null, 2)}\n`, {
+    status: 200,
+    headers: {
+      ...PRIVATE_HEADERS,
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="account-export.json"',
+    },
+  });
+}

@@ -258,3 +258,25 @@
 | 158 | `Account.passwordChanged` | Your password has been changed. | तपाईंको पासवर्ड परिवर्तन भयो। |  |
 | 159 | `Account.signedInAs` | Signed in as {email}. | {email} बाट साइन इन गरिएको छ। |  |
 | 160 | `Account.nameLabel` | Display name: {name} | देखिने नाम: {name} |  |
+| 161 | `Account.profileTitle` | Profile | प्रोफाइल |  |
+| 162 | `Account.preferencesTitle` | Preferences | रोजाइहरू |  |
+| 163 | `Account.preferredLocale` | Language of the site | साइटको भाषा |  |
+| 164 | `Account.preferredTheme` | Theme | रङ्ग |  |
+| 165 | `Account.themeSystem` | As on this device | यो उपकरणमा जस्तै |  |
+| 166 | `Account.themeLight` | Light | उज्यालो |  |
+| 167 | `Account.themeDark` | Dark | अँध्यारो |  |
+| 168 | `Account.localeNe` | नेपाली | नेपाली |  |
+| 169 | `Account.localeEn` | English | English |  |
+| 170 | `Account.save` | Save | सुरक्षित गर्नुहोस् |  |
+| 171 | `Account.saved` | Saved. | सुरक्षित भयो। |  |
+| 172 | `Account.dataTitle` | Your data | तपाईंको डाटा |  |
+| 173 | `Account.exportIntro` | Download everything this site stores about your account as a JSON file. | यो साइटले तपाईंको खाताबारे राखेका सबै कुरा JSON फाइलका रूपमा डाउनलोड गर्नुहोस्। |  |
+| 174 | `Account.exportLink` | Download my data | मेरो डाटा डाउनलोड गर्नुहोस् |  |
+| 175 | `Account.deleteTitle` | Delete account | खाता मेटाउनुहोस् |  |
+| 176 | `Account.deleteIntro` | This permanently deletes your account, your profile and all your comments, reactions and reports. It cannot be undone. Enter your password to confirm. | यसले तपाईंको खाता, प्रोफाइल र तपाईंका सबै टिप्पणी, प्रतिक्रिया र रिपोर्टहरू सधैँका लागि मेटाउँछ। यो फर्काउन सकिँदैन। पुष्टि गर्न आफ्नो पासवर्ड लेख्नुहोस्। |  |
+| 177 | `Account.deleteConfirm` | I understand that my account and my comments will be deleted permanently. | मेरो खाता र टिप्पणीहरू सधैँका लागि मेटिनेछन् भन्ने मैले बुझेँ। |  |
+| 178 | `Account.deleteButton` | Delete my account permanently | मेरो खाता सधैँका लागि मेटाउनुहोस् |  |
+| 179 | `Account.deleting` | Deleting… | मेटाउँदै… |  |
+| 180 | `Account.deletePasswordWrong` | The password is not correct. Your account has not been deleted. | पासवर्ड मिलेन। तपाईंको खाता मेटिएको छैन। |  |
+| 181 | `Account.deleteConfirmMissing` | Tick the box to confirm that you want to delete your account. | खाता मेटाउन चाहनुहुन्छ भनी पुष्टि गर्न बाकसमा चिन्ह लगाउनुहोस्। |  |
+| 182 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |

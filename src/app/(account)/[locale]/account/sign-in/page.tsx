@@ -26,6 +26,11 @@ export default async function SignInPage({
   return (
     <section aria-labelledby="sign-in" className="max-w-md">
       <AccountHeading title={t("signInTitle")} intro />
+      {query.deleted === "1" ? (
+        <p role="status" className="mb-6 font-medium" data-testid="account-deleted">
+          {t("accountDeleted")}
+        </p>
+      ) : null}
       {query.link === "invalid" ? (
         <p role="status" className="mb-6 font-medium" data-testid="link-invalid">
           {t("linkInvalid")}

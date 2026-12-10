@@ -1,0 +1,43 @@
+import { z } from "zod";
+import { displayNameSchema, localeSchema } from "./schema";
+
+/**
+ * Inputs to the profile and data-rights Server Actions (Phase 5 C2, FR-13, FR-18). Shape only;
+ * RLS decides whose rows may change (`profiles` and `profile_settings`: own row only).
+ */
+
+export const themeSchema = z.enum(["system", "light", "dark"]);
+export type PreferredTheme = z.infer<typeof themeSchema>;
+
+export const profileFormSchema = z.object({
+  locale: localeSchema,
+  displayName: displayNameSchema,
+});
+
+export const preferencesFormSchema = z.object({
+  locale: localeSchema,
+  preferredLocale: localeSchema,
+  preferredTheme: themeSchema,
+});
+
+/** Deleting the account needs the password again and an explicit confirmation (owner decision 3). */
+export const deleteAccountFormSchema = z.object({
+  locale: localeSchema,
+  password: z.string().min(1).max(256),
+  confirm: z.literal("delete"),
+});
+
+/** Messages of the profile forms (messages/*.json, namespace "Account"). */
+export type ProfileMessageKey =
+  | "invalidInput"
+  | "unavailable"
+  | "failed"
+  | "rateLimited"
+  | "saved"
+  | "deletePasswordWrong"
+  | "deleteConfirmMissing";
+
+/** The avatar objects a reader may own (storage policy: `avatars/{user id}/avatar.{ext}`). */
+export function avatarObjectPaths(userId: string): string[] {
+  return ["jpg", "png", "webp"].map((extension) => `${userId}/avatar.${extension}`);
+}
