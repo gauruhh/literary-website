@@ -457,11 +457,11 @@ isOneToOne: false
 "create_work":
 { Args: { "p_kind": Database["public"]['Enums']["work_kind"],"p_lang": Database["public"]['Enums']["content_lang"],"p_slug": string,"p_title": string }; Returns: string
                            },
-"delete_own_account":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
 "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
+                           },
+"delete_own_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "keep_unsaved_copy":
 { Args: { "p_doc": Json,"p_section_id": string,"p_title": string,"p_work_id": string }; Returns: string
