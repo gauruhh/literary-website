@@ -11,17 +11,10 @@ export const playfair = Playfair_Display({
   display: "swap",
 });
 
-/**
- * Body text. `block`, not `swap` (Phase 4 R6): prose painted in the fallback and then swapped
- * to Lora re-wraps, and the paragraph grows by a line under everything below it (essay CLS
- * 0.133 at Slow 4G, Admin auth 48467130864). Latin text waits for this preloaded 38 KB file
- * (at most 3 s, then the fallback); Devanagari text never waits, since Lora's unicode-range
- * does not cover it.
- */
 export const lora = Lora({
   subsets: ["latin"],
   variable: "--font-lora",
-  display: "block",
+  display: "swap",
 });
 
 export const notoSerifDevanagari = Noto_Serif_Devanagari({

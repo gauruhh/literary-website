@@ -90,6 +90,26 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
     }).observe({ type: "largest-contentful-paint", buffered: true });
     const shifts: string[] = [];
     (window as unknown as { __shifts: string[] }).__shifts = shifts;
+    // Which elements changed height, and when (diagnoses what caused a shift).
+    document.addEventListener("DOMContentLoaded", () => {
+      const heights = new WeakMap<Element, number>();
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const height = Math.round(entry.contentRect.height);
+          const before = heights.get(entry.target);
+          heights.set(entry.target, height);
+          if (before === undefined || before === height) continue;
+          const el = entry.target;
+          const name = `${el.tagName.toLowerCase()}${
+            typeof el.className === "string" && el.className ? `.${el.className.split(" ")[0]}` : ""
+          }`;
+          shifts.push(
+            `${Math.round(performance.now())}ms resize ${name} ${before}→${height} "${(el.textContent ?? "").slice(0, 24)}"`,
+          );
+        }
+      });
+      document.querySelectorAll("main, main *").forEach((el) => observer.observe(el));
+    });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & {
         value: number;
