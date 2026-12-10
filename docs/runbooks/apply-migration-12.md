@@ -35,12 +35,13 @@ error. After it is applied:
 | Check | Result |
 |---|---|
 | CI on the final file | Database 48460663887 ✅ (commit cd40834): pgTAP 11 files, 647 tests, including `010_schema_guards` and `100_public_work_media`; generated types equal the committed types; the migration 10 empty-media guard job passed. The file is unchanged since 674fe51 (hash above). Admin auth 48478401085 (97/97, commit d4e76ba) exercises covers, PDFs and downloads against the local stack with migration 12 applied |
-| Pre-migration backup | Run **Backup** yourself (or ask Claude to start it), after the last change on the dev project |
+| Pre-migration backup | ✅ **Backup 48481049260** (2026-12-10 05:38 UTC, started by Claude on the owner's directive, originals included): database `db-backup-20261210T053825Z.tar.gz.age` (4 files, sha256 `0acea5d5…e66e515`); media `media-backup-20261210T053825Z.tar.gz.age` (30 recorded: 9 originals, 21 derived, all present and matching; sha256 `ff98e286…641a8c`); "No plaintext left behind" passed; log scanned: no connection string, key or token. No change on the dev project since (last audit entry 2026-12-06 14:29 UTC) |
+| Preconditions reconfirmed | 2026-12-10, read-only: last migration `20261207120000`; no name collisions; counts unchanged (works 11, chapters 4, revisions 58, audit 102, media 30); downloads on 0; file hash equals the table above |
 
 ## 0. Before you start (all must hold)
 
 1. You have explicitly authorised the application.
-2. **Backup is green**, run after the last change on the dev project.
+2. **Backup is green**, run after the last change on the dev project (done: 48481049260).
 3. Your working copy is clean and on `develop`:
    ```powershell
    git status
@@ -94,3 +95,15 @@ changes nothing. Send Claude the error output, which contains no password.
 - **Option B:** a full hosted database and media restoration rehearsal is mandatory before
   launch and before uploading valuable original literary files. Checksums and the CI restore
   test are not proof of a hosted restoration.
+
+## Hosted completion record
+
+Recorded separately from the implementation and CI verification (complete 2026-12-10).
+
+| Step | Result |
+|---|---|
+| Pre-migration backup | ✅ 48481049260 |
+| Applied by the owner | pending |
+| Read-only hosted verification | pending |
+| Publication-aware media checks | pending |
+| Post-migration backup | pending |
