@@ -34,7 +34,7 @@ error. After it is applied:
 
 | Check | Result |
 |---|---|
-| CI on the final file | Database 48460663887 ✅ (commit cd40834): pgTAP 11 files, 647 tests, including `010_schema_guards` and `100_public_work_media`; generated types equal the committed types; the migration 10 empty-media guard job passed. The file is unchanged since 674fe51 (hash above). The Admin auth E2E for covers, PDFs and downloads runs against the local stack with migration 12 applied |
+| CI on the final file | Database 48460663887 ✅ (commit cd40834): pgTAP 11 files, 647 tests, including `010_schema_guards` and `100_public_work_media`; generated types equal the committed types; the migration 10 empty-media guard job passed. The file is unchanged since 674fe51 (hash above). Admin auth 48478401085 (97/97, commit d4e76ba) exercises covers, PDFs and downloads against the local stack with migration 12 applied |
 | Pre-migration backup | Run **Backup** yourself (or ask Claude to start it), after the last change on the dev project |
 
 ## 0. Before you start (all must hold)
