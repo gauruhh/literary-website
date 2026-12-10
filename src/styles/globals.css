@@ -44,7 +44,12 @@
 
   /* Latin faces first; Devanagari glyphs fall through to Noto Serif Devanagari. */
   --font-display: var(--font-playfair), var(--font-deva), Georgia, "Times New Roman", serif;
-  --font-body: var(--font-lora), var(--font-deva), Georgia, "Times New Roman", serif;
+  /* Latin falls back to a system serif before the Devanagari web font (Phase 4 R6): otherwise,
+     when Lora is not used (font-display: optional), English text took Noto Serif Devanagari's
+     Latin subset (+28 KB, wrong face). Devanagari characters skip these Latin-only fonts. */
+  --font-body:
+    var(--font-lora), Georgia, "Times New Roman", "Liberation Serif", "Noto Serif",
+    var(--font-deva), serif;
   --font-deva: var(--font-noto-deva), serif;
 
   --breakpoint-xs: 26rem;
