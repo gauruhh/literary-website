@@ -1,7 +1,12 @@
--- Phase 4 R4 · migration 12: public.work_served_media. Positive and negative cases.
+-- Phase 4 R4 · migration 12: public.work_served_media and public.set_work_pdf_download (FR-11).
+-- Positive and negative cases.
 -- Fabricated placeholder data only.
 begin;
 select no_plan();
+
+select tests.create_user('11111111-1111-1111-1111-111111111100', 'reader100@example.test');
+select tests.create_user('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa100', 'admin100@example.test');
+select tests.make_admin('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa100');
 
 -- ── Fixtures (as the owner) ─────────────────────────────────────────────────────────────
 insert into public.works (id, kind, status, slug, lang, title, published_doc, published_version, published_at)
@@ -55,16 +60,29 @@ select ok(
   not has_column_privilege('anon', 'public.media', 'original_id', 'select')
   and not has_column_privilege('authenticated', 'public.media', 'original_id', 'select'),
   'original_id stays unreadable (OI-22): no column grant was widened');
+select ok(
+  not has_function_privilege('anon', 'public.set_work_pdf_download(uuid, boolean)', 'execute')
+  and not has_function_privilege('anon', 'private.set_work_pdf_download_apply(uuid, boolean)', 'execute'),
+  'visitors cannot change download settings');
+select ok(
+  not (select prosecdef from pg_proc where oid = 'public.set_work_pdf_download(uuid, boolean)'::regprocedure)
+  and (select prosecdef and proconfig @> array['search_path=""']
+         and position('private.require_admin_aal2()' in prosrc) > 0
+       from pg_proc where oid = 'private.set_work_pdf_download_apply(uuid, boolean)'::regprocedure),
+  'download setting: invoker wrapper, definer helper with pinned search_path and the aal2 check');
+select ok(
+  not has_column_privilege('authenticated', 'public.works', 'pdf_download_allowed', 'update'),
+  'the column itself stays unwritable (only through the audited function)');
 
 -- ── As a visitor ────────────────────────────────────────────────────────────────────────
 select tests.as_anon();
 select results_eq(
-  $$ select slot, id::text, mime, width, pages, alt_text_en
+  $$ select slot, id::text, mime, width, pages, alt_text_en, download
      from public.work_served_media('00000000-0000-0000-0000-00000000e101') $$,
-  $$ values ('cover', '00000000-0000-0000-0000-0000000c1012', 'image/webp', 400, null::int, 'Placeholder cover'),
-            ('cover', '00000000-0000-0000-0000-0000000c1011', 'image/webp', 800, null::int, 'Placeholder cover'),
-            ('pdf', '00000000-0000-0000-0000-0000000d1011', 'application/pdf', null::int, 3, null) $$,
-  'a public work: its cover copies (smallest first) and its PDF copy, never the originals');
+  $$ values ('cover', '00000000-0000-0000-0000-0000000c1012', 'image/webp', 400, null::int, 'Placeholder cover', false),
+            ('cover', '00000000-0000-0000-0000-0000000c1011', 'image/webp', 800, null::int, 'Placeholder cover', false),
+            ('pdf', '00000000-0000-0000-0000-0000000d1011', 'application/pdf', null::int, 3, null, false) $$,
+  'a public work: its cover copies (smallest first) and its PDF copy, never the originals; downloads off by default');
 select is_empty(
   $$ select * from public.work_served_media('00000000-0000-0000-0000-00000000e102') $$,
   'a scheduled work (publication time not reached): nothing');
@@ -80,6 +98,38 @@ select results_eq(
        select id from public.work_served_media('00000000-0000-0000-0000-00000000e101')) $$,
   $$ values (3) $$,
   'every copy returned is readable under the media policy');
+
+select throws_ok(
+  $$ select public.set_work_pdf_download('00000000-0000-0000-0000-00000000e101', true) $$,
+  '42501', null, 'ST-04: a visitor cannot allow downloads');
+
+-- ── FR-11: the download setting ─────────────────────────────────────────────────────────
+select tests.authenticate_as('11111111-1111-1111-1111-111111111100', 'aal2');
+select throws_ok(
+  $$ select public.set_work_pdf_download('00000000-0000-0000-0000-00000000e101', true) $$,
+  '42501', null, 'ST-04: a reader cannot allow downloads');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa100', 'aal1');
+select throws_ok(
+  $$ select public.set_work_pdf_download('00000000-0000-0000-0000-00000000e101', true) $$,
+  '42501', null, 'ST-04: an aal1 administrator cannot allow downloads');
+select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa100', 'aal2');
+select throws_ok(
+  $$ select public.set_work_pdf_download('00000000-0000-0000-0000-00000000e101', null) $$,
+  '22023', null, 'a choice is required');
+select throws_ok(
+  $$ select public.set_work_pdf_download('00000000-0000-0000-0000-0000000000ff', true) $$,
+  'P0002', null, 'an unknown work fails cleanly');
+select is(public.set_work_pdf_download('00000000-0000-0000-0000-00000000e101', true),
+  'placeholder-r4-public', 'the aal2 administrator allows downloads');
+select is(
+  (select meta from public.audit_log where action = 'work.settings_changed' order by id desc limit 1),
+  '{"pdf_download_allowed": {"from": false, "to": true}}'::jsonb, 'the change is audited');
+select tests.as_anon();
+select results_eq(
+  $$ select slot, download from public.work_served_media('00000000-0000-0000-0000-00000000e101')
+     order by slot, download $$,
+  $$ values ('cover', false), ('cover', false), ('pdf', true) $$,
+  'visitors now see the PDF as downloadable; a cover never is');
 
 -- ── Unpublishing and Trash revoke it ────────────────────────────────────────────────────
 select tests.as_owner();

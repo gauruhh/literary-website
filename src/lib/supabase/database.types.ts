@@ -653,6 +653,9 @@ isOneToOne: false
 "set_chapter_details":
 { Args: { "p_cover_media_id": string,"p_part_id": string,"p_section_id": string,"p_work_id": string }; Returns: undefined
                            },
+"set_work_pdf_download":
+{ Args: { "p_allowed": boolean,"p_work_id": string }; Returns: string
+                           },
 "set_work_media":
 { Args: { "p_media_id": string,"p_slot": string,"p_work_id": string }; Returns: string
                            },
@@ -797,7 +800,7 @@ isOneToOne: false
       } },
 "work_served_media":
 { Args: { "p_work_id": string }; Returns: {
-              "alt_text_en": string,"alt_text_ne": string,"bytes": number,"height": number,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages": number,"slot": string,"width": number
+              "alt_text_en": string,"alt_text_ne": string,"bytes": number,"download": boolean,"height": number,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages": number,"slot": string,"width": number
             }[]
                            }
           }

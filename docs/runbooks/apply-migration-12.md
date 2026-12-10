@@ -1,0 +1,96 @@
+# Runbook: apply migration 12, public covers and PDFs (owner only)
+
+> Claude never applies migrations: the Supabase MCP is read-only by design (CLAUDE.md rule 7).
+> Apply only **after** you have explicitly authorised it. The security review is
+> `docs/security/migration-12-review.md`.
+
+## What it does
+
+| File | SHA-256 (as reviewed) |
+|---|---|
+| `20261210120000_public_work_media.sql` | `f3baedb43c5186e06b3092b50461df385318ebfaf572461d5b26102dd8b83ec7` |
+
+It adds four functions in one transaction. No tables, grants on tables, policies or data
+change.
+- **`work_served_media`:** lets a public page find the served copies of a published work's
+  cover and PDF.
+- **`set_work_pdf_download`:** turns PDF downloads on or off for each work (FR-11).
+  Administrator with MFA only, and audited.
+
+**Effect on the site.** Until it is applied, the dev project's work pages show no cover and no
+PDF reader, because the page fails closed, and the "Allow PDF downloads" button reports an
+error. After it is applied:
+- published works with a cover or PDF show them;
+- downloads stay off for every work until you turn them on.
+
+**Hosted pre-checks (Claude, read-only, 2026-12-10):**
+- last migration `20261207120000`;
+- no name collisions;
+- counts: works 11, chapters 4, revisions 58, audit entries 102, media 30;
+- no work allows downloads;
+- last audit entry 2026-12-06 14:29 UTC.
+
+## Readiness
+
+| Check | Result |
+|---|---|
+| CI on the final file | Recorded in the Phase 4 report: Database (pgTAP 010, 100), CI, Admin auth |
+| Pre-migration backup | Run **Backup** yourself (or ask Claude to start it), after the last change on the dev project |
+
+## 0. Before you start (all must hold)
+
+1. You have explicitly authorised the application.
+2. **Backup is green**, run after the last change on the dev project.
+3. Your working copy is clean and on `develop`:
+   ```powershell
+   git status
+   git pull
+   Get-FileHash supabase\migrations\20261210120000_public_work_media.sql
+   ```
+   The hash must equal the one in the table above.
+
+## 1. Dry run, then apply
+
+```powershell
+npx supabase@3.5.0 db push --remote=neguwjvndpyeayuxvgtk --dry-run
+```
+
+Check the output:
+- the `Target:` line names **literary-website-dev (neguwjvndpyeayuxvgtk)**;
+- **exactly one** migration is listed: `20261210120000_public_work_media.sql`.
+
+If anything else is listed, stop and send Claude the output. Otherwise:
+
+```powershell
+npx supabase@3.5.0 db push --remote=neguwjvndpyeayuxvgtk
+```
+
+Answer `y` at the prompt. If the password is asked for, type it only at the prompt.
+
+> Never run `supabase test db`, `supabase db reset` or `supabase config push` against a hosted
+> project.
+
+## 2. If it fails
+
+Don't retry, edit anything or run SQL by hand. The migration is one transaction, so a failure
+changes nothing. Send Claude the error output, which contains no password.
+
+## 3. After applying
+
+1. Tell Claude "applied". Claude verifies read-only:
+   - the migration is listed;
+   - the four function bodies equal the reviewed file;
+   - wrappers are invokers and helpers are definers with a pinned `search_path`;
+   - execute privileges match the review: anon may call only `work_served_media`;
+   - `original_id` is still unreadable;
+   - counts are unchanged and no audit entry was written;
+   - the hosted types equal the committed types;
+   - advisors show no new finding.
+2. Run **Backup** again (post-migration backup).
+3. Nothing else is needed from you. The behaviour is covered by pgTAP 100 and Admin auth E2E.
+
+## Release gates (unchanged)
+
+- **Option B:** a full hosted database and media restoration rehearsal is mandatory before
+  launch and before uploading valuable original literary files. Checksums and the CI restore
+  test are not proof of a hosted restoration.
