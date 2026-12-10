@@ -6,6 +6,9 @@ import { toLocaleDigits } from "@/lib/i18n/digits";
 import { getPublishedChapter } from "@/features/reading/queries";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { RememberChapter } from "@/features/reading/RememberChapter";
+import { siteConfig } from "@/config/site";
+import { JsonLd } from "@/lib/seo/JsonLd";
+import { inLanguage, ogLocale, pageAlternates, schemaType } from "@/lib/seo/metadata";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import { MangaReader, type ReaderLabels } from "@/features/manga/reader/MangaReader";
 import { mangaFontVariables } from "@/styles/fonts";
@@ -46,9 +49,21 @@ export const instant = false;
 type Props = PageProps<"/[locale]/works/[slug]/[chapter]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, chapter } = await params;
+  const { locale: rawLocale, slug, chapter } = await params;
+  const locale = rawLocale === "en" ? "en" : "ne";
   const found = await getPublishedChapter(slug, chapter);
-  return found ? { title: `${found.title} · ${found.work.title}` } : {};
+  if (!found) return {};
+  const path = `/works/${found.work.slug}/${found.slug}`;
+  return {
+    title: `${found.title} · ${found.work.title}`,
+    alternates: pageAlternates(locale, path),
+    openGraph: {
+      type: "article",
+      title: `${found.title} · ${found.work.title}`,
+      locale: ogLocale(locale),
+      url: `/${locale}${path}`,
+    },
+  };
 }
 
 export default async function ChapterPage({ params }: Props) {
@@ -70,6 +85,21 @@ export default async function ChapterPage({ params }: Props) {
 
   return (
     <article className={manga ? "layout-viewport" : "layout-reading"} data-testid="chapter">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Chapter",
+          name: chapter.title,
+          position: chapter.index + 1,
+          inLanguage: inLanguage(work.lang),
+          url: new URL(`/${locale}/works/${work.slug}/${chapter.slug}`, siteConfig.url).toString(),
+          isPartOf: {
+            "@type": schemaType(work.kind),
+            name: work.title,
+            url: new URL(`/${locale}/works/${work.slug}`, siteConfig.url).toString(),
+          },
+        }}
+      />
       <ReadingHeader
         locale={locale}
         kind={work.kind}

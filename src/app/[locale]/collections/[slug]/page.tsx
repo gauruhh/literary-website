@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
@@ -15,9 +16,23 @@ export const instant = false;
 type Props = PageProps<"/[locale]/collections/[slug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = rawLocale === "en" ? "en" : "ne";
   const collection = await getPublishedCollection(slug);
-  return collection ? { title: collection.title } : {};
+  if (!collection) return {};
+  const description = collection.description?.trim() || undefined;
+  return {
+    title: collection.title,
+    description,
+    alternates: pageAlternates(locale, `/collections/${collection.slug}`),
+    openGraph: {
+      type: "website",
+      title: collection.title,
+      description,
+      locale: ogLocale(locale),
+      url: `/${locale}/collections/${collection.slug}`,
+    },
+  };
 }
 
 export default async function CollectionPage({ params }: Props) {

@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { useLocale, useTranslations } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { HomeCatalogue } from "@/features/home/HomeCatalogue";
+import { pageAlternates } from "@/lib/seo/metadata";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { alternates: pageAlternates((await getLocale()) === "en" ? "en" : "ne", "/") };
+}
 
 export default function HomePage() {
   const locale = useLocale();

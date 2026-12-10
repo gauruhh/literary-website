@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { pageAlternates } from "@/lib/seo/metadata";
 import { FormPage } from "@/features/catalogue/FormPage";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Forms");
-  return { title: t("manga.title"), description: t("manga.description") };
+  const locale = (await getLocale()) === "en" ? "en" : "ne";
+  return {
+    title: t("manga.title"),
+    description: t("manga.description"),
+    alternates: pageAlternates(locale, "/manga"),
+  };
 }
 
 export default function Page() {

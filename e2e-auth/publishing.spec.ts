@@ -419,6 +419,22 @@ test.describe("with the admin session", () => {
     body = (await anonymous(`/ne/collections/${series.slug}`)).body;
     expect(body.indexOf(poem.slug)).toBeLessThan(body.indexOf(story.slug));
 
+    // Phase 4 R5: the published work has its own canonical address, structured data, and a
+    // sitemap entry.
+    const workHtml = (await anonymous(`/en/works/${story.slug}`)).body;
+    expect(workHtml).toMatch(
+      new RegExp(`<link rel="canonical" href="[^"]*/en/works/${story.slug}"`),
+    );
+    const ld = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(workHtml);
+    expect(JSON.parse(ld![1]!)).toMatchObject({
+      "@type": "ShortStory",
+      name: story.title,
+      inLanguage: "ne",
+      numberOfChapters: 1,
+    });
+    const sitemap = (await anonymous("/sitemap.xml")).body;
+    expect(sitemap).toContain(`/ne/works/${story.slug}</loc>`);
+
     // Phase 4 R3: each work links to its neighbours in the series, in the series' order.
     const poemNav = await publicPage(page, `/en/works/${poem.slug}`);
     const nav = poemNav.visitor.getByTestId("collection-nav");

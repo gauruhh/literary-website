@@ -283,3 +283,46 @@ test.describe("security headers (SR-11, ST-14)", () => {
     expect(headers["content-security-policy"]).not.toContain("upgrade-insecure-requests");
   });
 });
+
+test.describe("search metadata (Phase 4 R5)", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "markup only: one browser");
+
+  test("each page names itself as canonical and links both languages", async ({ page }) => {
+    for (const [path, canonical] of [
+      ["/ne", "/ne"],
+      ["/en/poetry", "/en/poetry"],
+      ["/ne/manga", "/ne/manga"],
+    ]) {
+      await page.goto(path!);
+      const head = page.locator("head");
+      await expect(head.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        new RegExp(`${canonical}$`),
+      );
+      const tail = path!.slice(3);
+      await expect(head.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+        "href",
+        new RegExp(`/en${tail}$`),
+      );
+      await expect(head.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
+        "href",
+        new RegExp(`/ne${tail}$`),
+      );
+      // The preview stays out of search engines.
+      await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    }
+  });
+
+  test("robots.txt keeps crawlers out during the preview; the sitemap lists both languages", async ({
+    request,
+  }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toMatch(/Disallow: \/\s/);
+    expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.status()).toBe(200);
+    const xml = await sitemap.text();
+    expect(xml).toContain("/ne/poetry</loc>");
+    expect(xml).toMatch(/hreflang="en" href="[^"]*\/en\/poetry"/);
+  });
+});

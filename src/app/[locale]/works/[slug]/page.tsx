@@ -7,6 +7,9 @@ import { docToPlainText } from "@/lib/content/doc/model";
 import { CollectionNav } from "@/features/reading/CollectionNav";
 import { getCollectionNeighbours, getPublishedWork } from "@/features/reading/queries";
 import { ResumeLink } from "@/features/reading/ResumeLink";
+import { siteConfig } from "@/config/site";
+import { JsonLd } from "@/lib/seo/JsonLd";
+import { inLanguage, ogLocale, pageAlternates, schemaType } from "@/lib/seo/metadata";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 
@@ -25,9 +28,25 @@ export const instant = false;
 type Props = PageProps<"/[locale]/works/[slug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = rawLocale === "en" ? "en" : "ne";
   const work = await getPublishedWork(slug);
-  return work ? { title: work.title } : {};
+  if (!work) return {};
+  // The author's own excerpt or subtitle; otherwise the site description from the layout.
+  const description = work.excerpt?.trim() || work.subtitle?.trim() || undefined;
+  return {
+    title: work.title,
+    description,
+    alternates: pageAlternates(locale, `/works/${work.slug}`),
+    openGraph: {
+      type: "article",
+      title: work.title,
+      description,
+      locale: ogLocale(locale),
+      url: `/${locale}/works/${work.slug}`,
+      publishedTime: work.publishedAt,
+    },
+  };
 }
 
 export default async function WorkPage({ params }: Props) {
@@ -42,6 +61,17 @@ export default async function WorkPage({ params }: Props) {
 
   return (
     <article className="layout-reading" data-testid="work">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": schemaType(work.kind),
+          name: work.title,
+          inLanguage: inLanguage(work.lang),
+          datePublished: work.publishedAt,
+          url: new URL(`/${locale}/works/${work.slug}`, siteConfig.url).toString(),
+          ...(work.chapters.length > 0 ? { numberOfChapters: work.chapters.length } : {}),
+        }}
+      />
       <ReadingHeader
         locale={locale}
         kind={work.kind}
