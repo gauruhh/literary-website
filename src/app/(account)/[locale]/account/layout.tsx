@@ -1,0 +1,79 @@
+import type { Metadata, Viewport } from "next";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { PreviewNotice } from "@/components/layout/PreviewNotice";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SkipLink } from "@/components/layout/SkipLink";
+import { ThemeScript } from "@/components/layout/ThemeScript";
+import { siteConfig } from "@/config/site";
+import { routing } from "@/i18n/routing";
+import { fontVariables } from "@/styles/fonts";
+import "@/styles/globals.css";
+
+/**
+ * Root layout of the reader account pages (Phase 5 C1): sign-up, sign-in, password reset and
+ * the account itself. A separate root layout from the reading pages so that it can render
+ * entirely at request time: the proxy gives these pages a strict per-request nonce CSP
+ * (ADR-013), which a prerendered shell cannot carry, and they are never cached or indexed.
+ * The reading pages keep their static shell. Same header, footer and design tokens.
+ */
+export const instant = false;
+
+/** Declares the root `locale` values; rendering still happens per request (`connection()`). */
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Account");
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: { default: t("title"), template: `%s · ${t("title")}` },
+    robots: { index: false, follow: false },
+  };
+}
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f0e6" },
+    { media: "(prefers-color-scheme: dark)", color: "#141414" },
+  ],
+};
+
+export default async function AccountLayout({
+  children,
+  params,
+}: LayoutProps<"/[locale]/account">) {
+  await connection();
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
+  return (
+    <html lang={locale} className={fontVariables} suppressHydrationWarning>
+      <head>
+        <ThemeScript nonce={nonce} />
+      </head>
+      <body className="flex min-h-dvh flex-col antialiased">
+        {/* The provider gives links their locale; forms take their strings as props. */}
+        <NextIntlClientProvider messages={{}}>
+          <SkipLink label={(await getTranslations("Nav"))("skip")} />
+          <PreviewNotice />
+          <SiteHeader />
+          <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <div className="layout-reading py-10">
+              <Suspense>{children}</Suspense>
+            </div>
+          </main>
+          <SiteFooter />
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

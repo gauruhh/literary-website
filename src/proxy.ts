@@ -28,6 +28,7 @@ const handleLocale = createMiddleware(routing);
  */
 export default async function proxy(request: NextRequest) {
   if (isAdminPath(request.nextUrl.pathname)) return handleAdmin(request);
+  if (ACCOUNT_PATH.test(request.nextUrl.pathname)) return handleAccount(request);
   const missing = await missingReadingAddress(request);
   const response = missing ?? handleLocale(request);
   await refreshSession(request, response);
@@ -109,10 +110,45 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
+/**
+ * Reader account pages (`/ne/account/...`, `/en/account/...`; Phase 5 C1). Rendered per request
+ * by their own root layout, so, like the admin area, they get a strict per-request nonce CSP,
+ * are never cached and never indexed (ADR-013). There is no gate here: each page checks the
+ * session itself, and RLS decides every read and write.
+ */
+async function handleAccount(request: NextRequest): Promise<NextResponse> {
+  const refreshed = NextResponse.next();
+  await refreshSession(request, refreshed);
+
+  const isDev = process.env.NODE_ENV !== "production";
+  const supabase = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const nonce = createNonce();
+  const csp = buildAdminContentSecurityPolicy({
+    nonce,
+    isDev,
+    httpsOnly: isHttpsOnly(process.env, isDev),
+    connectSrc: supabase ? [supabase] : [],
+    imgSrc: supabase ? [supabase] : [],
+    selfFrames: false,
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("Content-Security-Policy", csp);
+  requestHeaders.set("x-nonce", nonce);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
+  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+const ACCOUNT_PATH = /^\/(?:ne|en)\/account(?:\/|$)/;
+
 const ORIGINAL_DOWNLOAD = /^\/admin\/media\/[^/]+\/(?:original|sandbox)$/;
 
 export const config = {
   // All pathnames except API routes, Next internals, Vercel internals, media files (the
-  // /media/<id> route authorises every request itself) and files with an extension.
-  matcher: "/((?!api|_next|_vercel|media/|.*\\..*).*)",
+  // /media/<id> route authorises every request itself), email links (/auth/confirm sets its own
+  // headers and must not get a locale prefix) and files with an extension.
+  matcher: "/((?!api|_next|_vercel|media/|auth/|.*\\..*).*)",
 };

@@ -17,7 +17,10 @@ function isActive(pathname: string, href: string) {
  * page. The disclosure is a native <details>, so it opens before hydration and without
  * JavaScript (OI-17); the script adds Escape to close, focus return and closing on navigation.
  */
-export type SiteNavLabels = Record<(typeof NAV_ITEMS)[number]["key"] | "primary" | "menu", string>;
+export type SiteNavLabels = Record<
+  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account",
+  string
+>;
 
 export function SiteNav({ labels }: { labels: SiteNavLabels }) {
   const t = (key: keyof SiteNavLabels) => labels[key];
@@ -130,6 +133,17 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
               );
             })}
           </ol>
+          {/* On narrow screens the header has no room for the account link; it lives here. */}
+          <p className="mt-4 border-t border-parchment pt-4">
+            <Link
+              href="/account"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-6 items-center text-lg text-ink underline underline-offset-4"
+              data-testid="menu-account-link"
+            >
+              {t("account")}
+            </Link>
+          </p>
         </nav>
       </details>
     </>

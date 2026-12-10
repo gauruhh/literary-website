@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import {
+  afterConfirm,
+  displayNameSchema,
+  messageForAuthError,
+  newPasswordFormSchema,
+  newPasswordSchema,
+  nextPathSchema,
+  signInSchema,
+  signUpSchema,
+} from "./schema";
+
+describe("newPasswordSchema (mirrors the Auth policy)", () => {
+  it("needs 12 characters with lower case, upper case and a digit", () => {
+    expect(newPasswordSchema.safeParse("Placeholder12").success).toBe(true);
+    expect(newPasswordSchema.safeParse("Short1Aa").success).toBe(false);
+    expect(newPasswordSchema.safeParse("alllowercase123").success).toBe(false);
+    expect(newPasswordSchema.safeParse("ALLUPPERCASE123").success).toBe(false);
+    expect(newPasswordSchema.safeParse("NoDigitsAtAllHere").success).toBe(false);
+    expect(newPasswordSchema.safeParse(`Aa1${"x".repeat(254)}`).success).toBe(false);
+  });
+
+  it("requires both new-password fields to match", () => {
+    const base = { locale: "ne", password: "Placeholder12" };
+    expect(newPasswordFormSchema.safeParse({ ...base, confirm: "Placeholder12" }).success).toBe(
+      true,
+    );
+    const differ = newPasswordFormSchema.safeParse({ ...base, confirm: "Placeholder13" });
+    expect(differ.success).toBe(false);
+    expect(differ.error?.issues[0]?.path).toEqual(["confirm"]);
+  });
+});
+
+describe("displayNameSchema", () => {
+  it("normalises to NFC and trims, keeping Devanagari joiners", () => {
+    expect(displayNameSchema.parse("  पाठक  ")).toBe("पाठक");
+    expect(displayNameSchema.parse("क्‍ष")).toBe("क्‍ष");
+    expect(displayNameSchema.parse("é")).toBe("é");
+  });
+
+  it("refuses empty, long and invisible-trick names", () => {
+    for (const bad of ["", "   ", "x".repeat(61), "a​b", "a‮b", "a\u0007b"]) {
+      expect(displayNameSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+});
+
+describe("nextPathSchema (no open redirect)", () => {
+  it("accepts same-site paths under a locale", () => {
+    for (const ok of [
+      "/ne",
+      "/en/account",
+      "/ne/works/placeholder-slug",
+      "/en/account?welcome=1",
+    ]) {
+      expect(nextPathSchema.safeParse(ok).success).toBe(true);
+    }
+  });
+
+  it("refuses other sites, schemes and tricks", () => {
+    for (const bad of [
+      "https://example.org/",
+      "//example.org/ne",
+      "/ne//example.org",
+      "/\\example.org",
+      "/admin",
+      "/fr/account",
+      "javascript:alert(1)",
+      "/ne/<script>",
+    ]) {
+      expect(nextPathSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+});
+
+describe("sign-up and sign-in input", () => {
+  const signUp = {
+    locale: "en",
+    email: " Reader@Example.ORG ",
+    password: "Placeholder12",
+    displayName: "Placeholder reader",
+    website: "",
+  };
+
+  it("normalises the address", () => {
+    expect(signUpSchema.parse(signUp).email).toBe("reader@example.org");
+    expect(signInSchema.parse({ locale: "ne", email: "A@B.co", password: "x" }).email).toBe(
+      "a@b.co",
+    );
+  });
+
+  it("refuses a filled honeypot and an unknown locale", () => {
+    expect(signUpSchema.safeParse({ ...signUp, website: "http://spam" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...signUp, locale: "fr" }).success).toBe(false);
+  });
+});
+
+describe("messageForAuthError (no account enumeration)", () => {
+  it("tells apart only rate limiting and the password rule", () => {
+    expect(messageForAuthError({ status: 429 }, "signInFailed")).toBe("rateLimited");
+    expect(messageForAuthError({ code: "over_email_send_rate_limit" }, "resetSent")).toBe(
+      "rateLimited",
+    );
+    expect(messageForAuthError({ code: "weak_password" }, "checkEmail")).toBe("passwordRule");
+    expect(messageForAuthError({ code: "user_already_exists" }, "checkEmail")).toBe("checkEmail");
+    expect(messageForAuthError({ code: "invalid_credentials" }, "signInFailed")).toBe(
+      "signInFailed",
+    );
+    expect(messageForAuthError({ code: "email_not_confirmed" }, "signInFailed")).toBe(
+      "signInFailed",
+    );
+  });
+});
+
+describe("afterConfirm", () => {
+  it("sends recovery links to the new-password form", () => {
+    expect(afterConfirm("recovery", "en")).toBe("/en/account/new-password");
+    expect(afterConfirm("signup", "ne")).toBe("/ne/account?welcome=1");
+  });
+});

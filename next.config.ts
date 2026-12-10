@@ -61,12 +61,12 @@ const baseConfig: NextConfig = {
           (header) => header.key !== "X-Frame-Options",
         ),
       },
-      // The static CSP covers everything except the admin area, whose strict per-request nonce
-      // policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
+      // The static CSP covers everything except the admin area and the reader account pages,
+      // whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
       // `default-src 'none'` policy itself. Two policies would both be enforced, and this one
       // would replace the route's.
       {
-        source: "/((?!admin(?:/|$)|media/).*)",
+        source: "/((?!admin(?:/|$)|media/|(?:ne|en)/account(?:/|$)).*)",
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
       },
     ];

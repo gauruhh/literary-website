@@ -211,3 +211,50 @@
 | 116 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
 | 117 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
 | 118 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
+
+## Account
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 119 | `Account.title` | Account | खाता |  |
+| 120 | `Account.nav` | Account | खाता |  |
+| 121 | `Account.signInTitle` | Sign in | साइन इन |  |
+| 122 | `Account.signUpTitle` | Create an account | खाता बनाउनुहोस् |  |
+| 123 | `Account.forgotTitle` | Reset your password | पासवर्ड रिसेट गर्नुहोस् |  |
+| 124 | `Account.newPasswordTitle` | Choose a new password | नयाँ पासवर्ड रोज्नुहोस् |  |
+| 125 | `Account.intro` | Reading is free and needs no account. An account lets you react to works and comment. | पढ्न निःशुल्क छ र खाता चाहिँदैन। खाताले तपाईंलाई रचनामा प्रतिक्रिया र टिप्पणी गर्न दिन्छ। |  |
+| 126 | `Account.email` | Email address | इमेल ठेगाना |  |
+| 127 | `Account.password` | Password | पासवर्ड |  |
+| 128 | `Account.newPassword` | New password | नयाँ पासवर्ड |  |
+| 129 | `Account.confirmPassword` | Repeat the new password | नयाँ पासवर्ड फेरि लेख्नुहोस् |  |
+| 130 | `Account.displayName` | Display name | देखिने नाम |  |
+| 131 | `Account.displayNameHint` | Shown with your comments. 1 to 60 characters. | तपाईंका टिप्पणीसँग देखिन्छ। १ देखि ६० अक्षर। |  |
+| 132 | `Account.passwordHint` | At least 12 characters, with lower-case and capital letters and a digit. | कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क सहित। |  |
+| 133 | `Account.website` | Leave this field empty | यो ठाउँ खाली छोड्नुहोस् |  |
+| 134 | `Account.signIn` | Sign in | साइन इन |  |
+| 135 | `Account.signingIn` | Signing in… | साइन इन हुँदै… |  |
+| 136 | `Account.signUp` | Create account | खाता बनाउनुहोस् |  |
+| 137 | `Account.signingUp` | Creating… | बनाउँदै… |  |
+| 138 | `Account.sendReset` | Send reset link | रिसेट लिङ्क पठाउनुहोस् |  |
+| 139 | `Account.sending` | Sending… | पठाउँदै… |  |
+| 140 | `Account.savePassword` | Save password | पासवर्ड सुरक्षित गर्नुहोस् |  |
+| 141 | `Account.saving` | Saving… | सुरक्षित गर्दै… |  |
+| 142 | `Account.signOut` | Sign out | साइन आउट |  |
+| 143 | `Account.toSignUp` | No account yet? Create one | खाता छैन? बनाउनुहोस् |  |
+| 144 | `Account.toSignIn` | Already have an account? Sign in | खाता छ? साइन इन गर्नुहोस् |  |
+| 145 | `Account.toForgot` | Forgot your password? | पासवर्ड बिर्सनुभयो? |  |
+| 146 | `Account.invalidInput` | Check the highlighted information and try again. | दिइएको जानकारी जाँचेर फेरि प्रयास गर्नुहोस्। |  |
+| 147 | `Account.passwordRule` | The password needs at least 12 characters, with lower-case and capital letters and a digit. | पासवर्डमा कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क चाहिन्छ। |  |
+| 148 | `Account.passwordsDiffer` | The two passwords are different. | दुई पासवर्ड फरक छन्। |  |
+| 149 | `Account.signInFailed` | Sign-in failed. Check your email address and password. If you have just signed up, confirm your address first. | साइन इन हुन सकेन। इमेल ठेगाना र पासवर्ड जाँच्नुहोस्। भर्खरै खाता बनाउनुभएको हो भने पहिले ठेगाना पुष्टि गर्नुहोस्। |  |
+| 150 | `Account.rateLimited` | Too many attempts. Wait a few minutes, then try again. | धेरै प्रयास भयो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 151 | `Account.unavailable` | Accounts are not available in this environment. | यस वातावरणमा खाता उपलब्ध छैन। |  |
+| 152 | `Account.checkEmail` | Check your email. If the address can be used, we have sent a link to confirm it. | आफ्नो इमेल हेर्नुहोस्। ठेगाना प्रयोग गर्न मिल्ने भए, हामीले पुष्टि गर्ने लिङ्क पठाएका छौँ। |  |
+| 153 | `Account.resetSent` | Check your email. If an account uses this address, we have sent a link to reset the password. | आफ्नो इमेल हेर्नुहोस्। यो ठेगानामा खाता भए, हामीले पासवर्ड रिसेट गर्ने लिङ्क पठाएका छौँ। |  |
+| 154 | `Account.failed` | That did not work. Try again in a moment. | त्यो काम भएन। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
+| 155 | `Account.linkInvalid` | That link is invalid or has expired. Sign in, or ask for a new link. | त्यो लिङ्क अमान्य छ वा म्याद सकिएको छ। साइन इन गर्नुहोस्, वा नयाँ लिङ्क माग्नुहोस्। |  |
+| 156 | `Account.recoveryExpired` | To choose a new password, open the newest reset link from your email. | नयाँ पासवर्ड रोज्न इमेलमा आएको सबैभन्दा नयाँ रिसेट लिङ्क खोल्नुहोस्। |  |
+| 157 | `Account.welcome` | Your email address is confirmed. Welcome. | तपाईंको इमेल ठेगाना पुष्टि भयो। स्वागत छ। |  |
+| 158 | `Account.passwordChanged` | Your password has been changed. | तपाईंको पासवर्ड परिवर्तन भयो। |  |
+| 159 | `Account.signedInAs` | Signed in as {email}. | {email} बाट साइन इन गरिएको छ। |  |
+| 160 | `Account.nameLabel` | Display name: {name} | देखिने नाम: {name} |  |

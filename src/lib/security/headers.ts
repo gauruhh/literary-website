@@ -84,7 +84,12 @@ export function buildAdminContentSecurityPolicy({
   httpsOnly = false,
   connectSrc = [],
   imgSrc = [],
-}: SecurityHeaderOptions & { nonce: string }): string {
+  selfFrames = true,
+}: SecurityHeaderOptions & {
+  nonce: string;
+  /** Reader account pages frame nothing (`frame-src 'none'`). */
+  selfFrames?: boolean;
+}): string {
   if (!NONCE_PATTERN.test(nonce)) throw new Error("Invalid CSP nonce");
   return serialise(
     {
@@ -106,7 +111,7 @@ export function buildAdminContentSecurityPolicy({
       "form-action": ["'self'"],
       "frame-ancestors": ["'none'"],
       // Only for the admin-only sandboxed view of a manga original (M5 checkpoint 3).
-      "frame-src": ["'self'"],
+      "frame-src": [selfFrames ? "'self'" : "'none'"],
       "worker-src": ["'self'", "blob:"],
       "manifest-src": ["'self'"],
     },

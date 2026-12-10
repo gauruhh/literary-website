@@ -1,0 +1,164 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { siteConfig } from "@/config/site";
+import { viewerFromClaims } from "@/lib/auth/claims";
+import { hasSupabaseEnv } from "@/lib/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  forgotPasswordSchema,
+  messageForAuthError,
+  newPasswordFormSchema,
+  signInSchema,
+  signUpSchema,
+  type AccountMessageKey,
+} from "./schema";
+
+/**
+ * Reader account Server Actions (Phase 5 C1). Every call uses the publishable key and the
+ * caller's own cookies: no service-role key (CLAUDE.md rule 3). Supabase Auth checks
+ * passwords, sends the emails and rate-limits both. These actions validate input, never say
+ * whether an address has an account (sign-up and reset always answer the same), and never
+ * echo Auth's own error text.
+ */
+
+export type AccountFormState = { message?: AccountMessageKey; ok?: boolean };
+
+const field = (formData: FormData, name: string) => {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : undefined;
+};
+
+/**
+ * Where an email link leads once confirmed. The templates (supabase/templates) link to
+ * /auth/confirm on the site URL and pass this address along as `next`.
+ */
+const destination = (path: string) => `${siteConfig.url}${path}`;
+
+export async function signUp(
+  _previous: AccountFormState,
+  formData: FormData,
+): Promise<AccountFormState> {
+  if (!hasSupabaseEnv()) return { message: "unavailable" };
+  const input = signUpSchema.safeParse({
+    locale: field(formData, "locale"),
+    email: field(formData, "email"),
+    password: field(formData, "password"),
+    displayName: field(formData, "displayName"),
+    website: field(formData, "website"),
+  });
+  if (!input.success) {
+    const passwordIssue = input.error.issues.some((issue) => issue.path[0] === "password");
+    // A filled honeypot gets the normal answer, so a script learns nothing.
+    const honeypot = input.error.issues.some((issue) => issue.path[0] === "website");
+    if (honeypot) return { ok: true, message: "checkEmail" };
+    return { message: passwordIssue ? "passwordRule" : "invalidInput" };
+  }
+  const { locale, email, password, displayName } = input.data;
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: destination(`/${locale}/account?welcome=1`),
+      data: { display_name: displayName, locale },
+    },
+  });
+  if (error) {
+    const message = messageForAuthError(error, "checkEmail");
+    // An existing address gets the same answer as a new one (no account enumeration).
+    if (message === "checkEmail") return { ok: true, message };
+    return { message };
+  }
+  return { ok: true, message: "checkEmail" };
+}
+
+export async function signIn(
+  _previous: AccountFormState,
+  formData: FormData,
+): Promise<AccountFormState> {
+  if (!hasSupabaseEnv()) return { message: "unavailable" };
+  const input = signInSchema.safeParse({
+    locale: field(formData, "locale"),
+    email: field(formData, "email"),
+    password: field(formData, "password"),
+    next: field(formData, "next") || undefined,
+  });
+  if (!input.success) return { message: "invalidInput" };
+  const { locale, email, password, next } = input.data;
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.session) return { message: messageForAuthError(error, "signInFailed") };
+
+  // Administrators sign in only at /admin (with MFA): keep the two kinds of session apart.
+  const claims = await supabase.auth.getClaims(data.session.access_token);
+  const viewer = claims.data ? viewerFromClaims(claims.data.claims) : null;
+  if (!viewer || viewer.isAdmin) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { message: "signInFailed" };
+  }
+
+  redirect(next ?? `/${locale}/account`);
+}
+
+export async function requestPasswordReset(
+  _previous: AccountFormState,
+  formData: FormData,
+): Promise<AccountFormState> {
+  if (!hasSupabaseEnv()) return { message: "unavailable" };
+  const input = forgotPasswordSchema.safeParse({
+    locale: field(formData, "locale"),
+    email: field(formData, "email"),
+    website: field(formData, "website"),
+  });
+  if (!input.success) {
+    const honeypot = input.error.issues.some((issue) => issue.path[0] === "website");
+    return honeypot ? { ok: true, message: "resetSent" } : { message: "invalidInput" };
+  }
+  const { locale, email } = input.data;
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: destination(`/${locale}/account/new-password`),
+  });
+  // Same answer whether or not the address has an account; only rate limiting is told apart.
+  const message = messageForAuthError(error, "resetSent");
+  return message === "resetSent" ? { ok: true, message } : { message };
+}
+
+/** Sets a new password in the session a recovery link started (or a signed-in session). */
+export async function setNewPassword(
+  _previous: AccountFormState,
+  formData: FormData,
+): Promise<AccountFormState> {
+  if (!hasSupabaseEnv()) return { message: "unavailable" };
+  const input = newPasswordFormSchema.safeParse({
+    locale: field(formData, "locale"),
+    password: field(formData, "password"),
+    confirm: field(formData, "confirm"),
+  });
+  if (!input.success) {
+    const differ = input.error.issues.some((issue) => issue.path[0] === "confirm");
+    return { message: differ ? "passwordsDiffer" : "passwordRule" };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getClaims();
+  const viewer = data ? viewerFromClaims(data.claims) : null;
+  if (!viewer || viewer.isAdmin) redirect(`/${input.data.locale}/account/sign-in`);
+
+  const { error } = await supabase.auth.updateUser({ password: input.data.password });
+  if (error) return { message: messageForAuthError(error, "failed") };
+  redirect(`/${input.data.locale}/account?password=changed`);
+}
+
+export async function signOut(formData: FormData): Promise<void> {
+  const locale = field(formData, "locale") === "en" ? "en" : "ne";
+  if (hasSupabaseEnv()) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut({ scope: "local" });
+  }
+  redirect(`/${locale}`);
+}

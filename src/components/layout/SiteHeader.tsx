@@ -10,12 +10,14 @@ export function SiteHeader() {
   const locale = useLocale();
   const t = useTranslations("Meta");
   const nav = useTranslations("Nav");
+  const account = useTranslations("Account");
   const localeNames = useTranslations("Locale");
   const theme = useTranslations("Theme");
   const navLabels = Object.fromEntries([
     ...NAV_ITEMS.map((item) => [item.key, nav(item.key)]),
     ["primary", nav("primary")],
     ["menu", nav("menu")],
+    ["account", account("nav")],
   ]) as SiteNavLabels;
   const name = siteConfig.name[locale];
 
@@ -41,6 +43,16 @@ export function SiteHeader() {
           <ThemeToggle
             labels={{ label: theme("label"), toLight: theme("toLight"), toDark: theme("toDark") }}
           />
+          {/* Same link for everyone (no per-reader state in the cached header): the account
+              page shows the sign-in form or the reader's account. Below md it is in the
+              Contents menu. */}
+          <Link
+            href="/account"
+            className="hidden min-h-6 items-center px-1 text-sm text-ink underline-offset-4 hover:underline md:inline-flex"
+            data-testid="account-link"
+          >
+            {account("nav")}
+          </Link>
         </div>
       </div>
     </header>

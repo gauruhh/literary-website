@@ -186,11 +186,15 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://localhost:3000",
+    "site_url": "http://127.0.0.1:3200", // the CI E2E server (Admin auth workflow); email links use it
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:3000/**", "http://127.0.0.1:3000/**"],
+    "additional_redirect_urls": [
+      "http://localhost:3000/**",
+      "http://127.0.0.1:3000/**",
+      "http://127.0.0.1:3200/**"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -282,13 +286,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Reader account emails (Phase 5 C1): the link goes to /auth/confirm with a one-time
+      // token_hash, which works in any browser. The hosted project needs the same templates
+      // (Authentication → Email Templates); see docs/runbooks/phase-5-c1-live-check.md.
+      "template": {
+        "confirmation": {
+          "subject": "इमेल पुष्टि गर्नुहोस् · Confirm your email",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "पासवर्ड रिसेट · Reset your password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
