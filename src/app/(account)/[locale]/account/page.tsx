@@ -41,7 +41,7 @@ export default async function AccountPage({
     supabase.auth.getUser(),
     supabase
       .from("profiles")
-      .select("display_name, avatar_path, updated_at")
+      .select("display_name, avatar_path")
       .eq("id", viewer.userId)
       .maybeSingle(),
     supabase
@@ -61,9 +61,11 @@ export default async function AccountPage({
           ? t("saved")
           : null;
   const theme = themeSchema.safeParse(settings?.preferred_theme);
-  // The reader's own avatar (public bucket); the version parameter shows a replaced one at once.
+  // The reader's own avatar (public bucket). Stored with `Cache-Control: no-cache`, so a replaced
+  // picture shows at once without a version parameter. (Readers may not select
+  // `profiles.updated_at`: column grants, migration 2.)
   const avatarUrl = profile?.avatar_path
-    ? `${supabase.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl}?v=${encodeURIComponent(profile.updated_at)}`
+    ? supabase.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl
     : null;
 
   return (
