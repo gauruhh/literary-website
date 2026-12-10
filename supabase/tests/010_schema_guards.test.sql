@@ -32,9 +32,17 @@ select has_function('public', 'custom_access_token_hook', array['jsonb'],
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+       -- Migration 12 (Phase 4 R4): the one allow-listed read, an invoker wrapper that returns
+       -- only the served copies of a public work's cover and PDF (tested in 100_*).
+       and p.proname <> 'work_served_media'
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
-  'anon cannot execute any function in public'
+  'anon cannot execute any function in public, except the allow-listed work_served_media'
+);
+select ok(
+  (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'work_served_media'),
+  'the allow-listed public read is SECURITY INVOKER'
 );
 
 select ok(
