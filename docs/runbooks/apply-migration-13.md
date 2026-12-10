@@ -43,12 +43,14 @@ unchanged.
 | Check | Result |
 |---|---|
 | CI on the final file | Database 48500540724: pgTAP all 12 files passed, including `010_schema_guards`, `040_community` (rewritten for post-moderation) and `110_reader_engagement`; the only failure was the types diff, fixed by committing the generated types. Confirmed on the types commit: Database 48500915569 ✅ (12 files, 685 tests, generated types equal the committed types), CI 48500915555 ✅, Admin auth 48500915595 ✅ (103/103) |
-| Pre-migration backup | To be run (Backup workflow, originals included) after you authorise, with no change on the dev project afterwards |
+| Pre-migration backup | ✅ **Backup 48504453484** (2026-12-10 08:25 UTC, started by Claude on the owner's authorisation, originals included): database `db-backup-20261210T082531Z.tar.gz.age` (4 files, sha256 `91eaa737…a07865`); media `media-backup-20261210T082531Z.tar.gz.age` (30 recorded: 9 originals, 21 derived, all present and matching; sha256 `2b50b555…75efc0`); "No plaintext left behind" passed; log scanned: no connection string, key or token |
+| Preconditions reconfirmed | 2026-12-10 after the backup, read-only: last migration `20261210120000`; no name collisions; both replaced policies present; counts unchanged (works 11, chapters 4, revisions 58, audit 102, media 30, profiles 1, roles 1, comments 0, reactions 0, reports 0); last audit entry 2026-12-06 14:29 UTC; file hash equals the table above (committed in 0e587a6, unchanged since) |
+| Security reconfirmation | Re-authentication cannot be renewed by refresh, by other session renewal or by client values; rate limits and moderation hold for direct requests (hosted API exposes only `public` and `graphql_public`): review section 6 |
 
 ## 0. Before you start (all must hold)
 
 1. You have explicitly authorised the application.
-2. **Backup is green**, run after the last change on the dev project.
+2. **Backup is green**, run after the last change on the dev project (done: 48504453484).
 3. Your working copy is clean and on `develop`:
    ```powershell
    git status

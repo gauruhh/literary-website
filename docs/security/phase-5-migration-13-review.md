@@ -49,3 +49,32 @@ Database 48500915569 ✅: pgTAP 12 files and 685 tests (010 guards, 040 rewritte
 ## 5. Pre-apply checklist (owner)
 
 `docs/runbooks/apply-migration-13.md`.
+
+## 6. Bypass analysis (owner request, 2026-12-10)
+
+### Recent password re-authentication
+
+| Route | Result |
+|---|---|
+| Refreshing the token | Does not renew the password time. In Supabase Auth (`supabase/auth`, `main`): the `amr` timestamp is the session claim's `updated_at` (`internal/models/sessions.go`, `AMREntry{Timestamp: claim.UpdatedAt.Unix()}`); `AddClaimToSession` runs only when a session is issued (`IssueRefreshToken`: sign-in) and at MFA verification (which adds a TOTP entry, not a password one). `RefreshTokenGrant` never writes claims. A refreshed token therefore carries the original sign-in time and fails the 5-minute check. |
+| Renewing the session in another way | Recovery links give `amr` method `recovery`/`otp`; magic links and other providers are off; changing the password through `updateUser` adds no password claim. Only an actual `signInWithPassword` produces a fresh `password` entry. |
+| Values sent by the client | `auth.jwt()` reads `request.jwt.claims`, which PostgREST sets from the **signature-verified** JWT; clients cannot set it. The project's `custom_access_token_hook` does not touch `amr`. `private.delete_own_account` takes no parameters. A malformed `amr` (not an array, or a non-numeric timestamp) is treated as "no password sign-in". |
+| Stolen fresh token | A 5-minute window remains; the C2 action also requires the password in the same request (`signInWithPassword` immediately before the call), so a token alone is not enough through the site. |
+
+### Rate limits and moderation through direct database requests
+
+- **Hosted API exposure** (checked 2026-12-10 with plain anonymous requests): only `public` and
+  `graphql_public` are exposed. `Accept-Profile: private` and `Content-Profile: private`
+  returned 406 `PGRST106`. `private.rate_events`, `private.take_rate` and the other helpers
+  cannot be called directly.
+- **Every other path** (PostgREST tables, pg_graphql) runs as `anon`/`authenticated` through
+  the same column grants, RLS policies and BEFORE triggers. The pgTAP tests call the tables
+  exactly that way (`set role authenticated` plus JWT claims), so they test the direct-request
+  path. Covered there:
+  - status, owner and parent cannot be set (ST-05);
+  - hidden, spam and held comments cannot be edited or restored by their author;
+  - duplicate and link rules on insert and edit;
+  - the per-minute limits, including after deletion and reaction toggling (OI-21).
+- **Rate events are written by the definer function** in the same statement as the comment.
+  A request that fails is rolled back with it, so failures do not use up a limit, and a reader
+  has no grant to delete events.
