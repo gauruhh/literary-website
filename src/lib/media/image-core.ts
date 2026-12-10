@@ -111,6 +111,33 @@ export async function checkImage(bytes: Buffer, mime: AcceptedMime): Promise<Ima
 }
 
 /**
+ * A reader's avatar (Phase 5 C2b): validated like every image (whole decode, strict), within
+ * the avatar limits, then re-encoded here: oriented, cropped to a centred square of
+ * `mediaLimits.avatar.size` pixels, sRGB, WebP, every piece of metadata removed. The uploaded
+ * bytes are never stored.
+ */
+export async function makeAvatar(
+  bytes: Buffer,
+  mime: AcceptedMime,
+): Promise<{ ok: true; bytes: Buffer } | { ok: false }> {
+  const { maxBytes, maxSide, size } = mediaLimits.avatar;
+  if (bytes.byteLength > maxBytes) return { ok: false };
+  const check = await checkImage(bytes, mime);
+  if (!check.ok || check.width > maxSide || check.height > maxSide) return { ok: false };
+  try {
+    const out = await sharp(bytes, inputOptions())
+      .timeout({ seconds: processingLimits.imageTimeoutSeconds })
+      .resize({ width: size, height: size, fit: "cover", position: "centre" })
+      .toColourspace("srgb")
+      .webp({ quality: 80 })
+      .toBuffer();
+    return { ok: true, bytes: out };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
  * The widths to make for an image `width` pixels wide (as displayed): each approved width the
  * image reaches, plus the image's own width when it is narrower than the largest approved
  * width and more than 10 % wider than the largest one kept. Never larger than the original.

@@ -283,35 +283,44 @@
 | 183 | `Account.deleting` | Deleting… | मेटाउँदै… |  |
 | 184 | `Account.deletePasswordWrong` | The password is not correct. Your account has not been deleted. | पासवर्ड मिलेन। तपाईंको खाता मेटिएको छैन। |  |
 | 185 | `Account.deleteConfirmMissing` | Tick the box to confirm that you want to delete your account. | खाता मेटाउन चाहनुहुन्छ भनी पुष्टि गर्न बाकसमा चिन्ह लगाउनुहोस्। |  |
-| 186 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |
+| 186 | `Account.avatar` | Picture (optional) | तस्बिर (ऐच्छिक) |  |
+| 187 | `Account.avatarHint` | JPEG, PNG or WebP. It is resized to a small square, and any location or camera details in the file are removed. | JPEG, PNG वा WebP। यसलाई सानो वर्गाकारमा मिलाइन्छ, र फाइलमा भएका स्थान वा क्यामेराका विवरण हटाइन्छन्। |  |
+| 188 | `Account.avatarUpload` | Upload picture | तस्बिर अपलोड गर्नुहोस् |  |
+| 189 | `Account.avatarRemove` | Remove picture | तस्बिर हटाउनुहोस् |  |
+| 190 | `Account.avatarAlt` | Your picture | तपाईंको तस्बिर |  |
+| 191 | `Account.avatarTitle` | Picture | तस्बिर |  |
+| 192 | `Account.avatarSaved` | Picture saved. | तस्बिर सुरक्षित भयो। |  |
+| 193 | `Account.avatarRemoved` | Picture removed. | तस्बिर हटाइयो। |  |
+| 194 | `Account.avatarInvalid` | This picture could not be used. Choose a JPEG, PNG or WebP image. | यो तस्बिर प्रयोग गर्न सकिएन। JPEG, PNG वा WebP तस्बिर छान्नुहोस्। |  |
+| 195 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |
 
 ## Comments
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 187 | `Comments.title` | Comments | टिप्पणी |  |
-| 188 | `Comments.write` | Write a comment | टिप्पणी लेख्नुहोस् |  |
-| 189 | `Comments.reply` | Reply | जवाफ दिनुहोस् |  |
-| 190 | `Comments.post` | Post | पठाउनुहोस् |  |
-| 191 | `Comments.posting` | Posting… | पठाउँदै… |  |
-| 192 | `Comments.edit` | Edit | सम्पादन |  |
-| 193 | `Comments.save` | Save changes | परिवर्तन सुरक्षित गर्नुहोस् |  |
-| 194 | `Comments.cancel` | Cancel | रद्द गर्नुहोस् |  |
-| 195 | `Comments.remove` | Delete | मेटाउनुहोस् |  |
-| 196 | `Comments.removeConfirm` | Delete this comment? This cannot be undone. | यो टिप्पणी मेटाउने? यो फर्काउन सकिँदैन। |  |
-| 197 | `Comments.report` | Report | रिपोर्ट गर्नुहोस् |  |
-| 198 | `Comments.reportReason` | Why should the author look at this comment? | लेखकले यो टिप्पणी किन हेर्नुपर्छ? |  |
-| 199 | `Comments.reportSend` | Send report | रिपोर्ट पठाउनुहोस् |  |
-| 200 | `Comments.reported` | Reported. Thank you. | रिपोर्ट गरियो। धन्यवाद। |  |
-| 201 | `Comments.edited` | Edited | सम्पादित |  |
-| 202 | `Comments.signIn` | Sign in to comment | टिप्पणी गर्न साइन इन गर्नुहोस् |  |
-| 203 | `Comments.closed` | Comments are closed for this work. | यस रचनामा टिप्पणी बन्द छ। |  |
-| 204 | `Comments.empty` | No comments yet. | अहिलेसम्म कुनै टिप्पणी छैन। |  |
-| 205 | `Comments.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
-| 206 | `Comments.limit` | Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules. | सादा पाठ, ४,००० अक्षरसम्म र बढीमा दुईवटा लिङ्क। टिप्पणी तुरुन्तै देखिन्छ; नियम नमान्ने टिप्पणी लेखकले हटाउन सक्नुहुन्छ। |  |
-| 207 | `Comments.errors.signIn` | Your session has ended. Sign in again to comment. | तपाईंको सत्र सकियो। टिप्पणी गर्न फेरि साइन इन गर्नुहोस्। |  |
-| 208 | `Comments.errors.invalid` | Write something first (up to 4,000 characters). | पहिले केही लेख्नुहोस् (४,००० अक्षरसम्म)। |  |
-| 209 | `Comments.errors.rateLimited` | You are commenting very quickly. Wait a few minutes, then try again. | तपाईं धेरै छिटो टिप्पणी गर्दै हुनुहुन्छ। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
-| 210 | `Comments.errors.rejected` | This comment cannot be posted: it may repeat a comment you posted today or contain more than two links. | यो टिप्पणी पठाउन सकिँदैन: आज पठाइसकेको टिप्पणी दोहोरिएको वा दुईभन्दा बढी लिङ्क भएको हुन सक्छ। |  |
-| 211 | `Comments.errors.notAllowed` | This cannot be done here: comments may be closed, or the comment is no longer public. | यहाँ यो गर्न सकिँदैन: टिप्पणी बन्द हुन सक्छ, वा टिप्पणी अब सार्वजनिक छैन। |  |
-| 212 | `Comments.errors.failed` | That did not work. Try again in a moment. | भएन। एकछिनपछि फेरि प्रयास गर्नुहोस्। |  |
+| 196 | `Comments.title` | Comments | टिप्पणी |  |
+| 197 | `Comments.write` | Write a comment | टिप्पणी लेख्नुहोस् |  |
+| 198 | `Comments.reply` | Reply | जवाफ दिनुहोस् |  |
+| 199 | `Comments.post` | Post | पठाउनुहोस् |  |
+| 200 | `Comments.posting` | Posting… | पठाउँदै… |  |
+| 201 | `Comments.edit` | Edit | सम्पादन |  |
+| 202 | `Comments.save` | Save changes | परिवर्तन सुरक्षित गर्नुहोस् |  |
+| 203 | `Comments.cancel` | Cancel | रद्द गर्नुहोस् |  |
+| 204 | `Comments.remove` | Delete | मेटाउनुहोस् |  |
+| 205 | `Comments.removeConfirm` | Delete this comment? This cannot be undone. | यो टिप्पणी मेटाउने? यो फर्काउन सकिँदैन। |  |
+| 206 | `Comments.report` | Report | रिपोर्ट गर्नुहोस् |  |
+| 207 | `Comments.reportReason` | Why should the author look at this comment? | लेखकले यो टिप्पणी किन हेर्नुपर्छ? |  |
+| 208 | `Comments.reportSend` | Send report | रिपोर्ट पठाउनुहोस् |  |
+| 209 | `Comments.reported` | Reported. Thank you. | रिपोर्ट गरियो। धन्यवाद। |  |
+| 210 | `Comments.edited` | Edited | सम्पादित |  |
+| 211 | `Comments.signIn` | Sign in to comment | टिप्पणी गर्न साइन इन गर्नुहोस् |  |
+| 212 | `Comments.closed` | Comments are closed for this work. | यस रचनामा टिप्पणी बन्द छ। |  |
+| 213 | `Comments.empty` | No comments yet. | अहिलेसम्म कुनै टिप्पणी छैन। |  |
+| 214 | `Comments.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
+| 215 | `Comments.limit` | Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules. | सादा पाठ, ४,००० अक्षरसम्म र बढीमा दुईवटा लिङ्क। टिप्पणी तुरुन्तै देखिन्छ; नियम नमान्ने टिप्पणी लेखकले हटाउन सक्नुहुन्छ। |  |
+| 216 | `Comments.errors.signIn` | Your session has ended. Sign in again to comment. | तपाईंको सत्र सकियो। टिप्पणी गर्न फेरि साइन इन गर्नुहोस्। |  |
+| 217 | `Comments.errors.invalid` | Write something first (up to 4,000 characters). | पहिले केही लेख्नुहोस् (४,००० अक्षरसम्म)। |  |
+| 218 | `Comments.errors.rateLimited` | You are commenting very quickly. Wait a few minutes, then try again. | तपाईं धेरै छिटो टिप्पणी गर्दै हुनुहुन्छ। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 219 | `Comments.errors.rejected` | This comment cannot be posted: it may repeat a comment you posted today or contain more than two links. | यो टिप्पणी पठाउन सकिँदैन: आज पठाइसकेको टिप्पणी दोहोरिएको वा दुईभन्दा बढी लिङ्क भएको हुन सक्छ। |  |
+| 220 | `Comments.errors.notAllowed` | This cannot be done here: comments may be closed, or the comment is no longer public. | यहाँ यो गर्न सकिँदैन: टिप्पणी बन्द हुन सक्छ, वा टिप्पणी अब सार्वजनिक छैन। |  |
+| 221 | `Comments.errors.failed` | That did not work. Try again in a moment. | भएन। एकछिनपछि फेरि प्रयास गर्नुहोस्। |  |

@@ -27,6 +27,18 @@ export const mediaLimits = {
     maxBytes: 25 * MiB,
     maxPages: 500,
   },
+  /**
+   * Reader avatars (Phase 5 C2b): optional. The browser shrinks a chosen photo first (Server
+   * Actions accept 1 MB); the server accepts at most `maxBytes` and `maxSide`, then re-encodes
+   * every avatar itself to a `size` × `size` WebP without metadata (the bucket's own limit is
+   * 1 MiB too).
+   */
+  avatar: {
+    maxBytes: 900 * 1024,
+    maxSide: 4096,
+    size: 256,
+    types: ["image/jpeg", "image/png", "image/webp"],
+  },
 } as const;
 
 /** Formats accepted as originals in this checkpoint (HTML and SVG wait for the importer). */

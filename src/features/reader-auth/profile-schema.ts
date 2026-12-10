@@ -35,7 +35,13 @@ export type ProfileMessageKey =
   | "rateLimited"
   | "saved"
   | "deletePasswordWrong"
-  | "deleteConfirmMissing";
+  | "deleteConfirmMissing"
+  | "avatarSaved"
+  | "avatarRemoved"
+  | "avatarInvalid";
+
+/** Where an avatar is stored: always re-encoded to WebP by the server. */
+export const avatarPath = (userId: string) => `${userId}/avatar.webp`;
 
 /** The avatar objects a reader may own (storage policy: `avatars/{user id}/avatar.{ext}`). */
 export function avatarObjectPaths(userId: string): string[] {

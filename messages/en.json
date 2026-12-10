@@ -229,6 +229,15 @@
     "deleting": "Deleting…",
     "deletePasswordWrong": "The password is not correct. Your account has not been deleted.",
     "deleteConfirmMissing": "Tick the box to confirm that you want to delete your account.",
+    "avatar": "Picture (optional)",
+    "avatarHint": "JPEG, PNG or WebP. It is resized to a small square, and any location or camera details in the file are removed.",
+    "avatarUpload": "Upload picture",
+    "avatarRemove": "Remove picture",
+    "avatarAlt": "Your picture",
+    "avatarTitle": "Picture",
+    "avatarSaved": "Picture saved.",
+    "avatarRemoved": "Picture removed.",
+    "avatarInvalid": "This picture could not be used. Choose a JPEG, PNG or WebP image.",
     "accountDeleted": "Your account has been deleted."
   },
   "Comments": {

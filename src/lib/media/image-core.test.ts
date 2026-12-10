@@ -8,7 +8,7 @@ import {
   pngBomb,
   transparentPng,
 } from "../../../tests/support/media-fixtures";
-import { checkImage, deriveImages, sha256Hex, variantWidths } from "./image-core";
+import { checkImage, deriveImages, makeAvatar, sha256Hex, variantWidths } from "./image-core";
 
 /* Fabricated images only (tests/support/media-fixtures.ts). */
 
@@ -191,5 +191,32 @@ describe("deriveImages", { timeout: 60_000 }, () => {
     for (let i = 0; i < reference.length; i += 1) squared += (reference[i]! - encoded[i]!) ** 2;
     const psnr = 10 * Math.log10((255 * 255) / (squared / reference.length));
     expect(psnr).toBeGreaterThan(32);
+  });
+});
+
+describe("makeAvatar: the server's own small WebP, never the upload (Phase 5 C2b)", () => {
+  it("re-encodes to a 256 px square WebP without metadata", async () => {
+    const result = await makeAvatar(await jpegWithMetadata(), "image/jpeg");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const meta = await sharp(result.bytes).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(["webp", 256, 256]);
+    expect([meta.exif, meta.xmp, meta.iptc, meta.icc]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("refuses a type mismatch, an oversized side, animation and a decompression bomb", async () => {
+    expect((await makeAvatar(await photoLike(320, 200, "png"), "image/jpeg")).ok).toBe(false);
+    expect((await makeAvatar(await photoLike(5000, 10, "png"), "image/png")).ok).toBe(false);
+    expect((await makeAvatar(await animatedWebp(), "image/webp")).ok).toBe(false);
+    expect((await makeAvatar(await pngBomb(), "image/png")).ok).toBe(false);
+  });
+
+  it("refuses more than the avatar byte limit before decoding", async () => {
+    expect((await makeAvatar(Buffer.alloc(901 * 1024), "image/png")).ok).toBe(false);
   });
 });

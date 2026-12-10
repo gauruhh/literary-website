@@ -22,7 +22,7 @@ export function AdminNav({
 }) {
   return (
     <nav aria-label="Admin" className="mb-8 flex flex-wrap items-center justify-between gap-4">
-      <ul className="flex gap-4">
+      <ul className="flex flex-wrap gap-x-4 gap-y-2">
         {LINKS.map((link) => (
           <li key={link.href}>
             <Link

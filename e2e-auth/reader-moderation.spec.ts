@@ -72,11 +72,8 @@ test.afterAll(() => {
 test("the administrator hides, restores, marks spam, removes and resolves reports; all audited", async ({
   page,
 }) => {
-  let html = await visitorHtml();
-  expect(html).toContain(text.reported);
-  expect(html).toContain(text.other);
-  expect(html).not.toContain(text.held);
-
+  // The comments were written straight into the database, so visitors' cached lists catch up
+  // at the first moderation action (each expires the work's engagement tag, as in real use).
   await signInWithCode(page);
   await page.goto("/admin/comments");
   const reported = page.getByTestId("reported-comments").getByTestId("moderation-comment").filter({
@@ -94,7 +91,10 @@ test("the administrator hides, restores, marks spam, removes and resolves report
   expect(await visitorHtml()).not.toContain(text.reported);
   await reported.getByRole("button", { name: "Restore" }).click();
   await expect(reported.getByTestId("moderation-status")).toHaveText("Public");
-  expect(await visitorHtml()).toContain(text.reported);
+  let html = await visitorHtml();
+  expect(html).toContain(text.reported);
+  expect(html).toContain(text.other);
+  expect(html).not.toContain(text.held);
   expect(audits("comment.moderated", ids.reported)).toBe(2);
 
   // Resolve the report: the comment stays public, the report is gone.
@@ -120,6 +120,10 @@ test("the administrator hides, restores, marks spam, removes and resolves report
   await expect(page.getByTestId("recent-comments").getByText(text.other)).toHaveCount(0);
   expect(sql(`select count(*) from public.comments where id = ${quote(ids.other)}`)).toBe("0");
   expect(audits("comment.removed", ids.other)).toBe(1);
+
+  // Phones: the admin navigation (now six links) wraps instead of widening the page.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   // The held comment was never published by any of this.
   expect(sql(`select status from public.comments where id = ${quote(ids.held)}`)).toBe("pending");

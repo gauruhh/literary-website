@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import {
   accessTokenFromCookies,
   decodeJwt,
@@ -370,14 +370,13 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   expect(otherId).toMatch(/^[0-9a-f-]{36}$/);
   const path = `/en/works/${slug}`;
 
-  // A visitor reads comments and is offered sign-in, never a form.
+  // A visitor is offered sign-in, never a form. (The comment above was written straight into
+  // the database, so the cached list shows it only after the next comment action expires the
+  // work's engagement tag, as every action in the app does.)
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await visitor.goto(path);
   const visitorThread = visitor.locator('[data-testid="comments"][data-ready]');
-  await expect(
-    visitorThread.getByText("Placeholder comment by someone else (fabricated)."),
-  ).toBeVisible();
   await expect(visitorThread.getByRole("link", { name: "Sign in to comment" })).toBeVisible();
   await expect(visitorThread.getByTestId("comment-form")).toHaveCount(0);
 
@@ -460,8 +459,10 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   expect(html).not.toContain("data-own");
   expect(html).not.toContain(reader.email);
   await visitor.reload();
+  const visitorAfter = visitor.locator('[data-testid="comments"][data-ready]');
+  await expect(visitorAfter.getByText(edited)).toBeVisible();
   await expect(
-    visitor.locator('[data-testid="comments"][data-ready]').getByText(edited),
+    visitorAfter.getByText("Placeholder comment by someone else (fabricated)."),
   ).toBeVisible();
   await visitorContext.close();
 
@@ -529,12 +530,33 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   );
 
   // Fabricated engagement on a published work, so the export and the deletion have rows to show.
-  const workId = sql(
-    "select id from public.works where status = 'published' and deleted_at is null order by created_at limit 1",
+  // The comment is posted through the page (as a reader does), so a visitor sees it and, after
+  // the deletion, must stop seeing it: deleting an account expires the cached comment lists.
+  const workSlug = sql(
+    "select slug from public.works where status = 'published' and deleted_at is null and comments_enabled order by created_at limit 1",
   );
+  const workId = sql(`select id from public.works where slug = ${quote(workSlug)}`);
   expect(workId).toMatch(/^[0-9a-f-]{36}$/);
-  sql(`insert into public.comments (work_id, user_id, body, status)
-       values (${quote(workId)}, ${quote(userId)}, 'Placeholder comment (fabricated).', 'approved')`);
+  await page.goto(`/en/works/${workSlug}`);
+  const commentForm = page
+    .locator('[data-testid="comments"][data-ready]')
+    .getByTestId("comment-form")
+    .last();
+  await commentForm.locator("textarea").fill("Placeholder comment (fabricated).");
+  await commentForm.getByRole("button", { name: "Post" }).click();
+  await expect(
+    page.locator('[data-testid="comment"][data-own]').filter({
+      hasText: "Placeholder comment (fabricated).",
+    }),
+  ).toBeVisible();
+  // A visitor: no cookies, no session.
+  const visitorPage = async () => {
+    const visitor = await playwrightRequest.newContext({ baseURL: new URL(page.url()).origin });
+    const html = await (await visitor.get(`/en/works/${workSlug}`)).text();
+    await visitor.dispose();
+    return html;
+  };
+  expect(await visitorPage()).toContain("Placeholder comment (fabricated).");
   sql(`insert into public.reactions (work_id, user_id, kind)
        values (${quote(workId)}, ${quote(userId)}, 'loved')`);
 
@@ -594,6 +616,42 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     ),
   ).toBe("1");
 
+  // C2b: the account page's picture upload. The server stores only its own 256 px WebP (never
+  // the uploaded bytes) and removes the older file; a file that is not an image is refused.
+  await page.goto("/en/account");
+  const avatarForm = page.locator('[data-testid="avatar-form"][data-ready]');
+  await avatarForm.locator('input[name="avatar"]').setInputFiles({
+    name: "not-an-image.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("text"),
+  });
+  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
+  await expect(page.getByTestId("avatar-message")).toHaveText(/could not be used/);
+  await avatarForm
+    .locator('input[name="avatar"]')
+    .setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
+  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
+  await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
+  await expect(page.getByTestId("avatar-image")).toBeVisible();
+  expect(
+    sql(
+      `select string_agg(name, ',' order by name) from storage.objects where bucket_id = 'avatars' and name like ${quote(`${userId}/%`)}`,
+    ),
+  ).toBe(`${userId}/avatar.webp`);
+  expect(sql(`select avatar_path from public.profiles where id = ${quote(userId)}`)).toBe(
+    `${userId}/avatar.webp`,
+  );
+  const stored = Buffer.from(
+    await (
+      await fetch(`${supabaseUrl()}/storage/v1/object/public/avatars/${userId}/avatar.webp`)
+    ).arrayBuffer(),
+  );
+  expect([stored.subarray(0, 4).toString(), stored.subarray(8, 12).toString()]).toEqual([
+    "RIFF",
+    "WEBP",
+  ]);
+  await axe(page);
+
   // Deletion: refused with a wrong password, then done with the right one.
   await page.goto("/en/account");
   let remove = page.locator('[data-testid="delete-account-form"][data-ready]');
@@ -609,6 +667,8 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await remove.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/en\/account\/sign-in\?deleted=1$/);
   await expect(page.getByTestId("account-deleted")).toBeVisible();
+  // The deleted reader's comment is gone from the public page at once (cache expired).
+  expect(await visitorPage()).not.toContain("Placeholder comment (fabricated).");
   expect(await accessTokenFromCookies(page.context())).toBeNull();
 
   const id = quote(userId);

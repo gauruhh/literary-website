@@ -54,6 +54,9 @@ const PROFILE_MESSAGE_KEYS = [
   "saved",
   "deletePasswordWrong",
   "deleteConfirmMissing",
+  "avatarSaved",
+  "avatarRemoved",
+  "avatarInvalid",
 ] as const satisfies readonly ProfileMessageKey[];
 
 /** The strings the profile and data-rights forms need (Phase 5 C2). */
@@ -72,6 +75,11 @@ export async function profileFormLabels(): Promise<ProfileFormLabels> {
     saving: t("saving"),
     deleteButton: t("deleteButton"),
     deleting: t("deleting"),
+    avatar: t("avatar"),
+    avatarHint: t("avatarHint"),
+    avatarUpload: t("avatarUpload"),
+    avatarRemove: t("avatarRemove"),
+    avatarAlt: t("avatarAlt"),
     messages: Object.fromEntries(PROFILE_MESSAGE_KEYS.map((key) => [key, t(key)])) as Record<
       ProfileMessageKey,
       string

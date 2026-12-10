@@ -9,6 +9,7 @@ import {
   DeleteAccountForm,
   PreferencesForm,
   ProfileForm,
+  AvatarForm,
 } from "@/features/reader-auth/profile-forms";
 import { themeSchema } from "@/features/reader-auth/profile-schema";
 import { getViewer } from "@/lib/auth/session";
@@ -38,7 +39,11 @@ export default async function AccountPage({
   // getUser() asks Auth (not the cookie) for the current address.
   const [{ data: user }, { data: profile }, { data: settings }] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("profiles").select("display_name").eq("id", viewer.userId).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("display_name, avatar_path, updated_at")
+      .eq("id", viewer.userId)
+      .maybeSingle(),
     supabase
       .from("profile_settings")
       .select("preferred_locale, preferred_theme")
@@ -56,6 +61,10 @@ export default async function AccountPage({
           ? t("saved")
           : null;
   const theme = themeSchema.safeParse(settings?.preferred_theme);
+  // The reader's own avatar (public bucket); the version parameter shows a replaced one at once.
+  const avatarUrl = profile?.avatar_path
+    ? `${supabase.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl}?v=${encodeURIComponent(profile.updated_at)}`
+    : null;
 
   return (
     <div className="max-w-md space-y-10">
@@ -89,6 +98,15 @@ export default async function AccountPage({
             {t("profileTitle")}
           </h2>
           <ProfileForm locale={locale} displayName={profile.display_name} labels={labels} />
+        </section>
+      ) : null}
+
+      {profile ? (
+        <section aria-labelledby="avatar-heading" className="space-y-4">
+          <h2 id="avatar-heading" className={sectionHeading}>
+            {t("avatarTitle")}
+          </h2>
+          <AvatarForm locale={locale} avatarUrl={avatarUrl} labels={labels} />
         </section>
       ) : null}
 

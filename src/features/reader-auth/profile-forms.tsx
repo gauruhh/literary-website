@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useId } from "react";
+import { startTransition, useActionState, useEffect, useId, useState } from "react";
 import { THEME_STORAGE_KEY } from "@/components/layout/ThemeScript";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
   deleteAccount,
+  removeAvatar,
   updatePreferences,
+  uploadAvatar,
   updateProfile,
   type ProfileFormState,
 } from "./profile-actions";
@@ -29,6 +31,11 @@ export type ProfileFormLabels = {
   saving: string;
   deleteButton: string;
   deleting: string;
+  avatar: string;
+  avatarHint: string;
+  avatarUpload: string;
+  avatarRemove: string;
+  avatarAlt: string;
   messages: Record<ProfileMessageKey, string>;
 };
 
@@ -241,6 +248,126 @@ export function DeleteAccountForm({
         {pending ? labels.deleting : labels.deleteButton}
       </button>
     </form>
+  );
+}
+
+/** Longest side the browser shrinks a chosen photo to before sending it (the server re-encodes). */
+const AVATAR_UPLOAD_SIDE = 512;
+
+/**
+ * A chosen photo, made small in the browser: phone photos are far over the 1 MB a Server Action
+ * accepts. Only a convenience: the server validates and re-encodes whatever arrives.
+ */
+async function shrinkForUpload(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, AVATAR_UPLOAD_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/webp", 0.9),
+  );
+  if (!blob) throw new Error("encode");
+  // Browsers that cannot encode WebP return PNG: both are accepted.
+  return new File([blob], blob.type === "image/webp" ? "avatar.webp" : "avatar.png", {
+    type: blob.type,
+  });
+}
+
+export function AvatarForm({
+  locale,
+  avatarUrl,
+  labels,
+}: {
+  locale: string;
+  /** The current avatar (public bucket), or null. */
+  avatarUrl: string | null;
+  labels: ProfileFormLabels;
+}) {
+  const [uploadState, upload, uploading] = useActionState<ProfileFormState, FormData>(
+    uploadAvatar,
+    {},
+  );
+  const [removeState, remove, removing] = useActionState<ProfileFormState, FormData>(
+    removeAvatar,
+    {},
+  );
+  const [localError, setLocalError] = useState(false);
+  const hydrated = useHydrated();
+  const statusId = useId();
+  const hintId = useId();
+  const last: ProfileFormState = localError
+    ? { message: "avatarInvalid" }
+    : removeState.message
+      ? removeState
+      : uploadState;
+
+  return (
+    <div className="space-y-4" data-testid="avatar-form" data-ready={hydrated ? "" : undefined}>
+      {avatarUrl ? (
+        // A plain image: the avatar is the reader's own, 256 px WebP, on this private page only.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={avatarUrl}
+          alt={labels.avatarAlt}
+          width={96}
+          height={96}
+          className="size-24 rounded-full border border-parchment object-cover"
+          data-testid="avatar-image"
+        />
+      ) : null}
+      <form
+        className="space-y-3"
+        aria-describedby={statusId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const chosen = new FormData(form).get("avatar");
+          if (!(chosen instanceof File) || chosen.size === 0) return;
+          setLocalError(false);
+          void shrinkForUpload(chosen)
+            .then((small) => {
+              const data = new FormData();
+              data.set("locale", locale);
+              data.set("avatar", small);
+              startTransition(() => upload(data));
+              form.reset();
+            })
+            .catch(() => setLocalError(true));
+        }}
+      >
+        <label className="block">
+          <span className="text-sm font-medium">{labels.avatar}</span>
+          <input
+            className={input}
+            type="file"
+            name="avatar"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            aria-describedby={hintId}
+          />
+        </label>
+        <p id={hintId} className="text-sm text-ink-muted">
+          {labels.avatarHint}
+        </p>
+        <Status id={statusId} state={last} labels={labels} testId="avatar-message" />
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" className={button} disabled={!hydrated || uploading}>
+            {uploading ? labels.saving : labels.avatarUpload}
+          </button>
+        </div>
+      </form>
+      {avatarUrl ? (
+        <form action={remove}>
+          <input type="hidden" name="locale" value={locale} />
+          <button type="submit" className={dangerButton} disabled={removing}>
+            {labels.avatarRemove}
+          </button>
+        </form>
+      ) : null}
+    </div>
   );
 }
 
