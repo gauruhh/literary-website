@@ -27,7 +27,7 @@ export async function listModeration(): Promise<{
 }> {
   const supabase = await createSupabaseServerClient();
   const select =
-    "id, work_id, body, status, created_at, edited_at, works(title, slug), profiles(display_name), comment_reports(reason, created_at)";
+    "id, work_id, body, status, created_at, edited_at, works(title, slug), profiles!comments_user_id_fkey(display_name), comment_reports(reason, created_at)";
   const [reported, recent] = await Promise.all([
     supabase
       .from("comments")
@@ -39,7 +39,9 @@ export async function listModeration(): Promise<{
       .order("created_at", { ascending: false })
       .limit(RECENT),
   ]);
-  if (reported.error || recent.error) throw new Error("Could not load the comments");
+  if (reported.error || recent.error) {
+    throw new Error(`Could not load the comments (${(reported.error ?? recent.error)?.code})`);
+  }
   return { reported: reported.data.map(toComment), recent: recent.data.map(toComment) };
 }
 

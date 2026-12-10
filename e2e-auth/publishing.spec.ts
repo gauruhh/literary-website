@@ -598,12 +598,14 @@ test.describe("with the admin session", () => {
         body: JSON.stringify(result, null, 2),
         contentType: "application/json",
       });
-      expect(result.lcpMs, `${path} LCP`).toBeLessThanOrEqual(V1_LIMITS.lcpMs);
-      expect(result.cls, `${path} CLS`).toBeLessThanOrEqual(V1_LIMITS.cls);
-      expect(result.jsKb, `${path} initial JS`).toBeLessThanOrEqual(V1_LIMITS.jsKb);
-      expect(result.fontKb, `${path} fonts`).toBeLessThanOrEqual(V1_LIMITS.fontKb);
+      // Soft assertions: every page is measured and reported even when one exceeds a limit
+      // (the test still fails). TBT is reported only: a diagnostic, not a V1 gate (owner).
+      expect.soft(result.lcpMs, `${path} LCP`).toBeLessThanOrEqual(V1_LIMITS.lcpMs);
+      expect.soft(result.cls, `${path} CLS`).toBeLessThanOrEqual(V1_LIMITS.cls);
+      expect.soft(result.jsKb, `${path} initial JS`).toBeLessThanOrEqual(V1_LIMITS.jsKb);
+      expect.soft(result.fontKb, `${path} fonts`).toBeLessThanOrEqual(V1_LIMITS.fontKb);
       // Home, listings and text pages never load the manga/PDF reader or pdf.js.
-      expect(result.lazyChunks, `${path} on-demand code`).toEqual([]);
+      expect.soft(result.lazyChunks, `${path} on-demand code`).toEqual([]);
     }
   });
 

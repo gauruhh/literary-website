@@ -3,7 +3,8 @@ import { quote, signInWithCode, sql } from "./support";
 
 /*
  * Phase 5 C4: the administrator moderates comments (post-moderation, ADR-018 revised
- * 2026-12-10). A fabricated reader and fabricated placeholder comments are created directly in
+ * 2026-12-10). Runs after publishing.spec.ts (files run in name order, one worker), which leaves
+ * published placeholder works with comments enabled. A fabricated reader and fabricated placeholder comments are created directly in
  * the LOCAL test database; the administrator acts through /admin/comments (aal2), and visitors
  * are plain requests with no session. Everything created here is removed at the end.
  */

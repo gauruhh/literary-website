@@ -7,7 +7,8 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
  * A work's public comments (Phase 5 C4), read as `anon`: RLS returns only public (`approved`)
  * comments of published works, so hidden, spam and held comments never reach a shared cache.
  * Cached under the work's engagement tag; every comment action expires it. Authors are shown
- * by display name only (no account ids in the page).
+ * by display name only (no account ids in the page). The author embed names its foreign key:
+ * `comment_reports` also links comments to profiles, so an unnamed embed is ambiguous (PGRST201).
  */
 export type PublicComment = {
   id: string;
@@ -31,13 +32,18 @@ export async function getWorkComments(workId: string): Promise<WorkComments> {
     client.from("works").select("comments_enabled").eq("id", workId).maybeSingle(),
     client
       .from("comments")
-      .select("id, parent_id, body, created_at, edited_at, profiles(display_name)")
+      .select(
+        "id, parent_id, body, created_at, edited_at, profiles!comments_user_id_fkey(display_name)",
+      )
       .eq("work_id", workId)
       .eq("status", "approved")
       .order("created_at", { ascending: true })
       .limit(LIMIT),
   ]);
-  if (work.error || comments.error) throw new Error("Could not load the comments");
+  // Production shows only a digest; the code identifies the cause in the server log.
+  if (work.error || comments.error) {
+    throw new Error(`Could not load the comments (${(work.error ?? comments.error)?.code})`);
+  }
   return {
     enabled: work.data?.comments_enabled === true,
     comments: comments.data.map((row) => ({
