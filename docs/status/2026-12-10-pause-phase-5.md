@@ -23,7 +23,13 @@ written or applied for Phase 5 yet.
   - Database 48485677361 ✅; Repository guard ✅.
   - CI 48485677391 ❌ **only `format:check`**: `supabase/templates/confirmation.html` and
     `recovery.html` are not Prettier-formatted. Build and E2E were skipped because of it.
-  - Admin auth 48485677333: was still running at the pause; its result is not yet reviewed.
+  - Admin auth 48485677333 ❌ (finished after the pause): 98 passed, 1 failed, 4 not run
+    (the rest of `reader-account.spec.ts`, serial). The failure: signing up a second time with
+    the same, still unconfirmed address answered "Too many attempts" instead of "Check your
+    email". Auth refuses to resend the confirmation that soon (`over_email_send_rate_limit`),
+    and the action shows rate limiting as its own message. This is a real (minor) enumeration
+    signal, not only a test problem: for sign-up, an email-resend limit must get the same
+    "Check your email" answer (keep the separate message for the sign-in and request limits).
 
 ## Not started
 
@@ -39,7 +45,9 @@ written or applied for Phase 5 yet.
 ## Exact next action on resume
 
 1. `npx prettier --write supabase/templates`, commit (`style:`), push.
-2. Wait (one background `gh run watch`) for CI and Admin auth on that commit; review Admin auth
-   48485677333's result too, and fix any genuine failure of `reader-account.spec.ts`.
+2. In `signUp` (`src/features/reader-auth/actions.ts`), answer `over_email_send_rate_limit` with
+   `checkEmail`; add a unit test. Commit with step 1, push, and wait (one background
+   `gh run watch`) for CI and Admin auth; fix any further genuine failure of
+   `reader-account.spec.ts` (four of its tests have not run yet).
 3. When green: record C1 complete in ROADMAP/CLAUDE.md, write the C1 hosted live-check
    runbook, then begin the Phase 5 migration (written and CI-tested; the owner applies it).
