@@ -93,7 +93,7 @@ administrator. Editing a published work's draft changes nothing public until `pu
 ### Community
 | Table | Notes |
 |---|---|
-| `comments` | Plain text, 1–4000 chars, NFC. Readers can insert only `id, work_id, section_id, parent_id, body`; a trigger forces `pending` and the author, and caps comments at **10 per minute** (`PT429`). One reply level, only to approved comments. If a parent is deleted, its replies become top-level. |
+| `comments` | Plain text, 1–4000 chars, NFC. Readers can insert only `id, work_id, section_id, parent_id, body`; a trigger forces `pending` and the author, and caps comments at **10 per minute** (`PT429`). One reply level, only to approved comments. If a parent is deleted, its replies become top-level. **Phase 5 change (owner 2026-12-10, ADR-018 revised; planned migration, not yet applied):** post-moderation, so an email-verified reader's comment is stored `approved` (public) after the database checks; readers may edit the text of their own `approved` comments only (an edit sets `edited_at` and is rate-limited); `hidden`, `spam` and legacy `pending` rows are never editable by readers and never published automatically. |
 | `reactions` | PK `(work_id, user_id, kind)`. Who reacted is private; at most 30 per minute. |
 | `comment_reports` | A reader may report a visible approved comment once; the admin reads and resolves. |
 | `work_engagement` | Public totals per work (five reactions + approved comments), kept by triggers. No identities. |
@@ -139,7 +139,7 @@ revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avat
 | `profiles` | SELECT name/avatar of approved commenters | + own row; UPDATE own name/avatar | as reader | SELECT/UPDATE all |
 | `profile_settings` | no grant | own row | own row | own row |
 | `user_roles` | no grant | 0 rows | 0 rows | SELECT (no writes) |
-| `comments` | SELECT approved on public works | + own; INSERT pending on open public works; UPDATE own **pending** body; DELETE own | as reader | ALL (moderation) |
+| `comments` | SELECT approved on public works | + own; INSERT on open public works (pending today; **public after the Phase 5 migration**); UPDATE own body (pending today; **own approved after the Phase 5 migration**); DELETE own | as reader | ALL (moderation) |
 | `reactions` | no grant | own; INSERT on public works; DELETE own | as reader | SELECT all |
 | `comment_reports` | no grant | own; INSERT on visible approved comments | as reader | SELECT, DELETE |
 | `work_engagement` | SELECT for public works | same | same | SELECT all |

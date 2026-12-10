@@ -14,7 +14,7 @@ It is **not** a portfolio, a conventional blog or a social network: there are no
 | Role | Can do | Cannot do |
 |---|---|---|
 | **Visitor** (anonymous) | **No account needed to read.** Read published works, browse collections/series, switch language/theme, view public comments | Comment, react, see drafts |
-| **Reader** (registered, email-verified) | Everything a visitor can, plus comment, react, edit own profile, delete own comments | Publish, see drafts, moderate |
+| **Reader** (registered, email-verified) | Everything a visitor can, plus comment, react, edit own profile, edit and delete own comments | Publish, see drafts, moderate |
 | **Administrator** (single account, MFA required) | Create/edit/publish/unpublish/delete works, upload media, moderate comments, view analytics | Bypass audit logging |
 
 There is exactly one administrator in v1. The role is assigned by migration/manual SQL, never through the UI or signup.
@@ -55,7 +55,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | FR-12 | Reader registration (email + password, email verification), login, logout, password recovery. | Must |
 | FR-13 | Reader profile: display name, optional avatar, preferred language/theme; account deletion (self-service). | Must |
 | FR-14 | A fixed set of five reactions per work: **Loved it · Heartbreaking · Thought-provoking · Beautiful · Emotional** (each reader may give each kind once; "Loved it" serves as the like). Provisional Nepali labels (owner, 2026-12-02): मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो. | Must |
-| FR-15 | Comments by readers (plain text). **Every comment is held for approval** before it is public; the author sees their own pending comment marked "awaiting approval". Admin moderation queue (approve / hide / mark spam / delete); per-work comment toggle. | Must |
+| FR-15 | Comments by email-verified readers (plain text). **Post-moderation** (owner, 2026-12-10, ADR-018 revised): a comment is public as soon as it passes the server-side validation and abuse checks (database-enforced). Readers can edit and delete their own public comments; an edit passes the same checks and shows a localised "Edited" mark. Readers can report comments. Anonymous visitors read public comments but cannot comment. Administrator: hide, remove, mark spam, restore, review reports; every moderation action audited. A reader can never make a hidden, spam or held comment public by editing it. Comments held under the earlier pre-moderation policy are never published automatically. Per-work comment toggle. | Must |
 
 ### Platform
 | ID | Requirement | Priority |
@@ -94,7 +94,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | SR-05 | Secure sessions: Supabase SSR cookie sessions, `Secure`, `SameSite=Lax`, short-lived access tokens, server-side verification. |
 | SR-06 | All inputs validated with schemas at the server boundary; rich content validated against an allow-listed document schema; comments plain text only. |
 | SR-07 | Upload validation: MIME sniffing by magic bytes, extension allow-list, size limits, image re-encoding (strips EXIF/GPS), PDF size/page limits. |
-| SR-08 | Comment spam protection: rate limits, honeypot, CAPTCHA (free tier, e.g. Cloudflare Turnstile) on signup/comment, pre-moderation of all comments. |
+| SR-08 | Comment spam protection: rate limits enforced in the database (comments and edits), validation (length, links, duplicates), honeypot, CAPTCHA (free tier, e.g. Cloudflare Turnstile, approved in principle, activated after review) on signup/comment, and post-moderation with reports (owner, 2026-12-10; replaces pre-moderation). |
 | SR-09 | Secrets only in environment variables; `.env*` git-ignored; service-role key never shipped to the browser or used in reader-facing code paths. |
 | SR-10 | Admin account requires MFA (TOTP); admin database writes require an `aal2` session. |
 | SR-11 | Security headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. |
@@ -116,7 +116,7 @@ Multiple authors · paid subscriptions/paywalls · reader-submitted works · nat
 
 1. Site name and domain: **undecided**. The UI uses a clearly marked placeholder name from `src/config/site.ts` until it is chosen.
 2. ~~Default interface language~~: **Nepali** (decided 2026-12-02, ADR-017).
-3. ~~Comment moderation~~: **all comments held for approval** (decided 2026-12-02, ADR-018).
+3. ~~Comment moderation~~: **post-moderation** (revised by the owner 2026-12-10, ADR-018; originally all comments held for approval, 2026-12-02).
 4. ~~Reactions~~: Loved it, Heartbreaking, Thought-provoking, Beautiful, Emotional (decided 2026-12-02). Provisional Nepali labels set by the owner (FR-14).
 5. ~~Commercial use~~: **non-commercial initially** (decided 2026-12-02), so Vercel Hobby is acceptable. Revisit before any monetisation.
 6. Transactional email provider: **deferred to the authentication phase (Phase 5)** (decided 2026-12-02).

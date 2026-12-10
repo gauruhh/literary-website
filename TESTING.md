@@ -26,8 +26,8 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 | ST-02 | Reader/anon reads the draft of a (published) work | Drafts live in `work_drafts` (ADR-020): anon → permission denied; reader and aal1 admin → 0 rows · `030_content` |
 | ST-03 | Reader inserts/updates/deletes a `works` row | Insert denied (42501); update/delete affect 0 rows and the row is unchanged · `030_content` |
 | ST-04 | Admin **without aal2** updates a work | Denied (0 rows / 42501), also for drafts, publishing, moderation and storage · `030`, `040`, `050` |
-| ST-05 | Reader inserts a comment with `status='approved'`, or updates own comment's status | Naming `status` is denied (no column privilege, 42501); a normal insert is stored `pending`; a status change is rejected by trigger (42501) · `040_community` |
-| ST-05b | Anon/other reader lists comments of a work that has a pending comment | Pending comment not visible; the author sees it as `pending` · `040_community` |
+| ST-05 | Reader inserts a comment naming `status`/`user_id`, changes own comment's status, edits own **hidden**, **spam** or legacy **pending** comment, or calls an admin moderation function | Naming the columns is denied (42501); a normal insert by an email-verified reader is public (`approved`, post-moderation, ADR-018 revised); status changes and edits of non-public comments are refused (42501 / 0 rows); admin functions refused without aal2 admin · `040_community`, Phase 5 migration test |
+| ST-05b | Anon/other reader lists comments of a work with hidden, spam and legacy pending comments | Only public comments visible; the author sees their own with status · `040_community` |
 | ST-06 | Reader updates another user's comment/profile | 0 rows affected, rows intact · `020_identity`, `040_community` |
 | ST-07 | Anon lists `media-private` objects / fetches a private path | 0 rows via the API (no anon policy); bucket is not public · `050_storage_audit` |
 | ST-08 | Request `/admin` as anon or reader | Redirect to sign-in (303 from the proxy); a reader who signs in is refused and signed out; a forged admin token is rejected; aal1 admins are held at MFA · `e2e/admin.spec.ts`, `e2e-auth/admin-auth.spec.ts`, `src/lib/auth/admin-gate.test.ts` |
@@ -35,7 +35,7 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
 | ST-10 | Upload an image with EXIF GPS | Stored variants contain no EXIF |
 | ST-11 | Comment body containing `<script>` / `javascript:` link | Rendered as inert text |
 | ST-12 | Content doc containing an unknown node type or `javascript:` href | Rejected by schema on save. **Implemented Phase 3 M2**: `src/lib/content/doc/model.test.ts` (unknown nodes/marks/keys, `javascript:`/`data:`/protocol-relative links, control characters, oversize) and `src/features/works/schema.test.ts` (the save action's input check) |
-| ST-13 | 11 comments in 1 minute from one account | 11th rejected with `PT429` (PostgREST → HTTP 429) · `040_community` |
+| ST-13 | Burst of comments, edits or reactions from one account; repeated identical comment; comment with many links | Rejected by the database limiter with `PT429` (PostgREST → HTTP 429) or 23514; limits documented in DATABASE.md · `040_community`, Phase 5 migration test |
 | ST-14 | Response headers on public and admin pages | CSP, HSTS (HTTPS only), nosniff, Referrer-Policy, frame-ancestors present; admin pages: per-request nonce CSP without `'unsafe-inline'` scripts, `no-store`, `noindex`, and no CSP violations at runtime · `headers.test.ts`, `e2e/foundation.spec.ts`, `e2e/admin.spec.ts` |
 | ST-15 | Built client bundles | Contain no service-role key or other secrets (grep in CI); the env check also refuses secret/service-role keys in `NEXT_PUBLIC_*` (`src/lib/env.test.ts`) |
 | ST-16 | Analytics tables | Contain no IP addresses or user agents |
@@ -104,10 +104,10 @@ also runs on changes to public routes (`src/app/**`), `src/lib/**`, components a
 
 1. **Reader**: visit home → open a poem → switch to Nepali UI → toggle dark mode → reload (preference persists) → reach a chapter of a story via the TOC → next chapter.
 2. **Manga**: open a manga → paged mode → keyboard navigate → switch to vertical scroll → images lazy-load with alt text present.
-3. **Account**: sign up → verify email (Supabase local Inbucket/Mailpit) → log in → react → comment (pending) → log out → reset password.
+3. **Account**: sign up → verify email (Supabase local Inbucket/Mailpit) → log in → react → comment (public at once) → edit it ("Edited") → log out → reset password → delete account (password re-entered; comments, reactions and sessions gone).
 4. **Admin authoring**: log in with TOTP → create poem → type verse with indentation → wait for "Saved" → kill the page → reopen (content intact) → publish → visible publicly with identical line breaks → edit draft (public unchanged) → republish → unpublish (public 404) → delete (soft).
 5. **Admin media**: upload image → variants generated → insert in work → publish → image served from the public bucket. Upload PDF → viewer renders → download hidden when disallowed.
-6. **Moderation**: pending comment appears in queue → approve → visible publicly → hide → gone.
+6. **Moderation** (post-moderation): a reader's comment is public → another reader reports it → the report appears in the admin view → hide → gone publicly, and the author cannot make it public by editing → restore → public again; every action audited.
 
 ## 4. Content-fidelity fixtures
 

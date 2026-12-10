@@ -11,7 +11,7 @@
 | 0.2 | Set git identity for this repo | ✅ Repo-local, GitHub noreply address |
 | 0.3 | DB testing strategy without Docker | ✅ GitHub Actions ephemeral stack (ADR-016) |
 | 0.4a | Default interface locale | ✅ Nepali (ADR-017) |
-| 0.4b | Comment moderation policy | ✅ All comments held (ADR-018) |
+| 0.4b | Comment moderation policy | ✅ Post-moderation (revised by the owner 2026-12-10, ADR-018; was: all comments held) |
 | 0.4c | Reaction set | ✅ Loved it · Heartbreaking · Thought-provoking · Beautiful · Emotional (provisional Nepali labels: मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो) |
 | 0.4d | Production SMTP provider | ⏸ Deferred to Phase 5 (authentication), by owner decision |
 | 0.4e | Commercial use | ✅ Non-commercial initially |
@@ -107,6 +107,7 @@ Every outstanding performance, accessibility, browser-compatibility and security
 | OI-37 | Performance | Total Blocking Time (Phase 4 AC ≤ 200 ms). On the CI runner (Admin auth 48467130864, 4× CPU, Slow 4G): home, listings, poem, chapter and essay pages **127–165 ms, within the target**. The PDF page measured 290 ms while pdf.js draws the PDF (on-demand content, not initial code). On the slower development laptop the same method gives 270–450 ms. Reported, not asserted: the margin on the runner is small for a hard gate and it is not among the owner's provisional V1 limits | Owner may choose to make 200 ms a gate on text pages; recommended after V1 with RUM data (Phase 6) **Owner 2026-12-10:** tracked diagnostic; 200 ms stays the reference target, not a blocking V1 requirement; no further optimisation unless a genuine regression or user-facing problem appears. |
 | OI-38 | Content accuracy | The Nepali reading rate (150 words per minute) and the verse factor (0.75) are assumptions; no published Nepali silent-reading rate was found. Phase 4 verified counting and rounding within ±20% on fabricated samples, and English against a published baseline (238 wpm) | After V1: calibrate with timed readings by real readers |
 | OI-39 | Performance / typography | Font swap can re-wrap prose on a slow first visit. Fixed for English body text (Lora `display: optional`, Phase 4 R6: essay CLS 0.133 → 0.001, Admin auth 48476058991). Noto Serif Devanagari deliberately stays `swap` (owner: Nepali typography quality first), so long Nepali prose may still re-wrap once when it arrives on a slow first visit; the placeholder pages measured CLS ≤ 0.004 | Phase 7 typography: a metric-adjusted Devanagari fallback, measured with real-length placeholder prose |
+| OI-40 | Release gate | Hosted positive-path media check not yet done: a published placeholder work showing its cover and PDF on the hosted project, then losing them when unpublished. Verified only on the local stack (Admin auth 48478401085); the hosted checks so far are negative-path (`docs/runbooks/apply-migration-12.md`) | Pre-launch: one owner live check from the admin session |
 
 ## Phase 2: Data model & security core (≈ 1–1.5 weeks)
 
@@ -272,13 +273,14 @@ Homepage (selected and recent), form listings, the poem reader (book layout, pre
 
 ## Phase 5: Readers & community (≈ 1.5 weeks)
 
-Sign up, login, verification, recovery, profile, account deletion and data export; reactions; comments with pre-moderation (all comments held) and a moderation queue, rate limiting, honeypot and Turnstile; notification of pending comments in the dashboard.
+Sign up, login, verification, recovery, profile, account deletion and data export; reactions; comments with post-moderation (public after database-enforced checks; owner, 2026-12-10, ADR-018 revised), reader editing with an "Edited" mark, reports and an administrator moderation view (hide, remove, spam, restore, audited), rate limiting, honeypot and Turnstile (after its review); reported comments shown on the dashboard.
 
 **AC**
 - E2E journeys 3 and 6 pass in Chromium, WebKit and Firefox.
 - ST-05, ST-06, ST-11 and ST-13 pass.
 - Comments and reactions do not make work pages dynamic (cache headers verified).
-- Deleting an account removes the profile, reactions and comments, or anonymises comments per the owner's decision.
+- Deleting an account (after genuine password re-authentication) removes the profile, reactions, reports, comments and avatar file, and ends the reader's sessions (owner, 2026-12-10: comments deleted).
+- A reader cannot publish, restore or un-hide a comment through the API (ST-05); counters stay exact through publish, edit, hide, restore and delete.
 
 ## Phase 6: Analytics & insights (≈ 1 week)
 

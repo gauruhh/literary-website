@@ -76,6 +76,6 @@ npx supabase gen types typescript --project-id <ref> > src/lib/supabase/database
 
 ## Owner decisions
 - Default UI locale: **Nepali** (`/ne`); English secondary (ADR-017).
-- **All comments are held for moderation**; no auto-trust (ADR-018).
+- **Comments are post-moderated** (owner, 2026-12-10, ADR-018 revised): public after database-enforced checks; readers edit/delete their own; admin hides, removes, marks spam, restores (audited); readers can never un-hide by editing; old held comments are never auto-published.
 - Git remote `origin` → GitHub `gauruhh/literary-website`. Integration branch `develop` (no `main` yet); CI runs on pushes to `develop`/`main` and on PRs.
 - Reaction labels (provisional): मन पर्‍यो · मन दुख्यो · सोच्न बाध्य बनायो · सुन्दर · भावुक बनायो. Nepali UI strings await owner review (`docs/i18n/ne-ui-review.md`).
