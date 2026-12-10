@@ -61,6 +61,13 @@ export function ThemeToggle({
     } catch {
       // Storage may be unavailable (private mode); the choice still applies to this page view.
     }
+    // FR-18: signed in, the choice is also saved to the account. Loaded only then, so visitors
+    // download nothing for it; the server decides who is signed in.
+    if (/(?:^|;\s*)sb-[^=]*-auth-token/.test(document.cookie)) {
+      void import("@/features/reader-auth/theme-action")
+        .then((module) => module.saveThemePreference(next))
+        .catch(() => {});
+    }
   }
 
   const label = theme === null ? labels.label : theme === "dark" ? labels.toLight : labels.toDark;

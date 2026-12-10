@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { viewerFromClaims } from "@/lib/auth/claims";
@@ -12,8 +13,11 @@ import {
   signInSchema,
   emailAnswer,
   signUpSchema,
+  THEME_SYNC_COOKIE,
+  withLocale,
   type AccountMessageKey,
 } from "./schema";
+import { themeSchema } from "./profile-schema";
 
 /**
  * Reader account Server Actions (Phase 5 C1). Every call uses the publishable key and the
@@ -96,7 +100,24 @@ export async function signIn(
     return { message: "signInFailed" };
   }
 
-  redirect(next ?? `/${locale}/account`);
+  // FR-18 and the account's language: the destination opens in the reader's saved language,
+  // and their saved theme is handed to this browser once (applied before paint by ThemeScript).
+  const { data: settings } = await supabase
+    .from("profile_settings")
+    .select("preferred_locale, preferred_theme")
+    .eq("user_id", viewer.userId)
+    .maybeSingle();
+  const preferred = settings?.preferred_locale === "en" ? "en" : settings ? "ne" : locale;
+  const theme = themeSchema.safeParse(settings?.preferred_theme);
+  if (theme.success) {
+    (await cookies()).set(THEME_SYNC_COOKIE, theme.data, {
+      path: "/",
+      maxAge: 300,
+      sameSite: "lax",
+      secure: siteConfig.url.startsWith("https://"),
+    });
+  }
+  redirect(withLocale(next ?? `/${locale}/account`, preferred));
 }
 
 export async function requestPasswordReset(

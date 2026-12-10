@@ -9,7 +9,10 @@ import {
   signInSchema,
   emailAnswer,
   signUpSchema,
+  THEME_SYNC_COOKIE,
+  withLocale,
 } from "./schema";
+import { themeScript } from "@/components/layout/ThemeScript";
 
 describe("newPasswordSchema (mirrors the Auth policy)", () => {
   it("needs 12 characters with lower case, upper case and a digit", () => {
@@ -140,5 +143,22 @@ describe("emailAnswer (no account enumeration at sign-up and reset)", () => {
       ok: false,
       message: "rateLimited",
     });
+  });
+});
+
+describe("withLocale (the account's language at sign-in)", () => {
+  it("swaps only the leading locale segment", () => {
+    expect(withLocale("/en/works/a-poem", "ne")).toBe("/ne/works/a-poem");
+    expect(withLocale("/ne/account?welcome=1", "en")).toBe("/en/account?welcome=1");
+    expect(withLocale("/ne", "en")).toBe("/en");
+    expect(withLocale("/en/ne/x", "en")).toBe("/en/ne/x");
+    expect(withLocale("/nepal", "en")).toBe("/nepal");
+  });
+});
+
+describe("theme hand-off at sign-in (FR-18)", () => {
+  it("ThemeScript reads and deletes the same cookie the sign-in sets", () => {
+    expect(themeScript).toContain(`${THEME_SYNC_COOKIE}=(light|dark|system)`);
+    expect(themeScript).toContain(`${THEME_SYNC_COOKIE}=; Max-Age=0`);
   });
 });

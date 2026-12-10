@@ -10,10 +10,16 @@
  * create a `<script>` element, which never runs and makes React report "Encountered a script
  * tag". There it becomes inert `text/plain`; the type differs from the server's, hence
  * `suppressHydrationWarning` (Next.js 16.4 guide "Preventing flash before hydration").
+ *
+ * FR-18: a reader's account theme reaches this browser through a one-shot cookie set at sign-in;
+ * the script stores it as this device's choice and deletes the cookie.
  */
 export const THEME_STORAGE_KEY = "theme";
 
-export const themeScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})();`;
+/** One-shot cookie set at a reader's sign-in with their account theme (FR-18; reader-auth). */
+const THEME_SYNC = "theme-sync";
+
+export const themeScript = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_SYNC}=(light|dark|system)(?:;|$)/);if(m){if(m[1]==="system"){localStorage.removeItem("${THEME_STORAGE_KEY}")}else{localStorage.setItem("${THEME_STORAGE_KEY}",m[1])}document.cookie="${THEME_SYNC}=; Max-Age=0; Path=/; SameSite=Lax"}}catch(e){}try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})();`;
 
 /** `nonce`: on pages with a per-request nonce CSP (reader account pages), or none. */
 export function ThemeScript({ nonce }: { nonce?: string | undefined } = {}) {

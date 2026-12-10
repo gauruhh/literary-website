@@ -38,6 +38,14 @@ export const nextPathSchema = z
   .regex(/^\/(?:ne|en)(?:\/[A-Za-z0-9\-._~%/]*)?(?:\?[A-Za-z0-9\-._~%&=]*)?$/)
   .refine((value) => !value.includes("//") && !value.includes("\\"));
 
+/** The same site path in another interface language (`/ne/...` <-> `/en/...`). */
+export function withLocale(path: string, locale: AppLocale): string {
+  return path.replace(/^\/(?:ne|en)(?=\/|\?|$)/, `/${locale}`);
+}
+
+/** Name of the one-shot cookie that hands an account's theme to this browser at sign-in. */
+export const THEME_SYNC_COOKIE = "theme-sync";
+
 /** Honeypot: a field people never see. Anything in it means a script filled the form. */
 export const honeypotSchema = z.literal("").optional();
 

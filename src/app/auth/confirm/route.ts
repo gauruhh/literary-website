@@ -41,8 +41,20 @@ export async function GET(request: NextRequest) {
   let target = `/${locale}/account/sign-in?link=invalid`;
   if (type.success && token.success && hasSupabaseEnv()) {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.verifyOtp({ type: type.data, token_hash: token.data });
+    const { data, error } = await supabase.auth.verifyOtp({
+      type: type.data,
+      token_hash: token.data,
+    });
     if (!error) {
+      // A new account's language is the one used to sign up (FR-19; sign-up stores it in the
+      // account's metadata), so its first sign-in does not switch an English reader to Nepali.
+      const signedUpIn = data.user?.user_metadata?.locale;
+      if (type.data === "signup" && data.user && (signedUpIn === "en" || signedUpIn === "ne")) {
+        await supabase
+          .from("profile_settings")
+          .update({ preferred_locale: signedUpIn })
+          .eq("user_id", data.user.id);
+      }
       // A recovery link always leads to the new-password form, whatever `next` says.
       target =
         type.data === "recovery" || !next.success ? afterConfirm(type.data, locale) : next.data;

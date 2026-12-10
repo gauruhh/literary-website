@@ -171,8 +171,10 @@ test("sign out, wrong password, sign in; reading pages carry nothing personal", 
   await expect(message(page)).toHaveText(/Sign-in failed/);
   expect(await accessTokenFromCookies(page.context())).toBeNull();
 
+  // Signed in from the Nepali page, the account opens in its own language: English, the
+  // language this reader signed up in (stored when the email was confirmed).
   await fillSignIn(page, "ne", reader.email, reader.password);
-  await expect(page).toHaveURL(/\/ne\/account$/);
+  await expect(page).toHaveURL(/\/en\/account$/);
   await expect(page.getByTestId("signed-in-as")).toContainText(reader.email);
   await axe(page);
 
@@ -504,6 +506,27 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
       `select preferred_locale || ',' || preferred_theme from public.profile_settings where user_id = ${quote(userId)}`,
     ),
   ).toBe("ne,light");
+
+  // FR-18: signed in, the header's theme switch also saves to the account ...
+  await page.goto("/ne");
+  await page.locator('[data-testid="theme-toggle"][data-ready]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(() =>
+      sql(`select preferred_theme from public.profile_settings where user_id = ${quote(userId)}`),
+    )
+    .toBe("dark");
+  // ... and a sign-in elsewhere (here: a browser with nothing stored) brings the account's theme
+  // and language with it, before the first paint.
+  await page.evaluate(() => localStorage.clear());
+  await page.context().clearCookies();
+  await fillSignIn(page, "en", reader.email, reader.newPassword);
+  await expect(page).toHaveURL(/\/ne\/account$/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("dark");
+  expect((await page.context().cookies()).some((cookie) => cookie.name === "theme-sync")).toBe(
+    false,
+  );
 
   // Fabricated engagement on a published work, so the export and the deletion have rows to show.
   const workId = sql(
