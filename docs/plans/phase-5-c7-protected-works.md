@@ -4,7 +4,8 @@ Status: **approved by the owner 2026-12-12, with amendments (incorporated below)
 - D1–D6 and D8–D10 approved as amended (section 9).
 - **D7:** the per-account limits are approved. The work-level mechanism is **revised and awaits
   the owner's review** (section 3.5.2); it is not implemented before approval.
-- Database work follows the expand → switch → contract sequence (section 5). Each migration is
+- **D8 rollout finding (3.3.1):** the column revoke would also break administrator functions; a row-level alternative is recommended and awaits the owner's choice.
+- Database work follows the expand → switch → contract sequence (section 5), or one migration under option R. Each migration is
   written, security-reviewed and CI-tested here, then applied by the owner, never by Claude.
 
 ## 1. The requirement (owner, 2026-12-11; amended 2026-12-12)
@@ -113,6 +114,25 @@ request (D3). Mapping of every current consumer:
   - `work_text()` for each caller type;
   - the absence of any other path (views, functions, embeds) that returns `published_doc` to
     a caller without access.
+
+**3.3.1 Rollout finding (2026-12-12): the column revoke also breaks administrator functions.**
+The administrator uses the same database role as readers (`authenticated`). About ten
+administrator functions run with the caller's rights and read whole `works` rows, so after
+the revoke they fail with "permission denied", for the administrator too:
+- `select * into v_work … for update`, `returning * into v_work` or `returns public.works` in
+  `publish_work`, `unpublish_work`, `trash_work`, `restore_work`, `create_section`,
+  `save_manga_draft` and `set_work_reading_direction` (several redefined in the M6 hardening
+  migration).
+
+| Option | What it takes | Assessment |
+|---|---|---|
+| **C: column-level, as approved** | Rewrite those functions to name their columns or return narrower types (drop and recreate, with the app adjusted), or make them definer functions; two migrations (expand, then contract) | Works. A large change to audited publishing code. The protection depends on a column grant that any later `grant select on public.works` or new text column would silently undo |
+| **R: row-level (recommended)** | A protected work's **row** is readable only with access: the `works` policy becomes "listed and `can_read_work`, or admin". The public catalogue reads every listed work through one definer function that returns only the approved catalogue columns, plus the opening-lines source for **public** works only. Administrator functions are unchanged | Text, search vector and every future column of a protected work are hidden together. No grant to keep in step and no publishing code touched. One migration suffices: public works behave exactly as now, and no protected work can exist before the application ships. pgTAP tests every role against the rows and the function |
+
+Both satisfy the amendments: enforcement in the database, the catalogue limited to approved
+information, restricted content functions, comprehensive tests. **Owner decision needed:**
+D8 as approved (C), or R. With R, section 5 reduces to one migration (14), with no contract
+step; the rest of this plan is unchanged.
 
 ### 3.4 Access keys (D6)
 
@@ -395,6 +415,6 @@ owner's local development server runs `develop` against the hosted project. The 
 | D5 | **Approved:** chapter titles hidden until access |
 | D6 | **Approved:** hashed, case-sensitive, work-specific keys. Characters and bytes explained, weak keys refused and no truncation (3.4.1); uniqueness reviewed (3.4.3, option 1 recommended) |
 | D7 | **Per-account limits approved.** The work-level mechanism is revised to detection with administrator action, without automatic lockout (3.5.2); **awaiting the owner's review** |
-| D8 | **Approved:** column-level permissions plus restricted content functions, with comprehensive tests |
+| D8 | **Approved:** column-level permissions plus restricted content functions, with comprehensive tests. **Rollout finding (3.3.1):** row-level alternative R recommended; awaiting the owner's choice |
 | D9 | **Approved:** the administrator reads with verified administrator rights and MFA (aal2) |
 | D10 | **Approved:** public → protected allowed, with the explicit warning that earlier copies cannot be recalled |
