@@ -35,14 +35,22 @@ select is_empty(
        -- Migration 12 (Phase 4 R4): the one allow-listed read, an invoker wrapper that returns
        -- only the served copies of a public work's cover and PDF (tested in 100_*).
        and p.proname <> 'work_served_media'
+       -- Migration 14 (Phase 5 C7): the catalogue's allow-listed fields of every listed work,
+       -- an invoker wrapper as well (tested in 120_*).
+       and p.proname <> 'catalogue_works'
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
-  'anon cannot execute any function in public, except the allow-listed work_served_media'
+  'anon cannot execute any function in public, except the allow-listed work_served_media and catalogue_works'
 );
 select ok(
   (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'work_served_media'),
   'the allow-listed public read is SECURITY INVOKER'
+);
+select ok(
+  (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'catalogue_works'),
+  'the allow-listed catalogue read is SECURITY INVOKER'
 );
 
 select ok(
