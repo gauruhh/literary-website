@@ -130,6 +130,15 @@ jobs:
           DEBUG: pw:browser
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox
         run: npx playwright test -c playwright.auth.config.ts --project firefox --output test-results-firefox
+      # The same journeys in headed Firefox on a virtual display (installed with the browser's
+      # dependencies): tells a headless-compositor fault from one the pages cause. Both results
+      # are reported; neither replaces the other.
+      - name: Firefox reader journeys, headed (diagnostic)
+        if: success() || failure()
+        env:
+          E2E_HEADED: "1"
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox-headed
+        run: xvfb-run --auto-servernum npx playwright test -c playwright.auth.config.ts --project firefox --output test-results-firefox-headed
 
       # Diagnostic (Phase 5 C6): Firefox pages crashed with no browser output; memory and kernel
       # out-of-memory kills tell an exhausted runner from a browser or application fault.
@@ -155,6 +164,7 @@ jobs:
           path: |
             playwright-report
             playwright-report-firefox
+            playwright-report-firefox-headed
           retention-days: 3
       - name: Stop Supabase
         if: always()

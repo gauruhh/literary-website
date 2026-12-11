@@ -44,6 +44,8 @@ coverage/
 playwright-report/
 playwright-report-firefox/
 test-results-firefox/
+playwright-report-firefox-headed/
+test-results-firefox-headed/
 blob-report/
 test-results/
 playwright/.cache/

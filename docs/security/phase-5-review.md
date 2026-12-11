@@ -56,6 +56,15 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    out-of-memory kill. Chromium and WebKit pass the same steps. The next run records
    Firefox's own output (`DEBUG=pw:browser`) for the cause. No step is skipped: the C2 test
    stays failing in Firefox until this is explained or fixed (release gate, ROADMAP Phase 8).
+   **Firefox's own output (Admin auth 48795534132):** just before the crash, Firefox logged
+   `GraphicsCriticalError: RenderCompositorSWGL failed mapping default framebuffer` (its
+   software compositor, used when headless) and then "Script terminated by timeout" in
+   Next.js's one-line `pagehide` listener (`0-8wrlnoxdvi7.js:1:35740`, `()=>{v=!0}`), which
+   cannot run long by itself: the page hung during the navigation and the script was stopped
+   as a consequence. The other messages are automation-side (`NS_ERROR_INVALID_CONTENT_ENCODING`
+   from Juggler's `getResponseBody` while recording the trace; `FrameTree.js` frame tracking).
+   The evidence points to the headless compositor on the CI runner, not the application; it is
+   not yet proven. Next check: the same journeys in headed Firefox under xvfb.
 
 ## 3. Open before Phase 5 is complete
 

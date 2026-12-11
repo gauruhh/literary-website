@@ -33,7 +33,9 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
+      // E2E_HEADED (CI diagnostic, under xvfb): headed Firefox renders through a real window,
+      // not the headless software compositor that failed in CI (Phase 5 review, finding 7).
+      use: { ...devices["Desktop Firefox"], headless: !process.env.E2E_HEADED },
       testMatch: READER_JOURNEYS,
     },
   ],
