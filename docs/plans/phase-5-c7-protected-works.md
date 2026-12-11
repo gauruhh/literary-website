@@ -1,273 +1,400 @@
 # Phase 5 C7: Protected literary works — technical plan and security design
 
-Status: **proposed for the owner's review (2026-12-11). Not authorised for implementation.**
-No code, migration or configuration for C7 exists. Nothing in this plan is implemented or
-applied before the owner approves it, including the decisions in section 9.
+Status: **approved by the owner 2026-12-12, with amendments (incorporated below).**
+- D1–D6 and D8–D10 approved as amended (section 9).
+- **D7:** the per-account limits are approved. The work-level mechanism is **revised and awaits
+  the owner's review** (section 3.5.2); it is not implemented before approval.
+- Database work follows the expand → switch → contract sequence (section 5). Each migration is
+  written, security-reviewed and CI-tested here, then applied by the owner, never by Claude.
 
-## 1. The requirement (owner, 2026-12-11)
+## 1. The requirement (owner, 2026-12-11; amended 2026-12-12)
 
-- Every published work stays visible in the public catalogue, whatever its access level.
-- Two published access levels:
-  - **public:** anyone reads without an account;
-  - **protected:** reading needs a signed-in, email-verified account **and** the work's own
-    access key.
-- Drafts stay private to the administrator. There are no unlisted works and no members-only
+- **Catalogue:** every published work stays visible in the public catalogue, whatever its access
   level.
+- **Two published access levels, and no others:**
+  - **public:** anyone reads without registration;
+  - **protected:** reading needs a signed-in, email-verified account **and** a valid grant
+    obtained with the work's own key.
+- **No unlisted level and no members-only level.** Drafts stay private to the administrator.
+- **The catalogue may show only approved catalogue information:**
+  - the title (and subtitle);
+  - the designated catalogue cover (`works.cover_media_id`);
+  - the owner-written description (the work's `excerpt` field, written by the owner; for a
+    protected work the editor labels it as public).
+- **Catalogue covers stay reachable without a key.**
+- **Need valid access:**
+  - protected text and chapter content (titles included, D5);
+  - internal illustrations, manga pages, PDFs and part or chapter covers;
+  - comments and reactions, and their totals.
+- Original uploads keep the existing private-media rules: never served to readers.
+- **No public excerpt is ever generated from protected text:** no opening lines, no search
+  snippet, no metadata or feed text.
+- **PDF download permission stays independent:** downloading needs access **and**
+  `pdf_download_allowed`. Access never implies download.
 - **The administrator:**
-  - chooses public or protected for each work;
-  - sets a unique key per protected work;
-  - changes or revokes it, and switches between the levels;
-  - invalidates earlier access when the key changes.
-- **Readers:**
-  - protected works are discoverable by title, cover and the administrator's own description;
-  - a visitor is asked to sign in or register;
-  - a signed-in reader enters the key;
-  - success grants access to that work;
-  - reading, comments and reactions on a protected work all need valid access.
-- Protection is enforced in the database and on the server, never by a client-side screen only.
+  - chooses the level per work;
+  - sets, changes and revokes the key;
+  - revokes individual readers' grants;
+  - switches levels, with an explicit warning when making a public work protected.
+- Protection is enforced in the database and on the server, never by a client-side screen alone.
 
 ## 2. What the current system does (facts that shape the design)
 
 | Area | Today | Consequence for C7 |
 |---|---|---|
-| Work text | `works.published_doc` sits in the same row as the catalogue fields; RLS is per row, and `anon` may read every column of a published work | Row policies alone cannot show the catalogue fields of a protected work while hiding its text: the text needs column-level control (section 3.3) |
-| Chapters and manga | `work_sections` and `manga_pages` are visible when `private.is_work_public` / `is_section_public` hold | These helpers gain the access check |
-| Catalogue | Without an excerpt, the catalogue shows **opening lines taken from the text** (`openingLines(published_doc, excerpt)`) | Protected works must show only the author's own description; the catalogue must stop reading `published_doc` for them |
-| Search | `works.search_tsv` is built from title, excerpt **and the full text**. No public search page exists yet | A protected work's search vector must exclude the text |
-| Media | `/media/<id>` authorises every request with the visitor's own rights (media row under RLS, then Storage RLS), `private, no-cache`, no service role; downloads need `pdf_download_allowed` | Protected media can reuse this path: the visibility rule gains the access check, so database and Storage both enforce it |
-| Public pages | Cached as `anon` (`"use cache"`, tags per work); comments and reaction totals are cached per work | Protected text, comments and totals must never enter a shared cache entry |
-| SEO | Descriptions are the author's excerpt or subtitle, never text from the work; JSON-LD has no body; the site is `noindex` until launch | Already safe; the rules become tested requirements |
-| Limiter | `private.take_rate(action, per_minute, per_day)` (migration 13) | Reused for key attempts |
-| Hashing | `pgcrypto` is installed on the hosted project (`extensions` schema) | bcrypt in the database; no new dependency |
+| Visibility | One helper, `private.is_work_public`, means both "listed" and "readable"; it gates works, chapters (`is_section_public`), parts, media, collection items, comments, reactions and `work_served_media` | Split into two rules (section 3.2) |
+| Work text | `works.published_doc` and `search_tsv` sit in the catalogue row; `anon` may read every column of a published work | Column-level control (section 3.3) |
+| Chapters | `work_sections` rows carry their own text and manga editions | Their row policy gains the access rule; hidden without access (D5) |
+| Catalogue | Without an excerpt, cards show **opening lines from the text** | Protected works: owner-written description only, never opening lines |
+| Search | `search_tsv` is built from title, excerpt **and the full text**; no public search page exists | Protected works: title and description only |
+| Media | `/media/<id>` authorises each request with the visitor's own rights (media row under RLS, then Storage RLS), `private, no-cache`, no service role | The media rule distinguishes the catalogue cover from everything else |
+| Caching | Public pages cached as `anon` (`"use cache"`, tags per work), comments and totals cached per work | Protected content and engagement never enter a shared entry |
+| Limiter | `private.take_rate(action, per_minute, per_day)` (migration 13), per account, attempts recorded in its own table | Reused for key attempts |
+| Hashing | `pgcrypto` installed (`extensions` schema) | bcrypt in the database; no new dependency |
+| Statement timeout | Supabase's API roles have statement timeouts (`authenticated` 8 s by default) | Shapes the uniqueness check (section 3.4.3) |
 
-## 3. Proposed design
+## 3. Design
 
-### 3.1 Data (one new migration, written and CI-tested, applied by the owner)
+### 3.1 Data
 
-- `works.access_level` enum `public | protected`, default `public`. Changed only through an
-  aal2 administrator function, so it is audited.
+- `works.access_level`:
+  - enum `public | protected`, default `public` (every existing work stays public);
+  - changed only through an aal2 administrator function, audited.
 - `private.work_access_keys`:
-  - columns `work_id` (PK, cascade), `key_hash` (bcrypt), `key_version` (integer), `set_at`,
-    `set_by`;
-  - in `private`, so it is never reachable through the API;
-  - **no plaintext column anywhere**.
+  - columns `work_id` (PK, cascade), `key_hash` (bcrypt, nullable when revoked), `key_version`
+    (integer, only ever increases), `set_at`, `set_by`;
+  - in `private`, unreachable through the API;
+  - **no plaintext column anywhere.**
 - `private.work_access_grants`:
-  - columns `user_id`, `work_id` (PK pair; cascade on account deletion and on work deletion),
-    `key_version`, `granted_at`, `expires_at` (null = no expiry; see D1);
-  - readers do not read this table directly; the account page shows their own grants through
-    an invoker function.
+  - columns `user_id`, `work_id` (PK pair), `key_version`, `granted_at`;
+  - cascades on account deletion (`auth.users`) and on work deletion;
+  - **no time limit (D1).**
+  - Readers never read it directly. Their own grants are shown and exported through an invoker
+    function, and the administrator lists and revokes grants through aal2 functions.
 
-### 3.2 One access rule, used everywhere
+### 3.2 Listing versus reading: two rules
 
-`private.can_read_work(work_id)` (definer, `search_path=''`) is true when the work is published,
-not in Trash and released, **and** one of these holds:
-- it is public;
-- the caller is the aal2 administrator;
-- the caller is signed in, has a confirmed email, and has a grant whose `key_version` equals
-  the work's current version and which has not expired.
+- **`private.is_work_public(work)` keeps its meaning of "listed":** published, not in Trash, and
+  released. It still gates only catalogue rows: `works` (catalogue columns), collection items
+  and the catalogue cover.
+- **`private.can_read_work(work)` (new; definer, `search_path = ''`)** is true when the work is
+  listed **and** one of these holds:
+  - it is public;
+  - the caller is the aal2 administrator (D9);
+  - the caller is signed in with a confirmed email and holds a grant whose `key_version`
+    equals the work's current version (D1–D3).
 
-It is used by:
-- the work-text function;
-- the `work_sections`, `manga_pages` and media visibility rules;
-- the comments and reactions policies and triggers;
-- `work_served_media`.
+It is evaluated in the database **on every request**, so revocation takes effect at the next
+request (D3). Mapping of every current consumer:
 
-The check runs **on every request** in the database, so revocation takes effect at the next
-request, not when a token expires.
+| Consumer | Rule after C7 |
+|---|---|
+| `works` row (catalogue columns) | listed |
+| `works.published_doc`, `search_tsv` | column privilege revoked; text only through `public.work_text()` → `can_read_work` |
+| `work_sections` rows, `is_section_public`, `is_part_public` (chapter list, chapter text, manga editions, part covers) | `can_read_work` |
+| Media: work cover (`works.cover_media_id`), collection covers | listed (catalogue cover, no key) |
+| Media: PDF, chapter and part covers, manga pages, illustrations | `can_read_work` |
+| Storage objects (`is_media_object_public`) | follows the media rule, so direct Storage requests are refused too |
+| `work_served_media` | listed for the cover only; everything else `can_read_work` |
+| `collection_items` | listed (the catalogue) |
+| Comments, replies, reports, reactions, `work_engagement` totals, public profile visibility through comments | `can_read_work` (D4) |
+| PDF download | `can_read_work` **and** `pdf_download_allowed`, checked separately |
 
-### 3.3 Separating the catalogue from the text
+### 3.3 Separating the catalogue from the text (D8)
 
-**Recommended:**
-- revoke `select (published_doc, search_tsv)` on `works` from `anon` and `authenticated`, keeping
-  the catalogue columns;
-- add `public.work_text(p_work_id)` (definer; returns the text only when `can_read_work`);
-- reading pages and the catalogue use it;
-- data stays where it is, so existing works are not rewritten.
+- Revoke `select (published_doc, search_tsv)` on `works` from `anon` and `authenticated` (the
+  administrator included); keep the catalogue columns.
+- `public.work_text(p_work_id)` (definer) returns `published_doc` only when `can_read_work`.
+  Reading pages, the catalogue's opening lines for **public** works, and the administrator's
+  pages use it.
+- No data moves.
+- **Tests:**
+  - column privileges by role;
+  - `work_text()` for each caller type;
+  - the absence of any other path (views, functions, embeds) that returns `published_doc` to
+    a caller without access.
 
-Alternative: move the text into its own table with a row policy. It is cleaner in principle but
-needs a data move of every existing work.
+### 3.4 Access keys (D6)
 
-Chapters (`work_sections`) and manga pages are content in their own rows, so their row policies
-gain `can_read_work`. Without access, a protected work's chapter list is hidden (D5).
+**3.4.1 Rules: characters and bytes.** A key is checked after NFC normalisation, in the database
+(authoritative) and in the form (for messages):
 
-### 3.4 Access keys
+| Rule | Limit | Why |
+|---|---|---|
+| Minimum length | **12 characters** (Unicode code points after NFC) | Resistance to guessing |
+| Maximum length | **72 bytes** in UTF-8 | bcrypt reads only the first 72 bytes; longer keys are **refused, never silently truncated** |
+| Variety | At least **5 different characters**, and at least **two kinds** among letters (any script), digits and other characters | Rejects `aaaaaaaaaaaa`, `123456789012`, `abcabcabcabc` |
+| Not derived from the work | Must not contain the work's slug or title (case-insensitive) | Rejects the most obvious guesses |
+| Case | **Case-sensitive**; no trimming inside the key; leading and trailing spaces refused | `Key` and `key` differ |
 
-- **Set by the administrator** (aal2) through `set_work_access_key(work, key)`:
-  - NFC-normalised;
-  - case-sensitive;
-  - **12–72 bytes** (bcrypt's limit; a Nepali character takes 3 bytes, so about 24 Devanagari
-    characters at most);
-  - hashed in the database with `crypt(key, gen_salt('bf', 12))`;
-  - the key is never stored, returned, displayed again, logged or audited;
-  - the administrator gives it to readers outside the site.
-- **Unique:** at set time the new key is compared with every other protected work's hash, and a
-  match is refused. This is a slow comparison, acceptable for a few dozen works.
-- **Change:** a new hash and `key_version + 1`. Every earlier grant stops working immediately.
-- **Revoke:** the hash is removed and the version increased. The work stays protected and
-  listed, but nobody new can unlock it until a new key is set; existing grants end.
-- **Switch protected → public:** the version increases (grants are not needed while public).
-  **Switch public → protected:** a key must be set in the same action; nobody has access until
-  they enter it.
-- **Audited** (`work.access_level_changed`, `work.access_key_set`, `work.access_key_changed`,
-  `work.access_key_revoked`): who and when, never the key.
-- **Logs:** PostgREST sends the key as a bound parameter. Postgres does not log parameters on
-  error by default (`log_parameter_max_length_on_error = 0`); the review re-checks this on the
-  hosted project. No error message contains the key.
+- Characters versus bytes: a Latin letter, digit or ASCII symbol is 1 byte; a Devanagari letter
+  or sign is 3 bytes. An all-Devanagari key can therefore have **at most 24 characters**, and a
+  mixed key counts each character's bytes. The form shows both counts while typing.
+- The key is entered twice and is never stored, returned, displayed again, logged or audited.
+  It is hashed in the database with `crypt(key, gen_salt('bf', 12))`. The administrator gives
+  it to readers outside the site.
 
-### 3.5 Redeeming a key, and brute-force prevention
+**3.4.2 Lifecycle and revocation (D3, D10).**
+- **Set or change:** a new hash and `key_version + 1`; every earlier grant stops working at the
+  next request.
+- **Revoke the key:** the hash is removed and the version increased. The work stays protected
+  and listed; nobody can unlock it until a new key is set; existing grants end.
+- **Revoke one reader:** that grant is deleted. **A reader who still knows the current key can
+  unlock again;** to exclude someone for good, change the key (the editor says so).
+- **Level changes:**
+  - protected → public: the version increases;
+  - public → protected: a key must be set in the same action, after the explicit warning that
+    copies obtained while it was public cannot be recalled (D10).
+- **Audited** (`work.access_level_changed`, `work.access_key_set`, `work.access_key_revoked`,
+  `work.access_grant_revoked`, `work.access_granted`): who and when, never the key.
+- **Concurrency:**
+  - a redemption reads the hash and the version in one statement and stores that version;
+  - if a rotation commits in between, the new grant carries the old version and is dead on
+    arrival;
+  - key changes lock the key row (`for update`), so two rotations serialise.
+  - Tested.
+- **Logs:** the key travels only as a bound RPC parameter; no error message contains it; the
+  review re-checks the hosted logging settings.
+
+**3.4.3 Cross-work uniqueness: security and performance review.**
+- **Why:** uniqueness stops accidental reuse, which would let one leaked key open several works.
+  It does not strengthen any single key.
+- **The cost:** no plaintext exists, so the only check is a bcrypt comparison of the candidate
+  with every other work's current hash. That is about 0.2–0.4 s each at cost 12, linear in the
+  number of protected works. One statement would hit the 8 s timeout at roughly 20–30 keys.
+- **Options:**
+  1. **Batched comparison (recommended).** The administrator's action calls an aal2-only
+     function that compares the candidate with at most 8 other hashes per call, repeated until
+     all are checked. With 50 protected works this takes about 10–20 s, once per key change,
+     behind a progress message.
+     - Security: the function answers only "used by another work, yes or no", only to the
+       aal2 administrator, who can set keys anyway.
+     - No new secret, no weaker hash.
+  2. A keyed fingerprint (HMAC with a server-held secret) with a unique index: constant time,
+     but a new secret to manage. A fast-hash value in the database and backups would allow
+     fast offline guessing if the secret ever leaked with them. This is an architectural
+     addition, so it is not recommended.
+  3. No check (the administrator's discipline only).
+- Lowering the bcrypt cost to speed the check is rejected: it weakens every key against
+  offline guessing.
+- **Proceeding with option 1** unless the owner prefers otherwise.
+
+### 3.5 Redeeming a key and brute-force prevention (D7)
 
 `public.redeem_work_key(work, key)` (definer) runs with the reader's own session:
 1. **Refuses** visitors, unconfirmed accounts and administrators (who need no key).
-2. **Limits** through `take_rate('work_key', 5 per minute, 20 per day)` per account. Successful
-   attempts count too.
-3. **Per-work ceiling:** more than 50 failed attempts in an hour, from all accounts together,
-   locks key entry for that work for an hour and writes `work.access_key_locked` to the audit
-   log, so the administrator can rotate the key.
-4. **Same work for every outcome:**
-   - one bcrypt comparison is always made, against a dummy hash when the work has no key, is
-     not protected or does not exist;
+2. **Limits** (3.5.1).
+3. **Same work for every outcome:**
+   - exactly one bcrypt comparison, against a dummy hash when the work has no key, is not
+     protected, is not listed or does not exist;
    - every failure gives the same answer, so a work's existence or key state cannot be probed;
-   - the reader sees "That key did not work" and, at the limit, a "try again later" message.
-5. **On success:** a grant with the current `key_version` (an upsert, so a reader can renew it
-   after a key change), audited as `work.access_granted` with the reader id.
+   - the reader sees "That key did not work", and at the limit "Too many attempts; try again
+     later".
+4. **On success:** an upsert of the grant with the version read in the same statement, so a
+   reader can renew it after a key change. Audited with the reader's id.
 
-Sign-up is already limited by Auth and needs email confirmation, which bounds attacks that
-spread over many accounts. If abuse appears, Turnstile (under its own review) can be added to
-the key form.
+**3.5.1 Per account (approved; implemented):** `take_rate('work_key', 5 per minute, 20 per day)`
+across all works. Successful attempts count too. The limiter's own table means
+delete-and-retry cannot reset it, and deleting the account removes its events.
+
+**3.5.2 Work-level protection: revised, for the owner's review (not implemented yet).**
+- **The problem with the original proposal:** a one-hour lock after 50 failures per work, from
+  all accounts together, would let anyone holding a few verified accounts lock legitimate
+  readers out of a work on purpose.
+- **The revised design has no automatic lockout:**
+  1. **Detect, do not block.** Failed attempts per work are counted in the limiter's table
+     (no key material, only work id, account id and time). When failures for one work exceed
+     50 in an hour **from at least 3 accounts**, the database writes one
+     `work.access_key_attack_suspected` audit entry, at most one per work per hour. The
+     administrator's dashboard and the work's page then show a warning.
+  2. **The administrator decides.** The remedies are:
+     - change the key (ends all grants; the new key is shared again with the intended
+       readers);
+     - or **pause new unlocks** for that work: a manual, audited, reversible switch. Existing
+       grants keep working, and redemption gives the same "try again later" answer to
+       everyone.
+  3. **Readers who already hold a grant are never affected** by attacks or pauses.
+  4. **Why this suffices:**
+     - each account is limited to 20 attempts a day across all works, and accounts need a
+       confirmed email (Auth limits sign-ups);
+     - with 100 accounts an attacker gets about 2,000 guesses a day;
+     - a key under the 3.4.1 rules has far more possibilities than an attacker could try in
+       many lifetimes at that rate.
+     - The key rules do the work; the alert catches bulk attempts.
+- **Owner decision needed:** approve this revised design (figures: 50 failures per hour from at
+  least 3 accounts; one alert per work per hour), change it, or keep only the per-account
+  limits.
 
 ### 3.6 Delivery and caching
 
-- **Public landing page for a protected work:**
-  - cached, identical for everyone;
-  - shows the title, cover, the author's own description, form, language, reading time and a
-    lock notice;
-  - **no** text, chapter titles or opening lines;
-  - the "Read" action leads to sign-in, or to the key form.
-- **Protected reading:** text, chapters, manga pages and the PDF viewer are rendered **per
-  request** from the reader's own session, in a dynamic segment with `Cache-Control: private,
-  no-store`, and never in a `"use cache"` entry. Public works keep their cached pages unchanged.
+- **The landing page of a protected work:**
+  - cached and identical for everyone;
+  - shows the title, subtitle, catalogue cover, owner-written description, form, language,
+    reading time and a lock notice;
+  - **no** text, chapter titles, opening lines, comments or totals;
+  - "Read" leads to sign-in or registration, or to the key form.
+- **Protected reading:**
+  - text, chapters, manga pages and the PDF viewer are rendered **per request** with the
+    reader's own session;
+  - in a dynamic segment with `Cache-Control: private, no-store`;
+  - never in a `"use cache"` entry and never with the service role.
+  - Public works keep their cached pages unchanged.
 - **Media:**
-  - the existing route already sends `private, no-cache` and authorises every request twice
-    (database and Storage) with the visitor's rights;
-  - the visibility rule gains `can_read_work`, so a direct Storage request without access is
-    refused as well;
-  - **PDF downloads** need both access and the existing `pdf_download_allowed`, enforced
-    independently: access never implies download.
-- **Invalidation:** any level or key change expires the work's tags (work, catalogue,
-  engagement, sitemap) in the same action, as publishing does today.
-- **Limit:** copies taken while a work was public (by browsers, archives or readers) cannot be
-  recalled. Protecting a work before its first publication avoids this.
+  - the existing route authorises each request twice (database and Storage) with the visitor's
+    rights;
+  - protected media responses are `private, no-store`;
+  - covers stay cacheable as now.
+- **Invalidation:** any level or key change, and any grant revocation, expires the work's tags
+  (work, catalogue, engagement, sitemap) in the same action. A grant affects no shared entry,
+  because protected content is never cached.
+- **What cannot be done:** copies already made cannot be recalled. This covers anything viewed,
+  copied, downloaded or archived while the reader had access, or while the work was public.
+  The site never claims otherwise.
 
-### 3.7 Comments and reactions
+### 3.7 Comments and reactions (D4)
 
-- Policies and triggers for comments, replies, reports and reactions require `can_read_work`.
-  Readers without access can neither read nor write them, even through the API.
-- The cached per-work comment list and reaction totals stay for public works only. For a
-  protected work they are read per request with the reader's session (D4).
+Every policy and trigger for comments, replies, reports, reactions and their totals requires
+`can_read_work`. Readers without access can neither read nor write them, even through the API.
+For protected works, the comment list and totals are read per request with the reader's session,
+never cached; public works are unchanged.
 
-### 3.8 Metadata, search, feeds and exports
+### 3.8 Metadata, search, sitemap, feeds and exports
 
-- Page metadata and JSON-LD use only the title and the author's description. JSON-LD carries
-  `isAccessibleForFree: false` and never `articleBody`.
-- The sitemap lists the landing page only. Reading routes are `noindex`.
-- The OG image is the site image (no text from the work).
-- The search vector of a protected work is built from the title and description only.
-- Future feeds (RSS, "Later") list title and description only. This is recorded as a
-  requirement now.
-- **Reader data export:** includes the reader's own grants (work title and date) and their own
-  comments; never keys or hashes.
-- The administrator's export is unchanged (admin only). Backups contain only hashes, and the
-  backups are encrypted.
+- **Page metadata and JSON-LD:**
+  - title and owner-written description only;
+  - JSON-LD carries `isAccessibleForFree: false` and never `articleBody`;
+  - the OG image is the site image or the catalogue cover.
+- **Sitemap:** lists the landing page only; reading routes are `noindex`.
+- **Search vector:** for a protected work it is built from the title, subtitle and description
+  only, and rebuilt on level changes.
+- **Future feeds:** title and description only (recorded requirement).
+- **Reader data export:** the reader's own grants (work title and date) and their own comments;
+  never keys or hashes.
+- **The administrator's export:** unchanged (admin only).
+- **Backups:** contain only hashes, and are encrypted.
 
-### 3.9 Administrator controls
+### 3.9 Administrator controls (D9)
 
-On the work's page:
-- an access-level choice;
-- a key field (entered twice, never shown again);
-- change, revoke and switch actions;
-- the number of current grants, a "revoke all access" action (rotation), and a per-reader
-  grant list with individual revocation.
+On the work's page, all through aal2 functions, all audited:
+- the access level, with the D10 warning;
+- the key field (entered twice, character and byte counts, never shown again);
+- change and revoke;
+- the number of current grants and "end all access" (rotation);
+- per-reader grants with individual revocation, saying that the reader can unlock again with a
+  key they still know.
 
-All of these use aal2 functions and are audited.
+The administrator always reads every work and never enters keys.
 
 ### 3.10 Account deletion
 
-Grants cascade with the account, which `delete_own_account` (migration 13) already handles.
+Grants and limiter events are removed with the account (cascade, and `delete_own_account` from
+migration 13). Tested.
 
-## 4. Verification (part of C7, then included in C6)
+## 4. Verification (part of C7, then in C6 and the Phase 5 security review)
 
-- **pgTAP**, positive and negative for every new policy and function:
-  - `anon` cannot select `published_doc`;
-  - a reader without a grant gets no protected text, chapters, manga pages, media rows,
-    comments or reactions, and cannot insert comments or reactions;
-  - a grant with an old `key_version` is dead;
-  - expiry is honoured;
-  - limits and the per-work lock hold;
-  - the dummy hash runs when there is no key;
-  - administrators are refused by `redeem_work_key`;
-  - no plaintext key column exists;
-  - audit entries carry no key.
-- **E2E:**
-  - visitor → sign-in → key → reading;
-  - wrong key, then limited;
-  - key change ends access on the next request;
-  - direct REST and Storage requests without access are refused;
-  - protected pages are `private, no-store`;
-  - landing-page HTML, metadata, JSON-LD and sitemap contain none of the placeholder text;
-  - the catalogue shows no opening lines for protected works;
-  - PDF download is refused without access, and refused with access when downloads are off.
-- **Performance:** public pages unchanged and within the V1 limits; protected reading pages
-  measured; they are slower to first byte (rendered per request), which is expected.
+**pgTAP** (positive and negative for every new policy and function):
+- **Column privileges:** `published_doc` and `search_tsv` are not selectable by `anon`,
+  `authenticated` or the administrator's role directly.
+- **`work_text()`:** returns text for each authorised caller type only.
+- **A reader without a grant gets none of:**
+  - text, chapter rows or titles;
+  - manga editions, media rows (except the catalogue cover) or Storage objects;
+  - comments, reactions or totals;
+  - and cannot insert comments, replies, reports or reactions.
+- **Grants:**
+  - one with an old `key_version` is dead;
+  - after a rotation inside a redemption, the grant is dead on arrival;
+  - per-reader revocation ends access, and the reader can redeem again with the current key.
+- **Redemption:**
+  - limits hold, successes included;
+  - the dummy comparison runs for missing, public and unkeyed works;
+  - every failure looks the same;
+  - unconfirmed accounts and the administrator are refused.
+- **Key rules:** each rule refused at the boundary (11 vs 12 characters, 72 vs 73 bytes,
+  Devanagari byte counting, NFC), with no truncation.
+- **No key material:** no plaintext key column exists, and no audit entry contains a key.
+- **Account deletion:** removes grants and limiter events.
 
-## 5. Sequence and effort
+**E2E** (Chromium, WebKit, Firefox in CI):
+- visitor → sign-in → key → reading;
+- a wrong key, then the limit;
+- a key change ends access on the next request;
+- direct REST and Storage requests without access are refused;
+- protected responses are `private, no-store`;
+- landing-page HTML, metadata, JSON-LD, sitemap and catalogue contain none of the placeholder
+  text;
+- the catalogue cover loads without a key;
+- PDF download is refused without access, and with access when downloads are off;
+- a public → protected switch removes the text from the cached pages at once.
 
-1. The owner approves this plan and the decisions in section 9.
-2. Migration (section 3.1 to 3.7, database part), pgTAP, security review, CI, then a
-   pre-migration backup and owner application, as for migration 13.
-3. Application: landing page, key form, dynamic reading, the catalogue change, admin controls,
-   E2E.
-4. C6 then verifies Phase 5 as a whole, C7 included.
+**Performance:** public pages unchanged and within the V1 limits. Protected reading pages are
+measured; they are slower to first byte (rendered per request), as expected.
 
-Estimate: about 1.5–2 weeks of focused work, the largest Phase 5 milestone. The text separation
-(3.3) touches every reading query.
+## 5. Sequence: expand → switch → contract (no breakage, no exposure)
+
+Removing the text column privilege would break any code still selecting `published_doc`. The
+owner's local development server runs `develop` against the hosted project. The steps:
+
+1. **Migration 14 (expand), additive:**
+   - `access_level` (every work stays public);
+   - the key and grant tables;
+   - `can_read_work`, `work_text()`, redemption, administrator functions, audit;
+   - every policy above switched to the two rules.
+   - For public works every rule is unchanged, so nothing breaks.
+   - **Setting a work to protected is refused while the text column is still readable**
+     (checked inside the function), so no temporary exposure is possible.
+   - Written, pgTAP, security review, CI; then a pre-migration backup and the owner's
+     application, as for migration 13.
+2. **Application switch, after migration 14 is applied:**
+   - every text read goes through `work_text()`;
+   - the C7 pages, forms and administrator controls ship.
+   - Developed on a branch and CI-tested against both migrations; merged into `develop` only
+     after the owner applies migration 14, so `develop` never calls functions the hosted
+     project lacks.
+3. **Migration 15 (contract), small:** revokes the column privileges. From then on the level can
+   be set to protected. Applied by the owner after step 2 is merged.
+4. **C6** verifies Phase 5 as a whole, C7 included, and the Phase 5 security review covers it.
 
 ## 6. Security properties claimed (to be tested, not assumed)
 
-1. No protected text, chapter, manga page, media byte, comment or reaction total leaves the
-   database for a caller without `can_read_work`, whatever the route (pages, Server Actions,
-   REST, RPC, Storage).
-2. A key is never stored, logged, audited or returned; only a bcrypt hash exists.
-3. Guessing is bounded per account and per work, and every failure looks the same.
-4. Changing or revoking a key ends earlier access on the next request.
+1. No protected text, chapter, manga page, media byte (other than the catalogue cover), comment
+   or reaction total leaves the database for a caller without `can_read_work`, whatever the
+   route (pages, Server Actions, REST, RPC, Storage).
+2. A key is never stored, logged, audited or returned; only a bcrypt hash exists; no key is
+   truncated.
+3. Guessing is bounded per account, every failure looks the same, and no attacker can lock
+   legitimate readers out.
+4. Changing or revoking a key, or changing the level, ends earlier access on the next request.
 5. Shared caches never hold protected content or per-reader state.
-6. Public catalogue metadata stays available and is limited to what the author wrote for it.
+6. Public catalogue information is limited to the title, subtitle, catalogue cover and the
+   owner-written description.
 
 ## 7. Limits to accept
 
-- A key is a shared secret: anyone who has it, and an account, can read. Rotation is the
-  remedy. The audit log shows unusual spread (many accounts redeeming a key).
-- An authorised reader can copy what they read. No technical measure prevents that, and DRM is
-  out of scope.
+- A key is a shared secret: anyone who has it and an account can read. Rotation is the remedy;
+  revoking one reader does not stop them unlocking again with a key they still know.
+- An authorised reader can copy what they read; nothing already viewed, copied or downloaded
+  can be erased remotely. DRM is out of scope.
 - Content that was public before protection cannot be recalled from copies already made.
 
 ## 8. Effect on other plans
 
-- No new dependency, service or account.
-- Turnstile is not needed for C7 itself.
-- NFR-11 is unaffected: there are no third-party requests.
+- No new dependency, service, account or secret.
+- Turnstile is not needed for C7.
+- NFR-11 is unaffected: no third-party requests.
 - The public pages' performance limits apply unchanged.
 
-## 9. Decisions for the owner (recommendations first)
+## 9. Decisions (owner, 2026-12-12)
 
-| # | Question | Recommendation | Alternatives |
-|---|---|---|---|
-| D1 | **Grant duration** | Valid until the key changes or is revoked, or the administrator revokes that reader's access; no time limit | A fixed lifetime (e.g. 90 days, then the key again); a per-work choice |
-| D2 | **Session behaviour** | The grant belongs to the account, not the browser: signing in on another device gives access without the key again; signing out ends access in that browser; every request checks the signed-in session and the grant | Bind grants to one session (the key again after every sign-in) |
-| D3 | **Revocation semantics** | Any key change, key revocation or level change invalidates all grants at once (the next request); per-reader revocation as well; nothing can revive an old grant | Keep grants when switching protected → public → protected with the same key |
-| D4 | **Engagement on protected works** | Comments and reaction totals visible only with access (the catalogue shows neither) | Totals public, comments with access only |
-| D5 | **Chapter list without access** | Hidden (chapter titles can reveal content); the landing page shows the number of chapters and the reading time | Show chapter titles |
-| D6 | **Key rules** | 12–72 bytes, case-sensitive, NFC; unique across works; entered twice | A shorter minimum (weaker against guessing) |
-| D7 | **Limits** | 5 attempts per minute and 20 per day per account; a one-hour lock after 50 failures per work per hour, with an audit entry | Stricter or looser figures |
-| D8 | **Text separation** | Column-level revoke plus a definer `work_text()` (no data move) | A separate text table (moves existing data) |
-| D9 | **Administrator** | Always has access (aal2); never enters keys | — |
-| D10 | **Work switched from public to protected** | Allowed, with the warning that earlier copies cannot be recalled | Protected only before first publication |
+| # | Decision |
+|---|---|
+| D1 | **Approved:** grants persist until revoked or invalidated; no time limit |
+| D2 | **Approved:** grants belong to the account, across devices and sessions; every request checks the signed-in session and the grant |
+| D3 | **Approved:** revocation on the next request for key changes, key revocation, level changes and individual grants |
+| D4 | **Approved:** comments, reactions and totals only with access |
+| D5 | **Approved:** chapter titles hidden until access |
+| D6 | **Approved:** hashed, case-sensitive, work-specific keys. Characters and bytes explained, weak keys refused and no truncation (3.4.1); uniqueness reviewed (3.4.3, option 1 recommended) |
+| D7 | **Per-account limits approved.** The work-level mechanism is revised to detection with administrator action, without automatic lockout (3.5.2); **awaiting the owner's review** |
+| D8 | **Approved:** column-level permissions plus restricted content functions, with comprehensive tests |
+| D9 | **Approved:** the administrator reads with verified administrator rights and MFA (aal2) |
+| D10 | **Approved:** public → protected allowed, with the explicit warning that earlier copies cannot be recalled |
