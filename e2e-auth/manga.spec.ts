@@ -704,8 +704,10 @@ test.describe("with the admin session", () => {
       page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
     await expect(reader.getByTestId("manga-page")).toContainText("Placeholder page 1");
+    // A draft file only the administrator may load is never kept by the browser (C7: files a
+    // visitor cannot load are sent no-store; published files stay `private, no-cache`).
     expect((await page.request.get(`/media/${trees[0]}`)).headers()["cache-control"]).toBe(
-      "private, no-cache",
+      "private, no-store",
     );
     await page.keyboard.press("ArrowRight");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");

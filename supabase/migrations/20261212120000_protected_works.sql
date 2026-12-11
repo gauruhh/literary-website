@@ -1,5 +1,5 @@
 -- Phase 5 C7 · migration 14: protected literary works (owner-approved 2026-12-12; plan
--- docs/plans/phase-5-c7-protected-works.md, ADR-022).
+-- docs/plans/phase-5-c7-protected-works.md, ADR-029).
 --
 -- Two published access levels: public (anyone) and protected (a signed-in, email-verified
 -- reader holding a grant obtained with the work's own key). Every published work stays listed.
@@ -766,7 +766,9 @@ as $$
   end;
 $$;
 
--- The caller's own grants (account page, data export): title, address, date, still valid.
+-- The caller's own grants (account page, data export): every grant row they hold, with the
+-- work's address and title only while the work is listed (an unpublished or trashed work's
+-- title is not revealed to former readers), and whether the grant is still valid.
 create function private.my_work_grants()
 returns table (work_id uuid, slug text, title text, granted_at timestamptz, current boolean)
 language sql
@@ -774,8 +776,12 @@ stable
 security definer
 set search_path = ''
 as $$
-  select g.work_id, w.slug, w.title, g.granted_at,
+  select g.work_id,
+         case when private.is_work_public(w.id) then w.slug end,
+         case when private.is_work_public(w.id) then w.title end,
+         g.granted_at,
          g.key_version = k.key_version and k.key_hash is not null
+           and w.access_level = 'protected' and private.is_work_public(w.id)
   from private.work_access_grants g
   join public.works w on w.id = g.work_id
   join private.work_access_keys k on k.work_id = g.work_id

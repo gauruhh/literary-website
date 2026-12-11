@@ -339,6 +339,12 @@ select is((select count(*)::integer from public.works where id = 'c7000000-0000-
   'the administrator reads the protected row');
 select lives_ok($$ select public.unpublish_work('c7000000-0000-0000-0000-0000000000b1') $$,
   'unpublish_work works on a protected work');
+-- A former reader keeps their grant row but learns nothing about an unlisted work.
+select tests.authenticate_as('c7000000-0000-0000-0000-0000000000a1');
+select ok((select slug is null and title is null and not current from public.my_work_grants()
+           where work_id = 'c7000000-0000-0000-0000-0000000000b1'),
+  'an unpublished work''s grant shows no address or title and is not current');
+select tests.authenticate_as('c7000000-0000-0000-0000-0000000000aa', 'aal2');
 select lives_ok($$ select public.publish_work('c7000000-0000-0000-0000-0000000000b1', (select version from public.work_drafts where work_id = 'c7000000-0000-0000-0000-0000000000b1')) $$,
   'publish_work works on a protected work');
 -- A PDF work has no chapters: the function reads the protected row and refuses on its kind,

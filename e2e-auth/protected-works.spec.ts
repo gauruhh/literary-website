@@ -1,6 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
-import { env, publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+import {
+  env,
+  passwordToken,
+  publishableKey,
+  quote,
+  signInWithCode,
+  sql,
+  supabaseUrl,
+} from "./support";
 
 /*
  * Phase 5 C7: protected works, end to end against the LOCAL stack. The administrator publishes
@@ -214,4 +222,85 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
   ).toBe(
     "work.access_level_changed,work.access_granted,work.access_grant_revoked,work.access_granted,work.access_key_set,work.access_level_changed",
   );
+});
+
+/*
+ * The limits hold at the database boundary, over the Data API as any client could call it:
+ * a client-requested rollback cannot undo a counted attempt, a GET (read-only) call cannot
+ * compare a key at all, and concurrent attempts are serialised and counted exactly.
+ */
+test("key attempts are limited and counted at the database boundary", async () => {
+  test.setTimeout(120_000);
+  const reader = sql(`select id from auth.users where email = ${quote(env("E2E_READER_EMAIL"))}`);
+  // Protected again with a known key, no grants, and a fresh per-minute window for the reader
+  // (LOCAL test database only; the administrator's interface was exercised above).
+  sql(`update public.works set access_level = 'protected' where id = ${quote(work.id)}`);
+  sql(`update private.work_access_keys
+       set key_hash = extensions.crypt(${quote(NEW_KEY)}, extensions.gen_salt('bf', 12)),
+           key_version = key_version + 1, unlock_paused = false
+       where work_id = ${quote(work.id)}`);
+  sql(`delete from private.work_access_grants where work_id = ${quote(work.id)}`);
+  sql(`delete from private.rate_events where user_id = ${quote(reader)} and action = 'work_key'`);
+  const events = () =>
+    Number(
+      sql(`select count(*) from private.rate_events
+           where user_id = ${quote(reader)} and action = 'work_key'`),
+    );
+  const failures = () =>
+    Number(sql(`select count(*) from private.work_key_failures where work_id = ${quote(work.id)}`));
+  const grants = () =>
+    Number(
+      sql(`select count(*) from private.work_access_grants where work_id = ${quote(work.id)}`),
+    );
+
+  const token = await passwordToken(env("E2E_READER_EMAIL"), env("E2E_READER_PASSWORD"));
+  const rpc = `${supabaseUrl()}/rest/v1/rpc/redeem_work_key`;
+  const headers = {
+    apikey: publishableKey(),
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
+  const post = (key: string, extra: Record<string, string> = {}) =>
+    fetch(rpc, {
+      method: "POST",
+      headers: { ...headers, ...extra },
+      body: JSON.stringify({ p_work_id: work.id, p_key: key }),
+    });
+
+  // GET runs read-only: even the right key is never compared or granted.
+  const get = await fetch(`${rpc}?p_work_id=${work.id}&p_key=${encodeURIComponent(NEW_KEY)}`, {
+    headers,
+  });
+  expect(get.ok).toBe(false);
+  expect(events()).toBe(0);
+  expect(grants()).toBe(0);
+
+  // A client asking for a rollback cannot undo a counted, failed attempt.
+  const failuresBefore = failures();
+  const rolledBack = await post("Wrong-key-1234", { Prefer: "tx=rollback" });
+  if (rolledBack.ok) {
+    expect(await rolledBack.json()).toBe("invalid");
+    expect(events()).toBe(1);
+    expect(failures()).toBe(failuresBefore + 1);
+  } else {
+    // Refused outright: nothing ran, nothing was compared.
+    expect(events()).toBe(0);
+  }
+  const used = events();
+
+  // Concurrent attempts: exactly the remaining allowance is answered; the rest are refused
+  // before any comparison (HTTP 429), and every answered attempt is counted.
+  const results = await Promise.all(
+    Array.from({ length: 8 }, (_, i) => post(`Wrong-key-${1000 + i}`)),
+  );
+  const answered = results.filter((response) => response.ok).length;
+  expect(answered).toBe(5 - used);
+  expect(results.filter((response) => response.status === 429)).toHaveLength(8 - answered);
+  expect(events()).toBe(5);
+  // At the limit even the right key is refused, and nothing is granted.
+  expect((await post(NEW_KEY)).status).toBe(429);
+  expect(grants()).toBe(0);
+  expect(
+    sql(`select count(*) from public.audit_log where meta::text like ${quote(`%${NEW_KEY}%`)}`),
+  ).toBe("0");
 });

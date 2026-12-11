@@ -55,6 +55,8 @@ export default async function AccountPage({
     ]);
   const t = await getTranslations("Account");
   const tp = await getTranslations("Protected");
+  // Grants for works that are no longer listed carry no address or title (migration 14).
+  const listedGrants = (grants ?? []).filter((grant) => grant.slug && grant.title);
   const labels = await profileFormLabels();
   const notice =
     query.welcome === "1"
@@ -132,9 +134,9 @@ export default async function AccountPage({
         <h2 id="access-heading" className={sectionHeading}>
           {tp("yourWorks")}
         </h2>
-        {grants && grants.length > 0 ? (
+        {listedGrants.length > 0 ? (
           <ul className="space-y-2" data-testid="my-protected-works">
-            {grants.map((grant) => (
+            {listedGrants.map((grant) => (
               <li key={grant.work_id}>
                 {grant.current ? (
                   <AccountLink href={`/account/read/${grant.slug}`}>{grant.title}</AccountLink>
