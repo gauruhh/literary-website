@@ -51,7 +51,7 @@ widens one check constraint. No existing row is rewritten.
 
 | Check | Result |
 |---|---|
-| CI on the final file | Filled in when the final runs finish (Database, CI, Admin auth on the commit containing this hash) |
+| CI on the final file | Commit `bfbf48c`: Database 48880398645 ✅ (13 pgTAP files, 798 tests, generated types equal); CI 48880398656 ✅ (typecheck, lint, format, unit, build, E2E, accessibility); Admin auth 48880398683: Chromium and WebKit **121/121**, both C7 journeys included; Firefox only the known C2 page crash (finding 7, a pre-launch gate) |
 | Pre-migration backup | **To do, on your authorisation:** a manual **Backup** run with originals, as for migration 13. The latest backup (scheduled run 48764286326, 2026-12-11 10:30 UTC) is database-only; the latest media backup (48551719879, 2026-12-10) still postdates the last Storage change (2026-12-06), but a fresh full run is the rule |
 | Preconditions reconfirmed | Claude repeats the read-only checks above just before you apply |
 

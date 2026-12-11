@@ -116,7 +116,7 @@ The alert counts only compared, wrong attempts.
 | Admin auth 48874834471 (existing app + migration 14) | Chromium and WebKit 119/119; Firefox: only finding 7 |
 | CI 48877145635 (C7 app) | ✅ typecheck, lint, format, unit (358), build, E2E, accessibility |
 | Admin auth 48877145636 (C7 app) | 115 passed, including the C7 journey; one failure, the draft-preview cache expectation changed by F2 (updated); Firefox: "Page crashed" in C3, finding 7 class (not investigated, per the owner's closure) |
-| Final run on the reviewed file | Recorded in the runbook `docs/runbooks/apply-migration-14.md` |
+| Final runs on the reviewed file (commit `bfbf48c`) | Database 48880398645 ✅ (13 files, 798 tests, types equal); CI 48880398656 ✅; Admin auth 48880398683: Chromium and WebKit 121/121 including the C7 journey and the boundary test; Firefox only finding 7 (C2) |
 
 ## 6. Rollout
 
