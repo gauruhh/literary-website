@@ -33,9 +33,23 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      // E2E_HEADED (CI diagnostic, under xvfb): headed Firefox renders through a real window,
-      // not the headless software compositor that failed in CI (Phase 5 review, finding 7).
-      use: { ...devices["Desktop Firefox"], headless: !process.env.E2E_HEADED },
+      // E2E_FIREFOX_NO_PASSWORD_MANAGER (CI diagnostic only, Phase 5 review finding 7): the
+      // same journeys with Firefox's password manager off, the component active when the page
+      // hung. The default run keeps Firefox's own defaults.
+      use: {
+        ...devices["Desktop Firefox"],
+        ...(process.env.E2E_FIREFOX_NO_PASSWORD_MANAGER
+          ? {
+              launchOptions: {
+                firefoxUserPrefs: {
+                  "signon.rememberSignons": false,
+                  "signon.autofillForms": false,
+                  "signon.formlessCapture.enabled": false,
+                },
+              },
+            }
+          : {}),
+      },
       testMatch: READER_JOURNEYS,
     },
   ],

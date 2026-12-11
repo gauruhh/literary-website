@@ -65,6 +65,12 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    from Juggler's `getResponseBody` while recording the trace; `FrameTree.js` frame tracking).
    The evidence points to the headless compositor on the CI runner, not the application; it is
    not yet proven. Next check: the same journeys in headed Firefox under xvfb.
+   **Headed Firefox (Admin auth 48799999167) hung at the same step**, so the compositor is
+   ruled out and the graphics error is a consequence. Around the hang Firefox's password
+   manager is active (`LoginRecipes` falling back to a synchronous message; `FormHandlerChild`
+   used after its actor was destroyed); the account page has password fields. Next check: the
+   same journeys with only the password manager off. Until the cause is shown, this stays a
+   possible application-triggered Firefox hang, and a release gate.
 
 ## 3. Open before Phase 5 is complete
 
