@@ -42,6 +42,13 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    columns may shrink (`min-w-0`) and card titles wrap at the edge (`overflow-wrap`; the text
    is unchanged and nothing is hyphenated). Reflow, not security; recorded because the
    cross-browser run found it.
+7. **Firefox crash during an axe scan (open):** Playwright's Firefox build crashed its page
+   twice (Admin auth 48571312421, 48645542766) when axe ran on a work page after the C4
+   sequence (post, edit, reply, delete, report, all without reloading). The same scan of a
+   work page passes in Firefox in C3, and in Chromium and WebKit after C4. The trace shows no
+   failed request or page error. The scan now runs on a fresh load; whether the crash is the
+   automation build or something a reader's Firefox would hit is to be checked by hand in
+   Firefox (Phase 8 manual pass) before launch.
 
 ## 3. Open before Phase 5 is complete
 

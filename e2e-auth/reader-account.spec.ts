@@ -462,6 +462,11 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   expect(
     sql(`select count(*) from public.comment_reports where comment_id = ${quote(otherId)}`),
   ).toBe("1");
+  // Scanned on a fresh load: Playwright's Firefox crashed (twice, Admin auth 48571312421 and
+  // 48645542766) when axe ran after this long run of in-page updates; the cause is open
+  // (docs/security/phase-5-review.md, finding 7).
+  await page.reload();
+  await expect(page.locator('[data-testid="comments"][data-ready]')).toBeVisible();
   await axe(page);
 
   // Shared HTML: public comments only, nobody's account state or address.
