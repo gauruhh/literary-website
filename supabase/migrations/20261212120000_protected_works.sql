@@ -143,11 +143,12 @@ create policy "works: readable published works, or admin"
     or (select private.is_admin_aal2())
   );
 
+-- Replaces the definition from migration 7 (publishing workflow), which added `deleted_at`.
 drop policy "work_sections: published, or admin" on public.work_sections;
 create policy "work_sections: published in readable works, or admin"
   on public.work_sections for select to anon, authenticated
   using (
-    (status = 'published' and private.can_read_work(work_id))
+    (status = 'published' and deleted_at is null and private.can_read_work(work_id))
     or (select private.is_admin_aal2())
   );
 

@@ -339,7 +339,7 @@ select is((select count(*)::integer from public.works where id = 'c7000000-0000-
   'the administrator reads the protected row');
 select lives_ok($$ select public.unpublish_work('c7000000-0000-0000-0000-0000000000b1') $$,
   'unpublish_work works on a protected work');
-select lives_ok($$ select public.publish_work('c7000000-0000-0000-0000-0000000000b1') $$,
+select lives_ok($$ select public.publish_work('c7000000-0000-0000-0000-0000000000b1', (select version from public.work_drafts where work_id = 'c7000000-0000-0000-0000-0000000000b1')) $$,
   'publish_work works on a protected work');
 -- A PDF work has no chapters: the function reads the protected row and refuses on its kind,
 -- not on permissions.
