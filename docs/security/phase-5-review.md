@@ -141,11 +141,16 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    crashed" tab is an application defect to fix before launch. Playwright's Firefox stays
    installed on the laptop (about 300 MB) for any later check.
 
+   **Later CI observation (2026-12-12, Admin auth 48877145636, C7 branch):** the same "Page
+   crashed" appeared in C3 (reactions) instead of C2; Chromium and WebKit passed both. Recorded,
+   not investigated further (owner's closure); the manual released-Firefox gate covers it.
+
 ## 3. Open before Phase 5 is complete
 
 - Journeys 3 and 6 green in Chromium, WebKit and Firefox.
 - Turnstile: deferred to pre-launch by the owner (2026-12-12); an open release decision.
 - The C1 hosted acceptance with the owner (`docs/runbooks/phase-5-c1-live-check.md`).
-- C7, if approved: its own review before its migration.
+- C7: migration 14 reviewed (`docs/security/phase-5-migration-14-review.md`); application by the
+  owner pending (`docs/runbooks/apply-migration-14.md`); C7 is included in the C6 verification.
 
 Release gates for launch are unchanged (ROADMAP Phase 8).

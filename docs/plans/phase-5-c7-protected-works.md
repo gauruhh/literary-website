@@ -1,12 +1,16 @@
 # Phase 5 C7: Protected literary works — technical plan and security design
 
-Status: **approved by the owner 2026-12-12, with amendments (incorporated below).**
-- D1–D6 and D8–D10 approved as amended (section 9).
-- **D7:** the per-account limits are approved. The work-level mechanism is **revised and awaits
-  the owner's review** (section 3.5.2); it is not implemented before approval.
-- **D8 rollout finding (3.3.1):** the column revoke would also break administrator functions; a row-level alternative is recommended and awaits the owner's choice.
-- Database work follows the expand → switch → contract sequence (section 5), or one migration under option R. Each migration is
-  written, security-reviewed and CI-tested here, then applied by the owner, never by Claude.
+Status: **approved by the owner 2026-12-12, with amendments; final architecture and security
+decisions 2026-12-12 (incorporated below).**
+- D1–D10 approved (section 9). **D8: option R (row-level protection with an allow-listed
+  catalogue function) approved; it supersedes the column-level approach.** D7: the revised
+  work-level design approved. D6: no cross-work uniqueness check; administrator guidance only.
+- One migration (14, `20261212120000_protected_works.sql`), written, pgTAP-tested, security-
+  reviewed and CI-tested here, then applied by the owner, never by Claude (section 5). ADR-029
+  (ARCHITECTURE.md) records the architecture.
+- Implemented on branch `feat/c7-protected-works` (draft PR #8), merged into `develop` only after
+  the owner applies migration 14. Protected publishing cannot happen before then: the level can
+  only be set by migration 14's functions, which exist only once it is applied.
 
 ## 1. The requirement (owner, 2026-12-11; amended 2026-12-12)
 
@@ -90,8 +94,9 @@ request (D3). Mapping of every current consumer:
 
 | Consumer | Rule after C7 |
 |---|---|
-| `works` row (catalogue columns) | listed |
-| `works.published_doc`, `search_tsv` | column privilege revoked; text only through `public.work_text()` → `can_read_work` |
+| `works` row (every column, future ones included) | public: listed; protected: `can_read_work` (option R) |
+| Catalogue (title, subtitle, cover, owner-written excerpt, form, language, date) | listed, through `public.catalogue_works()` only |
+| `search_tsv` of a protected work | built without the body text (trigger), and in a row only readers with access can select |
 | `work_sections` rows, `is_section_public`, `is_part_public` (chapter list, chapter text, manga editions, part covers) | `can_read_work` |
 | Media: work cover (`works.cover_media_id`), collection covers | listed (catalogue cover, no key) |
 | Media: PDF, chapter and part covers, manga pages, illustrations | `can_read_work` |
@@ -103,6 +108,23 @@ request (D3). Mapping of every current consumer:
 
 ### 3.3 Separating the catalogue from the text (D8)
 
+**Decision (owner, 2026-12-12): option R, row-level protection (3.3.1), as implemented in
+migration 14.** It supersedes the column-level design below, kept for the record:
+- the `works` policy admits a protected work's row only with `can_read_work` (or aal2 admin);
+  sections, media, comments, reactions, totals, profiles of commenters and search follow the
+  same function, so no dependent query can bypass it;
+- `public.catalogue_works(p_ids, p_slugs)` (SECURITY INVOKER wrapper over a definer function,
+  allow-listed for `anon` in `010_schema_guards`) returns an explicit column list for every
+  listed work: id, slug, kind, lang, translation group, title, subtitle, the owner-written
+  excerpt, published date, featured rank, access level, and, **for public works only**, the
+  opening-lines source and chapter count (null for protected works). Never `select *`;
+- every future column of `works` is hidden for protected rows by default (a whole-row rule);
+- administrator functions are unchanged: verified by pgTAP (publish, unpublish, Trash, restore,
+  chapter creation on protected works) and by the Admin auth suite running the existing
+  application against migration 14 (run 48874834471: Chromium and WebKit 119/119; Firefox
+  only the known C2 failure, finding 7).
+
+*Superseded column-level design:*
 - Revoke `select (published_doc, search_tsv)` on `works` from `anon` and `authenticated` (the
   administrator included); keep the catalogue columns.
 - `public.work_text(p_work_id)` (definer) returns `published_doc` only when `can_read_work`.
@@ -129,10 +151,8 @@ the revoke they fail with "permission denied", for the administrator too:
 | **C: column-level, as approved** | Rewrite those functions to name their columns or return narrower types (drop and recreate, with the app adjusted), or make them definer functions; two migrations (expand, then contract) | Works. A large change to audited publishing code. The protection depends on a column grant that any later `grant select on public.works` or new text column would silently undo |
 | **R: row-level (recommended)** | A protected work's **row** is readable only with access: the `works` policy becomes "listed and `can_read_work`, or admin". The public catalogue reads every listed work through one definer function that returns only the approved catalogue columns, plus the opening-lines source for **public** works only. Administrator functions are unchanged | Text, search vector and every future column of a protected work are hidden together. No grant to keep in step and no publishing code touched. One migration suffices: public works behave exactly as now, and no protected work can exist before the application ships. pgTAP tests every role against the rows and the function |
 
-Both satisfy the amendments: enforcement in the database, the catalogue limited to approved
-information, restricted content functions, comprehensive tests. **Owner decision needed:**
-D8 as approved (C), or R. With R, section 5 reduces to one migration (14), with no contract
-step; the rest of this plan is unchanged.
+Both satisfy the amendments. **Decided 2026-12-12: R** (section 3.3 and ADR-029); section 5
+is one migration (14) with no contract step.
 
 ### 3.4 Access keys (D6)
 
@@ -197,7 +217,10 @@ step; the rest of this plan is unchanged.
   3. No check (the administrator's discipline only).
 - Lowering the bcrypt cost to speed the check is rejected: it weakens every key against
   offline guessing.
-- **Proceeding with option 1** unless the owner prefers otherwise.
+- **Decision (owner, 2026-12-12): no uniqueness enforcement.** Each work has its own,
+  independently managed key and independently scoped grants (a grant names one work and its
+  key version). The administrator's form recommends a different key for each work. No new
+  secret, weaker hash or dependency is introduced; no cross-work comparisons are made.
 
 ### 3.5 Redeeming a key and brute-force prevention (D7)
 
@@ -217,7 +240,8 @@ step; the rest of this plan is unchanged.
 across all works. Successful attempts count too. The limiter's own table means
 delete-and-retry cannot reset it, and deleting the account removes its events.
 
-**3.5.2 Work-level protection: revised, for the owner's review (not implemented yet).**
+**3.5.2 Work-level protection: approved by the owner 2026-12-12 and implemented** (migration
+14: `private.note_key_failure`, `set_work_unlock_paused`; the admin panel's alert and pause).
 - **The problem with the original proposal:** a one-hour lock after 50 failures per work, from
   all accounts together, would let anyone holding a few verified accounts lock legitimate
   readers out of a work on purpose.
@@ -241,9 +265,17 @@ delete-and-retry cannot reset it, and deleting the account removes its events.
      - a key under the 3.4.1 rules has far more possibilities than an attacker could try in
        many lifetimes at that rate.
      - The key rules do the work; the alert catches bulk attempts.
-- **Owner decision needed:** approve this revised design (figures: 50 failures per hour from at
-  least 3 accounts; one alert per work per hour), change it, or keep only the per-account
-  limits.
+- **Approved figures:** more than 50 failures in an hour from at least 3 accounts; one
+  deduplicated alert per work per hour; no automatic lockout; audited pause; existing grants
+  unaffected.
+- **Enforcement at the database boundary:** the limits are taken inside `redeem_work_key`
+  itself, so direct Data API calls are limited exactly like the site's form. The limiter takes
+  a per-account advisory transaction lock, so concurrent attempts are serialised and counted.
+  A wrong key is an answer (`'invalid'`), not an error: the transaction commits, so the
+  attempt and the failure are recorded. Unexpected errors after the limiter are caught inside
+  the function (an inner block that rolls back only its own work) and reported as `'invalid'`,
+  so the counted attempt still commits. Over the limit, the attempt is refused before any key
+  comparison.
 
 ### 3.6 Delivery and caching
 
@@ -313,9 +345,11 @@ migration 13). Tested.
 ## 4. Verification (part of C7, then in C6 and the Phase 5 security review)
 
 **pgTAP** (positive and negative for every new policy and function):
-- **Column privileges:** `published_doc` and `search_tsv` are not selectable by `anon`,
-  `authenticated` or the administrator's role directly.
-- **`work_text()`:** returns text for each authorised caller type only.
+- **Rows (option R):** a protected work's row is invisible to visitors and to readers without
+  a current grant, visible with one and to the aal2 administrator; `catalogue_works` returns
+  only its allow-listed fields, with no opening lines or chapter count for protected works.
+- **Administrator compatibility:** publish, unpublish, Trash, restore and chapter creation on a
+  protected work.
 - **A reader without a grant gets none of:**
   - text, chapter rows or titles;
   - manga editions, media rows (except the catalogue cover) or Storage objects;
@@ -350,30 +384,23 @@ migration 13). Tested.
 **Performance:** public pages unchanged and within the V1 limits. Protected reading pages are
 measured; they are slower to first byte (rendered per request), as expected.
 
-## 5. Sequence: expand → switch → contract (no breakage, no exposure)
+## 5. Sequence: one migration, then the application (option R)
 
-Removing the text column privilege would break any code still selecting `published_doc`. The
-owner's local development server runs `develop` against the hosted project. The steps:
-
-1. **Migration 14 (expand), additive:**
-   - `access_level` (every work stays public);
-   - the key and grant tables;
-   - `can_read_work`, `work_text()`, redemption, administrator functions, audit;
-   - every policy above switched to the two rules.
-   - For public works every rule is unchanged, so nothing breaks.
-   - **Setting a work to protected is refused while the text column is still readable**
-     (checked inside the function), so no temporary exposure is possible.
-   - Written, pgTAP, security review, CI; then a pre-migration backup and the owner's
-     application, as for migration 13.
-2. **Application switch, after migration 14 is applied:**
-   - every text read goes through `work_text()`;
-   - the C7 pages, forms and administrator controls ship.
-   - Developed on a branch and CI-tested against both migrations; merged into `develop` only
-     after the owner applies migration 14, so `develop` never calls functions the hosted
-     project lacks.
-3. **Migration 15 (contract), small:** revokes the column privileges. From then on the level can
-   be set to protected. Applied by the owner after step 2 is merged.
-4. **C6** verifies Phase 5 as a whole, C7 included, and the Phase 5 security review covers it.
+1. **Migration 14** (`20261212120000_protected_works.sql`): `access_level` (every work stays
+   public), the key, grant and failure tables, `can_read_work`, the catalogue function,
+   redemption, administrator functions, audit, and every policy switched to the two rules.
+   For public works every rule gives the same answer as before; the existing application runs
+   unchanged against it (Admin auth run 48874834471). Written, pgTAP (`120_protected_works`,
+   `010_schema_guards`), security review (`docs/security/phase-5-migration-14-review.md`), CI;
+   then a pre-migration backup and the owner's application
+   (`docs/runbooks/apply-migration-14.md`).
+2. **Application:** the catalogue and the proxy's existence check read `catalogue_works`;
+   protected reading pages, the key form and the administrator controls. Developed on
+   `feat/c7-protected-works` and CI-tested against migration 14; merged into `develop` only
+   after the owner applies it. A work can become protected only through migration 14's
+   administrator functions, so protected publishing is impossible before the whole
+   access-control implementation is live.
+3. **C6** verifies Phase 5 as a whole, C7 included, and the Phase 5 security review covers it.
 
 ## 6. Security properties claimed (to be tested, not assumed)
 
@@ -413,8 +440,8 @@ owner's local development server runs `develop` against the hosted project. The 
 | D3 | **Approved:** revocation on the next request for key changes, key revocation, level changes and individual grants |
 | D4 | **Approved:** comments, reactions and totals only with access |
 | D5 | **Approved:** chapter titles hidden until access |
-| D6 | **Approved:** hashed, case-sensitive, work-specific keys. Characters and bytes explained, weak keys refused and no truncation (3.4.1); uniqueness reviewed (3.4.3, option 1 recommended) |
-| D7 | **Per-account limits approved.** The work-level mechanism is revised to detection with administrator action, without automatic lockout (3.5.2); **awaiting the owner's review** |
-| D8 | **Approved:** column-level permissions plus restricted content functions, with comprehensive tests. **Rollout finding (3.3.1):** row-level alternative R recommended; awaiting the owner's choice |
+| D6 | **Approved:** 12 characters minimum, 72 UTF-8 bytes maximum, case-sensitive, bcrypt, no silent truncation, character and byte counters, weak keys refused (3.4.1). **No cross-work uniqueness enforcement**; guidance to use different keys (3.4.3) |
+| D7 | **Approved:** 5 per minute and 20 per day per account, successes counted; alert above 50 failures an hour from at least 3 accounts, deduplicated; no automatic lockout; audited pause; existing grants unaffected (3.5) |
+| D8 | **Approved (final, 2026-12-12): option R**, row-level protection with an allow-listed catalogue function; supersedes the column-level approach (3.3) |
 | D9 | **Approved:** the administrator reads with verified administrator rights and MFA (aal2) |
 | D10 | **Approved:** public → protected allowed, with the explicit warning that earlier copies cannot be recalled |
