@@ -49,6 +49,13 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    failed request or page error. The scan now runs on a fresh load; whether the crash is the
    automation build or something a reader's Firefox would hit is to be checked by hand in
    Firefox (Phase 8 manual pass) before launch.
+   **Update 2026-12-12:** with the scan on a fresh load, C4 passes in Firefox; the crash then
+   came twice at the same step of C2 (Admin auth 48725820014, 48792309306): the preferences
+   form switches the language and the server redirects from `/en/account` to `/ne/account`
+   within the same layout. **Not memory:** 13.7 GB available, no swap used, no kernel
+   out-of-memory kill. Chromium and WebKit pass the same steps. The next run records
+   Firefox's own output (`DEBUG=pw:browser`) for the cause. No step is skipped: the C2 test
+   stays failing in Firefox until this is explained or fixed (release gate, ROADMAP Phase 8).
 
 ## 3. Open before Phase 5 is complete
 

@@ -121,7 +121,15 @@ jobs:
 
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npx playwright test -c playwright.auth.config.ts
+      - run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
+      # Firefox separately, with the browser's own output (Phase 5 C6: its page crashed with no
+      # page error and no out-of-memory kill). After Chromium, whose tests publish the works.
+      - name: Firefox reader journeys (browser output for the crash investigation)
+        if: success() || failure()
+        env:
+          DEBUG: pw:browser
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox
+        run: npx playwright test -c playwright.auth.config.ts --project firefox --output test-results-firefox
 
       # Diagnostic (Phase 5 C6): Firefox pages crashed with no browser output; memory and kernel
       # out-of-memory kills tell an exhausted runner from a browser or application fault.
@@ -144,7 +152,9 @@ jobs:
         if: failure()
         with:
           name: admin-auth-report
-          path: playwright-report
+          path: |
+            playwright-report
+            playwright-report-firefox
           retention-days: 3
       - name: Stop Supabase
         if: always()

@@ -42,6 +42,8 @@ supabase/.branches/
 e2e-auth/.state.json
 coverage/
 playwright-report/
+playwright-report-firefox/
+test-results-firefox/
 blob-report/
 test-results/
 playwright/.cache/
