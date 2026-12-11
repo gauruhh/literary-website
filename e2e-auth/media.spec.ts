@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { describeMeasure, measure, V1_LIMITS } from "../e2e/support/performance";
+import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
 import sharp from "sharp";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import {
@@ -704,7 +704,7 @@ test.describe("with the admin session", () => {
 `);
     expect(result.cls, "CLS").toBeLessThanOrEqual(V1_LIMITS.cls);
     expect(result.lcpMs, "LCP").toBeLessThanOrEqual(V1_LIMITS.lcpMs);
-    expect(result.fontKb, "fonts").toBeLessThanOrEqual(V1_LIMITS.fontKb);
+    expect(result.fontKb, "fonts").toBeLessThanOrEqual(fontLimitKb(`/en/works/${work.slug}`));
     // JS is reported, not asserted, here: the viewer fetches pdf.js on demand to show the PDF,
     // which is this page's content. Text pages assert that none of it loads (publishing.spec).
     await visitorContext.close();

@@ -1,6 +1,7 @@
 # Review: Cloudflare Turnstile (Phase 5 C5, owner decision 2)
 
-Status: **review for the owner; nothing activated.** Turnstile is approved in principle only. It
+Status: **deferred to pre-launch (owner, 2026-12-12); nothing activated.** An outstanding release
+decision (ROADMAP Phase 8). Turnstile is approved in principle only. It
 needs the owner's decision before any account, key or code is added (no new external account,
 paid service or unnecessary dependency without approval). Prepared 2026-12-10 from Cloudflare's
 and Supabase's current documentation (sources at the end).

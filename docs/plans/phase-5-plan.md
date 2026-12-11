@@ -136,7 +136,11 @@ before deletion.
   criterion (C6). The authenticated suite runs Chromium only today, so C6 adds the other two
   engines for these journeys.
 - **TBT** stays a tracked diagnostic (200 ms reference), not a V1 gate. Enforced: LCP, CLS, JS
-  and fonts. The font limit needs a decision first (OI-41).
+  and fonts. Fonts: 205 KB, and 230 KB on Nepali work pages only (OI-41, owner 2026-12-12;
+  Devanagari subsetting is Phase 7 work).
+- **Turnstile (owner, 2026-12-12): deferred to pre-launch.** Not activated in Phase 5; the
+  database limits, validation, email verification and the other abuse controls stay as built.
+  The review (`docs/security/turnstile-review.md`) remains an outstanding release decision.
 
 ## Still to decide (later, not blocking C1)
 

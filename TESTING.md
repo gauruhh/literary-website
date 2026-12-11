@@ -138,7 +138,7 @@ measurement. A breach is investigated, not answered by changing the limit.
 | LCP | ≤ 2.5 s | ≤ 2.5 s |
 | CLS | ≤ 0.1 | ≤ 0.1 |
 | Initial JS, compressed | ≤ 160 KB | ≤ 120 KB, **not met** (≈155 KB) |
-| Initial fonts, compressed | ≤ 205 KB | ≤ 160 KB, **not met** (≈199 KB in 3 files) |
+| Initial fonts, compressed | ≤ 205 KB; **≤ 230 KB on Nepali work pages** (OI-41, owner 2026-12-12) | ≤ 160 KB, **not met** (≈199 KB in 3 files; ≈227 KB on Nepali work pages) |
 | TBT (INP proxy) | measured and reported, not asserted (OI-37, owner decision) | ≤ 200 ms, **not met** at 4× CPU locally |
 
 Where it runs: the **Admin auth suite**, the only one with a real (local) database and

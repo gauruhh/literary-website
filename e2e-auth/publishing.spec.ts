@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { describeMeasure, measure, V1_LIMITS } from "../e2e/support/performance";
+import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
 import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
@@ -603,7 +603,7 @@ test.describe("with the admin session", () => {
       expect.soft(result.lcpMs, `${path} LCP`).toBeLessThanOrEqual(V1_LIMITS.lcpMs);
       expect.soft(result.cls, `${path} CLS`).toBeLessThanOrEqual(V1_LIMITS.cls);
       expect.soft(result.jsKb, `${path} initial JS`).toBeLessThanOrEqual(V1_LIMITS.jsKb);
-      expect.soft(result.fontKb, `${path} fonts`).toBeLessThanOrEqual(V1_LIMITS.fontKb);
+      expect.soft(result.fontKb, `${path} fonts`).toBeLessThanOrEqual(fontLimitKb(path));
       // Home, listings and text pages never load the manga/PDF reader or pdf.js.
       expect.soft(result.lazyChunks, `${path} on-demand code`).toEqual([]);
     }

@@ -123,6 +123,15 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit firefox
       - run: npx playwright test -c playwright.auth.config.ts
 
+      # Diagnostic (Phase 5 C6): Firefox pages crashed with no browser output; memory and kernel
+      # out-of-memory kills tell an exhausted runner from a browser or application fault.
+      - name: Runner memory and out-of-memory kills
+        if: success() || failure()
+        run: |
+          free -m
+          sudo dmesg -T | grep -iE "out of memory|oom-kill|killed process" | tail -20 || echo "no out-of-memory kills"
+          docker stats --no-stream --format "{{.Name}} {{.MemUsage}}" || true
+
       # Screenshots of fabricated placeholder pages for the owner's visual review (Phase 4).
       - uses: actions/upload-artifact@v4
         if: success() || failure()

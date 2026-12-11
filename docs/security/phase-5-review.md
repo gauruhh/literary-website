@@ -34,7 +34,7 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    read; the query failed and hid the profile sections. Fixed: only granted columns.
 4. **Admin navigation overflowed on phones** after the sixth link; fixed (wraps), guarded by an
    E2E overflow check.
-5. **OI-41 (open, owner decision):** Nepali work pages load the Latin subset of Noto Serif
+5. **OI-41 (decided 2026-12-12: 230 KB on Nepali work pages; subsetting in Phase 7):** Nepali work pages load the Latin subset of Noto Serif
    Devanagari (≈28 KB) whenever the text contains a zero-width joiner or ASCII punctuation;
    227 KB against the provisional 205 KB font limit.
 6. **Home page overflow at 320 px (Firefox):** a featured title with a long unbroken word
@@ -53,8 +53,7 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
 ## 3. Open before Phase 5 is complete
 
 - Journeys 3 and 6 green in Chromium, WebKit and Firefox.
-- OI-41 decision.
-- Turnstile decision (review: `docs/security/turnstile-review.md`).
+- Turnstile: deferred to pre-launch by the owner (2026-12-12); an open release decision.
 - The C1 hosted acceptance with the owner (`docs/runbooks/phase-5-c1-live-check.md`).
 - C7, if approved: its own review before its migration.
 

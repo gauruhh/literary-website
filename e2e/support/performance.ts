@@ -19,7 +19,18 @@ export const V1_LIMITS = {
   jsKb: 160,
   /** Initial font transfer, compressed. */
   fontKb: 205,
+  /**
+   * Nepali work pages only (OI-41, owner 2026-12-12): Nepali text with a zero-width joiner or
+   * ASCII punctuation also loads the Latin subset of Noto Serif Devanagari (≈28 KB). Subsetting
+   * is Phase 7 typography work.
+   */
+  nepaliWorkFontKb: 230,
 };
+
+/** The font limit for a page: 230 KB on Nepali work pages, 205 KB everywhere else. */
+export function fontLimitKb(path: string): number {
+  return /^\/ne\/works\//.test(path) ? V1_LIMITS.nepaliWorkFontKb : V1_LIMITS.fontKb;
+}
 
 /**
  * The original TESTING.md targets, kept as long-term optimisation objectives (OI-02). Not met
