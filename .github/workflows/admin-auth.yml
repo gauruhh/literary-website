@@ -130,15 +130,6 @@ jobs:
           DEBUG: pw:browser
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox
         run: npx playwright test -c playwright.auth.config.ts --project firefox --output test-results-firefox
-      # The same journeys with Playwright's tracing off (diagnostic): tracing records DOM
-      # snapshots and response bodies through Firefox's automation layer, whose errors appear
-      # around the crashes (Playwright issue 11130). Headed Firefox and the password manager
-      # are ruled out. Both results are reported; neither replaces the other.
-      - name: Firefox reader journeys, tracing off (diagnostic)
-        if: success() || failure()
-        env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox-headed
-        run: npx playwright test -c playwright.auth.config.ts --project firefox --trace off --output test-results-firefox-headed
 
       # Diagnostic (Phase 5 C6): Firefox pages crashed with no browser output; memory and kernel
       # out-of-memory kills tell an exhausted runner from a browser or application fault.
@@ -164,7 +155,6 @@ jobs:
           path: |
             playwright-report
             playwright-report-firefox
-            playwright-report-firefox-headed
           retention-days: 3
       - name: Stop Supabase
         if: always()

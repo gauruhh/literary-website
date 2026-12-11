@@ -77,6 +77,33 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    tracing off (it records DOM snapshots and response bodies through Firefox's automation
    layer, whose errors appear around every crash; Playwright issue 11130 describes Firefox
    crashes caused by tracing).
+   **Tracing off (Admin auth 48816216355): the same crash at the same step.**
+
+   **Summary (2026-12-12), seven Firefox runs:**
+
+   | Variable changed | Result |
+   |---|---|
+   | Memory (13.7 GB free, no swap, no out-of-memory kill) | ruled out |
+   | Headless software compositor (headed under xvfb) | ruled out: same hang |
+   | Firefox password manager off | ruled out: same hang |
+   | Playwright tracing off | ruled out: same hang |
+
+   - **Where:** the C2 preferences step that changes the language (English → Nepali) and the
+     theme (dark → light), where the server action redirects from `/en/account` to
+     `/ne/account?saved=1`: in six of seven runs. Work-page accessibility scans: three times,
+     before the C4 scan moved to a fresh load.
+   - **Not affected:** Chromium and WebKit pass every step; the sign-in redirect from a Nepali
+     to the English account page passes in Firefox.
+   - **What Firefox shows:** the page stops responding (the slow-script watchdog fires in a
+     trivial Next.js `pagehide` listener), then the compositor error, then "Page crashed".
+   - **Status:** not shown to be the automation or the environment, so it is treated as a
+     possible application-triggered Firefox hang: **open, a release gate** (ROADMAP Phase 8).
+     The C2 test stays failing in Firefox; nothing is skipped.
+   - **To settle it:** (a) the owner repeats the step in a released Firefox (sign in as a
+     fabricated reader, change the language and theme together in Preferences; a hang or a
+     "page crashed" tab confirms a real-user defect); and/or (b) reproduction locally with
+     Playwright's Firefox (a browser download, needs the owner's approval) to narrow the
+     trigger. CI runs of the remaining variables cost about 13 minutes each.
 
 ## 3. Open before Phase 5 is complete
 
