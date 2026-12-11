@@ -36,7 +36,7 @@ export async function GET(
   }
   const id = viewer.userId;
 
-  const [user, profile, settings, comments, reactions, reports] = await Promise.all([
+  const [user, profile, settings, comments, reactions, reports, grants] = await Promise.all([
     supabase.auth.getUser(),
     supabase
       .from("profiles")
@@ -65,8 +65,12 @@ export async function GET(
       .select("comment_id, reason, created_at")
       .eq("reporter_id", id)
       .order("created_at"),
+    // C7: the protected works this reader unlocked (title, address, date); never keys or hashes.
+    supabase.rpc("my_work_grants"),
   ]);
-  const failed = [user, profile, settings, comments, reactions, reports].some((part) => part.error);
+  const failed = [user, profile, settings, comments, reactions, reports, grants].some(
+    (part) => part.error,
+  );
   if (failed || !user.data.user) {
     return NextResponse.json({ error: "export_failed" }, { status: 500, headers: PRIVATE_HEADERS });
   }
@@ -86,6 +90,13 @@ export async function GET(
     comments: comments.data,
     reactions: reactions.data,
     reports: reports.data,
+    protected_work_access: (grants.data ?? []).map((grant) => ({
+      work_id: grant.work_id,
+      slug: grant.slug,
+      title: grant.title,
+      granted_at: grant.granted_at,
+      current: grant.current,
+    })),
   };
   return new NextResponse(`${JSON.stringify(body, null, 2)}\n`, {
     status: 200,

@@ -1,7 +1,10 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { emptyCounts, REACTION_KINDS, type ReactionCounts } from "./schema";
 
 /**
@@ -13,7 +16,22 @@ export async function getReactionCounts(workId: string): Promise<ReactionCounts>
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.engagement(workId));
-  const { data, error } = await createSupabasePublicClient()
+  return readCounts(createSupabasePublicClient(), workId);
+}
+
+/**
+ * C7: a protected work's totals, read per request with the reader's own session (RLS: only
+ * with access). Never cached, so no shared entry ever holds them.
+ */
+export async function getReadableReactionCounts(workId: string): Promise<ReactionCounts> {
+  return readCounts(await createSupabaseServerClient(), workId);
+}
+
+async function readCounts(
+  client: SupabaseClient<Database>,
+  workId: string,
+): Promise<ReactionCounts> {
+  const { data, error } = await client
     .from("work_engagement")
     .select("loved, heartbreaking, thought_provoking, beautiful, emotional")
     .eq("work_id", workId)

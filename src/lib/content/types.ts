@@ -25,6 +25,8 @@ export type PublicationSummary = {
   href?: string;
   /** Phase 1 fixtures are never real literature. */
   isPlaceholder: boolean;
+  /** C7: readable with the work's key only; the card shows a lock and no opening text. */
+  isProtected?: boolean;
 };
 
 export type CollectionTone = "ink" | "sepia" | "parchment" | "night";

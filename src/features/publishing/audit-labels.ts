@@ -33,6 +33,15 @@ export const AUDIT_LABELS: Record<string, string> = {
   "media.deleted": "File record deleted",
   "comment.moderated": "Comment moderated",
   "comment.removed": "Comment removed by the administrator",
+  // Phase 5 C7: protected works (never the key).
+  "work.access_level_changed": "Access level changed",
+  "work.access_key_set": "Access key changed",
+  "work.access_key_revoked": "Access key revoked",
+  "work.access_granted": "Reader unlocked a protected work",
+  "work.access_grant_revoked": "Reader's access revoked",
+  "work.unlock_paused": "New unlocks paused",
+  "work.unlock_resumed": "New unlocks resumed",
+  "work.access_key_attack_suspected": "Alert: many wrong keys tried",
 };
 
 export const auditLabel = (action: string) => AUDIT_LABELS[action] ?? action;

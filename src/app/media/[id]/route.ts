@@ -11,6 +11,7 @@ import {
 } from "@/lib/media/http";
 import { EXT_BY_MIME, notFound, requestSession, UUID } from "@/lib/media/route-helpers";
 import { derivedPath, fetchObject } from "@/lib/media/storage-rest";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 /*
  * GET /media/<id>: a derived media file (Phase 3 M5 checkpoint 2; owner decisions 2026-12-04).
@@ -43,6 +44,20 @@ async function downloadAllowed(
   if (error || !data) return false;
   return data.some((row) => row.slot === "pdf" && row.id === mediaId && row.download === true);
 }
+/**
+ * C7: whether a visitor without a session may load this file. A file that only a signed-in
+ * reader with access (a protected work's PDF or pages) or the administrator may load is sent
+ * with `private, no-store`, so browsers never keep a copy. Any error counts as "no".
+ */
+async function visibleToVisitors(mediaId: string): Promise<boolean> {
+  const { data, error } = await createSupabasePublicClient()
+    .from("media")
+    .select("id")
+    .eq("id", mediaId)
+    .maybeSingle();
+  return !error && data !== null;
+}
+
 export async function GET(request: NextRequest, context: RouteContext<"/media/[id]">) {
   const { id } = await context.params;
   if (!UUID.test(id)) return notFound();
@@ -67,12 +82,13 @@ export async function GET(request: NextRequest, context: RouteContext<"/media/[i
       return notFound();
     }
   }
+  const cacheControl = token && !(await visibleToVisitors(row.id)) ? CACHE_NONE : CACHE_PUBLISHED;
   const decision = isPdf
     ? parseRange(request.headers.get("range"), row.bytes)
     : { kind: "full" as const };
   const headers: Record<string, string> = {
     ...baseMediaHeaders(row.mime),
-    "Cache-Control": CACHE_PUBLISHED,
+    "Cache-Control": cacheControl,
     "Content-Disposition": contentDisposition(
       download !== null ? "attachment" : "inline",
       `${row.id}.${ext}`,

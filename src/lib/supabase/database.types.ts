@@ -407,14 +407,14 @@ isOneToOne: false
                   ]
                 },"works": {
                   Row: {
-                    "comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
+                    "access_level": Database["public"]['Enums']["access_level"],"comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Update: {
-                    "comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Relationships: [
                     {
@@ -444,6 +444,24 @@ isOneToOne: false
 { Args: { "p_ids": (string)[] }; Returns: {
               "filename": string,"id": string,"original_id": string,"private_path": string,"sha256": string,"work_id": string
             }[]
+                           },
+"admin_work_access":
+{ Args: { "p_work_id": string }; Returns: {
+              "access_level": Database["public"]['Enums']["access_level"],"active_grants": number,"has_key": boolean,"key_set_at": string,"key_version": number,"last_alert_at": string,"unlock_paused": boolean
+            }[]
+                           },
+"admin_work_access_grants":
+{ Args: { "p_work_id": string }; Returns: {
+              "current": boolean,"display_name": string,"granted_at": string,"user_id": string
+            }[]
+                           },
+"catalogue_works":
+{ Args: { "p_ids"?: (string)[],"p_slugs"?: (string)[] }; Returns: {
+              "access_level": Database["public"]['Enums']["access_level"],"chapter_count": number,"excerpt": string,"featured_rank": number,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"opening_doc": Json,"published_at": string,"slug": string,"subtitle": string,"title": string,"translation_group": string
+            }[]
+                           },
+"change_work_access_key":
+{ Args: { "p_key": string,"p_work_id": string }; Returns: undefined
                            },
 "confirm_manga_import":
 { Args: { "p_acknowledge_warnings": boolean,"p_expected_version": number,"p_section_id": string }; Returns: undefined
@@ -482,6 +500,11 @@ isOneToOne: false
                            },
 "move_section":
 { Args: { "p_direction": number,"p_section_id": string }; Returns: boolean
+                           },
+"my_work_grants":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "current": boolean,"granted_at": string,"slug": string,"title": string,"work_id": string
+            }[]
                            },
 "publish_collection":
 { Args: { "p_collection_id": string }; Returns: {
@@ -529,7 +552,8 @@ isOneToOne: false
       } },
 "publish_work":
 { Args: { "p_expected_version": number,"p_work_id": string }; Returns: {
-              "comments_enabled": boolean,
+              "access_level": Database["public"]['Enums']["access_level"],
+"comments_enabled": boolean,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -567,6 +591,9 @@ isOneToOne: false
 "purge_work":
 { Args: { "p_confirm_slug": string,"p_work_id": string }; Returns: string
                            },
+"redeem_work_key":
+{ Args: { "p_key": string,"p_work_id": string }; Returns: string
+                           },
 "remove_collection_item":
 { Args: { "p_collection_id": string,"p_work_id": string }; Returns: undefined
                            },
@@ -601,7 +628,8 @@ isOneToOne: false
                            },
 "restore_work":
 { Args: { "p_work_id": string }; Returns: {
-              "comments_enabled": boolean,
+              "access_level": Database["public"]['Enums']["access_level"],
+"comments_enabled": boolean,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -638,6 +666,12 @@ isOneToOne: false
               "new_version": number,"outcome": string,"saved_at": string
             }[]
                            },
+"revoke_work_access_grant":
+{ Args: { "p_user_id": string,"p_work_id": string }; Returns: undefined
+                           },
+"revoke_work_access_key":
+{ Args: { "p_work_id": string }; Returns: undefined
+                           },
 "save_manga_draft":
 { Args: { "p_expected_version": number,"p_manga_doc": Json,"p_section_id": string,"p_title": string }; Returns: {
               "new_version": number,"outcome": string,"saved_at": string
@@ -656,6 +690,9 @@ isOneToOne: false
 "set_chapter_details":
 { Args: { "p_cover_media_id": string,"p_part_id": string,"p_section_id": string,"p_work_id": string }; Returns: undefined
                            },
+"set_work_access_level":
+{ Args: { "p_acknowledge_copies"?: boolean,"p_key"?: string,"p_level": Database["public"]['Enums']["access_level"],"p_work_id": string }; Returns: undefined
+                           },
 "set_work_media":
 { Args: { "p_media_id": string,"p_slot": string,"p_work_id": string }; Returns: string
                            },
@@ -664,6 +701,9 @@ isOneToOne: false
                            },
 "set_work_reading_direction":
 { Args: { "p_direction": string,"p_work_id": string }; Returns: string
+                           },
+"set_work_unlock_paused":
+{ Args: { "p_paused": boolean,"p_work_id": string }; Returns: undefined
                            },
 "trash_section":
 { Args: { "p_section_id": string }; Returns: {
@@ -691,7 +731,8 @@ isOneToOne: false
       } },
 "trash_work":
 { Args: { "p_work_id": string }; Returns: {
-              "comments_enabled": boolean,
+              "access_level": Database["public"]['Enums']["access_level"],
+"comments_enabled": boolean,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -769,7 +810,8 @@ isOneToOne: false
       } },
 "unpublish_work":
 { Args: { "p_work_id": string }; Returns: {
-              "comments_enabled": boolean,
+              "access_level": Database["public"]['Enums']["access_level"],
+"comments_enabled": boolean,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -801,6 +843,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"work_access_state":
+{ Args: { "p_work_id": string }; Returns: string
+                           },
 "work_served_media":
 { Args: { "p_work_id": string }; Returns: {
               "alt_text_en": string,"alt_text_ne": string,"bytes": number,"download": boolean,"height": number,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime": string,"pages": number,"slot": string,"width": number
@@ -808,7 +853,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "admin","collection_kind": "collection"|"series","comment_status": "pending"|"approved"|"hidden"|"spam","content_lang": "ne"|"en"|"mixed","media_kind": "image"|"pdf"|"html"|"svg"|"page_tree","media_role": "original"|"variant"|"page_tree","publish_state": "draft"|"published","reaction_kind": "loved"|"heartbreaking"|"thought_provoking"|"beautiful"|"emotional","work_kind": "poem"|"story"|"essay"|"manga"|"illustrated"|"pdf","work_status": "draft"|"scheduled"|"published"|"archived"
+            "access_level": "public"|"protected","app_role": "admin","collection_kind": "collection"|"series","comment_status": "pending"|"approved"|"hidden"|"spam","content_lang": "ne"|"en"|"mixed","media_kind": "image"|"pdf"|"html"|"svg"|"page_tree","media_role": "original"|"variant"|"page_tree","publish_state": "draft"|"published","reaction_kind": "loved"|"heartbreaking"|"thought_provoking"|"beautiful"|"emotional","work_kind": "poem"|"story"|"essay"|"manga"|"illustrated"|"pdf","work_status": "draft"|"scheduled"|"published"|"archived"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -928,7 +973,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin"],"collection_kind": ["collection", "series"],"comment_status": ["pending", "approved", "hidden", "spam"],"content_lang": ["ne", "en", "mixed"],"media_kind": ["image", "pdf", "html", "svg", "page_tree"],"media_role": ["original", "variant", "page_tree"],"publish_state": ["draft", "published"],"reaction_kind": ["loved", "heartbreaking", "thought_provoking", "beautiful", "emotional"],"work_kind": ["poem", "story", "essay", "manga", "illustrated", "pdf"],"work_status": ["draft", "scheduled", "published", "archived"]
+            "access_level": ["public", "protected"],"app_role": ["admin"],"collection_kind": ["collection", "series"],"comment_status": ["pending", "approved", "hidden", "spam"],"content_lang": ["ne", "en", "mixed"],"media_kind": ["image", "pdf", "html", "svg", "page_tree"],"media_role": ["original", "variant", "page_tree"],"publish_state": ["draft", "published"],"reaction_kind": ["loved", "heartbreaking", "thought_provoking", "beautiful", "emotional"],"work_kind": ["poem", "story", "essay", "manga", "illustrated", "pdf"],"work_status": ["draft", "scheduled", "published", "archived"]
           }
         }
 } as const

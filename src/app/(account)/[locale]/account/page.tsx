@@ -37,20 +37,24 @@ export default async function AccountPage({
 
   const supabase = await createSupabaseServerClient();
   // getUser() asks Auth (not the cookie) for the current address.
-  const [{ data: user }, { data: profile }, { data: settings }] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select("display_name, avatar_path")
-      .eq("id", viewer.userId)
-      .maybeSingle(),
-    supabase
-      .from("profile_settings")
-      .select("preferred_locale, preferred_theme")
-      .eq("user_id", viewer.userId)
-      .maybeSingle(),
-  ]);
+  const [{ data: user }, { data: profile }, { data: settings }, { data: grants }] =
+    await Promise.all([
+      supabase.auth.getUser(),
+      supabase
+        .from("profiles")
+        .select("display_name, avatar_path")
+        .eq("id", viewer.userId)
+        .maybeSingle(),
+      supabase
+        .from("profile_settings")
+        .select("preferred_locale, preferred_theme")
+        .eq("user_id", viewer.userId)
+        .maybeSingle(),
+      // C7: the protected works this reader unlocked.
+      supabase.rpc("my_work_grants"),
+    ]);
   const t = await getTranslations("Account");
+  const tp = await getTranslations("Protected");
   const labels = await profileFormLabels();
   const notice =
     query.welcome === "1"
@@ -122,6 +126,29 @@ export default async function AccountPage({
           preferredTheme={theme.success ? theme.data : "system"}
           labels={labels}
         />
+      </section>
+
+      <section aria-labelledby="access-heading" className="space-y-4">
+        <h2 id="access-heading" className={sectionHeading}>
+          {tp("yourWorks")}
+        </h2>
+        {grants && grants.length > 0 ? (
+          <ul className="space-y-2" data-testid="my-protected-works">
+            {grants.map((grant) => (
+              <li key={grant.work_id}>
+                {grant.current ? (
+                  <AccountLink href={`/account/read/${grant.slug}`}>{grant.title}</AccountLink>
+                ) : (
+                  <span>
+                    {grant.title} <span className="text-sm text-ink-muted">({tp("ended")})</span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-muted">{tp("noWorks")}</p>
+        )}
       </section>
 
       <section aria-labelledby="data-heading" className="space-y-4">

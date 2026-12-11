@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { getWorkComments } from "./queries";
+import { getReadableWorkComments, getWorkComments } from "./queries";
 import type { CommentLabels, ThreadComment } from "./CommentThread";
 import { CommentsIsland } from "./CommentsIsland";
 import { commentLang, type CommentError } from "./schema";
@@ -21,15 +21,20 @@ export async function Comments({
   workId,
   slug,
   locale,
+  perRequest = false,
 }: {
   workId: string;
   slug: string;
   locale: "ne" | "en";
+  /** C7: a protected work's comments, read with the reader's session and never cached. */
+  perRequest?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Comments" });
   const format = await getFormatter({ locale });
   // A failed read hides the comments; the work itself still shows.
-  const data = await getWorkComments(workId).catch(() => null);
+  const data = await (perRequest ? getReadableWorkComments(workId) : getWorkComments(workId)).catch(
+    () => null,
+  );
   if (!data) return null;
   const labels: CommentLabels = {
     write: t("write"),
@@ -56,7 +61,9 @@ export async function Comments({
       string
     >,
   };
-  const next = encodeURIComponent(`/${locale}/works/${slug}`);
+  const next = encodeURIComponent(
+    perRequest ? `/${locale}/account/read/${slug}` : `/${locale}/works/${slug}`,
+  );
   const signInHref = `/${locale}/account/sign-in?next=${next}`;
   const comments: ThreadComment[] = data.comments.map((comment) => ({
     id: comment.id,

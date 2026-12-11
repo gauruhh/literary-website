@@ -13,12 +13,15 @@ const noopSubscribe = () => () => {};
 export function ResumeLink({
   workId,
   workSlug,
+  basePath = "/works",
   chapters,
   label,
   lang,
 }: {
   workId: string;
   workSlug: string;
+  /** "/works" (public) or "/account/read" (protected, C7). */
+  basePath?: "/works" | "/account/read";
   chapters: readonly { slug: string; title: string }[];
   /** "Continue reading", in the interface language (client islands take strings as props). */
   label: string;
@@ -41,7 +44,7 @@ export function ResumeLink({
   return (
     <p className="border-t border-parchment pt-6" data-testid="resume">
       <Link
-        href={`/works/${workSlug}/${chapter.slug}`}
+        href={`${basePath}/${workSlug}/${chapter.slug}`}
         onClick={() => {
           try {
             sessionStorage.setItem(RESUME_REQUEST_KEY, workId);

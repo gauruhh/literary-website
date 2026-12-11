@@ -1,7 +1,10 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * A work's public comments (Phase 5 C4), read as `anon`: RLS returns only public (`approved`)
@@ -27,7 +30,21 @@ export async function getWorkComments(workId: string): Promise<WorkComments> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.engagement(workId));
-  const client = createSupabasePublicClient();
+  return readComments(createSupabasePublicClient(), workId);
+}
+
+/**
+ * C7: a protected work's comments, read per request with the reader's own session (RLS: only
+ * with access). Never cached, so no shared entry ever holds them.
+ */
+export async function getReadableWorkComments(workId: string): Promise<WorkComments> {
+  return readComments(await createSupabaseServerClient(), workId);
+}
+
+async function readComments(
+  client: SupabaseClient<Database>,
+  workId: string,
+): Promise<WorkComments> {
   const [work, comments] = await Promise.all([
     client.from("works").select("comments_enabled").eq("id", workId).maybeSingle(),
     client

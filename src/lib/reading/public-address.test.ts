@@ -51,7 +51,7 @@ describe("parsePublicAddress", () => {
 describe("existenceQuery", () => {
   it("asks only for an id, under the same conditions as the reading queries", () => {
     expect(existenceQuery({ kind: "work", locale: "ne", work: "a-poem" })).toBe(
-      "works?select=id&slug=eq.a-poem&title=not.is.null&published_at=not.is.null&limit=1",
+      "rpc/catalogue_works?p_slugs=%7Ba-poem%7D&select=id&limit=1",
     );
     expect(
       existenceQuery({ kind: "chapter", locale: "en", work: "a-story", chapter: "two" }),

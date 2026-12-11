@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { getReactionCounts } from "./queries";
+import { getReactionCounts, getReadableReactionCounts } from "./queries";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { ReactionsIsland } from "./ReactionsIsland";
 import { reactionChip } from "./styles";
@@ -10,15 +10,22 @@ export async function Reactions({
   workId,
   slug,
   locale,
+  perRequest = false,
 }: {
   workId: string;
   slug: string;
   locale: "ne" | "en";
+  /** C7: a protected work's totals, read with the reader's session and never cached. */
+  perRequest?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Reactions" });
   // A failed read hides nothing but the totals; the work itself still shows.
-  const counts = await getReactionCounts(workId).catch(() => emptyCounts());
-  const next = encodeURIComponent(`/${locale}/works/${slug}`);
+  const counts = await (
+    perRequest ? getReadableReactionCounts(workId) : getReactionCounts(workId)
+  ).catch(() => emptyCounts());
+  const next = encodeURIComponent(
+    perRequest ? `/${locale}/account/read/${slug}` : `/${locale}/works/${slug}`,
+  );
   const signInHref = `/${locale}/account/sign-in?next=${next}`;
   const labels = {
     kinds: Object.fromEntries(REACTION_KINDS.map((kind) => [kind, t(kind)])) as Record<

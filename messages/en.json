@@ -71,7 +71,8 @@
     "langNe": "Nepali",
     "langEn": "English",
     "comingSoon": "Reading pages open in a later phase.",
-    "number": "No."
+    "number": "No.",
+    "protected": "Protected"
   },
   "Collection": {
     "collection": "Collection",
@@ -269,5 +270,26 @@
       "notAllowed": "This cannot be done here: comments may be closed, or the comment is no longer public.",
       "failed": "That did not work. Try again in a moment."
     }
+  },
+  "Protected": {
+    "notice": "This work is protected. Readers who have its key can read it after signing in.",
+    "readWithKey": "Read with a key",
+    "signIn": "Sign in to read",
+    "register": "Create an account",
+    "keyTitle": "Enter the work's key",
+    "keyLabel": "Key",
+    "keyHelp": "Keys are case-sensitive. You enter the key once; your account keeps access.",
+    "unlock": "Unlock",
+    "unlocking": "Checking…",
+    "invalid": "That key did not work.",
+    "tooMany": "Too many attempts. Please try again later.",
+    "unavailable": "Unlocking is paused for this work. Please try again later.",
+    "failed": "Something went wrong. Please try again.",
+    "confirmEmail": "Confirm your email address before entering a key.",
+    "about": "About this work",
+    "chaptersHidden": "Chapter titles are shown to readers who have access.",
+    "yourWorks": "Protected works you can read",
+    "noWorks": "You have not unlocked any protected work.",
+    "ended": "Access ended (the key changed)"
   }
 }

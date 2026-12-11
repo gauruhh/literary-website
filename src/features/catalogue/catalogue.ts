@@ -24,8 +24,12 @@ export type CatalogueWorkRow = {
   excerpt: string | null;
   published_at: string | null;
   featured_rank: number | null;
+  /** The text source of a public work; always null for a protected work (C7). */
   published_doc: unknown;
-  work_sections: { slug: string }[];
+  /** Published chapters of a public work; null for a protected work (D5). */
+  chapter_count: number | null;
+  /** C7: a protected work is listed with its approved catalogue fields only. */
+  access_level?: "public" | "protected";
 };
 
 export type CatalogueCollectionRow = {
@@ -72,7 +76,7 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
   if (!row.title || !row.published_at) return null;
   const form = formOf(row.kind);
   const lang = cardLang(row.lang);
-  const chapterCount = row.work_sections.length;
+  const chapterCount = row.chapter_count ?? 0;
   const parsed = parseLiteraryDoc(row.published_doc);
   // Reading time only where the whole work is this document (no chapters, not pictures).
   const wordCount =
@@ -91,6 +95,7 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
     chapterCount: chapterCount > 0 ? chapterCount : undefined,
     href: `/works/${row.slug}`,
     isPlaceholder: false,
+    ...(row.access_level === "protected" ? { isProtected: true } : {}),
   };
 }
 

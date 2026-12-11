@@ -1,0 +1,217 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
+import { env, publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+
+/*
+ * Phase 5 C7: protected works, end to end against the LOCAL stack. The administrator publishes
+ * a fabricated placeholder poem and protects it with a key through the admin panel; visitors
+ * (plain requests, no session) see only its catalogue entry; the seeded test reader signs in,
+ * is refused a wrong key, unlocks it with the right one and reads it on a private page; the
+ * administrator revokes that reader (who can unlock again with the same key, by design),
+ * changes the key (which ends access), and finally makes the work public again.
+ *
+ * The keys below are fabricated test values for a throwaway local database, nothing else.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;
+const run = Date.now();
+const work = {
+  id: "",
+  slug: `e2e-protected-${run}`,
+  title: `Placeholder protected poem ${run}`,
+  excerpt: `Placeholder description of the protected poem ${run} (fabricated).`,
+  text: `placeholder protected text ${run} (fabricated)`,
+};
+const KEY = "Kq7-river-lamp-42";
+const NEW_KEY = "Zt9-stone-bell-88";
+
+const doc = (text: string) =>
+  JSON.stringify({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+  });
+
+async function visitorGet(path: string) {
+  const visitor = await playwrightRequest.newContext({ baseURL: BASE });
+  const response = await visitor.get(path);
+  const result = { status: response.status(), html: await response.text() };
+  await visitor.dispose();
+  return result;
+}
+
+async function axe(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+}
+
+async function fillKeys(page: Page, scope: string, key: string) {
+  const form = page.getByTestId(scope);
+  await form.getByTestId("key").fill(key);
+  await form.getByTestId("key-again").fill(key);
+}
+
+async function enterKey(page: Page, key: string) {
+  const form = page.locator("form[data-ready][data-testid=key-form]");
+  await expect(form).toBeVisible();
+  await form.getByTestId("key-input").fill(key);
+  await form.getByRole("button").click();
+}
+
+const readingPath = () => new RegExp(`/(ne|en)/account/read/${work.slug}$`);
+
+test.beforeAll(() => {
+  work.id = sql(
+    `with w as (insert into public.works (kind, slug, lang) values ('poem', ${quote(work.slug)}, 'en') returning id),
+          d as (insert into public.work_drafts (work_id, title, excerpt, doc)
+                select id, ${quote(work.title)}, ${quote(work.excerpt)}, ${quote(doc(work.text))}::jsonb from w)
+     select id from w`,
+  );
+});
+
+test.afterAll(() => {
+  // Leaves nothing protected behind, whatever happened above (grants end with the level).
+  if (work.id) {
+    sql(`update public.works set access_level = 'public' where id = ${quote(work.id)}`);
+    sql(`delete from private.work_access_grants where work_id = ${quote(work.id)}`);
+  }
+});
+
+test("protect, unlock, revoke, change the key and make public again", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  page.on("dialog", (dialog) => void dialog.accept());
+
+  // The administrator publishes the placeholder, then protects it with a key.
+  await signInWithCode(page);
+  await page.goto(`/admin/works/${work.id}/preview`);
+  await page.getByRole("button", { name: "Publish this version" }).click();
+  await expect(page).toHaveURL(/\?published=1$/);
+  expect((await visitorGet(`/en/works/${work.slug}`)).html).toContain(work.text);
+
+  await page.goto(`/admin/works/${work.id}`);
+  const panel = page.getByTestId("access-panel");
+  await expect(panel).toHaveAttribute("data-level", "public");
+  await panel.getByText("Make this work protected").click();
+  // Live counts and rule messages; a Devanagari character counts 3 bytes.
+  await page.getByTestId("protect-key").getByTestId("key").fill("अ");
+  await expect(page.getByTestId("protect-key").getByTestId("key-counts")).toContainText(
+    "1 characters (at least 12) · 3 of 72 bytes",
+  );
+  await expect(page.getByTestId("protect-key").getByTestId("key-problem")).toBeVisible();
+  // The D10 acknowledgement is required for a work that has been public.
+  await fillKeys(page, "protect-key", KEY);
+  const protect = page.getByTestId("protect-form");
+  await protect.getByRole("button", { name: "Make protected" }).click();
+  await expect(protect.getByRole("alert")).toHaveText(
+    "Confirm that copies made while the work was public cannot be recalled.",
+  );
+  await fillKeys(page, "protect-key", KEY);
+  await protect.getByTestId("acknowledge").check();
+  await protect.getByRole("button", { name: "Make protected" }).click();
+  await expect(panel).toHaveAttribute("data-level", "protected");
+  await expect(page.getByTestId("access-summary")).toContainText("0 readers have access");
+  // The key is never stored in clear text or written to the audit log.
+  expect(
+    sql(`select count(*) from public.audit_log where meta::text like ${quote(`%${KEY}%`)}`),
+  ).toBe("0");
+  expect(
+    sql(
+      `select key_hash like '$2_$12$%' from private.work_access_keys where work_id = ${quote(work.id)}`,
+    ),
+  ).toBe("t");
+
+  // Visitors: the landing page and the catalogue show only the approved information.
+  const landing = await visitorGet(`/en/works/${work.slug}`);
+  expect(landing.status).toBe(200);
+  expect(landing.html).toContain('data-testid="protected-landing"');
+  expect(landing.html).toContain(work.title);
+  expect(landing.html).toContain(work.excerpt);
+  expect(landing.html).toContain('"isAccessibleForFree":false');
+  expect(landing.html).not.toContain(work.text);
+  const home = await visitorGet("/en/poetry");
+  expect(home.html).toContain(work.title);
+  expect(home.html).not.toContain(work.text);
+  // The Data API, as any client could call it without a session.
+  const headers = { apikey: publishableKey() };
+  const rows = await fetch(`${supabaseUrl()}/rest/v1/works?slug=eq.${work.slug}&select=id`, {
+    headers,
+  });
+  expect(await rows.json()).toEqual([]);
+  const listed = await fetch(
+    `${supabaseUrl()}/rest/v1/rpc/catalogue_works?p_slugs=%7B${work.slug}%7D`,
+    { headers },
+  );
+  const [entry] = (await listed.json()) as Record<string, unknown>[];
+  expect(entry).toMatchObject({ title: work.title, access_level: "protected", opening_doc: null });
+  expect(JSON.stringify(entry)).not.toContain(work.text);
+
+  // The reader: sent to sign in, then asked for the key.
+  const readerContext = await browser.newContext();
+  const reader = await readerContext.newPage();
+  await reader.goto(`/en/account/read/${work.slug}`);
+  await expect(reader).toHaveURL(/\/en\/account\/sign-in\?next=/);
+  const signIn = reader.locator("form[data-ready]");
+  await signIn.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
+  await signIn.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
+  await signIn.locator('button[type="submit"]').click();
+  await expect(reader).toHaveURL(readingPath());
+  await expect(reader.getByTestId("protected-locked")).toBeVisible();
+  await expect(reader.locator("body")).not.toContainText(work.text);
+  await axe(reader);
+
+  await enterKey(reader, KEY.toLowerCase());
+  await expect(reader.getByTestId("key-message")).not.toBeEmpty();
+  await expect(reader.getByTestId("key-input")).toHaveValue("");
+  await enterKey(reader, KEY);
+  await expect(reader.locator("body")).toContainText(work.text);
+  await axe(reader);
+  const response = await readerContext.request.get(new URL(reader.url()).pathname);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  // The protected page is per reader: visitors still see only the landing page.
+  expect((await visitorGet(`/en/works/${work.slug}`)).html).not.toContain(work.text);
+
+  // The account page lists the work.
+  await reader.goto("/en/account");
+  await expect(reader.getByTestId("my-protected-works")).toContainText(work.title);
+
+  // The administrator revokes this reader; the same key lets them in again (documented).
+  await page.reload();
+  await expect(page.getByTestId("access-summary")).toContainText("1 reader has access");
+  await page
+    .getByTestId("access-grants")
+    .getByTestId("revoke-grant-form")
+    .getByRole("button", { name: "Revoke" })
+    .click();
+  await expect(page.getByTestId("access-summary")).toContainText("0 readers have access");
+  await reader.goto(`/en/account/read/${work.slug}`);
+  await expect(reader.getByTestId("protected-locked")).toBeVisible();
+  await enterKey(reader, KEY);
+  await expect(reader.locator("body")).toContainText(work.text);
+
+  // A new key ends every grant; the old key no longer works.
+  await fillKeys(page, "change-key", NEW_KEY);
+  const change = page.getByTestId("change-key-form");
+  await change.getByRole("button", { name: "Change the key" }).click();
+  await expect(change.getByRole("status")).toContainText("The key was changed");
+  await reader.goto(`/en/account/read/${work.slug}`);
+  await expect(reader.getByTestId("protected-locked")).toBeVisible();
+  await enterKey(reader, KEY);
+  await expect(reader.getByTestId("key-message")).not.toBeEmpty();
+  await expect(reader.locator("body")).not.toContainText(work.text);
+  await readerContext.close();
+
+  // Public again: everyone reads it; the changes are audited.
+  await page.getByTestId("make-public-form").getByRole("button", { name: "Make public" }).click();
+  await expect(panel).toHaveAttribute("data-level", "public");
+  expect((await visitorGet(`/en/works/${work.slug}`)).html).toContain(work.text);
+  expect(
+    sql(`select string_agg(action, ',' order by created_at) from public.audit_log
+         where entity_id = ${quote(work.id)} and action like 'work.access%'`),
+  ).toBe(
+    "work.access_level_changed,work.access_granted,work.access_grant_revoked,work.access_granted,work.access_key_set,work.access_level_changed",
+  );
+});

@@ -4,7 +4,12 @@ import { cacheTags } from "@/lib/cache-tags";
 import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
 import { mangaDocSchema, type MangaDoc } from "@/lib/manga/model";
 import { isSlug } from "@/lib/reading/public-address";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+type Client = SupabaseClient<Database>;
 
 /*
  * Public reads for the minimal reading pages (Phase 3 M4). Every function runs as `anon`
@@ -55,8 +60,22 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
   cacheLife("hours");
   cacheTag(cacheTags.workSlug(slug));
   if (!isSlug(slug)) return null;
+  const work = await readWork(createSupabasePublicClient(), slug);
+  if (work) cacheTag(cacheTags.work(work.id));
+  return work;
+}
 
-  const { data, error } = await createSupabasePublicClient()
+/**
+ * C7: a work as the signed-in reader may read it (a protected work only with access), with the
+ * reader's own session. Never cached: protected content never enters a shared entry.
+ */
+export async function getReadableWork(slug: string): Promise<PublishedWork | null> {
+  if (!isSlug(slug)) return null;
+  return readWork(await createSupabaseServerClient(), slug);
+}
+
+async function readWork(client: Client, slug: string): Promise<PublishedWork | null> {
+  const { data, error } = await client
     .from("works")
     .select(
       "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, work_sections(slug, title, position, work_parts(slug, title, position))",
@@ -66,7 +85,6 @@ export async function getPublishedWork(slug: string): Promise<PublishedWork | nu
     .maybeSingle();
   if (error) throw new Error("Could not load the work");
   if (!data || !data.title || !data.published_at) return null;
-  cacheTag(cacheTags.work(data.id));
 
   return {
     id: data.id,
@@ -135,10 +153,29 @@ export async function getPublishedChapter(
   const work = await getPublishedWork(workSlug);
   if (!work) return null;
   cacheTag(cacheTags.work(work.id));
+  return readChapter(createSupabasePublicClient(), work, chapterSlug);
+}
+
+/** C7: a chapter of a work the reader may read, with their session; never cached. */
+export async function getReadableChapter(
+  workSlug: string,
+  chapterSlug: string,
+): Promise<PublishedChapter | null> {
+  if (!isSlug(workSlug) || !isSlug(chapterSlug)) return null;
+  const work = await getReadableWork(workSlug);
+  if (!work) return null;
+  return readChapter(await createSupabaseServerClient(), work, chapterSlug);
+}
+
+async function readChapter(
+  client: Client,
+  work: PublishedWork,
+  chapterSlug: string,
+): Promise<PublishedChapter | null> {
   const index = work.chapters.findIndex((chapter) => chapter.slug === chapterSlug);
   if (index < 0) return null;
 
-  const { data, error } = await createSupabasePublicClient()
+  const { data, error } = await client
     .from("work_sections")
     .select("slug, title, published_doc, published_manga_doc")
     .eq("work_id", work.id)
@@ -278,7 +315,16 @@ export async function getWorkMedia(workId: string): Promise<WorkMedia> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.work(workId));
-  const { data, error } = await createSupabasePublicClient().rpc("work_served_media", {
+  return readWorkMedia(createSupabasePublicClient(), workId);
+}
+
+/** C7: the served media of a work the reader may read (its PDF only with access); not cached. */
+export async function getReadableWorkMedia(workId: string): Promise<WorkMedia> {
+  return readWorkMedia(await createSupabaseServerClient(), workId);
+}
+
+async function readWorkMedia(client: Client, workId: string): Promise<WorkMedia> {
+  const { data, error } = await client.rpc("work_served_media", {
     p_work_id: workId,
   });
   if (error) throw new Error("Could not load the work's media");
@@ -301,3 +347,50 @@ export async function getWorkMedia(workId: string): Promise<WorkMedia> {
 /** getWorkMedia for a page: on any failure, no cover and no PDF. */
 export const loadWorkMedia = (workId: string): Promise<WorkMedia> =>
   getWorkMedia(workId).catch(() => NO_MEDIA);
+
+/** C7: getReadableWorkMedia for a page: on any failure, no cover and no PDF. */
+export const loadReadableWorkMedia = (workId: string): Promise<WorkMedia> =>
+  getReadableWorkMedia(workId).catch(() => NO_MEDIA);
+
+export type WorkListing = {
+  id: string;
+  slug: string;
+  kind: string;
+  lang: ReadingLang;
+  title: string;
+  subtitle: string | null;
+  /** The owner-written description (the work's excerpt field). */
+  excerpt: string | null;
+  publishedAt: string;
+  accessLevel: "public" | "protected";
+};
+
+/**
+ * C7: a listed work's catalogue fields by address, through the allow-listed catalogue function
+ * (never its text). Cached as `anon`, like the catalogue; the same tags expire it.
+ */
+export async function getWorkListing(slug: string): Promise<WorkListing | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.workSlug(slug));
+  cacheTag(cacheTags.catalogue);
+  if (!isSlug(slug)) return null;
+  const { data, error } = await createSupabasePublicClient().rpc("catalogue_works", {
+    p_slugs: [slug],
+  });
+  if (error) throw new Error("Could not load the work's catalogue entry");
+  const row = data[0];
+  if (!row || !row.title || !row.published_at) return null;
+  cacheTag(cacheTags.work(row.id));
+  return {
+    id: row.id,
+    slug: row.slug,
+    kind: row.kind,
+    lang: row.lang,
+    title: row.title,
+    subtitle: row.subtitle ?? null,
+    excerpt: row.excerpt ?? null,
+    publishedAt: row.published_at,
+    accessLevel: row.access_level,
+  };
+}

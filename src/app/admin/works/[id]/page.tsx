@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { AccessPanel } from "@/features/access/AccessPanel";
+import { getWorkAccess } from "@/features/access/queries";
 import { EditorLoader } from "@/features/editor/EditorLoader";
 import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
 import { PartsPanel } from "@/features/structure/PartsPanel";
@@ -19,6 +22,12 @@ const NOTICES: Record<string, string> = {
   published: "Published. Readers now see this version.",
   chapterTrashed: "The chapter was moved to Trash. It can be restored from Trash.",
 };
+
+/** The request's time, read after the request has started (never during a prerender). */
+async function requestTime(): Promise<number> {
+  await connection();
+  return Date.now();
+}
 
 export default async function EditWorkPage({
   params,
@@ -40,6 +49,21 @@ export default async function EditWorkPage({
     : [[], []];
   const paged = work.kind === "manga" || work.kind === "illustrated";
   const direction = paged ? await readingDirection(work.id) : "ltr";
+  // C7: the work's access level, key state and grants (aal2 functions; never the key).
+  const access = await getWorkAccess(work.id);
+  const dateFormat = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const accessDates = Object.fromEntries(
+    [access?.keySetAt, access?.lastAlertAt, ...(access?.grants ?? []).map((g) => g.grantedAt)]
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => [value, `${dateFormat.format(new Date(value))} UTC`]),
+  );
+  const recentAlert =
+    access?.lastAlertAt != null &&
+    new Date(access.lastAlertAt).getTime() > (await requestTime()) - 24 * 60 * 60 * 1000;
 
   return (
     <>
@@ -52,6 +76,14 @@ export default async function EditWorkPage({
           / {KIND_LABELS[work.kind]} · {LANG_LABELS[work.lang]} · <code>{work.slug}</code>
         </p>
         <PublicationPanel work={publication} notice={notice ? NOTICES[notice] : undefined} />
+        {access ? (
+          <AccessPanel
+            target={{ workId: work.id, slug: work.slug, title: work.title }}
+            access={access}
+            formatDate={accessDates}
+            recentAlert={recentAlert}
+          />
+        ) : null}
         {!work.docValid ? (
           <p role="alert" className="rounded border border-danger p-3 text-danger">
             The stored draft did not pass validation, so it was not opened and nothing has been

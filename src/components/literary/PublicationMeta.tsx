@@ -38,6 +38,15 @@ export function PublicationMeta({ work, showDate = true, className = "" }: Publi
           {part}
         </span>
       ))}
+      {/* C7: readable with the work's key only; no opening text is shown for it. */}
+      {work.isProtected && (
+        <span
+          className="rounded border border-parchment px-1.5 text-xs text-ink-muted"
+          data-testid="protected-badge"
+        >
+          {t("protected")}
+        </span>
+      )}
       {work.isPlaceholder && <PlaceholderBadge className="ms-1" />}
     </p>
   );

@@ -28,7 +28,7 @@ const row = (over: Partial<CatalogueWorkRow> = {}): CatalogueWorkRow => ({
   published_at: "2026-12-09T10:20:30+00:00",
   featured_rank: null,
   published_doc: verseDoc,
-  work_sections: [],
+  chapter_count: 0,
   ...over,
 });
 
@@ -68,9 +68,7 @@ describe("catalogue mapping", () => {
   });
 
   it("counts chapters instead of words for works told in chapters, and none for manga", () => {
-    const story = toPublication(
-      row({ kind: "story", work_sections: [{ slug: "a" }, { slug: "b" }] }),
-    )!;
+    const story = toPublication(row({ kind: "story", chapter_count: 2 }))!;
     expect(story.chapterCount).toBe(2);
     expect(story.wordCount).toBeUndefined();
     const manga = toPublication(row({ kind: "manga", lang: "mixed" }))!;

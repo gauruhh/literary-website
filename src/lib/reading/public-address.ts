@@ -66,7 +66,10 @@ export function existenceQuery(address: PublicAddress): string | null {
   // The same conditions as src/features/reading/queries.ts (a title and a publication date).
   switch (address.kind) {
     case "work":
-      return `works?select=id&slug=eq.${address.work}&title=not.is.null&published_at=not.is.null&limit=1`;
+      // C7: every listed work, protected ones included (their row is readable only with
+      // access, but their landing page is public). The catalogue function returns listed works
+      // only, with an allow-list of fields; the slug is validated above.
+      return `rpc/catalogue_works?p_slugs=%7B${address.work}%7D&select=id&limit=1`;
     case "chapter":
       return (
         `works?select=id,work_sections!inner(id)&slug=eq.${address.work}` +
