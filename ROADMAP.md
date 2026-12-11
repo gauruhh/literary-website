@@ -319,9 +319,11 @@ Full security review (RLS audit, headers, dependency audit, secret scan), backup
   scope, from real signals (`docs/security/turnstile-review.md`). Until then the database limits,
   validation and email verification stay the abuse controls.
 - **Firefox page crash (Phase 5 C6, open):** the reader journeys crashed Playwright's Firefox
-  page in CI with no page error (`docs/security/phase-5-review.md` finding 7). Either the cause
-  is shown to be the automation or test environment, or the journeys are checked by hand in a
-  released Firefox with no crash, before launch.
+  page in CI with no page error (`docs/security/phase-5-review.md` finding 7); not reproduced
+  locally (bounded investigation, 2026-12-12). **Mandatory before launch (owner, 2026-12-12):**
+  the reader journeys checked by hand in a released Firefox with no hang or crash, the
+  preferences language-and-theme change included. The CI Firefox test stays failing until
+  explained or fixed; it is never skipped or reported as passed.
 - The owner signs off the content-fidelity review.
 - **Deployment happens only after explicit owner approval.**
 

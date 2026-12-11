@@ -105,6 +105,42 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
      Playwright's Firefox (a browser download, needs the owner's approval) to narrow the
      trigger. CI runs of the remaining variables cost about 13 minutes each.
 
+   **Local reproduction (owner-approved option 2, 2026-12-12), bounded:** Playwright's Firefox
+   159.0 (build v1572, matching Playwright 1.65.2) on the Windows laptop, against a production
+   build (`next start`, placeholder Supabase environment, no database). A temporary diagnostic
+   page under the same account root layout, not committed and since deleted, reproduced the
+   transition's mechanics: a `useActionState` form whose server action redirects from `/en/...`
+   to `/ne/...?saved=1` (a different root-layout `locale`, so a full document navigation; this
+   is why the watchdog fired in a `pagehide` listener), the theme applied from the action state
+   and after the redirect, the same nonce CSP, `ThemeHandoff` and header.
+
+   | Scenario | Rounds | Result |
+   |---|---|---|
+   | The C2 sequence (theme saved in place, then language and theme together) | 3 dev + 5 + 12 | no hang, no crash |
+   | Language only through the action redirect | 3 dev + 5 + 12 | no hang, no crash |
+   | Root-layout change through a client link | 3 dev + 5 + 12 + 2 | no hang, no crash |
+   | The same three after the test's axe scan on the first page | 17 + 17 | no hang, no crash |
+   | Axe scan, then a reload (a plain unload) | 17 | no hang, no crash |
+
+   CI meanwhile (Admin auth 48819167938, diagnostics removed): Chromium and WebKit 119 passed;
+   Firefox 10 passed, C2 crashed at the same step (seven of eight runs at this step).
+
+   113 rounds, the last 72 in one long-lived browser (testing an accumulating effect): none hung
+   or crashed. **Not reproduced.** The navigation, the theme synchronisation, hydration of the
+   forms, the `pagehide` listener and axe are not enough on their own to trigger it. What the
+   local check could not include: the Linux runner; the real account page with a signed-in
+   Supabase session (avatar, several forms, the signed-in header); and the long CI journey
+   before C2 (C1, C3, C4 on work pages). Reproducing those needs a local database stack, which
+   the owner has decided against.
+
+   **Outcome (within the owner's bound):** no application defect identified, and the
+   automation or the environment not proven either. The CI Firefox C2 test stays failing and
+   visible; nothing is skipped. **The manual check in a released Firefox is a mandatory
+   pre-launch gate** (ROADMAP Phase 8): sign in as a fabricated reader, change the language and
+   the theme together in Preferences, and complete journeys 3 and 6; any hang or "page
+   crashed" tab is an application defect to fix before launch. Playwright's Firefox stays
+   installed on the laptop (about 300 MB) for any later check.
+
 ## 3. Open before Phase 5 is complete
 
 - Journeys 3 and 6 green in Chromium, WebKit and Firefox.
