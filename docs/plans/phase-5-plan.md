@@ -8,7 +8,7 @@ Status: **approved by the owner 2026-12-10, with the revised comment policy belo
 - the old refresh token stops working and sign-in fails;
 - a refreshed token keeps the original password-sign-in time.
 
-C2b (avatar upload) follows later. **Migration 13** (`20261211120000_reader_engagement`, C2/C4/C5 database part) written, CI green and security-reviewed (`docs/security/phase-5-migration-13-review.md`); **approved by the owner 2026-12-10**; pre-migration Backup 48504453484 verified; awaiting the owner's application (`docs/runbooks/apply-migration-13.md`).
+**Status 2026-12-12:** C2b (avatar upload) and FR-18 (theme and language per account) implemented and verified in Chromium and WebKit (Admin auth 48819167938: 119 passed, C2 included); Firefox C2 open (`docs/security/phase-5-review.md` finding 7; a manual check in a released Firefox is a pre-launch gate). **Migration 13** (`20261211120000_reader_engagement`, C2/C4/C5 database part) security-reviewed (`docs/security/phase-5-migration-13-review.md`), approved by the owner 2026-12-10, **applied by the owner and hosted-verified 2026-12-10** (`docs/runbooks/apply-migration-13.md`; pre-migration Backup 48504453484, post-migration Backup 48551719879). C1 hosted acceptance outstanding (`docs/runbooks/phase-5-c1-live-check.md`). C7 next, database work only after the owner's approval and security amendments.
 Scope and acceptance criteria come from ROADMAP.md, Phase 5, and from REQUIREMENTS FR-12 to
 FR-15, FR-18, NFR-08 and SR-05/06/08. Nothing here adds scope.
 
