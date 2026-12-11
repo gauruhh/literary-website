@@ -33,23 +33,7 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      // E2E_FIREFOX_NO_PASSWORD_MANAGER (CI diagnostic only, Phase 5 review finding 7): the
-      // same journeys with Firefox's password manager off, the component active when the page
-      // hung. The default run keeps Firefox's own defaults.
-      use: {
-        ...devices["Desktop Firefox"],
-        ...(process.env.E2E_FIREFOX_NO_PASSWORD_MANAGER
-          ? {
-              launchOptions: {
-                firefoxUserPrefs: {
-                  "signon.rememberSignons": false,
-                  "signon.autofillForms": false,
-                  "signon.formlessCapture.enabled": false,
-                },
-              },
-            }
-          : {}),
-      },
+      use: { ...devices["Desktop Firefox"] },
       testMatch: READER_JOURNEYS,
     },
   ],

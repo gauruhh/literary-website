@@ -71,6 +71,12 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    used after its actor was destroyed); the account page has password fields. Next check: the
    same journeys with only the password manager off. Until the cause is shown, this stays a
    possible application-triggered Firefox hang, and a release gate.
+   **Password manager off (Admin auth 48813116184): the same hang at the same step**, so it is
+   ruled out; the default step crashed in C3's axe scan that time, so the points vary (work-
+   page scans three times, the account language redirect four times). Next check: Playwright's
+   tracing off (it records DOM snapshots and response bodies through Firefox's automation
+   layer, whose errors appear around every crash; Playwright issue 11130 describes Firefox
+   crashes caused by tracing).
 
 ## 3. Open before Phase 5 is complete
 
