@@ -1,5 +1,7 @@
 # Phase 5 (reader accounts, community and protected works): acceptance report
 
+**Owner decision 2026-12-13: Phase 5 accepted for its implemented, automatically verified scope.** The open items in section 3 are not passed and remain gates; the live-check runbook is kept for a later session. Artifact storage optimisation accepted.
+
 Prepared 2026-12-12 for the owner's acceptance decision. Fabricated placeholder content only;
 no existing work, revision or account was read or changed.
 

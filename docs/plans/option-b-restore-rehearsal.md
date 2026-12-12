@@ -1,118 +1,140 @@
-# Option B: full hosted restoration rehearsal (prerequisites and plan for approval)
+# Option B: hosted restoration rehearsal (complete plan for the owner's approval)
 
-Status: **proposed 2026-12-12; needs the owner's separate approval** (it creates a second
-Supabase project). **Mandatory before launch and before any valuable original literary file is
-uploaded** (owner, 2026-12-03). It does not block development with fabricated content.
+Status: **plan for review, 2026-12-13. Needs your separate approval** (it creates a second
+Supabase project and temporary secrets).
 
-**Goal:** prove the real disaster-recovery path end to end:
-1. take an **existing** encrypted hosted backup (database and media with originals);
-2. open it with the owner's **real** key;
+**Mandatory before:**
+- any valuable original literary file is uploaded;
+- launch (owner, 2026-12-03, reconfirmed 2026-12-13).
+
+It does not block development with fabricated content.
+
+## 1. Purpose and what it proves
+
+The rehearsal tests the **real disaster-recovery path** end to end:
+1. take an existing encrypted hosted backup (database, plus media with originals);
+2. open it with **your real key**;
 3. restore it into a **separate, empty hosted project**;
-4. verify data, structure, security, access behaviour and originals;
-5. document the procedure and delete the copy.
+4. verify data, structure, security, access behaviour and every original file;
+5. measure the time taken;
+6. delete the copy.
 
-**What has been done so far (not Option B):**
-- fabricated-data restore drills on a runner (5 D);
+**Done so far, none of which is Option B:**
+- restore drills of fabricated data on a CI runner (runbook 5 D);
 - the weekly automated restore test with fabricated files;
-- the owner's local decryption and checksum check of a real backup (5 B; M5 Part B).
+- your own local decryption and checksum check of a real backup (5 B).
 
-No real backup has been restored into a hosted database.
+No real backup has yet been restored into a hosted database.
 
-## 1. Prerequisites
+## 2. Prerequisites
 
-| # | Prerequisite | Who | Notes |
+| # | Prerequisite | State today |
+|---|---|---|
+| P1 | Your approval of this plan and of a second Supabase project, `literary-website-restore` (same organisation and region as dev) | Needed |
+| P2 | A fresh manual **Backup** with originals, run just before, completed and verified (SHA-256 recorded) | Ready to dispatch when you approve (the backup workflow is proven) |
+| P3 | Your real age key and passphrase, on your laptop only | You have them (used in 5 B) |
+| P4 | Restore tools: `psql` and the AWS CLI | Not on the laptop (measured 2026-12-12); **present on GitHub runners**, hence the runner option |
+| P5 | A rehearsal workflow `backup-restore-rehearsal.yml` (manual-only), written by Claude and proven first on fabricated data in CI | To be written after approval (about half a day) |
+| P6 | About 50 MB free on the laptop for the opened files | Available (2.7 GB free) |
+| P7 | Dependabot #7 (actions v7) settled, so the rehearsal runs on the same action versions as the backup | In progress |
+
+## 3. Procedure (recommended: open on the laptop, restore on a runner)
+
+| Step | Who | What | Time |
 |---|---|---|---|
-| P1 | Approval to create a second free Supabase project, e.g. `literary-website-restore`, in the same organisation and region | Owner | Free plan: two active projects. It is deleted after the rehearsal, which frees the slot for production later. No cost |
-| P2 | The backup to restore: a fresh manual **Backup** with originals, run just before | Owner authorises; Claude dispatches and verifies | As for the migrations. Its SHA-256 values are recorded |
-| P3 | The owner's real age key and passphrase, on the laptop only | Owner | Never sent to Claude, GitHub or anywhere else |
-| P4 | Restore tools | See section 2 | `psql` and the AWS CLI are not on the laptop (measured 2026-12-12); `age` is |
-| P5 | Disk: about 50 MB for the opened backups (today's backups are ≈0.15 MB database and ≈0.27 MB media, encrypted) | — | Fits within the 2.7 GB free; deleted afterwards |
+| 1 | Claude | Dispatch **Backup**; verify completion, checksums, no plaintext left, clean logs | 10 min |
+| 2 | You | Create the project `literary-website-restore` (free) | 3 min |
+| 3 | You | In it: **turn off new sign-ups** (Authentication settings), create a private bucket `rehearsal-inbox`, create an S3 access key (Storage settings) | 5 min |
+| 4 | You | Download the two backup artifacts; run `Open-Backup.ps1` with your real key (checksums verified, as in 5 B) | 5 min |
+| 5 | You | Make a **one-time** age key (`age-keygen`); re-seal the opened folders to it (one command per file, written out in the runbook); delete the opened plaintext | 5 min |
+| 6 | You | Upload the two re-sealed files to `rehearsal-inbox` (dashboard) | 3 min |
+| 7 | You | Add four temporary repository secrets: restore session-pooler URL, S3 key id, S3 secret, one-time age identity | 5 min |
+| 8 | You or Claude | Dispatch `backup-restore-rehearsal.yml` | 1 min |
+| 9 | Runner | Fetch the files from the inbox; open them; check every SHA-256; `restore-db.sh` (refuses a non-empty target or the source); `restore-media.sh`; `check-originals.sh`; fingerprint comparison; `access-probes.sql`; shred the plaintext. Output: counts and pass/fail lines only | about 10 min |
+| 10 | Claude | Read-only verification (section 4); record the drill-log entry | 15 min |
+| 11 | You (optional) | Point the local app at the restore project for 5 minutes: home page, one placeholder work, admin sign-in with MFA | 10 min |
+| 12 | You | **Clean-up, the same day:** delete the four secrets, the one-time key and the restore project (bucket and files go with it); confirm the opened files are gone | 10 min |
 
-## 2. Where the restore runs: two options
+**Your total time:** about 1–1.5 hours, in one sitting.
 
-**Option 1 (recommended): open on the laptop, restore on a GitHub runner.**
-1. The owner downloads the chosen backup artifacts and opens them with the real key on the
-   laptop (`Open-Backup.ps1`, as in 5 B; checksums verified).
-2. The owner re-seals the opened files to a **one-time** age key made only for this rehearsal
-   (one command; the real key is used only on the laptop).
-3. The owner uploads the re-sealed files to a private bucket of the **restore project itself**
-   (dashboard upload), so they never sit in this public repository.
-4. The owner adds four temporary repository secrets:
-   - the restore project's session-pooler URL;
-   - its S3 access key;
-   - its S3 secret;
-   - the one-time age identity.
-5. A new manual-only workflow (`backup-restore-rehearsal.yml`, written and reviewed by Claude
-   beforehand) fetches the files from that bucket. It opens them with the one-time key, checks
-   every SHA-256 and runs the existing, tested scripts:
-   - `restore-db.sh` into the empty restore project (it refuses a non-empty target or the
-     source);
-   - `restore-media.sh`;
-   - `check-originals.sh`, the fingerprint comparison and `access-probes.sql`.
+**Alternative (everything on the laptop):** this needs `psql` and the AWS CLI installed (several
+hundred MB with 2.7 GB free) and an installation approval. The plaintext never leaves the laptop,
+but disk and memory are tight. **Not recommended.**
 
-   Every step prints counts and pass/fail lines only, never data; plaintext is shredded.
-6. The owner then removes the four secrets and the one-time key.
-
-**Why:**
-- the runner already has `psql` and the AWS CLI, and the same scripts are proven weekly on
-  fabricated data;
-- nothing is installed on the laptop;
-- the real key never leaves the laptop;
-- the runner sees plaintext only briefly, exactly as the nightly backup job already does when
-  it dumps.
-
-**Option 2: everything on the laptop.**
-- Needs `psql` (PostgreSQL client tools) and the AWS CLI installed (several hundred MB with only
-  2.7 GB free, and an installation approval).
-- The plaintext never leaves the laptop, but the disk and memory limits make it the riskier
-  choice.
-
-## 3. Verification (Claude, read-only on both projects)
+## 4. Verification and pass criteria
 
 | Check | Pass when |
 |---|---|
-| Row counts | Every table equals the dev project at backup time (works, chapters, revisions, media, profiles, audit, comments, reactions, grants…) |
-| Structure and security fingerprint | The same counts per category as the source: tables, columns, constraints, indexes, functions with bodies, policies, grants, RLS flags, triggers, enums, storage policies (`fingerprint.sql`, `compare-fingerprints.sh`; aggregate output only) |
-| Access behaviour | `access-probes.sql`: anon sees only listed public rows; drafts and private tables refused; protected-work rule present |
+| Checksums | Both backup files match the recorded SHA-256; every opened file matches its manifest |
+| Row counts | Every table in `public`, `private`, `auth` and `storage` equals the source at backup time (counts only) |
+| Structure and security fingerprint | Per category the same as the source: tables, columns, constraints, indexes, functions with bodies, policies, grants, RLS flags, triggers, enums, storage policies (`fingerprint.sql`/`compare-fingerprints.sh`; aggregate output) |
+| Access behaviour | `access-probes.sql`: anon sees only listed public rows; drafts, private tables and protected text refused |
 | Originals | Every media file present with its recorded SHA-256 (`check-originals.sh`) |
-| Application smoke test (optional) | The owner runs the local app against the restore project for five minutes: the home page, one placeholder work and the admin sign-in with MFA. This uses the restored copy of the owner's own account, so only the owner does it |
-| Timing | The time to restore is recorded as the measured recovery time |
+| Privileges | Restored grants equal the source's (the restore switches off the new project's default grants) |
+| Recovery time | Measured from step 4 to the end of step 9; recorded as the real recovery time |
 
-## 4. Privacy and clean-up
+**Passed only if every row passes and the clean-up is confirmed.** Anything else is recorded with
+its evidence, fixed, and the rehearsal repeated.
 
+## 5. Potential costs
+
+| Item | Expected cost |
+|---|---|
+| Second Supabase project | **None on the Free plan**, which allows two active projects; dev plus restore fits. Deleted the same day, which frees the slot for production later. The dashboard shows any charge before creating; **if it shows one, stop and tell Claude** (an organisation on a paid plan pays compute per hour for an extra project) |
+| Storage and bandwidth | A few MB: no charge |
+| GitHub Actions | Public repository: no charge for minutes. No artifacts are uploaded by the rehearsal, so the 400 MB backup headroom is unaffected |
+| Software | None installed (recommended option) |
+| Your time | About 1–1.5 hours |
+
+## 6. Security considerations
+
+- **Your real key never leaves your laptop.** The runner gets only a one-time key, deleted after
+  the run. If the one-time key leaked, it would open only the re-sealed rehearsal copy, which is
+  deleted the same day.
 - **The restored copy holds the same sensitive records as dev:**
-  - the owner's account and MFA factor;
+  - your account, password hash, MFA factor and sessions;
   - the works and revisions.
 
-  It is never connected to a deployed site, never shared, and is **deleted the same day**:
-  - the project (owner, dashboard);
-  - the uploaded re-sealed files (deleted with the project);
-  - the temporary secrets;
-  - the one-time key;
-  - the laptop's opened files (deleted; the encrypted backups are kept).
-- Claude reads only counts, fingerprints and pass/fail results, never content, as in every
-  read-only check.
+  Mitigations:
+  - the project is private to you;
+  - sign-ups are off;
+  - its address is not shared or linked anywhere;
+  - it is never connected to a deployed site;
+  - it is **deleted the same day**.
 
-## 5. Order and effort
+  Sessions copied there are signed for the dev project and are not valid on the restore
+  project's address.
+- **Plaintext exposure:**
+  - on your laptop between steps 4 and 5 (as in 5 B), deleted at once;
+  - on the runner for the minutes of step 9, shredded at the end, exactly as the nightly backup
+    job already handles plaintext when it dumps.
+- **Repository secrets:**
+  - stored encrypted by GitHub, masked in logs, unavailable to pull requests from forks;
+  - the workflow is `workflow_dispatch` only, on `develop`, with read-only `contents` permission;
+  - removed after the run.
+- **The public repository** receives no backup content: files go only to the restore project's
+  private bucket. The workflow prints counts and pass/fail lines only. Its log is scanned
+  afterwards for any credential pattern, as done for every backup.
+- **Claude** reads only counts, fingerprints and results, never content. Claude never signs in to
+  either project as you, and never sees the passphrase, real key or database password.
+- **The source dev project is never written.** `restore-db.sh` refuses the source as a target.
 
-- **When:** after Phase 5 acceptance, at a time chosen by the owner. Recommended **before**
-  Phase 7 if the owner wants to start uploading real originals during Phase 7's design work;
-  otherwise at the start of Phase 8.
-- **Effort:**
-  - Claude: write and CI-test the rehearsal workflow on fabricated data first (half a day);
-  - owner: about 1–1.5 hours on the day.
-- **Outcome:** a drill-log entry in `docs/runbooks/backup-restore.md` section 8, with:
-  - the backup run;
-  - checksums;
-  - counts;
-  - fingerprint and probe results;
-  - timings;
-  - the clean-up confirmation.
+## 7. Required owner actions (summary)
 
-  ROADMAP's Option B gate is marked passed only on a complete, clean result.
+1. Approve this plan and the second project (P1).
+2. Choose a date. Recommended: before Phase 7 if you want to upload real originals during
+   Phase 7; otherwise at the start of Phase 8.
+3. On the day: steps 2–7, 11 (optional) and 12 above.
 
-## 6. Decisions for the owner
+## 8. Outcome
 
-1. Approve the rehearsal and the second free project (P1).
-2. Option 1 (runner) or Option 2 (laptop).
-3. When: before Phase 7 or at the start of Phase 8.
+A drill-log entry in `docs/runbooks/backup-restore.md` section 8, with:
+- the backup run;
+- checksums;
+- counts and fingerprint results;
+- probe results;
+- the recovery time;
+- the clean-up confirmation.
+
+Then ROADMAP marks the Option B gate passed. Until then, uploading valuable originals stays
+blocked.

@@ -1,108 +1,249 @@
-# FR-22: basic literary search for V1 (plan for approval)
+# FR-22: basic literary search for V1 (technical plan for review)
 
-Status: **proposed 2026-12-12, awaiting the owner's approval.** Owner decision 2026-12-12: basic
-literary search is in V1. No external search service, no AI search, no new dependency, no
-unnecessary architecture.
+Status: **plan for the owner's review, 2026-12-13. Nothing is implemented.**
 
-## 1. What exists today
+Owner decisions:
+- basic literary search is an **approved V1 requirement** (2026-12-12, confirmed 2026-12-13);
+- it is built **after Phase 5 and before Phase 6**.
 
-- **Catalogue:** `public.catalogue_works()` (migration 14) returns every listed work's
-  allow-listed fields:
-  - title and subtitle;
-  - the owner's description (`excerpt`);
-  - kind, language, translation group, date;
-  - access level;
-  - opening lines and chapter count, both null for protected works.
+Constraints:
+- Nepali and English;
+- title and appropriate catalogue metadata;
+- published works only;
+- protected works are discoverable only through their public catalogue information;
+- no protected text, chapter content or private metadata;
+- accessible and responsive;
+- no external search service, no AI search, no new dependency, no unnecessary architecture.
 
-  The site loads it once as `anon` into the cached catalogue (`loadCatalogue`, `"use cache"`,
-  tag `catalogue`, expired on every publish, unpublish and level change). Collections are in
-  the same cached catalogue.
-- **Database:**
-  - `works.search_tsv` is built at publish: title weight A, description B, body text, with
-    the `nepali` or `english` configuration by the work's language;
-  - for a protected work the trigger rebuilds it **without** the body;
-  - GIN index `works_search_idx`; trigram index `works_title_trgm_idx` (`pg_trgm`).
+## 1. Scope
 
-  No search function or page uses them yet. Nepali stemming quality is unverified (DATABASE.md
-  L-4).
+**In V1:**
+- one search page per language;
+- a search link in the site header;
+- results for published works and collections or series, from the information the public
+  catalogue already shows.
 
-## 2. Recommendation: search the cached catalogue (no migration)
+**Not in V1** (owner decision 2 below):
+- the body text of works;
+- chapter text;
+- fuzzy or phonetic matching, transliteration (typing Nepali in Latin letters), stemming;
+- suggestions while typing;
+- result highlighting;
+- filters.
 
-A single-author site will hold tens to a few hundred works. The catalogue already holds exactly
-the information that may be searched: title, subtitle and description. Protected works are
-safe by construction, because the catalogue never contains their text.
+## 2. Data: what can be found, and where it comes from
 
-- **Where:**
-  - a search page per language, `/ne/search` and `/en/search`, with a form (`role="search"`,
-    labelled field, submit button) and results;
-  - a search link in the site header and on the listing pages.
-- **How:**
-  - the server reads the cached catalogue and matches the query (NFC-normalised, case-folded
-    for Latin script, whitespace-separated terms, every term must match) against the title,
-    subtitle and description of each work, and the title and description of each collection;
-  - Devanagari is matched as typed (substring after NFC), so conjuncts, the eyelash र and
-    Nepali punctuation are respected; no stemming, transliteration or fuzzy matching;
-  - results are ranked: title matches first, then subtitle, then description, then newest;
-    capped (for example 50) with a count.
+The search reads **only** data that visitors can already see, through the same cookie-less `anon`
+client and Row Level Security as every public page. It makes no new database request path and
+needs no migration.
+
+| Searchable | Source | Public work | Protected work |
+|---|---|---|---|
+| Title | `public.catalogue_works()` (migration 14 allow-list) | ✅ | ✅ (shown on its public landing page) |
+| Subtitle | same | ✅ | ✅ |
+| Description (`excerpt`, written by the owner) | same | ✅ | ✅ (it is the landing page's only text) |
+| Form and language (poem, story…; नेपाली/English) | same | as words, e.g. "poem", "कविता" | same |
+| Collection or series title and description | `public.collections`, published and listed only, through RLS | ✅ | – |
+| Work text, opening lines, chapter titles or text | – | **not in V1** | **never**: the catalogue returns them as null for protected works |
+
+**The search index.** `loadSearchIndex()` lives in `src/features/search/index.ts`:
+- `"use cache"`, `cacheLife("hours")`;
+- tags `catalogue` and `collections`, so it expires with every publish, unpublish, access-level
+  change and collection edit (the existing `updateTag` calls);
+- it builds one small entry per work or collection: id, slug, href, form, language, title,
+  subtitle, description, protected flag, date, and the normalised copies of the searchable
+  fields;
+- it never stores a document, opening lines or chapter data, even for public works. The index
+  therefore cannot leak protected text, and it stays small (estimated at well under 1 MB for a
+  few hundred works).
+
+## 3. Matching
+
+All matching is done in the server in plain TypeScript, on the cached index (`src/features/search/match.ts`).
+
+**Normalising the query and the fields.** The same steps apply to both, and only for matching:
+what is displayed is never altered.
+1. Unicode NFC (as stored).
+2. Lower case (`toLowerCase()`, locale-independent; it changes only Latin and other cased
+   scripts, never Devanagari).
+3. Zero-width joiner and non-joiner (U+200D, U+200C) and soft hyphen removed, so "क्‍ष" typed
+   with or without a joiner matches.
+4. Devanagari digits ०–९ treated as 0–9.
+5. Punctuation and spacing are separators: `।` `॥`, ASCII punctuation, dashes, quotes, and every
+   kind of white space.
+
+**Terms:**
+- the query is split into terms;
+- **every term must match** (AND), as the start of a word or anywhere within a word (substring);
+- a quoted phrase is matched as a phrase.
+
+**Limits:**
+- query 2–100 characters after normalisation;
+- at most 8 terms;
+- a longer query is cut and the page says so.
+
+**Ranking:**
+- the score is the sum, over terms, of the best field weight: title 8, subtitle 5,
+  collection title 6, description 3, form or language 1;
+- bonuses: +4 when the whole query matches a title exactly, +2 when a term begins a word;
+- ties go to the newest first;
+- at most 50 results, with the total count.
+
+**Known limitations, stated on the page's help text:**
+- Nepali spelling variants are not folded: chandrabindu and anusvara, short and long vowels, ब
+  and व;
+- English plurals and stems are not folded either.
+
+These are the parts that need stemming or fuzzy matching (DATABASE.md L-4), left for after V1.
+
+## 4. Page and interface
+
+- **Routes:** `/ne/search` and `/en/search`, as `src/app/[locale]/search/page.tsx`.
+  - It reads `?q=`; the query is validated with zod (a string of at most 300 raw characters,
+    then normalised).
+  - It renders on the server per request. It is a search page, so its HTML is never
+    shared-cached (`no-store`); the index behind it stays cached.
+- **Form:**
+  - a `<form role="search" method="get">` with a visible label ("Search the works" / Nepali
+    wording for review), a `type="search"` field and a submit button;
+  - it works without JavaScript, the query stays in the address (bookmarkable; Back works), and
+    there is no new client JavaScript.
 - **Results:**
-  - each result shows the title (in its own `lang`), kind, language, date and description;
-  - a protected work shows its lock label and the same catalogue information as its landing
-    page, nothing more;
-  - the link goes to the work's public address; for a protected work that is the landing
-    page.
-- **Behaviour:**
-  - works without JavaScript (a GET form);
-  - the query is in the URL (`?q=`), so results can be bookmarked and the back button works;
-  - search pages are `noindex`, with no query-dependent caching of HTML; the catalogue
-    behind them stays cached;
-  - the query is never logged or stored (a Phase 6 constraint).
-- **Accessibility and responsiveness:**
-  - one h1;
-  - the result count in a live `status` region;
-  - a list of results with headings and links;
-  - visible focus and 24 px targets;
-  - reflow at 320 px; axe on both languages and both themes.
-- **Performance:** no new client JavaScript beyond the existing islands (a server-rendered
-  form and results); within the V1 JS and font limits.
-- **Tests:**
-  - unit tests for matching: NFC, Devanagari, mixed scripts, every term, ranking, empty and
-    over-long queries, a protected work matched only on catalogue fields;
-  - E2E for the page in both languages, no JavaScript, a protected placeholder (its text
-    never appears in results or HTML), 404 vs empty, axe and reflow.
-- **Cost:** about 1–2 days. **No migration, no dependency.**
+  - an `h1`;
+  - a result count in a `role="status"` region ("3 results for …"; the query is shown as plain
+    text);
+  - then two lists, **Works** and **Collections and series**, each with headings.
+  - Each work uses the **existing listing card**: title in its own `lang`, form, language,
+    date, and description. A protected work shows the lock label and no opening text, exactly
+    as on the listing pages. A work in the other language is marked with its language.
+  - Links go to the public address. For a protected work that is its landing page, where the
+    key form is.
+- **Empty, short and no-result states:**
+  - helpful text and the listing links (Poetry, Stories, Writings, Manga);
+  - status 200 and `noindex`.
+- **Header:**
+  - a "Search" link (Nepali: wording for the owner's review, OI-08) in the site header and in
+    the narrow-screen Contents menu;
+  - the header itself gets no search box in V1 (no JavaScript, no layout change before Phase 7).
+- **Accessibility:**
+  - native elements;
+  - visible focus, 24 px targets;
+  - `lang` on every title and description;
+  - the result count announced once;
+  - reflow at 320 px and 400% zoom;
+  - axe clean in both languages and both themes.
+- **Design:** current tokens and components only. The artistic treatment belongs to Phase 7.
 
-## 3. Option for the owner: also search the text of public works
+## 5. Privacy and security
 
-FR-22 originally names body text. That needs the database, since the catalogue has no text.
-One small migration (15) would add `public.search_works(q)`:
-- an invoker wrapper over a private definer function;
-- returning the catalogue's allow-listed fields;
-- matching `search_tsv` (titles, descriptions and **public** bodies; protected works on their
-  catalogue fields only), plus the title trigram for partial Nepali matches;
-- callable by `anon`, and added to the schema-guard allow-list;
-- with pgTAP proving that a protected work's text never matches;
-- the page reads it per request, uncached by query.
+- **No database input from the visitor.** The query never reaches SQL. It filters an in-memory
+  index, so there is no injection surface and no load on the database per search.
+- **Output escaping.** The query and every field are rendered as React text, never as HTML
+  (`dangerouslySetInnerHTML` stays forbidden).
+- **Protected works:**
+  - the index is built only from allow-listed catalogue fields, and `catalogue_works()`
+    returns no document for a protected work;
+  - tests prove a protected placeholder's unique word in its text is **never** found and never
+    appears in the page or its React payload, while its title and description are found;
+  - grants and keys are never consulted: search results are identical for every visitor,
+    signed in or not.
+- **Queries are never logged or stored by the application.** Phase 6 analytics will not
+  record them (the beacon will send no query string). The query is in the URL, so it may appear
+  in browser history and in hosting access logs; their retention is checked in Phase 8 (with
+  OI-42). The site's referrer policy already sends only the origin to other sites.
+- **SEO:**
+  - search pages are `noindex`, `follow`;
+  - not in the sitemap;
+  - the canonical is the query-free page.
 
-**Cost:** about 2–3 days, plus a migration review, a Backup and your application.
+## 6. Performance
 
-**Risks:**
-- Nepali stemming quality is unknown (L-4);
-- a request to the database for every search.
+- No new client JavaScript and no new font, so the V1 limits are unaffected.
+- The server work is a linear scan of a few hundred small entries (well under a millisecond),
+  plus one cached index read.
+- The page must stay within the V1 limits (LCP 2.5 s, JS 160 KB, fonts 205 KB) in the same lab
+  measurement as the reading pages.
 
-**Recommendation:** V1 with section 2. Body search for public works after V1, or in V1 if you
-want it; the requirement is not dropped either way. REQUIREMENTS FR-22 records it as open until
-you decide.
+## 7. Files
 
-## 4. Placement
+| New | Purpose |
+|---|---|
+| `src/features/search/normalize.ts` | Normalising for matching (section 3) |
+| `src/features/search/match.ts` | Terms, matching, ranking, limits |
+| `src/features/search/index.ts` | `loadSearchIndex()` (cached, tagged) |
+| `src/features/search/SearchForm.tsx`, `SearchResults.tsx` | Server components |
+| `src/app/[locale]/search/page.tsx` | The page, metadata (`noindex`) |
+| `src/features/search/*.test.ts` | Unit tests |
+| `e2e-auth/search.spec.ts` | End-to-end on the local Supabase stack (CI) |
 
-Implement section 2 **right after Phase 5 is accepted and before Phase 6**. It is
-independent and small, and Phase 6's analytics must not record search queries. The visual
-design of the search page belongs to Phase 7 with the rest of the site. Option 3, if chosen,
-would ship with the Phase 6 migration to save one owner application.
+**Changed:**
+- `messages/{en,ne}.json`: strings, with the Nepali wording added to `docs/i18n/ne-ui-review.md`;
+- the site header and Contents menu: the link;
+- the cache-tag list, if the collection tag is not yet expired on collection edits.
 
-## 5. Decisions for the owner
+## 8. Tests and acceptance criteria
 
-1. Approve section 2 (catalogue search, no migration) for V1.
-2. Body text of public works: after V1 (recommended) or in V1 (section 3).
-3. The header gets a search link in both languages; wording goes to the Nepali review
-   (OI-08).
+**Unit (Vitest):**
+- NFC and decomposed input;
+- the joiner (ZWJ/ZWNJ) with and without;
+- Devanagari and ASCII digits;
+- `।` as a separator;
+- Latin case;
+- mixed-script queries;
+- AND across terms; a quoted phrase;
+- ranking order and tie-break;
+- 1-character and 101-character queries; 9 terms;
+- an empty index;
+- a protected entry matched on title and description only.
+
+**End-to-end** (`e2e-auth`, Chromium, WebKit and Firefox in CI). The fixtures are fabricated:
+- a public placeholder poem (Nepali);
+- a public placeholder story (English);
+- a protected placeholder poem with a unique word in its text;
+- a placeholder collection.
+
+The checks:
+1. Nepali and English queries find the right works on both `/ne/search` and `/en/search`.
+2. The protected work is found by its title and its description, shows the lock and links to
+   its landing page. Its text word gives 0 results, and that word appears nowhere in the
+   response.
+3. An unpublished placeholder or one in Trash is never found. After unpublishing, it disappears
+   at once (tag expiry).
+4. It works with JavaScript disabled; Back returns to the results.
+5. axe in both languages and both themes; reflow at 320 px; the `role="status"` count.
+6. `noindex` and `no-store` on search pages; the sitemap is unchanged.
+7. A signed-in reader with a grant for the protected work gets the same results as a visitor.
+8. Performance within the V1 limits.
+
+**Acceptance criteria:**
+- all of the above green in CI;
+- no new dependency;
+- no migration;
+- the Nepali strings listed for review;
+- the security review section for search added to `docs/security/`.
+
+## 9. Effort, placement and risks
+
+- **Effort:** about 1.5–2 days, including tests. No owner action is needed until the review,
+  apart from the Nepali wording.
+- **Placement:** the next checkpoint after this review, before Phase 6, as you decided.
+- **Risks:**
+  - matching quality in Nepali without stemming (mitigated by substring matching and the help
+    text);
+  - a catalogue that grows into the thousands (then the database search in section 10 is the
+    path).
+
+## 10. Later (not V1): text search
+
+| Level | What | Cost |
+|---|---|---|
+| A | Text of public **single-document** works from the existing cached catalogue (it already holds their published document) | No migration; about +0.5 day; a larger cached index |
+| B | Text of all public works, chapters included: `public.search_works(q)` over the existing `search_tsv` and GIN index plus the title trigram index; pgTAP proof that protected text never matches | One migration (owner applies), about 2–3 days, one database query per search; Nepali stemming quality to be checked (L-4) |
+
+REQUIREMENTS FR-22 keeps the text-search part open until you decide.
+
+## 11. Decisions for the owner
+
+1. Approve this plan for V1 (catalogue fields only).
+2. Text search: after V1 (recommended), or level A in V1.
+3. The header link label in Nepali (proposed "खोज"; goes to the wording review).
