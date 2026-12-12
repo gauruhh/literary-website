@@ -176,8 +176,30 @@ remain open and are release gates.
 - **Turnstile:** deferred to pre-launch by the owner (2026-12-12); an open release decision.
 - **Key logging condition on production** (migration 14 review F3).
 
-## 4. C6 verification record
+## 4. C6 verification record (2026-12-12)
 
-To be completed with the close-out runs (section 4 is filled in when they finish).
+Runs on `develop`:
+- Admin auth 48989661181 (commit 800520e);
+- CI 48987923127 (c4534cd);
+- Database 48979910561 (34475e1; no database change since);
+- restore test 48979910621.
+
+| Phase 5 AC / C6 item | Result | Evidence |
+|---|---|---|
+| Journey 3 (account: sign up, confirm, react, comment, edit, report, export, delete) | **Chromium ✅ WebKit ✅ Firefox ❌ (finding 7 only)** | Chromium + WebKit 123/123. Firefox 12/13: everything except the C2 test (preferences save, export, deletion), which fails with the known page crash; it varies by run and is never reported as passed |
+| Journey 6 (moderation: report, hide, restore, spam, remove; readers cannot reach moderation) | **✅ in all three browsers** | `reader-moderation.spec.ts`, both tests, all three browsers |
+| C7 journeys (protect, unlock, revoke, change key, make public; limits at the database boundary) | **✅ in all three browsers** (first time in WebKit and Firefox) | `protected-works.spec.ts` 2/2 per browser; pgTAP `120_protected_works` |
+| ST-05, ST-05b, ST-06, ST-13 | ✅ | pgTAP `040_community` (Database 48979910561: 13 files, 798 tests) |
+| ST-11 (markup in comments inert) | ✅ | `reader-account.spec.ts` C4: markup and an `onerror` image shown as typed, never run (all three browsers) |
+| axe on every new page | ✅ | Account, sign-in, sign-up, reset, preferences, comments, reactions, moderation, key and landing pages: both languages, no violations, in every passing test |
+| Work pages with signed-in readers (cache headers) | **✅ for Phase 5; new finding OI-42** | A reader's session changes nothing: identical headers to an anonymous visitor, no cookie set, no personal data in the HTML. But the headers are `private, no-cache, no-store` for **everyone**: work pages have rendered per request since Phase 3 M4, with only the data cached. Recorded as OI-42 for Phase 8 |
+| Performance limits unchanged on reading pages | ✅ | Lab, Slow 4G: LCP 0.80–0.86 s, CLS ≤ 0.003, JS 155–157 KB (limit 160), fonts 199 KB (limit 205) and 227 KB on Nepali work pages (limit 230, OI-41). Long-term targets (JS 120, fonts 160) not met (OI-02) |
+| Unit, build, public E2E | ✅ | CI: 358 unit tests; Chromium/Firefox/WebKit public E2E 256 passed, 24 skipped by design |
+| Description field (finding 9) | ✅ | The C7 journey writes the description through the new form and finds it on the protected landing page, in all three browsers |
+
+**Verdict:** the automated Phase 5 scope is verified, with two exceptions that stay open and are
+not passed:
+- Firefox journey 3 (finding 7; manual released-Firefox check before launch);
+- the hosted acceptance checks (section 3).
 
 Release gates for launch are unchanged (ROADMAP Phase 8).
