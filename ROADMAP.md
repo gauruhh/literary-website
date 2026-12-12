@@ -20,9 +20,9 @@
 | 0.4f | PDF downloads | ✅ Configured individually per publication |
 | 0.4g | Site name | ⏸ Undecided; placeholder in `src/config/site.ts` |
 | 0.5 | Owner approval of plan & stack | ✅ Approved 2026-12-02 |
-| 0.6 | Initial docs commit on a branch + push (needs owner OK) | ✅ Committed on `develop` 2026-12-02; ⏳ push awaits the owner (blocked by the tool's permission check) |
+| 0.6 | Initial docs commit on a branch + push (needs owner OK) | ✅ Committed on `develop` 2026-12-02 and pushed (CI has run on every push since 2026-12-02) |
 
-**AC:** `node -v` = 26.x, `npm view next version` succeeds, free space ≥ 15 GB, decisions recorded in `docs/adr/`.
+**AC:** `node -v` = 26.x, `npm view next version` succeeds, free space ≥ 15 GB, decisions recorded as ADRs (in ARCHITECTURE.md section 6; reconciled 2026-12-12). Free space has since fallen to 2.7 GB (2026-12-12): heavy work runs in CI.
 
 ## Phase 1: Foundation (≈ 1 week)
 
@@ -124,7 +124,7 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 5. Supabase clients: server client uses `getClaims()` (never `getSession()` on the server); the proxy refreshes sessions only when an auth cookie exists; anonymous public pages stay static.
 6. After the **owner** applies the migrations: Supabase security and performance advisors report 0 lints (checked by Claude via the read-only MCP), and `database.types.ts` is generated from the dev schema, committed and kept in sync by CI.
 7. Admin bootstrap documented (one-off SQL, audited); admin rights require aal2 in the database (ST-04). TOTP enrolment UI and its E2E test move to Phase 3, which first needs a sign-in screen.
-8. Backup workflow and restore runbook exist; the first backup runs once the owner adds the two secrets; restore drill before launch (Phase 7).
+8. Backup workflow and restore runbook exist; the first backup runs once the owner adds the two secrets; restore drill before launch (Phase 8; "Phase 7" before the 2026-12-11 renumbering).
 
 ### Phase 2 status: ✅ complete 2026-12-03 (applied to the dev project by the owner; verified read-only)
 
@@ -159,7 +159,7 @@ Migrations for enums, profiles, settings, user_roles, works + drafts, sections +
 | 5. Supabase clients | ✅ | `getClaims()` only, no `getSession()` in `src/`; 5 proxy unit tests (refresh only with an auth cookie, no-store headers), mutation-checked; build table shows public pages static (○) |
 | 6. Advisors and types | ✅ With accepted exceptions | Types: hosted schema matches the committed file. Advisors (2026-12-03): 1 WARN (plan-gated, OI-23) and 23 INFO (empty database, OI-24), both accepted by the owner |
 | 7. Admin bootstrap, aal2 | ✅ | Bootstrap SQL in the apply runbook; `050`: granting admin is audited, the audit log is append-only; ST-04: aal1 admins have no rights. TOTP UI is Phase 3 by design |
-| 8. Backups | ✅ Prepared | `backup.yml` and the restore runbook exist; the first backup waits for the owner's two secrets; restore drill in Phase 7 |
+| 8. Backups | ✅ Prepared | `backup.yml` and the restore runbook exist; the first backup waits for the owner's two secrets; restore drill in Phase 8 (renumbered 2026-12-11) |
 
 **Verdict:** ✅ **Phase 2 complete (2026-12-03).** The owner applied the migrations per `docs/runbooks/apply-phase-2-migrations.md`, set the Auth settings and bootstrapped the admin role; Claude's read-only check matched CI. Carried into Phase 3: OI-22, OI-25.
 
@@ -333,7 +333,7 @@ Full security review (RLS audit, headers, dependency audit, secret scan), backup
 
 ## Later (post-v1 candidates)
 
-Search improvements (pgroonga if needed) · RSS/Atom · scheduled publishing via pg_cron · audio readings · print stylesheet / EPUB export · newsletter (opt-in) · reader bookmarks/highlights.
+Search improvements beyond V1's basic search (pgroonga if needed; basic search is in V1, owner 2026-12-12, FR-22) · RSS/Atom (after V1, owner 2026-12-12) · scheduled publishing (after V1, owner 2026-12-12) · audio readings · print stylesheet / EPUB export · newsletter (opt-in) · reader bookmarks/highlights.
 
 ## Indicative timeline
 

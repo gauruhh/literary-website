@@ -36,7 +36,7 @@
 | Styling | Tailwind CSS | 4.3.x | MIT | CSS-first `@theme` tokens; no component kit. |
 | Backend | Supabase (Postgres 17.12, Auth, Storage) | `@supabase/supabase-js` 2.120.0, `@supabase/ssr` 0.12.7, CLI `supabase@3.5.0` via npx | MIT | Clients added in Phase 2; `server-only` 0.0.1 (MIT, 0 deps) marks server modules. CLI is pinned and not a dependency. |
 | Editor | TipTap (open-source packages only) | **3.35.1**, pinned exactly: `@tiptap/core`, `@tiptap/pm`, `@tiptap/react`, `@tiptap/extensions` | MIT | Added in Phase 3 M2 after checks (2026-12-03): all MIT, released 2026-11-27 (actively maintained, weekly releases), React 19 peer support, `npm audit` 0 vulnerabilities. `@tiptap/pm` brings the MIT ProseMirror packages; `@tiptap/extensions` has no runtime deps. No StarterKit (we define every node ourselves). Size: one admin-only chunk of ≈ 342 KB raw / **≈ 104 KB gzip**, loaded with `next/dynamic` (`ssr: false`) and referenced by no public route. No TipTap Pro/Cloud (paid). |
-| PDF | pdfjs-dist (server, M5) → react-pdf (reader, Phase 4) | **6.5.438**, pinned exactly; react-pdf 11.1.0 not installed yet | Apache-2.0 / MIT | Installed in Phase 3 M5 checkpoint 2 (owner-approved 2026-12-04) for server-side structural validation and page counts only: no advisory applies (the last, GHSA-hq66-cqwq-w95j, was fixed in 6.2.108); 0 runtime dependencies; optional `@napi-rs/canvas` 1.2.1 (MIT, ≈ 36 MB native drawing polyfill) is installed by npm but not needed to parse and is excluded from the deployment trace. Runs only in an isolated worker thread (`src/lib/media/pdf/`), never in a browser bundle (ESLint fence and build check). react-pdf (reader viewer) waits for Phase 4. |
+| PDF | pdfjs-dist (server, M5, and the reader, Phase 4) | **6.5.438**, pinned exactly; react-pdf not used (ADR-014) | Apache-2.0 / MIT | Installed in Phase 3 M5 checkpoint 2 (owner-approved 2026-12-04) for server-side structural validation and page counts only: no advisory applies (the last, GHSA-hq66-cqwq-w95j, was fixed in 6.2.108); 0 runtime dependencies; optional `@napi-rs/canvas` 1.2.1 (MIT, ≈ 36 MB native drawing polyfill) is installed by npm but not needed to parse and is excluded from the deployment trace. Runs only in an isolated worker thread (`src/lib/media/pdf/`), never in a browser bundle (ESLint fence and build check). react-pdf (reader viewer) waits for Phase 4. |
 | i18n | next-intl | latest 4.x | MIT | Actively maintained; supports composition inside `proxy.ts`. |
 | Validation | zod | 4.6.7 | MIT | Shared schemas for forms, actions, env and content documents. Already a transitive dependency (eslint-plugin-react-hooks). |
 | Images | sharp (server) + `next/image` with a custom loader | **0.35.6**, pinned exactly (already in the tree through Next.js) | Apache-2.0; bundled libvips binaries (`@img/sharp-libvips-*` 1.3.5) LGPL-3.0-or-later, used unmodified, server only | Direct dependency since Phase 3 M5 checkpoint 2 (owner-approved 2026-12-04): newer than every advisory fix (last: GHSA-wq5f-xc86-pv6w, librsvg, fixed in 0.35.5); 3 runtime dependencies (`semver`, `@img/colour`, `detect-libc`), no advisories; Node ≥ 20.9. Variants are generated at upload time (no paid image transformations). Server-only (ESLint fence, build check). |
@@ -72,7 +72,7 @@ src/
 supabase/
   migrations/  seed.sql (placeholder text only)  tests/ (pgTAP)
 e2e/  (Playwright)
-docs/adr/ (one file per decision, starting from §6 below)
+docs/ (plans, runbooks, security reviews, status; ADRs live in section 6 below, not in docs/adr/)
 ```
 
 Server-only modules import `server-only` so they fail the build if bundled for the client.
@@ -124,7 +124,8 @@ Next 16's Cache Components (`'use cache'`, `cacheTag`) is the intended mechanism
 
 ## 6. Architecture Decision Records (summary)
 
-Full ADRs go in `docs/adr/NNN-title.md` once implementation starts.
+ADRs are kept in this table (reconciled 2026-12-12: no separate `docs/adr/` folder was created;
+longer designs are in `docs/plans/` and each ADR row points to them).
 
 | ADR | Decision | Rationale | Status |
 |---|---|---|---|
@@ -138,10 +139,10 @@ Full ADRs go in `docs/adr/NNN-title.md` once implementation starts.
 | 008 | Two storage buckets (private drafts / public published); media is promoted on publish | Satisfies "private draft media" while keeping public images CDN-cacheable | Proposed |
 | 009 | Image variants generated with sharp at upload time; `next/image` custom loader | Avoids Supabase paid image transforms and Vercel image-optimisation quotas; strips metadata | Proposed |
 | 010 | First-party, cookieless, aggregate-only analytics | Privacy requirement; no third-party scripts | Proposed |
-| 011 | Postgres-backed rate limiting (SQL function over recent rows) plus Turnstile | No extra paid services; sufficient for expected scale | Proposed |
+| 011 | Postgres-backed rate limiting plus Turnstile | No extra paid services; sufficient for expected scale | **Revised:** migration 13 replaced counting recent rows with the attempt limiter `private.take_rate` and its own `private.rate_events` table (OI-21; also used for access keys, migration 14). Turnstile: deferred to a pre-launch decision (owner, 2026-12-12) |
 | 012 | TypeScript 6.0 now; re-evaluate 7.x after Next officially supports it | Toolchain stability | Proposed |
 | 013 | CSP: nonce-based strict CSP on `/admin` and auth pages (dynamic anyway); static CSP without nonces on cached public pages | Nonces force dynamic rendering, which would hurt LCP on reading pages; public pages render no untrusted HTML | Accepted; admin part implemented in Phase 3 M1 (see ADR-024) |
-| 014 | react-pdf for the PDF viewer, pdf.js worker self-hosted, `isEvalSupported:false` | Maintained, MIT, pins current pdf.js; avoids eval-based font attacks | Proposed |
+| 014 | PDF viewer: **`pdfjs-dist` used directly** (react-pdf was never installed; reconciled 2026-12-12), loaded on demand, worker self-hosted; `disableFontFace`, no system fonts, XFA off, `stopAtErrors` | pdf.js 6 has removed the `isEvalSupported` option together with the eval-based glyph compilation it guarded (glyphs are drawn through `Path2D`), so the original `isEvalSupported:false` requirement no longer applies | Implemented (Phase 4 R4) |
 | 015 | No reuse of code from unlicensed repositories; reference-only study | Licence compliance | Accepted |
 | 016 | No local Docker. DB, integration and full E2E tests run in GitHub Actions against an ephemeral `supabase start` stack; locally we run typecheck, lint, unit/component tests and E2E for flows that need no database writes | Owner decision (2026-12-02): no Docker on the dev machine; keeps the second free Supabase slot for production | Accepted |
 | 017 | Default interface locale is **Nepali** (`ne`); `en` is the secondary locale; both URLs are prefixed (`/ne`, `/en`), and `/` redirects to `/ne` unless a locale cookie exists | Owner decision (2026-12-02) | Accepted |

@@ -1,9 +1,11 @@
 # Database
 
-> Status (2026-12-03): **Phase 2 migrations applied to the development project by the owner**
-> (`docs/runbooks/apply-phase-2-migrations.md`) and verified read-only; the Phase 3 M3 migration
-> (8) likewise applied and verified; see ROADMAP.md (Phase 2
-> status). Production does not exist yet. Supabase MCP stays read-only.
+> Status (reconciled 2026-12-12): **all 15 migration files (numbered 1–14; 10a and 10b are
+> separate files) applied to the development project by the owner** and each verified
+> read-only by Claude (runbooks in `docs/runbooks/apply-*.md`). The last is migration 14
+> (protected works), applied 2026-12-12. Production does not exist yet. Supabase MCP stays
+> read-only; only the owner applies migrations. Section 1 records the project as found before
+> the first apply.
 
 ## 1. State of the development project before the apply (read-only inspection, 2026-12-02)
 
@@ -50,16 +52,20 @@
 | 6 | `20261202120500_publishing` | `publish_work`, `unpublish_work`, `publish_section`, search vectors |
 | 7 | `20261202120600_storage` | Buckets and `storage.objects` policies |
 | 8 | `20261203120000_drafts_autosave` (Phase 3 M3; applied to dev by the owner 2026-12-03 and verified read-only, `docs/runbooks/apply-m3-migration.md`) | `save_work_draft`, `restore_work_revision`, wider `work_revisions.reason`, `editor_recovery_keys` |
-| 9 | `20261203130000_publishing_workflow` (Phase 3 M4; **awaiting the owner's approval to apply**, `docs/runbooks/apply-m4-migration.md`) | `work_sections.deleted_at`; version-checked `publish_work`/`publish_section`; `create_work`; chapter, Trash and collection functions; delete policies limited to Trash; audit of chapters and collections (ADR-027) |
+| 9 | `20261203130000_publishing_workflow` (Phase 3 M4; applied by the owner 2026-12-04 and verified read-only, `docs/runbooks/apply-m4-migration.md`) | `work_sections.deleted_at`; version-checked `publish_work`/`publish_section`; `create_work`; chapter, Trash and collection functions; delete policies limited to Trash; audit of chapters and collections (ADR-027) |
 | 10a | `20261204120000_media_enums` (Phase 3 M5; **applied by the owner 2026-12-04, verified read-only; `docs/runbooks/apply-m5-migration-10.md` section 5**) | `media_kind` + `html`, `svg`, `page_tree`; enum `media_role` |
 | 10b | `20261204120100_media_manga` (Phase 3 M5; **applied by the owner 2026-12-04, verified read-only; `docs/runbooks/apply-m5-migration-10.md` section 5**; amended AM1–AM9; design and safeguards: `docs/plans/phase-3-m5-migration-10-design.md`) | Media roles, ownership, path rules, OI-22 column privileges; `work_parts`; manga draft/published documents and import confirmation; `manga_pages` dropped; storage path rules and usage; audited moves (OI-30) |
+| 11 | `20261207120000_m6_hardening` (Phase 3 M6; applied 2026-12-07, `docs/runbooks/apply-m6-migration-11.md`) | Direct admin writes to publishing columns revoked; audited functions only (OI-33); `move_part` (OI-36); `media-public` private |
+| 12 | `20261210120000_public_work_media` (Phase 4; applied 2026-12-10, `docs/runbooks/apply-migration-12.md`) | `work_served_media` (cover and PDF a visitor may load; PDF download permission, FR-11) |
+| 13 | `20261211120000_reader_engagement` (Phase 5 C2/C4/C5; applied 2026-12-10, `docs/runbooks/apply-migration-13.md`) | Post-moderated comments, edits and reports; database limiter `private.take_rate` with its own `private.rate_events` table (OI-21); own-account export and deletion; avatars |
+| 14 | `20261212120000_protected_works` (Phase 5 C7; applied 2026-12-12, `docs/runbooks/apply-migration-14.md`; ADR-029) | `works.access_level` (`public`, `protected`); row-level protection through `private.can_read_work`; allow-listed `catalogue_works()`; private `work_access_keys` (bcrypt), `work_access_grants`, `work_key_failures`; key redemption with database limits, alert and pause; admin access functions (aal2, audited) |
 
 ### Enums
 `app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·
 `work_status (draft, scheduled, published, archived)` · `publish_state (draft, published)` ·
 `collection_kind (collection, series)` · `content_lang (ne, en, mixed)` · `media_kind (image, pdf; + html, svg, page_tree in 10a)` · `media_role (original, variant, page_tree)` (10a) ·
 `reaction_kind (loved, heartbreaking, thought_provoking, beautiful, emotional)` ·
-`comment_status (pending, approved, hidden, spam)`
+`comment_status (pending, approved, hidden, spam)` · `access_level (public, protected)` (14)
 
 ### Identity
 | Table | Columns | Notes |
@@ -104,9 +110,10 @@ administrator. Editing a published work's draft changes nothing public until `pu
 `comment.moderated`), readable by the aal2 admin, never updatable or deletable through the API.
 
 ### Deferred to later phases
-`analytics_daily` and the view RPC (Phase 6), tags (Should), scheduled-publishing cron and
-revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avatar upload UI
-(Phase 5).
+`analytics_daily` and the view RPC (Phase 6), tags (Should), scheduled publishing (after V1,
+owner) and revision pruning (not scheduled). **No automatic purge:** works and chapters stay in
+Trash until the administrator deletes them permanently with an explicit confirmation (owner,
+M4). Avatar upload shipped in Phase 5 (C2b).
 
 ## 4. Functions
 
@@ -115,7 +122,10 @@ revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avat
 | `private.is_admin()` | definer | Caller holds `admin` in `user_roles` |
 | `private.is_admin_aal2()` | invoker | `is_admin()` **and** JWT `aal = aal2`. Used by every admin policy (rule 4) |
 | `private.is_work_public(id)` / `is_section_public` / `is_collection_public` | definer | The single definition of "publicly visible" (published, not deleted, `published_at <= now()`) |
-| `private.can_comment_on(id)` | definer | Public and `comments_enabled` |
+| `private.can_comment_on(id)` | definer | Readable (`can_read_work`) and `comments_enabled` (14) |
+| `private.can_read_work(id)` (14) | definer | Listed **and** (public, or aal2 admin, or a confirmed-email reader whose grant matches the work's current key version). The single rule for a work's content, chapters, media, comments, reactions and totals |
+| `public.catalogue_works(ids, slugs)` (14) | invoker over a definer | Every listed work's allow-listed catalogue fields (13 columns); opening lines and chapter count null for protected works. Executable by `anon` |
+| `public.redeem_work_key(work, key)` (14) | invoker over a definer | Reader unlock: per-account limits (5/min, 20/day, successes counted), one bcrypt comparison, `granted`/`invalid`/`unavailable` |
 | `public.custom_access_token_hook(event)` | definer | Adds `user_role` (or strips a forged one). Executable only by `supabase_auth_admin` |
 | `public.publish_work(id, expected_version)` / `publish_section(id, expected_version)` (M4; replace the one-argument versions of migration 6) | invoker | Copy draft → snapshot atomically, build `search_tsv` (Nepali/English), write a revision. Refused with `PT409` if the draft is newer than the previewed version, `22023` if there is no text, `P0002` in Trash |
 | `public.unpublish_work(id)` | invoker | Hide again; snapshot kept |
@@ -132,17 +142,18 @@ revision pruning (Phase 3), the cron purge of soft-deleted works (Phase 3), avat
 
 | Table | anon | reader (authenticated) | admin aal1 | admin **aal2** |
 |---|---|---|---|---|
-| `works`, `work_sections`, `work_parts` (10b), `collections`, `collection_items` | SELECT public | SELECT public | SELECT public | ALL, except DELETE: works and chapters only in Trash, collections only unpublished (M4) |
+| `works`, `work_sections`, `work_parts` (10b), `collections`, `collection_items` | SELECT public (works and chapters: readable, i.e. public works only, 14) | SELECT public, plus protected works with a valid grant (14) | SELECT public | ALL, except DELETE: works and chapters only in Trash, collections only unpublished (M4) |
 | `work_drafts`, `work_section_drafts`, `work_revisions` | no grant | 0 rows | 0 rows | ALL |
 | `editor_recovery_keys` (M3) | no grant | 0 rows | 0 rows | own row: SELECT, INSERT (`user_id` only), DELETE |
 | `media` | SELECT (10b, AM1): derived files only, while used by something public; public columns only (`public_path` dropped) | same | same | ALL (10b: private columns through `admin_media_details`) |
 | `profiles` | SELECT name/avatar of approved commenters | + own row; UPDATE own name/avatar | as reader | SELECT/UPDATE all |
 | `profile_settings` | no grant | own row | own row | own row |
 | `user_roles` | no grant | 0 rows | 0 rows | SELECT (no writes) |
-| `comments` | SELECT approved on public works | + own; INSERT on open public works (pending today; **public after the Phase 5 migration**); UPDATE own body (pending today; **own approved after the Phase 5 migration**); DELETE own | as reader | ALL (moderation) |
-| `reactions` | no grant | own; INSERT on public works; DELETE own | as reader | SELECT all |
+| `comments` | SELECT approved on readable works | + own; INSERT `approved` on open readable works after the database checks and limits (13); UPDATE own public body only (13); DELETE own | as reader | ALL (moderation) |
+| `reactions` | no grant | own; INSERT on readable works (limited, 13); DELETE own | as reader | SELECT all |
 | `comment_reports` | no grant | own; INSERT on visible approved comments | as reader | SELECT, DELETE |
-| `work_engagement` | SELECT for public works | same | same | SELECT all |
+| `work_engagement` | SELECT for readable works | same | same | SELECT all |
+| `private.*` tables (`rate_events`, `work_access_keys`, `work_access_grants`, `work_key_failures`) | not exposed (schema not in the Data API), RLS on, no grants | same | same | only through definer functions |
 | `audit_log` | no grant | 0 rows | 0 rows | SELECT only |
 
 ## 6. Storage (migration 7)
@@ -198,7 +209,7 @@ database require an **aal2** (MFA) session; TOTP enrolment UI arrives in Phase 3
 |---|---|---|
 | L-1 | Collection titles/descriptions have no separate draft copy (edits are live) | Acceptable: metadata only; revisit if needed |
 | L-2 | ~~Manga page order and images are live metadata of a section (no draft copy)~~ | Resolved by migration 10b once applied: separate draft and published manga documents |
-| L-3 | Rate limits count rows in the same table (per reader, per minute); anonymous endpoints are not covered | Phase 6 analytics beacon gets its own limiter |
+| L-3 | ~~Rate limits count rows in the same table~~ | Resolved by migration 13: attempts counted in `private.rate_events` (per account, per minute and per day). Anonymous endpoints are still not covered: the Phase 6 beacon needs its own limit |
 | L-4 | `nepali` Snowball stemming quality unverified on real text | Evaluate with owner-supplied sample text in Phase 4; `pgroonga` fallback |
 | L-5 | Hosted Auth settings must be mirrored by hand from `config.jsonc` | Runbook step 3; re-checked by Claude via MCP |
-| L-6 | Comments check only that the **work** is public; a comment attached to an unpublished or trashed chapter of a public work stays visible (and new ones can be added) | Comments phase: check `is_section_public` when `section_id` is set |
+| L-6 | Comments check only that the **work** is readable; a comment attached to an unpublished or trashed chapter of a readable work stays visible (and new ones can be added). **Still open (re-checked 2026-12-12):** the application never sets `section_id` (comments are per work), so this is reachable only through a direct API request that names the chapter's id, and it reveals no chapter content | Phase 8 security review: check `is_section_public` when `section_id` is set, or drop the column |
