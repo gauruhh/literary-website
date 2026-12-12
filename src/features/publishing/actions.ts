@@ -330,6 +330,36 @@ export async function purgeChapter(_: ActionState, formData: FormData): Promise<
   return { done: "Chapter deleted permanently." };
 }
 
+/**
+ * The work's description (`excerpt`; Phase 5 close-out): the author's own short text for the
+ * catalogue, listings, link previews and a protected work's public page (FR-29). Saved to the
+ * draft like the title, so readers see it only after the next Publish; the database allows the
+ * write to the aal2 administrator only (RLS) and checks the text (`is_clean_text`, 2,000).
+ */
+export async function saveWorkDescription(
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const input = z.object({ workId: id, description: descriptionSchema }).safeParse({
+    workId: field(formData, "workId"),
+    description: field(formData, "description") ?? "",
+  });
+  if (!input.success) {
+    return { error: input.error.issues[0]?.message ?? "The description could not be read." };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("work_drafts")
+    .update({ excerpt: input.data.description === "" ? null : input.data.description })
+    .eq("work_id", input.data.workId)
+    .select("work_id")
+    .maybeSingle();
+  if (error || !data) return { error: explain(error?.code, "This work no longer exists.") };
+  refresh();
+  return { done: "Description saved to the draft. Readers see it after the next Publish." };
+}
+
 /* ── Collections and series ─────────────────────────────────────────────────────────── */
 
 const descriptionSchema = z

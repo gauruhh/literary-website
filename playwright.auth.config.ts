@@ -4,11 +4,13 @@ import { defineConfig, devices } from "@playwright/test";
  * Signed-in admin flows against the LOCAL Supabase stack (CI only: .github/workflows/
  * admin-auth.yml). Never point this at a hosted project. One worker: the tests share one test
  * administrator and run in order. Everything runs in Chromium; Phase 5's reader journeys
- * (3: accounts, 6: comments and moderation) also run in WebKit and Firefox (Phase 5 AC), after
- * Chromium, whose publishing tests leave the placeholder works they use. Ordered by the project
- * list (one worker), not by `dependencies`: a failure in a dependency would skip them entirely.
+ * (3: accounts, 6: comments and moderation) and the protected-work journeys (C7, added in the
+ * Phase 5 close-out) also run in WebKit and Firefox, after Chromium, whose publishing tests leave
+ * the placeholder works the reader journeys use (the C7 spec creates its own work each run).
+ * Ordered by the project list (one worker), not by `dependencies`: a failure in a dependency
+ * would skip them entirely.
  */
-const READER_JOURNEYS = /reader-(account|moderation)\.spec\.ts$/;
+const READER_JOURNEYS = /(reader-(account|moderation)|protected-works)\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 
 export default defineConfig({

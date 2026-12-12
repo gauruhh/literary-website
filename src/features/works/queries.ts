@@ -51,6 +51,8 @@ export type WorkForEditing = {
   version: number;
   /** False when the stored draft no longer passes validation (it is then not loaded). */
   docValid: boolean;
+  /** The draft's description (`excerpt`): catalogue metadata, published with the work. */
+  description: string;
 };
 
 export async function getWorkForEditing(id: string): Promise<WorkForEditing | null> {
@@ -58,7 +60,7 @@ export async function getWorkForEditing(id: string): Promise<WorkForEditing | nu
   const { data, error } = await supabase
     .from("works")
     .select(
-      "id, kind, lang, status, slug, deleted_at, work_drafts(title, doc, version, updated_at)",
+      "id, kind, lang, status, slug, deleted_at, work_drafts(title, excerpt, doc, version, updated_at)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -77,6 +79,7 @@ export async function getWorkForEditing(id: string): Promise<WorkForEditing | nu
     docValid: parsed.ok,
     updatedAt: data.work_drafts.updated_at,
     version: data.work_drafts.version,
+    description: data.work_drafts.excerpt ?? "",
   };
 }
 

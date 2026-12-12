@@ -7,6 +7,8 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { AccessPanel } from "@/features/access/AccessPanel";
 import { getWorkAccess } from "@/features/access/queries";
 import { EditorLoader } from "@/features/editor/EditorLoader";
+import { saveWorkDescription } from "@/features/publishing/actions";
+import { WorkDescriptionForm } from "@/features/publishing/forms";
 import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
 import { PartsPanel } from "@/features/structure/PartsPanel";
 import { ReadingDirectionForm } from "@/features/structure/forms";
@@ -76,6 +78,12 @@ export default async function EditWorkPage({
           / {KIND_LABELS[work.kind]} · {LANG_LABELS[work.lang]} · <code>{work.slug}</code>
         </p>
         <PublicationPanel work={publication} notice={notice ? NOTICES[notice] : undefined} />
+        <WorkDescriptionForm
+          action={saveWorkDescription}
+          workId={work.id}
+          lang={work.lang}
+          description={work.description}
+        />
         {access ? (
           <AccessPanel
             target={{ workId: work.id, slug: work.slug, title: work.title }}

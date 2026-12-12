@@ -74,8 +74,8 @@ const readingPath = () => new RegExp(`/(ne|en)/account/read/${work.slug}$`);
 test.beforeAll(() => {
   work.id = sql(
     `with w as (insert into public.works (kind, slug, lang) values ('poem', ${quote(work.slug)}, 'en') returning id),
-          d as (insert into public.work_drafts (work_id, title, excerpt, doc)
-                select id, ${quote(work.title)}, ${quote(work.excerpt)}, ${quote(doc(work.text))}::jsonb from w)
+          d as (insert into public.work_drafts (work_id, title, doc)
+                select id, ${quote(work.title)}, ${quote(doc(work.text))}::jsonb from w)
      select id from w`,
   );
 });
@@ -92,8 +92,19 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
   test.setTimeout(240_000);
   page.on("dialog", (dialog) => void dialog.accept());
 
-  // The administrator publishes the placeholder, then protects it with a key.
+  // The administrator writes the work's description (catalogue metadata, saved to the draft),
+  // publishes the placeholder, then protects it with a key.
   await signInWithCode(page);
+  await page.goto(`/admin/works/${work.id}`);
+  const description = page.getByTestId("work-description");
+  await description.getByLabel("Description (optional)").fill(work.excerpt);
+  await description.getByRole("button", { name: "Save description" }).click();
+  await expect(description.getByRole("status")).toHaveText(
+    "Description saved to the draft. Readers see it after the next Publish.",
+  );
+  expect(sql(`select excerpt from public.work_drafts where work_id = ${quote(work.id)}`)).toBe(
+    work.excerpt,
+  );
   await page.goto(`/admin/works/${work.id}/preview`);
   await page.getByRole("button", { name: "Publish this version" }).click();
   await expect(page).toHaveURL(/\?published=1$/);

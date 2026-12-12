@@ -126,7 +126,7 @@ jobs:
         run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
       # Firefox separately, with the browser's own output (Phase 5 C6: its page crashed with no
       # page error and no out-of-memory kill). After Chromium, whose tests publish the works.
-      - name: Firefox reader journeys (browser output for the crash investigation)
+      - name: Firefox reader and protected-work journeys (browser output for the crash investigation)
         id: firefox
         if: success() || failure()
         env:

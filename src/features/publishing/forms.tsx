@@ -216,6 +216,54 @@ export function NewCollectionForm({ action }: { action: Action }) {
   );
 }
 
+/** The work's own description (catalogue metadata), saved to the draft. */
+export function WorkDescriptionForm({
+  action,
+  workId,
+  lang,
+  description,
+}: {
+  action: Action;
+  workId: string;
+  lang: string;
+  description: string;
+}) {
+  const [state, formAction, pending] = useActionState(action, {});
+  const hydrated = useHydrated();
+  const id = useId();
+  return (
+    <form
+      action={formAction}
+      className="space-y-2 rounded border border-parchment p-4"
+      data-testid="work-description"
+    >
+      <Hidden fields={{ workId }} />
+      <label htmlFor={id} className="block text-sm font-medium">
+        Description (optional)
+      </label>
+      <textarea
+        id={id}
+        name="description"
+        maxLength={2000}
+        rows={3}
+        lang={lang}
+        defaultValue={description}
+        aria-describedby={`${id}-help`}
+        className={adminStyles.field}
+      />
+      <p id={`${id}-help`} className="text-sm text-ink-muted">
+        Your own short description of the work, in its language. It is shown in listings and link
+        previews, and it is the only text on a protected work&apos;s public page. Saved to the
+        draft: readers see it after the next Publish.
+      </p>
+      <button type="submit" className={adminStyles.secondary} disabled={pending || !hydrated}>
+        {pending ? "Saving…" : "Save description"}
+      </button>
+      <Outcome state={state} />
+    </form>
+  );
+}
+
 export function CollectionDetailsForm({
   action,
   collectionId,
