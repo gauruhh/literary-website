@@ -78,6 +78,12 @@ test.beforeAll(() => {
                 select id, ${quote(work.title)}, ${quote(doc(work.text))}::jsonb from w)
      select id from w`,
   );
+  // The spec runs once per browser with the same test reader: start with an empty key-attempt
+  // window, or the previous browser's limit test leaves the per-minute allowance used up
+  // (LOCAL test database only).
+  sql(`delete from private.rate_events
+       where action = 'work_key'
+         and user_id = (select id from auth.users where email = ${quote(env("E2E_READER_EMAIL"))})`);
 });
 
 test.afterAll(() => {
