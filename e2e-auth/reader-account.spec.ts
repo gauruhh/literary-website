@@ -347,9 +347,16 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
 
   // The served HTML holds the shared total only: never the reader's own state or identity.
   const served = await page.request.get(`/en/works/${slug}`);
-  // Requested with the reader's session: still the shared, cacheable page. Next.js marks a
-  // page `private` (or `no-store`) when it reads request data such as cookies (C6, Phase 5 AC).
-  expect(served.headers()["cache-control"] ?? "").not.toMatch(/private|no-store/);
+  // A reader's session changes nothing about how the page is served (C6, Phase 5 AC): the
+  // same caching headers as for an anonymous visitor, and no session cookie set.
+  const anonymous = await playwrightRequest.newContext({ baseURL: new URL(page.url()).origin });
+  const visitorHeaders = (await anonymous.get(`/en/works/${slug}`)).headers();
+  await anonymous.dispose();
+  console.warn(
+    `[cache] work page: visitor "${visitorHeaders["cache-control"]}", signed-in reader "${served.headers()["cache-control"]}"`,
+  );
+  expect(served.headers()["cache-control"]).toBe(visitorHeaders["cache-control"]);
+  expect(served.headers()["set-cookie"]).toBeUndefined();
   const html = await served.text();
   expect(html).not.toContain('aria-pressed="true"');
   expect(html).not.toContain(reader.email);
