@@ -1,6 +1,27 @@
-# Dependabot pull requests #3, #6 and #7: assessment (nothing merged)
+# Dependabot pull requests #3, #6, #7 and #9: assessment and outcome
 
 Prepared 2026-12-12 for the owner's decision. **None is merged without your approval.**
+
+## Outcome (2026-12-13)
+
+Owner decisions: #3 and #7 conditionally approved (rebase, verify, merge); #6 held.
+- **#7 merged** (46fe599, rebased onto `develop` by GitHub, because Dependabot did not respond).
+  Its checks before the merge:
+  - CI, Database and the guards passed;
+  - Admin auth: Chromium + WebKit 123/123, Firefox only finding 7;
+  - the conditional report uploads still work on upload-artifact v7.
+
+  After the merge:
+  - **Backup 48994253395** (originals): database 4 files, sealed sha256 `ed5c3c11…`; media 31
+    files with all 30 recorded files (9 originals) matching, sealed sha256 `bd1604d1…`; storage
+    guard 135/400 MB; plaintext clean-up passed; 0 credential matches in the log;
+  - **restore test 48994256135** passed (22 tables identical; 8 media files byte-identical
+    with their types).
+- **#3 closed by Dependabot** when asked to rebase. It was replaced by **#9**, which bundles
+  React 19.3.0 → 19.3.1 with **Next 16.4.6 → 16.5.0** and `eslint-config-next` 16.5.0. A Next
+  minor upgrade is outside the approval, so #9 is **not merged**: the owner decides between
+  approving #9 as a whole or a React-only update.
+- **#6 held**, as decided.
 
 **Baseline:**
 - `npm audit`: 0 vulnerabilities;
