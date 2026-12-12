@@ -24,7 +24,7 @@ items are accepted, documented limits of a shared-key design.
 | Catalogue metadata for every listed work | `public.catalogue_works()` | pgTAP field-by-field; E2E landing page and listing |
 | Explicit allow-list, never whole rows | The definer function names 13 columns; opening lines and chapter count are null for protected works | Code review; pgTAP; `010_schema_guards` (only allow-listed anon functions, invoker wrapper) |
 | Administrator functions keep their requirements | No administrator function changed; new ones call `require_admin_aal2()` | pgTAP: publish, unpublish, Trash, restore, chapter creation on protected works; readers and aal1 refused on every new admin function |
-| Existing public works fully functional | Every rule gives the same answer for `access_level = 'public'` | Admin auth 48874834471 ran the **existing application** against migration 14: Chromium and WebKit 119/119 (Firefox: only finding 7) |
+| Existing public works fully functional | Every rule gives the same answer for `access_level = 'public'` | Admin auth 48874834471 ran the **existing application** against migration 14: 119/119 (Chromium 108; WebKit 11, reader journeys only) (Firefox: only finding 7) |
 | Dependent queries cannot bypass | Section 3 | pgTAP for every path; E2E |
 | Future content fields protected by default | Row-level rule: a new column of `works` is in a row nobody without access can select; the catalogue returns only named columns | Design (no column grant to keep in step) |
 | Limits at the database boundary, direct and concurrent | Limits taken inside `redeem_work_key`; per-account advisory lock in `take_rate` | pgTAP (6th attempt, day limit, successes counted); E2E over the Data API: concurrent requests answered exactly up to the allowance, the rest HTTP 429 |
@@ -113,10 +113,10 @@ The alert counts only compared, wrong attempts.
 |---|---|
 | Database 48874834513 | pgTAP: every file passed, including `120_protected_works` and `010_schema_guards`; lint passed; the types diff was fixed by committing the generated types |
 | Database 48877145713 | ✅ including the generated-types comparison |
-| Admin auth 48874834471 (existing app + migration 14) | Chromium and WebKit 119/119; Firefox: only finding 7 |
+| Admin auth 48874834471 (existing app + migration 14) | 119/119 (Chromium 108; WebKit 11, reader journeys only); Firefox: only finding 7 |
 | CI 48877145635 (C7 app) | ✅ typecheck, lint, format, unit (358), build, E2E, accessibility |
 | Admin auth 48877145636 (C7 app) | 115 passed, including the C7 journey; one failure, the draft-preview cache expectation changed by F2 (updated); Firefox: "Page crashed" in C3, finding 7 class (not investigated, per the owner's closure) |
-| Final runs on the reviewed file (commit `bfbf48c`) | Database 48880398645 ✅ (13 files, 798 tests, types equal); CI 48880398656 ✅; Admin auth 48880398683: Chromium and WebKit 121/121 including the C7 journey and the boundary test; Firefox only finding 7 (C2) |
+| Final runs on the reviewed file (commit `bfbf48c`) | Database 48880398645 ✅ (13 files, 798 tests, types equal); CI 48880398656 ✅; Admin auth 48880398683: 121/121 (Chromium 110 including the C7 journey and the boundary test; WebKit 11, reader journeys only); Firefox only finding 7 (C2) |
 
 ## 6. Rollout
 

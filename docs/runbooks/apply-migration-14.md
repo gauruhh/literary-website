@@ -51,7 +51,7 @@ widens one check constraint. No existing row is rewritten.
 
 | Check | Result |
 |---|---|
-| CI on the final file | Commit `bfbf48c`: Database 48880398645 ✅ (13 pgTAP files, 798 tests, generated types equal); CI 48880398656 ✅ (typecheck, lint, format, unit, build, E2E, accessibility); Admin auth 48880398683: Chromium and WebKit **121/121**, both C7 journeys included; Firefox only the known C2 page crash (finding 7, a pre-launch gate) |
+| CI on the final file | Commit `bfbf48c`: Database 48880398645 ✅ (13 pgTAP files, 798 tests, generated types equal); CI 48880398656 ✅ (typecheck, lint, format, unit, build, E2E, accessibility); Admin auth 48880398683: **121/121** (Chromium 110, every authenticated suite including both C7 journeys; WebKit 11, the reader journeys only); Firefox only the known C2 page crash (finding 7, a pre-launch gate) |
 | Pre-migration backup | ✅ **Backup 48977882821** (manual, with originals, owner-authorised; 2026-12-12 13:07 UTC, after the last data change on 2026-12-06): `db-backup-20261212T130734Z.tar.gz.age` (4 files, 148,221 bytes, sha256 `c623bb470610b195cd8eb1f5fd4975d5f3659079c39fc8ffb9cdea942063f604`, kept until 2027-01-11) and `media-backup-20261212T130734Z.tar.gz.age` (31 files, 266,896 bytes, sha256 `c8d1c09b5c1a212ce448e9171f4560b4fe9dc2b6b4c959c60324e07620c998d5`, kept until 2026-12-27). Media check: 30 recorded files (9 originals, 21 derived), all present and matching their recorded SHA-256. Every file checksummed into `SHA256SUMS` before sealing; output verified as age ciphertext; plaintext shredded; the "No plaintext left behind" step passed. Log scan: no connection string, password, age key, Supabase secret, JWT, S3 key or C7 test key; secrets appear only as `***`. Artifact storage 372 of 400 MB |
 | Preconditions reconfirmed | ✅ 2026-12-12 after the Backup (read-only): last migration `20261211120000`; pgcrypto in `extensions`; no collisions (type, column, 3 tables, 26 functions); all 8 replaced policies and 4 replaced functions present; counts unchanged (works 11, chapters 4, revisions 58, audit 102, media 30, Storage objects 30, profiles 1, comments, reactions, reports and rate events 0); last changes unchanged (works 14:18, revisions 14:26, Storage 13:57, audit 14:29 UTC on 2026-12-06); logging settings as in review F3. The file is unchanged since commit `2337e76`, before the reviewed commit `bfbf48c` |
 
@@ -139,7 +139,7 @@ identical to the tested ones.
 **Integration:** PR #8 merged into `develop` 2026-12-12 13:29 UTC by fast-forward to the tested
 commit `34475e1`. Integrated runs on `develop`: CI 48979910584 ✅ (358 unit, 256 E2E passed,
 24 skipped by design); Database 48979910561 ✅ (13 files, 798 tests); Backup restore test
-48979910621 ✅; Repository guard ✅; Admin auth 48979910657: Chromium and WebKit **121/121**;
+48979910621 ✅; Repository guard ✅; Admin auth 48979910657: **121/121** (Chromium 110, every authenticated suite; WebKit 11, reader journeys only);
 Firefox reader journeys 10/11, the failure being the known C2 page crash (finding 7, a
 mandatory pre-launch gate, not passed).
 

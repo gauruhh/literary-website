@@ -140,15 +140,16 @@ Latest integrated runs on `develop` `34475e1` (2026-12-12):
 | Unit (Vitest), CI 48979910584 | **358 passed** of 358 (41 files) |
 | Database (pgTAP), Database 48979910561 | **798 passed** of 798 (13 files); lint passed; generated types equal |
 | Public E2E (Playwright: desktop Chromium, mobile Chromium, desktop Firefox, mobile WebKit), CI 48979910584 | **256 passed, 24 skipped** of 280. The skips are by design (mobile-only, one-browser markup checks, explicit-viewport tests); none failed |
-| Authenticated E2E (local Supabase stack), Admin auth 48979910657 | Chromium and WebKit: **121 passed** of 121. Firefox reader journeys: **10 passed, 1 failed** of 11 (C2 "Page crashed", finding 7). The run is reported as **failed** |
+| Authenticated E2E (local Supabase stack), Admin auth 48979910657 | **121 passed** of 121: Chromium 110 (every authenticated suite, C7 included) and WebKit 11 (the reader journeys only; corrected 2026-12-12, earlier reports said "Chromium and WebKit 121/121"). Firefox reader journeys: **10 passed, 1 failed** of 11 (C2 "Page crashed", finding 7). The run is reported as **failed** |
 | Backup restore test 48979910621 | ✅ (credential hygiene; fabricated restore) |
 | Repository guard | ✅ |
 
 **Browser-specific results:**
 - **Firefox:** the authenticated suite runs only the 11 reader journeys there, so the admin
   journeys and C7 are **not run in Firefox**. The public suite passes in desktop Firefox.
-- **WebKit:** mobile WebKit only for the public suite; desktop WebKit in the authenticated
-  suite.
+- **WebKit:** mobile WebKit for the public suite; desktop WebKit runs only the 11 reader
+  journeys of the authenticated suite, so the admin journeys and C7 have run in **Chromium
+  only**.
 - **Real devices and released browsers:** no test on real devices or released browser builds
   (Playwright builds only).
 

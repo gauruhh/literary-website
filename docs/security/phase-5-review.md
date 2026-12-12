@@ -1,9 +1,12 @@
 # Phase 5 security review (C6) — draft
 
-Status: **draft, 2026-12-11.** Completed when the C6 runs are green in all three browsers and
-the open items below are settled. Scope: C1–C5 as built: reader accounts, profile and data
-rights, avatars, reactions, post-moderated comments and moderation, abuse limits. C7 (protected
-works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected-works.md`).
+Status: **final for the automated scope, 2026-12-12 (C6 close-out), with open items in section
+3.** Scope: C1–C5 as built (reader accounts, profile and data rights, avatars, reactions,
+post-moderated comments and moderation, abuse limits) and **C7, protected works** (design
+`docs/plans/phase-5-c7-protected-works.md`, ADR-029; migration 14 review
+`docs/security/phase-5-migration-14-review.md`, applied and hosted-verified 2026-12-12).
+Nothing open here is marked passed: the Firefox finding (7) and the hosted acceptance checks
+remain open and are release gates.
 
 ## 1. Controls and evidence
 
@@ -22,6 +25,7 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
 | Avatars | Optional; at most 900 KB and 4096 px per side; the whole image is decoded and refused on any damage, type mismatch, animation or decompression bomb; the server stores only its own 256 px WebP without metadata, never the uploaded bytes; written with the reader's own session into their own folder (Storage policy) | Unit tests `makeAvatar`; E2E C2 (a non-image is refused; the stored object is WebP; the old file is removed) |
 | Service-role key | Not used in any reader route; every reader action uses the publishable key and the reader's session | Code review: `src/features/{reader-auth,engagement,comments}` |
 | Data API exposure | Only `public` and `graphql_public` are exposed; the limiter table is in `private` with no grants | Migration 13 hosted completion record |
+| Protected works (C7) | Row-level rule `can_read_work` for a work's row, chapters, media, comments, reactions, totals and commenter profiles; allow-listed `catalogue_works()`; bcrypt keys in private tables; account-bound grants ended by key changes; per-account limits at the database boundary; alert and audited pause; no key in audit, logs, URLs or exports; protected reads per request, never in `"use cache"`; account pages and unreadable media `no-store` | Migration 14 review (F1–F8; F1, F2 fixed); pgTAP `120_protected_works`; E2E `protected-works.spec.ts` (journey and boundary tests); hosted read-only verification 2026-12-12 (`docs/runbooks/apply-migration-14.md` section 4) |
 | Theme hand-off (FR-18) | A one-shot, non-sensitive cookie (`light`, `dark` or `system`) set at sign-in and deleted on first read | Unit test (script and cookie name agree); E2E C2 |
 
 ## 2. Findings during Phase 5 (all fixed unless noted)
@@ -145,12 +149,35 @@ works) is only proposed and has its own design (`docs/plans/phase-5-c7-protected
    crashed" appeared in C3 (reactions) instead of C2; Chromium and WebKit passed both. Recorded,
    not investigated further (owner's closure); the manual released-Firefox gate covers it.
 
-## 3. Open before Phase 5 is complete
+8. **Test coverage overstated in earlier reports (corrected 2026-12-12).** The authenticated
+   suite ran only the reader journeys in WebKit and Firefox, so "Chromium and WebKit 121/121"
+   meant Chromium 110 plus WebKit 11: **the C7 journeys had run in Chromium only.** The records
+   are corrected, and the C6 close-out adds `protected-works.spec.ts` to the WebKit and Firefox
+   projects (results in section 4).
+9. **C7 description not editable (found 2026-12-12, fixed).** The catalogue and a protected
+   work's public page show the owner-written description (`excerpt`), but no admin page could
+   edit it (the E2E test wrote it with SQL). Fixed without a migration: a **Description** field
+   on the work's admin page saves it to the draft (aal2 RLS, `is_clean_text`, 2,000 characters,
+   NFC) and Publish copies it, like the title; the E2E journey now writes it through the form.
+   Note: the description does not change the draft's version, so the preview-then-publish
+   version check does not cover it (administrator-only metadata; accepted).
+10. **Comments on a chapter (DATABASE.md L-6, open, low).** Comment visibility checks the work,
+    not the chapter: a comment attached by a direct API request to an unpublished chapter of a
+    readable work would be visible. The application never sets `section_id`; it needs the
+    chapter's UUID and reveals no chapter content. Carried to the Phase 8 security review.
 
-- Journeys 3 and 6 green in Chromium, WebKit and Firefox.
-- Turnstile: deferred to pre-launch by the owner (2026-12-12); an open release decision.
-- The C1 hosted acceptance with the owner (`docs/runbooks/phase-5-c1-live-check.md`).
-- C7: migration 14 reviewed (`docs/security/phase-5-migration-14-review.md`); application by the
-  owner pending (`docs/runbooks/apply-migration-14.md`); C7 is included in the C6 verification.
+## 3. Open items (not passed)
+
+- **Firefox (finding 7):** the CI C2 test stays failing; the manual check in a released Firefox
+  is a pre-launch gate.
+- **Hosted acceptance with the owner** (`docs/runbooks/phase-5-owner-live-check.md`): C1
+  registration and reset; the hosted C7 positive path (no work is protected on the hosted
+  project yet); hosted media publication and revocation (OI-40).
+- **Turnstile:** deferred to pre-launch by the owner (2026-12-12); an open release decision.
+- **Key logging condition on production** (migration 14 review F3).
+
+## 4. C6 verification record
+
+To be completed with the close-out runs (section 4 is filled in when they finish).
 
 Release gates for launch are unchanged (ROADMAP Phase 8).

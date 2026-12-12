@@ -123,7 +123,7 @@ migration 14.** It supersedes the column-level design below, kept for the record
 - every future column of `works` is hidden for protected rows by default (a whole-row rule);
 - administrator functions are unchanged: verified by pgTAP (publish, unpublish, Trash, restore,
   chapter creation on protected works) and by the Admin auth suite running the existing
-  application against migration 14 (run 48874834471: Chromium and WebKit 119/119; Firefox
+  application against migration 14 (run 48874834471: 119/119 (Chromium 108; WebKit 11, reader journeys only); Firefox
   only the known C2 failure, finding 7).
 
 *Superseded column-level design:*
