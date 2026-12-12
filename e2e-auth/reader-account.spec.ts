@@ -346,7 +346,11 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   await axe(page);
 
   // The served HTML holds the shared total only: never the reader's own state or identity.
-  const html = await (await page.request.get(`/en/works/${slug}`)).text();
+  const served = await page.request.get(`/en/works/${slug}`);
+  // Requested with the reader's session: still the shared, cacheable page. Next.js marks a
+  // page `private` (or `no-store`) when it reads request data such as cookies (C6, Phase 5 AC).
+  expect(served.headers()["cache-control"] ?? "").not.toMatch(/private|no-store/);
+  const html = await served.text();
   expect(html).not.toContain('aria-pressed="true"');
   expect(html).not.toContain(reader.email);
   // Others see the new total (the engagement tag was expired, not the work's text).

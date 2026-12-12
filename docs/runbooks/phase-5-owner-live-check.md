@@ -69,7 +69,7 @@ Then **Claude** checks read-only:
 | # | You (admin window, signed in with your authenticator) | Expected |
 |---|---|---|
 | B1 | **Works → New work**: English, title `Placeholder live check (fabricated)`, address `placeholder-live-check`. Type `Placeholder line for the live check (fabricated).` **Save** | Saved |
-| B2 | Excerpt or description field: `Placeholder description for the live check (fabricated).` **Save** | Saved |
+| B2 | On the work's page, **Description (optional)**: `Placeholder description for the live check (fabricated).` **Save description** | "Description saved to the draft. Readers see it after the next Publish." |
 | B3 | **Media**, Belongs to this work: upload both placeholder files; **Use as cover** on the PNG, **Use as the PDF** on the PDF | Both saved, attached |
 | B4 | **Preview and publish**, then **Publish** | Published |
 
@@ -89,10 +89,10 @@ Never one you use anywhere else. Do not send it to Claude.
 |---|---|---|---|
 | C1 | You (admin) | On the work's page, **Access → Make this work protected**: type the key twice (the counters show characters and bytes); tick the acknowledgement; **Make protected** | "The work is protected…"; the panel says Protected, a key is set, 0 readers |
 | C2 | Claude | Visitor checks | The work page shows only the title, cover, description and the lock notice. The placeholder line is absent. The PDF is refused (`/media/<pdf id>` not served, no-store). The Data API returns no row for the work. The catalogue entry has no opening lines. The sitemap and JSON-LD carry only catalogue fields. Read-only: one key row (Claude sees only that a bcrypt hash exists, never its value); audit `work.access_level_changed` and `access_key_set` without the key |
-| C3 | You (reader window, signed in as the test reader) | Open `http://localhost:3000/en/works/placeholder-live-check`; select **Read with your key** | The key page under your account; the text is not shown |
-| C4 | You (reader) | Enter a wrong key | "That key is not right" message; still locked |
+| C3 | You (reader window, signed in as the test reader) | Open `http://localhost:3000/en/works/placeholder-live-check`; select **Read with a key** | The key page under your account; the text is not shown |
+| C4 | You (reader) | Enter a wrong key | "That key did not work."; still locked |
 | C5 | You (reader) | Enter the right key | The work opens: placeholder line, cover and PDF readable |
-| C6 | You (reader) | Open the account page | "Your protected works" lists the work |
+| C6 | You (reader) | Open the account page | "Protected works you can read" lists the work |
 | C7 | You (reader) | **A second browser** (another installed browser, not private mode): sign in as the test reader and open the work's reading page | Readable without the key (the grant belongs to the account, not the device) |
 | C8 | Claude | Read-only | One grant for the reader, current; one wrong attempt counted; no alert; no key anywhere in the audit |
 | C9 | You (admin) | **Change the key** to a second made-up key | "The key was changed…" |
@@ -100,7 +100,7 @@ Never one you use anywhere else. Do not send it to Claude.
 | C11 | Claude | Read-only | The grant is no longer current; audit `access_key_set` (new version) without the key |
 
 Optional (2 minutes): as admin, **Pause new unlocks**. As the reader, try the second key: you
-get "try again later". Then **Allow new unlocks** again.
+get "Unlocking is paused for this work. Please try again later." Then **Allow new unlocks** again.
 
 ## Part D: clean-up
 
