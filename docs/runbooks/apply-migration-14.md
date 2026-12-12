@@ -52,20 +52,23 @@ widens one check constraint. No existing row is rewritten.
 | Check | Result |
 |---|---|
 | CI on the final file | Commit `bfbf48c`: Database 48880398645 ✅ (13 pgTAP files, 798 tests, generated types equal); CI 48880398656 ✅ (typecheck, lint, format, unit, build, E2E, accessibility); Admin auth 48880398683: Chromium and WebKit **121/121**, both C7 journeys included; Firefox only the known C2 page crash (finding 7, a pre-launch gate) |
-| Pre-migration backup | **To do, on your authorisation:** a manual **Backup** run with originals, as for migration 13. The latest backup (scheduled run 48764286326, 2026-12-11 10:30 UTC) is database-only; the latest media backup (48551719879, 2026-12-10) still postdates the last Storage change (2026-12-06), but a fresh full run is the rule |
-| Preconditions reconfirmed | Claude repeats the read-only checks above just before you apply |
+| Pre-migration backup | ✅ **Backup 48977882821** (manual, with originals, owner-authorised; 2026-12-12 13:07 UTC, after the last data change on 2026-12-06): `db-backup-20261212T130734Z.tar.gz.age` (4 files, 148,221 bytes, sha256 `c623bb470610b195cd8eb1f5fd4975d5f3659079c39fc8ffb9cdea942063f604`, kept until 2027-01-11) and `media-backup-20261212T130734Z.tar.gz.age` (31 files, 266,896 bytes, sha256 `c8d1c09b5c1a212ce448e9171f4560b4fe9dc2b6b4c959c60324e07620c998d5`, kept until 2026-12-27). Media check: 30 recorded files (9 originals, 21 derived), all present and matching their recorded SHA-256. Every file checksummed into `SHA256SUMS` before sealing; output verified as age ciphertext; plaintext shredded; the "No plaintext left behind" step passed. Log scan: no connection string, password, age key, Supabase secret, JWT, S3 key or C7 test key; secrets appear only as `***`. Artifact storage 372 of 400 MB |
+| Preconditions reconfirmed | ✅ 2026-12-12 after the Backup (read-only): last migration `20261211120000`; pgcrypto in `extensions`; no collisions (type, column, 3 tables, 26 functions); all 8 replaced policies and 4 replaced functions present; counts unchanged (works 11, chapters 4, revisions 58, audit 102, media 30, Storage objects 30, profiles 1, comments, reactions, reports and rate events 0); last changes unchanged (works 14:18, revisions 14:26, Storage 13:57, audit 14:29 UTC on 2026-12-06); logging settings as in review F3. The file is unchanged since commit `2337e76`, before the reviewed commit `bfbf48c` |
 
 ## 0. Before you start (all must hold)
 
 1. You have explicitly authorised the application.
-2. **Backup is green**, run after the last change on the dev project.
-3. Your working copy is clean and on the branch or commit Claude names, and the hash matches:
+2. **Backup is green**, run after the last change on the dev project (done: run 48977882821).
+3. Your working copy is clean, on the branch `feat/c7-protected-works`, and the hash matches.
+   In PowerShell, from the project folder:
    ```powershell
-   git status
+   git switch feat/c7-protected-works
    git pull
-   Get-FileHash supabase\migrations\20261212120000_protected_works.sql
+   git status
+   (Get-FileHash -Algorithm SHA256 supabase\migrations\20261212120000_protected_works.sql).Hash.ToLower() -eq 'b8f9b846165c9731fa7f8882fd679df6d154ab2582efefedab2468c7a4971149'
    ```
-   The hash must equal the one in the table above.
+   `git status` must say `nothing to commit, working tree clean`, and the last line must print
+   `True`. If it prints `False`, stop and tell Claude.
 
 ## 1. Dry run, then apply
 
