@@ -1,6 +1,6 @@
 # Roadmap & Phased Implementation Plan
 
-> Status (2026-12-11): Phases 0–4 complete (Phase 4 accepted and hosted-complete 2026-12-10). **Phase 5 in progress** (`docs/plans/phase-5-plan.md`): C1 accepted; C2a complete; migration 13 applied by the owner and hosted-verified 2026-12-10; C3 and C4 implemented, CI verification in progress; C7 (protected works) proposed, awaiting approval.
+> Status (2026-12-11): Phases 0–4 complete (Phase 4 accepted and hosted-complete 2026-12-10). **Phase 5 in progress** (`docs/plans/phase-5-plan.md`): C1 accepted; C2a complete; migration 13 applied by the owner and hosted-verified 2026-12-10; C3 and C4 implemented, CI verification in progress; C7 (protected works) approved 2026-12-12, migration 14 applied by the owner and hosted-verified 2026-12-12, application merged into `develop` (PR #8). Update 2026-12-12: review-only checkpoint before Phase 6.
 >
 > **Phase structure (owner, 2026-12-11):** 0 Prerequisites and planning · 1 Foundation · 2 Database and security · 3 Author dashboard · 4 Public reading experiences · 5 Reader accounts and community · 6 Visitor analytics · 7 Artistic design and refinement · 8 Hardening, deployment and launch. An organisational change only: no acceptance criterion or release gate was removed. **In documents dated before 2026-12-11, "Phase 7" means hardening and launch (now Phase 8), except where it refers to artistic, typographic or visual refinement (still Phase 7).**
 > Each phase ends with a review gate: the owner approves before the next phase begins. Acceptance criteria (AC) are measurable and map to the REQUIREMENTS.md IDs.
@@ -284,7 +284,7 @@ Sign up, login, verification, recovery, profile, account deletion and data expor
 - Comments and reactions do not make work pages dynamic (cache headers verified).
 - Deleting an account (after genuine password re-authentication) removes the profile, reactions, reports, comments and avatar file, and ends the reader's sessions (owner, 2026-12-10: comments deleted).
 - A reader cannot publish, restore or un-hide a comment through the API (ST-05); counters stay exact through publish, edit, hide, restore and delete.
-- **C7, protected literary works (owner requirement 2026-12-11; proposed, not authorised for implementation):** every published work stays in the public catalogue; a work is either public or protected (an email-verified account plus the work's own access key). Technical plan and security design for approval: `docs/plans/phase-5-c7-protected-works.md`. Its acceptance criteria are set when the owner approves the plan; nothing is implemented or migrated before.
+- **C7, protected literary works (owner requirement 2026-12-11; approved 2026-12-12; implemented):** every published work stays in the public catalogue; a work is either public or protected (an email-verified account plus the work's own access key). Plan `docs/plans/phase-5-c7-protected-works.md`, ADR-029, review `docs/security/phase-5-migration-14-review.md`. Migration 14 applied by the owner and hosted-verified 2026-12-12; application merged into `develop` (Admin auth 48979910657: Chromium and WebKit 121/121; Firefox only finding 7). No work is protected on the hosted project yet; the protected path is proven in CI, not yet exercised hosted.
 
 ## Phase 6: Visitor analytics (≈ 1 week)
 

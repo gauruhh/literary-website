@@ -111,6 +111,38 @@ changes nothing. Send Claude the error output, which contains no password.
 2. Run **Backup** again (post-migration backup).
 3. Claude then merges the C7 application into `develop` (PR #8) after its CI passes.
 
+## 4. Hosted completion record (2026-12-12)
+
+Applied by the owner 2026-12-12. Verified by Claude, read-only (Supabase MCP and plain
+visitor requests with the publishable key; no write, no sign-in).
+
+| Check | Result |
+|---|---|
+| Migration history | `20261212120000 protected_works` is the latest of 15 entries |
+| Function bodies | All 30 functions created or replaced by the file are **byte-identical** to the reviewed file (MD5 of each hosted body equals the body in the file); every one `search_path=''`; private helpers definer, public wrappers invoker; nothing executable by `PUBLIC`; `note_key_failure` and the search trigger not executable by API roles |
+| Policies | The 8 replaced policies carry the new names; no old one remains |
+| Private tables | `work_access_keys`, `work_access_grants`, `work_key_failures`: RLS on, no grants to API roles (owner only), all empty |
+| Visitor surface | In `public`, `anon` can execute only `catalogue_works` and `work_served_media`. Over the Data API as a visitor: works rows 8 = catalogue rows 8; the catalogue returns exactly the 13 allow-listed fields; no protected entry; all 10 access functions refused (HTTP 401, 42501); the private tables not reachable (406 for the `private` profile, 404 in `public`) |
+| Data | Every work `public`; column `not null default 'public'`; counts unchanged (works 11, chapters 4, revisions 58, media 30, Storage objects 30, profiles 1, comments, reactions, reports and rate events 0); audit 102, last entry still 2026-12-06 14:29 UTC (no entry written); last changes unchanged (works, revisions, Storage); auth users 1, MFA factors 1 |
+| Rate limiter | `rate_events_action_check` allows `work_key` |
+| Types | The C7 functions, their arguments and results, the enum and the `works.access_level` column equal the committed `database.types.ts` |
+| Advisors | Security: the accepted OI-23 WARN; INFO "RLS enabled, no policy" for the 4 private tables (by design: reached only through definer functions). Performance: INFO "no primary key" on the two append-only private event tables and 19 unused indexes (OI-24, no traffic). Nothing new needing action |
+| Logging (review F3) | Unchanged: `log_statement=ddl`, `log_min_duration_statement=-1`, `log_parameter_max_length_on_error=0`, `pgaudit.log=none`, `auto_explain.log_min_duration=10000`; `authenticated` and `authenticator` 8 s, `anon` 3 s. The condition holds |
+| Post-migration Backup | ✅ **48978985440** (with originals): `db-backup-20261212T131930Z.tar.gz.age` (4 files, 154,546 bytes, sha256 `5b5d15602e1e23ae8e6f6e60f39af1720e08203c53448d91f077eb29a28a55bf`, until 2027-01-11); `media-backup-20261212T131930Z.tar.gz.age` (31 files, 266,819 bytes, sha256 `e9607988fa85134fa9f0ec9903bdd7c3964d0c856babd128ba21d6988c53cf53`, until 2026-12-27); 30 media files matching; plaintext shredded; no credential or key in the log |
+
+**Not verifiable on the hosted project without writing:** protecting a work, a reader's unlock,
+key changes, revocation and the limits. No work is protected yet, and Claude does not write to
+the hosted project or sign in. These behaviours are proven by pgTAP `120_protected_works` and
+the two C7 E2E journeys against the same migration (CI), and the hosted function bodies are
+identical to the tested ones.
+
+**Integration:** PR #8 merged into `develop` 2026-12-12 13:29 UTC by fast-forward to the tested
+commit `34475e1`. Integrated runs on `develop`: CI 48979910584 ✅ (358 unit, 256 E2E passed,
+24 skipped by design); Database 48979910561 ✅ (13 files, 798 tests); Backup restore test
+48979910621 ✅; Repository guard ✅; Admin auth 48979910657: Chromium and WebKit **121/121**;
+Firefox reader journeys 10/11, the failure being the known C2 page crash (finding 7, a
+mandatory pre-launch gate, not passed).
+
 ## Release gates (unchanged)
 
 - **Option B:** a full hosted database and media restoration rehearsal, before launch and

@@ -1,7 +1,9 @@
 # Phase 5 C7: Protected literary works — technical plan and security design
 
 Status: **approved by the owner 2026-12-12, with amendments; final architecture and security
-decisions 2026-12-12 (incorporated below).**
+decisions 2026-12-12 (incorporated below). Migration 14 applied by the owner and hosted-verified
+2026-12-12; the application merged into `develop` (PR #8). Evidence:
+`docs/runbooks/apply-migration-14.md` section 4.**
 - D1–D10 approved (section 9). **D8: option R (row-level protection with an allow-listed
   catalogue function) approved; it supersedes the column-level approach.** D7: the revised
   work-level design approved. D6: no cross-work uniqueness check; administrator guidance only.
