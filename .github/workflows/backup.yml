@@ -51,7 +51,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       # Checkout first (it does not use the secrets) so the URL check below is the tested script.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Check configuration
         id: config
         run: |
@@ -88,7 +88,7 @@ jobs:
           echo "db=$dump" >> "$GITHUB_OUTPUT"; echo "media=$media" >> "$GITHUB_OUTPUT"
 
       - if: steps.config.outputs.db == 'true' || steps.config.outputs.media == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Install age
@@ -105,7 +105,7 @@ jobs:
           scripts/backup/seal.sh "$RUNNER_TEMP/db" "db-backup-$STAMP.tar.gz.age" "$BACKUP_AGE_RECIPIENT" | tee -a "$GITHUB_STEP_SUMMARY"
           scripts/backup/storage-guard.sh "db-backup-$STAMP.tar.gz.age"
       - if: steps.config.outputs.db == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: db-backup-${{ env.STAMP }}.tar.gz.age
           path: db-backup-${{ env.STAMP }}.tar.gz.age
@@ -121,7 +121,7 @@ jobs:
           scripts/backup/seal.sh "$RUNNER_TEMP/media" "media-backup-$STAMP.tar.gz.age" "$BACKUP_AGE_RECIPIENT" | tee -a "$GITHUB_STEP_SUMMARY"
           scripts/backup/storage-guard.sh "media-backup-$STAMP.tar.gz.age"
       - if: steps.config.outputs.media == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: media-backup-${{ env.STAMP }}.tar.gz.age
           path: media-backup-${{ env.STAMP }}.tar.gz.age
