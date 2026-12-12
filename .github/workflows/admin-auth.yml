@@ -121,10 +121,13 @@ jobs:
 
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
+      - name: Chromium and WebKit
+        id: main
+        run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
       # Firefox separately, with the browser's own output (Phase 5 C6: its page crashed with no
       # page error and no out-of-memory kill). After Chromium, whose tests publish the works.
       - name: Firefox reader journeys (browser output for the crash investigation)
+        id: firefox
         if: success() || failure()
         env:
           DEBUG: pw:browser
@@ -140,6 +143,11 @@ jobs:
           sudo dmesg -T | grep -iE "out of memory|oom-kill|killed process" | tail -20 || echo "no out-of-memory kills"
           docker stats --no-stream --format "{{.Name}} {{.MemUsage}}" || true
 
+      # Artifact storage (owner, 2026-12-12): routine reports are kept 2 days, and each report is
+      # uploaded only when its own suite failed, so the open Firefox failure does not also upload
+      # a passing Chromium and WebKit report on every run. Backups need the headroom (their
+      # upload is refused above BACKUP_STORAGE_CAP_MB). Evidence worth keeping longer is recorded
+      # in the docs (run ids and results), not kept as artifacts.
       # Screenshots of fabricated placeholder pages for the owner's visual review (Phase 4).
       - uses: actions/upload-artifact@v4
         if: success() || failure()
@@ -147,15 +155,19 @@ jobs:
           name: placeholder-screenshots
           path: test-results/screenshots
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 2
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: (success() || failure()) && steps.main.outcome == 'failure'
         with:
           name: admin-auth-report
-          path: |
-            playwright-report
-            playwright-report-firefox
-          retention-days: 3
+          path: playwright-report
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: (success() || failure()) && steps.firefox.outcome == 'failure'
+        with:
+          name: admin-auth-report-firefox
+          path: playwright-report-firefox
+          retention-days: 2
       - name: Stop Supabase
         if: always()
         run: npx -y "$SUPABASE_CLI" stop --no-backup
