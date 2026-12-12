@@ -67,8 +67,8 @@ jobs:
       E2E_PORT: "3200"
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3200
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -149,20 +149,20 @@ jobs:
       # upload is refused above BACKUP_STORAGE_CAP_MB). Evidence worth keeping longer is recorded
       # in the docs (run ids and results), not kept as artifacts.
       # Screenshots of fabricated placeholder pages for the owner's visual review (Phase 4).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: placeholder-screenshots
           path: test-results/screenshots
           if-no-files-found: ignore
           retention-days: 2
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: (success() || failure()) && steps.main.outcome == 'failure'
         with:
           name: admin-auth-report
           path: playwright-report
           retention-days: 2
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: (success() || failure()) && steps.firefox.outcome == 'failure'
         with:
           name: admin-auth-report-firefox

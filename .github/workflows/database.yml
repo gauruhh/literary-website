@@ -35,8 +35,8 @@ jobs:
     env:
       SUPABASE_CLI: supabase@3.5.0
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Start local Supabase and apply migrations
@@ -52,7 +52,7 @@ jobs:
             diff -u src/lib/supabase/database.types.ts database.types.generated.ts \
               || { echo "::error::database.types.ts is out of date with the migrations"; exit 1; }
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: database-types
@@ -73,8 +73,8 @@ jobs:
     env:
       SUPABASE_CLI: supabase@3.5.0
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Start local Supabase at migration 9 (10a and 10b held back)
