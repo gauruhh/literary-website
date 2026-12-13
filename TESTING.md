@@ -18,7 +18,31 @@
 | Performance | **As built:** Chrome DevTools throttling and performance entries (`e2e/support/performance.ts`, no Lighthouse dependency; section 5). INP and real-user Web Vitals are **not measured yet: Phase 8** (section 5) | Home, listings, poem, chapter, essay, PDF page | CI (lab) |
 | Security | Dependency audit (`npm audit`, Dependabot), secret scanning, RLS negative tests, header checks, upload fuzz cases | — | CI + Dependabot (monthly version updates; security updates immediately) |
 
-Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|actions.ts`. **Not measured so far** (audit 2026-12-13, finding A5): no coverage provider is installed, and much of the `actions.ts` logic is exercised by the Playwright integration suites, which Vitest coverage does not count. The target stands; measuring it needs the owner's approval of `@vitest/coverage-v8` (decision pending). **100% of RLS policies** have both a positive and a negative pgTAP test (checked by review, not by a tool).
+Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|actions.ts` (unchanged scope and threshold, owner 2026-12-13).
+- **First real measurement (unit tests only):** CI run 49102297038, `@vitest/coverage-v8`
+  approved 2026-12-13 as a development dependency. Reported by `npm run test:coverage` and
+  `scripts/coverage-report.mjs`; no file in the scope is excluded.
+- **Requirement scope (50 files): lines 45.4% (865 of 1,905), statements 44.0%, branches
+  43.7%, functions 53.0%: NOT MET.** All of `src`: lines 22.4%.
+- **Why:** every `actions.ts` file has 0% *unit* coverage: 888 lines in admin-auth, comments,
+  engagement, manga, media, publishing, reader-auth, structure and works. So do
+  `media/schema.ts` and several `src/lib` modules that need a server, a database or Storage:
+  `cache-tags`, `auth/session`, `media/storage-rest`, `route-helpers` and the Supabase
+  clients. Without the actions the rest of the scope is about 85%.
+- **Integration and E2E coverage is not counted.** The Server Actions are exercised by the
+  Playwright integration suites (`e2e-auth/`, Admin auth workflow) against a real database,
+  and their database rules by pgTAP. Those suites test behaviour and security, but Vitest
+  coverage does not see them, and it would be wrong to report them as unit coverage.
+- **Important logic with no unit test today:** the input validation and error mapping in each
+  `actions.ts` (zod parsing, error-code to message mapping, cache-tag expiry choices), the
+  media upload preparation and finalisation (`media/actions.ts`), and the publishing actions'
+  order of checks.
+- **No threshold is enforced yet;** enforcement is the owner's decision after this report.
+
+New in FR-07 and FR-19 (2026-12-13): pgTAP `140_figures`, `150_translations`, the
+`010_schema_guards` allow-list (`work_figure_media`); E2E `e2e-auth/figures-translations.spec.ts`;
+unit tests for the figure model, renderer, export, reading time, catalogue, refusal messages,
+translation errors and JSON-LD. **100% of RLS policies** have both a positive and a negative pgTAP test (checked by review, not by a tool).
 
 ## 2. Critical security tests (must exist before launch)
 
