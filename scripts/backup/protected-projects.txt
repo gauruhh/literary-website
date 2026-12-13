@@ -1,0 +1,4 @@
+# Supabase project references that may NEVER be a restore target (check-rehearsal-target.sh).
+# Read from this file rather than a workflow variable, so they are not printed in public logs.
+# Add the production project's reference when it exists.
+neguwjvndpyeayuxvgtk

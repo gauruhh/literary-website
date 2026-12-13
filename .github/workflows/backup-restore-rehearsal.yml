@@ -50,8 +50,8 @@ concurrency:
 
 env:
   SUPABASE_CLI: supabase@3.5.0
-  # The development project: never a restore target (production is added when it exists).
-  PROTECTED_REFS: neguwjvndpyeayuxvgtk
+  # Projects that may never be a target are listed in scripts/backup/protected-projects.txt
+  # (not here: workflow variables are printed in the log).
 
 jobs:
   fabricated:
@@ -177,6 +177,7 @@ jobs:
           fails() { # fails <label> <env assignments...>: the target check must refuse
             if env "${@:2}" scripts/backup/check-rehearsal-target.sh > "$W/check.log" 2>&1; then
               echo "::error::accepted: $1"; exit 1; fi
+            cat "$W/check.log" >> "$W/refusals.log"
             grep -q '::error::Rehearsal refused\|::error::SUPABASE_DB_URL has the wrong form' "$W/check.log" || { echo "::error::no refusal message: $1"; exit 1; }
           }
           a=aaaaaaaaaaaaaaaaaaaa; b=bbbbbbbbbbbbbbbbbbbb # fake project references
@@ -190,10 +191,14 @@ jobs:
           fails "the source project" TARGET_KIND=hosted TARGET_DB_URL="$(url $a)" S3_ENDPOINT="$(s3 $a)" PROTECTED_REFS="" SOURCE_DB_URL="$(url $a)"
           fails "a non-pooler URL" TARGET_KIND=hosted TARGET_DB_URL="$LOCAL_DB" S3_ENDPOINT="$(s3 $a)" PROTECTED_REFS=""
           fails "a hosted URL as a local target" TARGET_KIND=local TARGET_DB_URL="$(url $a)" S3_ENDPOINT="$S3_ENDPOINT"
+          dev=$(grep -vE '^\s*(#|$)' scripts/backup/protected-projects.txt | head -1)
+          fails "the development project (listed)" TARGET_KIND=hosted TARGET_DB_URL="$(url "$dev")" S3_ENDPOINT="$(s3 "$dev")" PROTECTED_REFS=""
           fails "an unknown kind" TARGET_KIND=other TARGET_DB_URL="$LOCAL_DB" S3_ENDPOINT="$S3_ENDPOINT"
           fails "no storage endpoint" TARGET_KIND=local TARGET_DB_URL="$LOCAL_DB" S3_ENDPOINT=""
-          ! grep -q "$a\|$b\|FakePassword" "$W/check.log" || { echo "::error::a refusal printed a value"; exit 1; }
-          echo "target verification: the right project accepted; 7 wrong targets refused without printing a value"
+          # ::add-mask:: lines carry the values by design (the runner hides them); nothing else may.
+          [ "$(grep -c '::error::Rehearsal refused' "$W/refusals.log")" = 8 ]
+          ! grep -v '^::add-mask::' "$W/refusals.log" | grep -q "$a\|$b\|$dev\|FakePassword" || { echo "::error::a refusal printed a value"; exit 1; }
+          echo "target verification: the right project accepted; 8 wrong targets refused without printing a value"
 
           # A second rehearsal on the restored (non-empty) target is refused before anything changes.
           ro() { psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q \

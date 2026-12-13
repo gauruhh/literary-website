@@ -4,8 +4,9 @@
 #   TARGET_KIND     hosted | local
 #   TARGET_DB_URL   the restore project's database
 #   S3_ENDPOINT     the restore project's Storage S3 endpoint
-#   PROTECTED_REFS  comma-separated project references that may never be a target (development,
-#                   later production); SOURCE_DB_URL's reference is added automatically
+#   PROTECTED_REFS  optional, comma-separated extra references that may never be a target; the
+#                   references in protected-projects.txt (development, later production) and
+#                   SOURCE_DB_URL's reference are always added
 #
 # hosted: the database URL is a Supabase session-pooler URL (postgres.<ref>, checked and masked
 #         by check-db-url.sh), the S3 endpoint is https://<ref>.storage.supabase.co/storage/v1/s3
@@ -27,7 +28,9 @@ case "$kind" in
     [[ -n "$ref" ]] || refuse "the target database URL names no project"
     [[ -n "$s3ref" ]] || refuse "the storage endpoint has the wrong form"
     [[ "$ref" == "$s3ref" ]] || refuse "the database and the storage endpoint belong to different projects"
-    protected="${PROTECTED_REFS:-}"
+    list="$(dirname "$0")/protected-projects.txt"
+    [[ -s "$list" ]] || refuse "the list of protected projects is missing"
+    protected="${PROTECTED_REFS:-},$(grep -vE '^\s*(#|$)' "$list" | tr '\n' ',')"
     if [[ -n "${SOURCE_DB_URL:-}" ]]; then protected="$protected,$(ref_of "$SOURCE_DB_URL")"; fi
     for p in ${protected//,/ }; do
       [[ "$ref" != "$p" ]] || refuse "the target is a protected project (development or production)"
