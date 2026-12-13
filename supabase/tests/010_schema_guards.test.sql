@@ -41,9 +41,17 @@ select is_empty(
        -- Migration 15 (Phase 6): recording one analytics event, an invoker wrapper that writes
        -- only aggregates and short-lived identifiers (tested in 130_*).
        and p.proname <> 'record_visit'
+       -- Migration 16 (FR-07): the served copies of a work's published figures that the caller
+       -- may load, an invoker wrapper over is_media_public (tested in 140_*).
+       and p.proname <> 'work_figure_media'
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
-  'anon cannot execute any function in public, except the allow-listed work_served_media, catalogue_works and record_visit'
+  'anon cannot execute any function in public, except the allow-listed work_served_media, catalogue_works, record_visit and work_figure_media'
+);
+select ok(
+  (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'work_figure_media'),
+  'the allow-listed figure read is SECURITY INVOKER'
 );
 select ok(
   (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
