@@ -1,8 +1,7 @@
 # Security review: migration 16, figures (FR-07) and translation links (FR-19)
 
 Date: 2026-12-13. Reviewer: Claude (self-review; the owner reviews before applying).
-File: `supabase/migrations/20261213180000_figures_translations.sql`. The SHA-256 is recorded in
-`docs/runbooks/apply-migration-16.md` once the file is final.
+File: `supabase/migrations/20261213180000_figures_translations.sql`, SHA-256 `eae78e1e4dbe9fa11666009878cb0c7abc03e893e898b3a07cf1a7e6e9e58e15`.
 Plans: `docs/plans/fr-07-image-with-caption.md`, `docs/plans/fr-19-translation-links.md`,
 `docs/plans/migration-16-scope.md`. Owner decisions: F1 to F4 and T1 to T4 (2026-12-13).
 
@@ -134,7 +133,7 @@ visitors: pgTAP 140 checks this before publication and again after a draft-only 
 | pgTAP on CI's local stack | Database run 49104508910: 16 files, **926 tests, all pass** (including 140 figures, 150 translations and the updated 010 schema guards); db lint clean; generated types committed unchanged |
 | Earlier suites unchanged | 000–130 pass in the same run |
 | Unit tests | 49 files, 475 tests pass locally (model, renderer, export, reading time, catalogue, refusals, translation errors, JSON-LD) |
-| E2E | `e2e-auth/figures-translations.spec.ts` in Admin auth on PR #13 (results in the PR and the runbook) |
+| E2E | `e2e-auth/figures-translations.spec.ts`, Admin auth 49108279702: Chromium + WebKit 168 passed, 0 failed (all seven FR-07/FR-19 journeys). The first run (49106569808) failed one FR-19 test because of a defect in the test itself: a browser-side closure used a Node variable. It was fixed by passing the value in; the application was not changed. Firefox: the known finding 7 only |
 | Dev project, read-only (2026-12-13) | 16 migrations, last `20261213120000`; works 11, chapters 4, media 30; **0** works with a translation link; **0** published texts and **0** drafts containing a figure node (node types only were queried, never text); no column or function with the new names |
 
 ## 6. Conditions for applying
