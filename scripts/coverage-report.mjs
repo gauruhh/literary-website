@@ -2,7 +2,9 @@
 // src/features/**/{schema,actions}.ts. Reads coverage/coverage-summary.json (per-file totals from
 // the v8 provider) and prints, for the requirement's scope and for all of src/, the
 // statements, branches, functions and lines covered. Writes the same table to the GitHub job
-// summary when there is one. Reports only: it never changes the files counted or the target.
+// summary when there is one. It never changes the files counted or the target. It fails (exit 1)
+// when lines in the requirement's scope are below the target, or when nothing in that scope was
+// measured (owner, 2026-12-14). Statements, branches and functions are reported, not enforced.
 import { appendFileSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
 
@@ -80,5 +82,8 @@ console.log(out);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${out}\n`);
 if (!measured) {
   console.error("No file of the requirement scope was found in the coverage summary.");
+  process.exitCode = 1;
+} else if (pct(req.lines) < TARGET) {
+  console.error(`Line coverage in the requirement's scope is below ${TARGET}%.`);
   process.exitCode = 1;
 }

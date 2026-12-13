@@ -60,7 +60,11 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
       network calls.
   - Statements (80.9%) and branches (76.3%) are reported for information; the requirement is
     stated for lines.
-- **No threshold is enforced yet;** enforcement is the owner's decision after this report.
+- **Enforced in CI since 2026-12-14 (owner):** the unit job fails when lines in the requirement's
+  scope are below 80%, or when nothing in that scope was measured (`scripts/coverage-report.mjs`).
+  The scope, the counting and the target are unchanged. Statements, branches and functions are
+  reported separately and are not enforced; no other threshold is mandatory without the owner's
+  approval.
 
 New in FR-07 and FR-19 (2026-12-13): pgTAP `140_figures`, `150_translations`, the
 `010_schema_guards` allow-list (`work_figure_media`); E2E `e2e-auth/figures-translations.spec.ts`;

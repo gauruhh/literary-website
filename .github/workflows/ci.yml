@@ -50,7 +50,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       # The same unit tests, measured for coverage (TESTING.md section 1). The report goes to
-      # the job summary; it does not fail the job until the owner decides on enforcement.
+      # the job summary. The job fails below 80% lines in the requirement's scope, or when that
+      # scope was not measured (owner, 2026-12-14); other metrics are reported only.
       - name: Unit tests with coverage
         run: npm run test:coverage
       - uses: actions/upload-artifact@v7
