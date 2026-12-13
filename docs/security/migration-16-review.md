@@ -1,7 +1,7 @@
 # Security review: migration 16, figures (FR-07) and translation links (FR-19)
 
 Date: 2026-12-13. Reviewer: Claude (self-review; the owner reviews before applying).
-File: `supabase/migrations/20261213180000_figures_translations.sql`, SHA-256 `eae78e1e4dbe9fa11666009878cb0c7abc03e893e898b3a07cf1a7e6e9e58e15`.
+File: `supabase/migrations/20261213180000_figures_translations.sql`, SHA-256 `a7265eb6a0ece023a08159e6bfde1e30514efebec2658213bfa17c0b407dd23e`.
 Plans: `docs/plans/fr-07-image-with-caption.md`, `docs/plans/fr-19-translation-links.md`,
 `docs/plans/migration-16-scope.md`. Owner decisions: F1 to F4 and T1 to T4 (2026-12-13).
 
@@ -70,11 +70,17 @@ visitors: pgTAP 140 checks this before publication and again after a draft-only 
 
 ## 4. Findings
 
-- **F1 (resolved during review): a figure-only text.** `doc_is_blank` treats a text whose
-  only content is an image without a caption as blank, so publishing it is refused with
-  "There is no text to publish". This is a known limitation, not a security issue.
-  - A caption or any text makes the work publishable.
-  - Recorded for the owner (section 8); changing it is a later decision.
+- **F1 (resolved by owner decision, 2026-12-14): image-only works.** A valid image alone is
+  a complete work or chapter; neither a caption nor prose is required.
+  - Both publish functions now check every figure first. An empty or invalid image reference
+    is refused with its own message and never counts as content.
+  - A document counts as blank, and is refused with "There is no text to publish", only when
+    it has no text, no valid figure and (for a work) no chapter.
+  - Everything else is unchanged: alt text for informative images, the media checks, the
+    title, publication rights (aal2), protected-work access and revocation.
+  - pgTAP 140 adds 12 tests for image-only works and chapters: valid, decorative, empty
+    reference, invalid reference, another work's image, missing alt text, an empty document,
+    an empty chapter, and the original never served.
 - **F2 (accepted, documented): media deletion.** No foreign key ties a figure in a draft or
   revision to its image. That is deliberate: a revision must stay restorable even if a file
   is gone, and it then renders its caption only. These references can still not be removed
@@ -131,6 +137,7 @@ visitors: pgTAP 140 checks this before publication and again after a draft-only 
 | Check | Result |
 |---|---|
 | pgTAP on CI's local stack | Database run 49104508910: 16 files, **926 tests, all pass** (including 140 figures, 150 translations and the updated 010 schema guards); db lint clean; generated types committed unchanged |
+| Image-only change (2026-12-14) | The file changed after these runs: both publish functions check figures before the blank test. **Re-verification on CI's local stack is pending** (pgTAP, lint, types, Admin auth); results are recorded in the runbook before you are asked to apply it |
 | Earlier suites unchanged | 000–130 pass in the same run |
 | Unit tests | 49 files, 475 tests pass locally (model, renderer, export, reading time, catalogue, refusals, translation errors, JSON-LD) |
 | E2E | `e2e-auth/figures-translations.spec.ts`, Admin auth 49108279702: Chromium + WebKit 168 passed, 0 failed (all seven FR-07/FR-19 journeys). The first run (49106569808) failed one FR-19 test because of a defect in the test itself: a browser-side closure used a Node variable. It was fixed by passing the value in; the application was not changed. Firefox: the known finding 7 only |
@@ -163,6 +170,4 @@ In order of preference. Restoring the database is not the routine rollback.
 
 ## 8. For the owner
 
-- F1: should a work consisting only of an uncaptioned image be publishable? Today it is
-  refused; a caption or any text makes it publishable.
 - The Nepali wording "{lang}मा पनि:" and "{lang}बाट अनुवाद:" is provisional (T4).

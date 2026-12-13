@@ -105,12 +105,15 @@ begin
   if v_draft.version is distinct from p_expected_version then
     raise exception 'The draft changed since it was previewed.' using errcode = 'PT409';
   end if;
-  if private.doc_is_blank(v_draft.doc) and not exists (
+  -- Every figure is checked first, so an empty or invalid image reference is refused with its
+  -- own message and never counts as content. A valid image alone is a complete work (owner,
+  -- 2026-12-14): only a document with no text, no image and no chapter is refused.
+  v_media := private.figure_media_ids(v_draft.doc, p_work_id);
+  if private.doc_is_blank(v_draft.doc) and cardinality(v_media) = 0 and not exists (
     select 1 from public.work_sections s where s.work_id = p_work_id and s.deleted_at is null
   ) then
     raise exception 'There is no text to publish.' using errcode = '22023';
   end if;
-  v_media := private.figure_media_ids(v_draft.doc, p_work_id);
 
   update public.works set
     title = v_draft.title,
@@ -169,10 +172,11 @@ begin
   if v_draft.version is distinct from p_expected_version then
     raise exception 'The chapter changed since it was previewed.' using errcode = 'PT409';
   end if;
-  if private.doc_is_blank(v_draft.doc) then
+  -- As for a work: figures are checked first; a valid image alone is a complete chapter.
+  v_media := private.figure_media_ids(v_draft.doc, v_section.work_id);
+  if private.doc_is_blank(v_draft.doc) and cardinality(v_media) = 0 then
     raise exception 'There is no text to publish.' using errcode = '22023';
   end if;
-  v_media := private.figure_media_ids(v_draft.doc, v_section.work_id);
 
   update public.work_sections set
     title = v_draft.title,

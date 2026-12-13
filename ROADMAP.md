@@ -179,6 +179,17 @@ Admin dashboard shell, TipTap editor with literary nodes (verse/stanza, epigraph
 - The editor bundle is absent from reader routes (bundle analyser check).
 - **Access-token claims (OI-25):** a signed-in session's JWT carries `user_role: "admin"` only for the admin and no `user_role` for a reader; revoking the role removes admin rights on the next query even while the old token still carries the claim (the database reads `user_roles`, never the claim).
 - **MFA enforcement (OI-25):** an aal1 admin session is redirected to TOTP enrolment/verification and every admin action fails; after a TOTP step-up (aal2) the same actions succeed; ST-08 passes (anon and readers get no admin page or action). Tested by E2E against the local Supabase stack in CI and confirmed once by the owner on the dev project.
+- **FR-07 image with caption (reopened 2026-12-13; decisions F1 to F4):**
+  - An informative image needs meaningful alt text; a decorative one has empty alt text.
+  - The caption is optional, with safe inline formatting.
+  - Each figure adds 10 s of reading time.
+  - **A valid image alone is a publishable work or chapter (owner, 2026-12-14);** an empty or
+    invalid image reference is never content.
+  - Figure copies are served only while the work or chapter is readable, with protected-work
+    access and revocation unchanged; originals are never served.
+  - The export includes figure images.
+  - Verified by pgTAP 140, unit tests and `e2e-auth/figures-translations.spec.ts`, and by a
+    hosted check after migration 16.
 
 ### Phase 3 plan (approved by the owner 2026-12-03)
 Six milestones, each committed and CI-green before the next: **M1** admin sign-in and MFA · **M2** content schema and editor · **M3** drafts, autosave, revisions · **M4** publishing · **M5** media pipeline · **M6** hardening and review. Owner reports after M1, M3 and M5; the owner verifies M1 live before M2 starts.

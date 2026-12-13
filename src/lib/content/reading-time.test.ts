@@ -61,6 +61,10 @@ describe("estimateReadingMinutes", () => {
       estimateReadingMinutes({ form: "stories", lang: "en", wordCount: 460, figureCount: 6 }),
     ).toBe(3);
     expect(estimateReadingMinutes({ form: "stories", lang: "en", figureCount: 1 })).toBe(1);
+    // An image-only work (owner, 2026-12-14) still shows a reading time.
+    expect(
+      estimateReadingMinutes({ form: "poetry", lang: "ne", wordCount: 0, figureCount: 1 }),
+    ).toBe(1);
     expect(() => estimateReadingMinutes({ form: "stories", lang: "en", figureCount: -1 })).toThrow(
       RangeError,
     );

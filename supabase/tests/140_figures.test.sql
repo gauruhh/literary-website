@@ -230,5 +230,95 @@ update public.works set deleted_at = now(), status = 'draft' where id = 'f700000
 select tests.as_anon();
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e2'), 0, 'a work in Trash serves no figure');
 
+-- ── Image-only works and chapters (owner, 2026-12-14) ──────────────────────────────────
+-- A valid image alone is a complete work: no caption or prose is needed. An empty or invalid
+-- image reference is never content. A document with no text and no image is still refused.
+select tests.as_owner();
+select tests.create_work('f7000000-0000-0000-0000-0000000000b4', 'placeholder-f7-image-only');
+insert into public.media (id, kind, role, work_id, original_id, private_path, mime, bytes, sha256)
+values ('f7000000-0000-0000-0000-0000000000d6', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b4', null,
+        'originals/f7000000-0000-0000-0000-0000000000d6.png', 'image/png', 10, repeat('a', 64));
+create function tests.image_only(p_media text, p_alt text, p_decorative boolean default false)
+returns jsonb language sql immutable as $$
+  select jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
+    jsonb_build_object('type', 'figure',
+      'attrs', jsonb_build_object('mediaId', p_media, 'alt', p_alt, 'decorative', p_decorative))));
+$$;
+
+select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4', tests.image_only(null, 'Placeholder alt'));
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select throws_ok($$ select public.publish_work('f7000000-0000-0000-0000-0000000000b4',
+                    tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
+  '22023', 'Image 1 has no image chosen.', 'image-only: an empty image reference is not content');
+select tests.as_owner();
+select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4',
+  tests.image_only('f7000000-0000-0000-0000-0000000000d3', 'Placeholder alt'));
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select throws_ok($$ select public.publish_work('f7000000-0000-0000-0000-0000000000b4',
+                    tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
+  '22023', 'Image 1 is not an image of this work.', 'image-only: another work''s image is refused');
+select tests.as_owner();
+select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4',
+  tests.image_only('f7000000-0000-0000-0000-0000000000d6', ''));
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select throws_ok($$ select public.publish_work('f7000000-0000-0000-0000-0000000000b4',
+                    tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
+  '22023', 'Image 1 needs alternative text, or must be marked decorative.',
+  'image-only: an informative image still needs alt text');
+select tests.as_owner();
+select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4', '{"type": "doc", "content": []}'::jsonb);
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select throws_ok($$ select public.publish_work('f7000000-0000-0000-0000-0000000000b4',
+                    tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
+  '22023', 'There is no text to publish.', 'a document with no text and no image is still refused');
+select tests.as_owner();
+select is((select status::text from public.works where id = 'f7000000-0000-0000-0000-0000000000b4'), 'draft',
+  'refused image-only publications changed nothing');
+
+select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4',
+  tests.image_only('f7000000-0000-0000-0000-0000000000d6', 'Placeholder description of the image.'));
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select lives_ok($$ select public.publish_work('f7000000-0000-0000-0000-0000000000b4',
+                    tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
+  'an uncaptioned informative image alone is a publishable work');
+select tests.as_owner();
+select is((select published_media_ids from public.works where id = 'f7000000-0000-0000-0000-0000000000b4'),
+  array['f7000000-0000-0000-0000-0000000000d6']::uuid[], 'the image-only work records its image');
+
+select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4',
+  tests.image_only('f7000000-0000-0000-0000-0000000000d6', '', true));
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select lives_ok($$ select public.publish_work('f7000000-0000-0000-0000-0000000000b4',
+                    tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
+  'an image marked decorative alone is a publishable work');
+
+-- Chapters: the same rules.
+select tests.as_owner();
+insert into public.work_sections (id, work_id, position, slug, status)
+values ('f7000000-0000-0000-0000-0000000000c4', 'f7000000-0000-0000-0000-0000000000b4', 1, 'image-only', 'draft');
+insert into public.work_section_drafts (section_id, title, doc)
+values ('f7000000-0000-0000-0000-0000000000c4', 'Placeholder chapter', '{"type": "doc", "content": []}'::jsonb);
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select throws_ok($$ select public.publish_section('f7000000-0000-0000-0000-0000000000c4',
+                    (select version from public.work_section_drafts where section_id = 'f7000000-0000-0000-0000-0000000000c4')) $$,
+  '22023', 'There is no text to publish.', 'an empty chapter is still refused');
+select tests.as_owner();
+update public.work_section_drafts set doc = tests.image_only('not-a-uuid', 'Placeholder alt'), version = version + 1
+where section_id = 'f7000000-0000-0000-0000-0000000000c4';
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select throws_ok($$ select public.publish_section('f7000000-0000-0000-0000-0000000000c4',
+                    (select version from public.work_section_drafts where section_id = 'f7000000-0000-0000-0000-0000000000c4')) $$,
+  '22023', 'Image 1 has no image chosen.', 'an image-only chapter with an invalid reference is refused');
+select tests.as_owner();
+update public.work_section_drafts set doc = tests.image_only('f7000000-0000-0000-0000-0000000000d6', 'Placeholder alt'),
+  version = version + 1
+where section_id = 'f7000000-0000-0000-0000-0000000000c4';
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select lives_ok($$ select public.publish_section('f7000000-0000-0000-0000-0000000000c4',
+                    (select version from public.work_section_drafts where section_id = 'f7000000-0000-0000-0000-0000000000c4')) $$,
+  'an image-only chapter is publishable');
+select tests.as_anon();
+select is(tests.f7_served('f7000000-0000-0000-0000-0000000000d6'), 0, 'an image-only work never serves its original');
+
 select * from finish();
 rollback;

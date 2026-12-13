@@ -10,6 +10,9 @@ on branch `fr-07-fr-19` (draft PR #13), with migration 16 not yet applied to any
 - **F2:** optional caption with the existing safe inline formatting (bold, italic, validated
   links, line breaks; no notes).
 - **F3:** +10 s of reading time per figure.
+- **Image-only works (owner, 2026-12-14):** a valid image alone is a complete work or
+  chapter; no caption or prose is required. An empty or invalid image reference is never
+  content. Migration 16 changed accordingly; new checksum in the runbook.
 - **F4:** one combined migration 16, after independent database tests (pgTAP 140 and 150) and the
   security review (`docs/security/migration-16-review.md`).
 

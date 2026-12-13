@@ -148,7 +148,9 @@ describe("publishWork", () => {
 
   it("does not pass any other database message through", async () => {
     rpcResult = { data: null, error: { code: "22023", message: "internal: column x of y" } };
-    expect(await publishWork({}, request)).toEqual({ error: "There is no text to publish yet." });
+    expect(await publishWork({}, request)).toEqual({
+      error: "There is nothing to publish yet: add text or an image.",
+    });
     rpcResult = { data: null, error: { code: "XX000", message: "secret detail" } };
     expect(await publishWork({}, request)).toEqual({
       error: "The change could not be made. Nothing was changed; try again.",

@@ -64,7 +64,7 @@ function explain(code: string | undefined, notFound: string, message?: string): 
     case "PT409":
       return "The draft changed after this preview, so nothing was published. Open the preview again to see the current text, then publish.";
     case "22023":
-      return "There is no text to publish yet.";
+      return "There is nothing to publish yet: add text or an image.";
     case "23505":
       return "That web address is already used here. Choose another.";
     default:

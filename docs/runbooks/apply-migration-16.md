@@ -9,7 +9,7 @@
 
 | File | SHA-256 (as reviewed) |
 |---|---|
-| `20261213180000_figures_translations.sql` | `eae78e1e4dbe9fa11666009878cb0c7abc03e893e898b3a07cf1a7e6e9e58e15` |
+| `20261213180000_figures_translations.sql` | `a7265eb6a0ece023a08159e6bfde1e30514efebec2658213bfa17c0b407dd23e` |
 
 It runs as one transaction, so if anything fails nothing changes.
 
@@ -46,6 +46,7 @@ These are repeated just before you apply.
 | Check | Result |
 |---|---|
 | Final file passes in CI | Database 49104508910 ✅ (926 pgTAP tests, lint, types); PR #13 (commit 9d82a45 plus the E2E fix): Database 49108279680 ✅, CI 49108279676 ✅, Admin auth 49108279702 Chromium + WebKit **168 passed, 3 skipped (the known Chromium-only measurements), 0 failed**, including all seven FR-07/FR-19 journeys; Firefox: the known finding-7 crash only (`reader-account.spec.ts:87`; 18 passed, 8 did not run) |
+| Image-only change (owner, 2026-12-14) | The file changed (new SHA-256 above): image-only works and chapters are publishable. **The CI runs above predate it; the re-run on the final file is pending**, and this row will record it |
 | Pre-migration Backup | *to run* (manual, with originals) |
 | Preconditions reconfirmed | *after the Backup* |
 
@@ -59,7 +60,7 @@ These are repeated just before you apply.
    git switch fr-07-fr-19
    git pull
    git status
-   (Get-FileHash -Algorithm SHA256 supabase\migrations\20261213180000_figures_translations.sql).Hash.ToLower() -eq 'eae78e1e4dbe9fa11666009878cb0c7abc03e893e898b3a07cf1a7e6e9e58e15'
+   (Get-FileHash -Algorithm SHA256 supabase\migrations\20261213180000_figures_translations.sql).Hash.ToLower() -eq 'a7265eb6a0ece023a08159e6bfde1e30514efebec2658213bfa17c0b407dd23e'
    ```
    `git status` must say `nothing to commit, working tree clean`, and the last line must print
    `True`. If it prints `False`, stop and tell Claude.

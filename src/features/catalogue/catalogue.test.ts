@@ -145,4 +145,12 @@ describe("catalogue mapping of figures (FR-07)", () => {
       toPublication(row({ published_doc: withFigure, chapter_count: 2 }))?.figureCount,
     ).toBeUndefined();
   });
+
+  it("an image-only work (owner, 2026-12-14): no opening lines, one figure, no words", () => {
+    const uncaptioned = { ...figure, content: [] };
+    const imageOnly = { type: "doc", content: [uncaptioned] };
+    expect(openingLines(imageOnly, null)).toEqual([]);
+    const card = toPublication(row({ published_doc: imageOnly }));
+    expect(card).toMatchObject({ opening: [], wordCount: 0, figureCount: 1 });
+  });
 });
