@@ -132,18 +132,22 @@ jobs:
 
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit firefox
-      - name: Chromium and WebKit
+      # TEMPORARY OI-43 reproduction branch (never merged): the editor is unfixed (992ebde).
+      # Each OI-43 test runs on its own (the file is serial, so one failure would skip the rest),
+      # after the enrolment spec and the autosave setup test.
+      - name: OI-43 reproduction on the unfixed editor (each test on its own)
         id: main
-        run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
-      # Firefox separately, with the browser's own output (Phase 5 C6: its page crashed with no
-      # page error and no out-of-memory kill). After Chromium, whose tests publish the works.
-      - name: Firefox reader, protected-work, search and analytics journeys (browser output for the crash investigation)
-        id: firefox
-        if: success() || failure()
-        env:
-          DEBUG: pw:browser
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox
-        run: npx playwright test -c playwright.auth.config.ts --project firefox --output test-results-firefox
+        run: |
+          npx playwright test -c playwright.auth.config.ts --project chromium e2e-auth/admin-auth.spec.ts
+          for name in "OI-43: Undo cannot step back" "OI-43: after 'Use the saved version'" "OI-43: leaving through a link" "OI-43: writing after the session"; do
+            echo "::group::$name"
+            if npx playwright test -c playwright.auth.config.ts --project chromium e2e-auth/autosave.spec.ts -g "sign in and create a work|$name" --reporter=line; then
+              echo "RESULT PASSED: $name" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "RESULT FAILED: $name" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "::endgroup::"
+          done
 
       # Phase 6 log review (ST-16, amendment A5): the accuracy run's simulated addresses
       # (198.18.x.x, RFC 2544) and marked user agent must appear in no log of the run: the
