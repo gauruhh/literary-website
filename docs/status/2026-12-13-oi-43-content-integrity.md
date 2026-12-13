@@ -166,7 +166,11 @@ the corrected version of the failed attempt 49100791843).
 
 **Run 49101736192: the corrected session-expiry test alone: passed** on the unfixed editor. As concluded in section 3, session expiry was never a defect: the text was kept and recovered. The test now guards that behaviour.
 
-**After the fixes:** {{AFTER_FIX}}
+**After the fixes (commit 547629d onwards, PR #12):** Admin auth run 49102297028, job "Chromium and WebKit": **158 passed, 3 skipped, 0 failed** (the three skips are the Chromium-only measurements on WebKit: analytics dashboard, analytics lab measurement, search lab measurement). This includes all four OI-43 tests in Chromium and WebKit: Undo after a restore keeps the restored text; Undo after "Use the saved version" keeps the saved version; leaving through a link saves the draft first; session expiry keeps and offers the text. CI run 49102297038: unit, build, E2E and accessibility passed. The same tests failed on the unfixed editor (runs 49101052691 and 49099076332 above), so the change in result comes from the fix, not from the tests.
+
+Firefox (same run, its own job): the prerequisite step (Chromium enrolment and placeholder works) **passed**; the Firefox test step **failed** with the known finding 7 ("Page crashed" in `reader-account.spec.ts`, 18 passed and 8 not run before the crash). This is a browser-test failure, not a setup failure, and is unrelated to OI-43; it stays open and visible, and the released-Firefox manual check stays a launch gate.
+
+The R1 to R3 changes (commit 6788980: recovery-failure notice, cross-device sign-out warning, 30-day retention with warnings, saving before sign-out) are verified in the run that follows this one; see the PR checks.
 
 ## 6. Review of the encrypted local recovery copies (owner request, 2026-12-13)
 
