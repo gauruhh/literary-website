@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { adminStyles } from "@/components/admin/styles";
 import { EditorLoader } from "@/features/editor/EditorLoader";
+import { listFigureImages } from "@/features/media/queries";
 import { MangaChapter } from "@/features/manga/MangaChapter";
 import { ChapterDetailsForm } from "@/features/structure/forms";
 import { chapterStructure, coverOptions, listParts } from "@/features/structure/queries";
@@ -127,6 +128,7 @@ export default async function EditChapterPage({
             initialSavedAt={chapter.updatedAt}
             userId={viewer.userId}
             recoveryKey={await getRecoveryKey(viewer.userId)}
+            images={await listFigureImages(id)}
           />
         ) : (
           <p role="alert" className="rounded border border-danger p-3 text-danger">

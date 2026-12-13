@@ -32,6 +32,8 @@ import {
   primaryClass as primary,
 } from "./EditorPanels";
 import { editorExtensions } from "./extensions";
+import { FigureImageList, FigurePanel } from "./FigurePanel";
+import type { FigureImage } from "@/features/media/queries";
 import { PasteFormattingDialog, type PasteChoice } from "./PasteFormattingDialog";
 import { freshEditorState } from "./replace-content";
 import { registerSignOutFlush } from "./sign-out-flush";
@@ -66,6 +68,8 @@ type PasteRequest = {
   lines: number;
 };
 
+type Panel = "link" | "footnote" | "image" | null;
+
 type Props = {
   workId: string;
   /** Set when editing a chapter (M4): saves, history and recovery then apply to it. */
@@ -78,6 +82,8 @@ type Props = {
   initialSavedAt: string;
   /** Base64 AES-256 key for local recovery, or null when it is unavailable. */
   recoveryKey: string | null;
+  /** FR-07: images this work's figures may show (its own and shared ones). */
+  images?: FigureImage[];
 };
 
 const field =
@@ -120,6 +126,7 @@ export function LiteraryEditor({
   initialVersion,
   initialSavedAt,
   recoveryKey,
+  images = [],
 }: Props) {
   const [title, setTitleState] = useState(initialTitle);
   const titleRef = useRef(initialTitle);
@@ -133,7 +140,12 @@ export function LiteraryEditor({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
-  const [panel, setPanel] = useState<"link" | "footnote" | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  // Read by the figure view: the editor is created once, the list can change (FR-07).
+  const [figureImages] = useState(() => new FigureImageList(images));
+  useEffect(() => {
+    figureImages.update(images);
+  }, [figureImages, images]);
   const [revision, setRevision] = useState(0);
   const [pasteRequest, setPasteRequest] = useState<PasteRequest | null>(null);
   const [pasteError, setPasteError] = useState<string | null>(null);
@@ -195,7 +207,7 @@ export function LiteraryEditor({
   }, [scheduleRecoveryWrite]);
 
   const editor = useEditor({
-    extensions: editorExtensions("Start writing…"),
+    extensions: editorExtensions("Start writing…", figureImages.preview),
     content: editorContent(initialDoc),
     immediatelyRender: false,
     injectCSS: false,
@@ -634,6 +646,15 @@ export function LiteraryEditor({
         {editor && panel === "footnote" ? (
           <FootnotePanel editor={editor} onClose={() => setPanel(null)} />
         ) : null}
+        {editor && panel === "image" ? (
+          <FigurePanel
+            editor={editor}
+            images={images}
+            lang={lang}
+            textLang={textLang}
+            onClose={() => setPanel(null)}
+          />
+        ) : null}
 
         <label className="block">
           <span className="sr-only">Title</span>
@@ -702,8 +723,8 @@ function Toolbar({
   editor: Editor | null;
   focusMode: boolean;
   onToggleFocus: () => void;
-  panel: "link" | "footnote" | null;
-  onPanel: (panel: "link" | "footnote" | null) => void;
+  panel: Panel;
+  onPanel: (panel: Panel) => void;
 }) {
   const state = useEditorState({
     editor,
@@ -727,6 +748,13 @@ function Toolbar({
         canItalic: current.can().toggleMark("italic"),
         canLink: current.can().setMark("link", { href: "https://example.org" }),
         canFootnote: current.can().insertContent({ type: "footnote", attrs: { note: "x" } }),
+        figure: current.isActive("figure"),
+        canFigure:
+          current.isActive("figure") ||
+          current.can().insertContent({
+            type: "figure",
+            attrs: { mediaId: "00000000-0000-4000-8000-000000000000", alt: "", decorative: false },
+          }),
         canEpigraph: current.can().toggleWrap("epigraph") || current.isActive("epigraph"),
         canDedication: current.can().toggleWrap("dedication") || current.isActive("dedication"),
         canUndo: current.can().undo(),
@@ -857,6 +885,17 @@ function Toolbar({
         onClick={() => onPanel(panel === "footnote" ? null : "footnote")}
       >
         Footnote
+      </button>
+      <button
+        type="button"
+        className={button}
+        disabled={disabled || !state?.canFigure}
+        aria-pressed={state?.figure ?? false}
+        aria-expanded={panel === "image"}
+        onClick={() => onPanel(panel === "image" ? null : "image")}
+        title="Insert an image from this work's media, or edit the selected image"
+      >
+        Image
       </button>
       <span className="mx-1 h-6 w-px bg-parchment" aria-hidden="true" />
       <button

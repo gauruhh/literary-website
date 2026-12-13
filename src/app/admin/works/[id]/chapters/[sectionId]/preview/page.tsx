@@ -6,6 +6,7 @@ import { publishChapter } from "@/features/publishing/actions";
 import { DraftPreview } from "@/features/publishing/DraftPreview";
 import { MangaPreview } from "@/features/manga/MangaPreview";
 import { getChapterForEditing } from "@/features/publishing/queries";
+import { listFigureImages } from "@/features/media/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Chapter preview" };
@@ -70,6 +71,7 @@ export default async function PreviewChapterPage({
         }
         action={publishChapter}
         fields={{ workId: id, sectionId }}
+        images={await listFigureImages(id)}
       />
     </>
   );

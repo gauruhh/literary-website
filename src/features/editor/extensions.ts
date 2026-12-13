@@ -2,6 +2,7 @@ import { Mark, Node, mergeAttributes, type Extensions } from "@tiptap/core";
 import { Dropcursor, Gapcursor, Placeholder, UndoRedo } from "@tiptap/extensions";
 import { TextSelection } from "@tiptap/pm/state";
 import { isSafeHref } from "@/lib/content/doc/model";
+import { figureNodeView, type FigurePreview } from "./figure-view";
 
 /**
  * TipTap extensions for the literary document model (src/lib/content/doc/model.ts). The node
@@ -274,10 +275,15 @@ export const schemaExtensions: Extensions = [
   Link,
 ];
 
-/** Everything the editor uses. */
-export function editorExtensions(placeholder: string): Extensions {
+/** Everything the editor uses. `figurePreview` shows each figure's image (FR-07). */
+export function editorExtensions(placeholder: string, figurePreview?: FigurePreview): Extensions {
+  const preview: FigurePreview = figurePreview ?? (() => null);
   return [
-    ...schemaExtensions,
+    ...schemaExtensions.map((extension) =>
+      extension === Figure
+        ? Figure.extend({ addNodeView: () => figureNodeView(preview) })
+        : extension,
+    ),
     UndoRedo,
     Gapcursor,
     Dropcursor,

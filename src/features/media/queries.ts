@@ -102,6 +102,36 @@ export async function listMedia(): Promise<MediaItem[]> {
   return [...items.values()];
 }
 
+/**
+ * FR-07: an image a figure of this work may show: an image of the work itself, or a shared
+ * image (no work). The same rule as the database's publication check (media_usable_by).
+ */
+export type FigureImage = {
+  id: string;
+  filename: string;
+  shared: boolean;
+  altNe: string;
+  altEn: string;
+  /** Derived WebP copies, smallest first (what readers are served; never the original). */
+  copies: { id: string; width: number; height: number }[];
+};
+
+export async function listFigureImages(workId: string): Promise<FigureImage[]> {
+  const items = await listMedia();
+  return items
+    .filter((item) => item.kind === "image" && (item.workId === workId || item.workId === null))
+    .map((item) => ({
+      id: item.id,
+      filename: item.filename,
+      shared: item.workId === null,
+      altNe: item.altNe,
+      altEn: item.altEn,
+      copies: item.derived.flatMap((copy) =>
+        copy.width && copy.height ? [{ id: copy.id, width: copy.width, height: copy.height }] : [],
+      ),
+    }));
+}
+
 export type StorageUse = {
   buckets: { bucket: string; objects: number; bytes: number }[];
   used: number;

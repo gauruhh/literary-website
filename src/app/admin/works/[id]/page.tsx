@@ -7,6 +7,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { AccessPanel } from "@/features/access/AccessPanel";
 import { getWorkAccess } from "@/features/access/queries";
 import { EditorLoader } from "@/features/editor/EditorLoader";
+import { listFigureImages } from "@/features/media/queries";
 import { saveWorkDescription } from "@/features/publishing/actions";
 import { WorkDescriptionForm } from "@/features/publishing/forms";
 import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
@@ -109,6 +110,7 @@ export default async function EditWorkPage({
             initialSavedAt={work.updatedAt}
             userId={viewer.userId}
             recoveryKey={await getRecoveryKey(viewer.userId)}
+            images={await listFigureImages(work.id)}
           />
         ) : (
           <p>

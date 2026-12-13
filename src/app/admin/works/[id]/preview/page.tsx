@@ -5,6 +5,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { publishWork } from "@/features/publishing/actions";
 import { DraftPreview } from "@/features/publishing/DraftPreview";
 import { getWorkPublication } from "@/features/publishing/queries";
+import { listFigureImages } from "@/features/media/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Preview" };
@@ -37,6 +38,7 @@ export default async function PreviewWorkPage({ params }: PageProps<"/admin/work
         }
         action={publishWork}
         fields={{ workId: work.id }}
+        images={await listFigureImages(work.id)}
       />
     </>
   );

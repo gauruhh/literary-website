@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { LiteraryDoc } from "@/lib/content/doc/model";
-import { LiteraryText } from "@/lib/content/doc/render";
+import { LiteraryText, type FigureSources } from "@/lib/content/doc/render";
 
 /** Language attribute for a text: mixed-language works leave it to the page. */
 export const textLang = (lang: string) => (lang === "ne" || lang === "en" ? lang : undefined);
@@ -15,6 +15,7 @@ export async function WorkText({
   idPrefix,
   locale,
   sidenotes,
+  figures,
 }: {
   doc: LiteraryDoc;
   lang: string;
@@ -23,6 +24,8 @@ export async function WorkText({
   locale: "ne" | "en";
   /** Margin notes on wide screens (essays, Phase 4 R3). */
   sidenotes?: boolean;
+  /** FR-07: served copies of the figures' images (none: captions only). */
+  figures?: FigureSources;
 }) {
   const t = await getTranslations({ locale, namespace: "Reading" });
   return (
@@ -31,6 +34,7 @@ export async function WorkText({
       lang={textLang(lang)}
       idPrefix={idPrefix}
       sidenotes={sidenotes}
+      figures={figures}
       labels={{
         notes: t("notes"),
         noteReference: (number) => t("noteReference", { number }),

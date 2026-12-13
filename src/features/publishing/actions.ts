@@ -3,6 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { FIGURE_PUBLISH_REFUSAL } from "./figure-refusals";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/session";
 import { cacheTags } from "@/lib/cache-tags";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -54,6 +55,7 @@ const MANGA_PUBLISH_REFUSALS = new Set([
 
 function explain(code: string | undefined, notFound: string, message?: string): string {
   if (code === "22023" && message && MANGA_PUBLISH_REFUSALS.has(message)) return message;
+  if (code === "22023" && message && FIGURE_PUBLISH_REFUSAL.test(message)) return message;
   switch (code) {
     case "42501":
       return SESSION_EXPIRED;
@@ -102,7 +104,9 @@ export async function publishWork(_: ActionState, formData: FormData): Promise<A
     p_expected_version: input.data.version,
   });
   if (error || !data) {
-    return { error: explain(error?.code, "This work no longer exists or is in Trash.") };
+    return {
+      error: explain(error?.code, "This work no longer exists or is in Trash.", error?.message),
+    };
   }
   await expireWork(supabase, data.id, data.slug);
   redirect(`/admin/works/${data.id}?published=1`);
