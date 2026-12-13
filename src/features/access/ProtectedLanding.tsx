@@ -1,12 +1,17 @@
 import { getTranslations } from "next-intl/server";
 import { siteConfig } from "@/config/site";
 import { Link } from "@/i18n/navigation";
-import type { WorkListing, WorkMedia } from "@/features/reading/queries";
+import {
+  loadTranslationPartners,
+  type WorkListing,
+  type WorkMedia,
+} from "@/features/reading/queries";
+import { TranslationLinks } from "@/features/reading/TranslationLinks";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { WorkCover } from "@/features/reading/WorkCover";
 import { textLang } from "@/features/reading/WorkText";
 import { JsonLd } from "@/lib/seo/JsonLd";
-import { inLanguage, schemaType } from "@/lib/seo/metadata";
+import { inLanguage, schemaType, translationLd } from "@/lib/seo/metadata";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /**
@@ -26,6 +31,8 @@ export async function ProtectedLanding({
 }) {
   const t = await getTranslations({ locale, namespace: "Protected" });
   const readPath = `/account/read/${listing.slug}`;
+  const partners = await loadTranslationPartners(listing.id, listing.translationGroup);
+  const workUrl = (slug: string) => new URL(`/${locale}/works/${slug}`, siteConfig.url).toString();
   return (
     <article className="layout-reading" data-testid="protected-landing">
       {/* A landing view counts like any public view; never a read (D3). */}
@@ -40,6 +47,7 @@ export async function ProtectedLanding({
           url: new URL(`/${locale}/works/${listing.slug}`, siteConfig.url).toString(),
           isAccessibleForFree: false,
           ...(listing.excerpt ? { description: listing.excerpt } : {}),
+          ...translationLd(listing.translationGroup === listing.id, partners, workUrl),
         }}
       />
       <ReadingHeader
@@ -50,6 +58,7 @@ export async function ProtectedLanding({
         subtitle={listing.subtitle}
         publishedAt={listing.publishedAt}
       />
+      <TranslationLinks partners={partners} locale={locale} />
       <WorkCover cover={media.cover} locale={locale} />
       {listing.excerpt ? (
         <p className="py-6 text-lg" lang={textLang(listing.lang)} data-testid="work-description">

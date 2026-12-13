@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { inLanguage, ogLocale, pageAlternates, schemaType, serializeJsonLd } from "./metadata";
+import {
+  inLanguage,
+  ogLocale,
+  pageAlternates,
+  schemaType,
+  serializeJsonLd,
+  translationLd,
+} from "./metadata";
 
 describe("search and sharing metadata (Phase 4 R5)", () => {
   it("names this page as canonical and links the same page in each language", () => {
@@ -32,5 +39,49 @@ describe("search and sharing metadata (Phase 4 R5)", () => {
     expect(text).not.toMatch(new RegExp(`[<>&${separators}]`));
     expect(text).toContain(`${String.fromCharCode(92)}u003c/script`);
     expect(JSON.parse(text)).toEqual({ name });
+  });
+});
+
+describe("translationLd (FR-19, T3)", () => {
+  const url = (slug: string) => `https://example.test/en/works/${slug}`;
+  const original = {
+    slug: "placeholder-ne",
+    kind: "poem",
+    lang: "ne",
+    title: "Placeholder NE",
+    original: true,
+  };
+  const translation = {
+    slug: "placeholder-en",
+    kind: "poem",
+    lang: "en",
+    title: "Placeholder EN",
+    original: false,
+  };
+
+  it("lists the translations on the original", () => {
+    expect(translationLd(true, [translation], url)).toEqual({
+      workTranslation: [
+        {
+          "@type": schemaType("poem"),
+          name: "Placeholder EN",
+          inLanguage: inLanguage("en"),
+          url: url("placeholder-en"),
+        },
+      ],
+    });
+  });
+
+  it("names the original on a translation, and nothing for siblings alone", () => {
+    expect(translationLd(false, [original, translation], url)).toEqual({
+      translationOfWork: {
+        "@type": schemaType("poem"),
+        name: "Placeholder NE",
+        inLanguage: inLanguage("ne"),
+        url: url("placeholder-ne"),
+      },
+    });
+    expect(translationLd(false, [translation], url)).toEqual({});
+    expect(translationLd(true, [], url)).toEqual({});
   });
 });

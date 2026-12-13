@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AccessPanel } from "@/features/access/AccessPanel";
+import { getTranslationAdmin } from "@/features/translations/queries";
+import { TranslationsPanel } from "@/features/translations/TranslationsPanel";
 import { getWorkAccess } from "@/features/access/queries";
 import { EditorLoader } from "@/features/editor/EditorLoader";
 import { listFigureImages } from "@/features/media/queries";
@@ -55,6 +57,7 @@ export default async function EditWorkPage({
   const direction = paged ? await readingDirection(work.id) : "ltr";
   // C7: the work's access level, key state and grants (aal2 functions; never the key).
   const access = await getWorkAccess(work.id);
+  const translations = await getTranslationAdmin(work.id);
   const dateFormat = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -87,6 +90,7 @@ export default async function EditWorkPage({
           lang={work.lang}
           description={work.description}
         />
+        {translations ? <TranslationsPanel workId={work.id} admin={translations} /> : null}
         {access ? (
           <AccessPanel
             target={{ workId: work.id, slug: work.slug, title: work.title }}

@@ -138,7 +138,12 @@
     "previousWork": "अघिल्लो",
     "nextWork": "अर्को",
     "backToCollection": "{title}का सबै रचनाहरू",
-    "downloadPdf": "PDF डाउनलोड गर्नुहोस्"
+    "downloadPdf": "PDF डाउनलोड गर्नुहोस्",
+    "translations": "अनुवादहरू",
+    "alsoIn": "{lang}मा पनि:",
+    "translatedFrom": "{lang}बाट अनुवाद:",
+    "langNe": "नेपाली",
+    "langEn": "अङ्ग्रेजी"
   },
   "MangaReader": {
     "region": "मङ्गा पाठक",

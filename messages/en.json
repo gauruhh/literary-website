@@ -138,7 +138,12 @@
     "previousWork": "Previous",
     "nextWork": "Next",
     "backToCollection": "All works in {title}",
-    "downloadPdf": "Download the PDF"
+    "downloadPdf": "Download the PDF",
+    "translations": "Translations",
+    "alsoIn": "Also in {lang}:",
+    "translatedFrom": "Translated from {lang}:",
+    "langNe": "Nepali",
+    "langEn": "English"
   },
   "MangaReader": {
     "region": "Manga reader",

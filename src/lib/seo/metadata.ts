@@ -56,3 +56,28 @@ export function serializeJsonLd(value: Record<string, unknown>): string {
     (char) => `${String.fromCharCode(92)}u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 }
+
+/**
+ * FR-19 (owner decision T3): schema.org translation links between LISTED works. An original
+ * lists its translations (`workTranslation`); a translation names its original
+ * (`translationOfWork`). `hreflang` is not used for these: it stays reserved for the
+ * interface languages of the same page.
+ */
+export function translationLd(
+  selfIsOriginal: boolean,
+  partners: { slug: string; kind: string; lang: string; title: string; original: boolean }[],
+  url: (slug: string) => string,
+): Record<string, unknown> {
+  const item = (partner: (typeof partners)[number]) => ({
+    "@type": schemaType(partner.kind),
+    name: partner.title,
+    inLanguage: inLanguage(partner.lang),
+    url: url(partner.slug),
+  });
+  if (selfIsOriginal) {
+    const translations = partners.filter((partner) => !partner.original);
+    return translations.length > 0 ? { workTranslation: translations.map(item) } : {};
+  }
+  const original = partners.find((partner) => partner.original);
+  return original ? { translationOfWork: item(original) } : {};
+}

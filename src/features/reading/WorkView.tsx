@@ -7,6 +7,7 @@ import { Reactions } from "@/features/engagement/Reactions";
 import { Comments } from "@/features/comments/Comments";
 import {
   loadFigureSources,
+  loadTranslationPartners,
   type getCollectionNeighbours,
   type PublishedWork,
   type WorkMedia,
@@ -17,7 +18,8 @@ import { readerLabelsFor } from "@/features/manga/reader/labels";
 import { ResumeLink } from "@/features/reading/ResumeLink";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
-import { inLanguage, schemaType } from "@/lib/seo/metadata";
+import { inLanguage, schemaType, translationLd } from "@/lib/seo/metadata";
+import { TranslationLinks } from "@/features/reading/TranslationLinks";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
@@ -51,6 +53,8 @@ export async function WorkView({
     work.doc.content?.some((n) => n.type === "figure");
   const figures = hasIntro ? await loadFigureSources(work.doc, work.id, null, perRequest) : {};
   const pdf = media.pdf;
+  const partners = await loadTranslationPartners(work.id, work.translationGroup);
+  const workUrl = (slug: string) => new URL(`/${locale}/works/${slug}`, siteConfig.url).toString();
   const pdfLabels = pdf ? await readerLabelsFor(locale) : null;
   // Phase 6: an estimated read is the end of the text coming into view, on a work without
   // chapters (chapters count on their own pages), or the PDF reader's last page (D2).
@@ -77,6 +81,7 @@ export async function WorkView({
             datePublished: work.publishedAt,
             url: new URL(`/${locale}/works/${work.slug}`, siteConfig.url).toString(),
             ...(work.chapters.length > 0 ? { numberOfChapters: work.chapters.length } : {}),
+            ...translationLd(work.translationGroup === work.id, partners, workUrl),
           }}
         />
       )}
@@ -88,6 +93,7 @@ export async function WorkView({
         subtitle={work.subtitle}
         publishedAt={work.publishedAt}
       />
+      <TranslationLinks partners={partners} locale={locale} />
       <WorkCover cover={media.cover} locale={locale} />
       {hasIntro ? (
         <div className="py-10 text-lg">

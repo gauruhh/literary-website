@@ -48,6 +48,8 @@ export type PublishedWork = {
   /** Default reading direction of a manga or illustrated work (M6); readers may change it. */
   readingDirection: "ltr" | "rtl";
   chapters: PublishedChapterSummary[];
+  /** FR-19: the original's id when this work is linked to translations, else null. */
+  translationGroup: string | null;
 };
 
 function validDoc(value: unknown, what: string): LiteraryDoc {
@@ -79,7 +81,7 @@ async function readWork(client: Client, slug: string): Promise<PublishedWork | n
   const { data, error } = await client
     .from("works")
     .select(
-      "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, work_sections(slug, title, position, work_parts(slug, title, position))",
+      "id, slug, kind, lang, title, subtitle, excerpt, published_doc, published_at, reading_direction, translation_group, work_sections(slug, title, position, work_parts(slug, title, position))",
     )
     .eq("slug", slug)
     .order("position", { referencedTable: "work_sections", ascending: true })
@@ -98,6 +100,7 @@ async function readWork(client: Client, slug: string): Promise<PublishedWork | n
     doc: validDoc(data.published_doc, "work"),
     publishedAt: data.published_at,
     readingDirection: data.reading_direction === "rtl" ? "rtl" : "ltr",
+    translationGroup: data.translation_group,
     // Reading order: chapters outside parts first, then each part's chapters, parts in order.
     chapters: data.work_sections
       .filter((section) => section.title !== null)
@@ -424,6 +427,8 @@ export type WorkListing = {
   excerpt: string | null;
   publishedAt: string;
   accessLevel: "public" | "protected";
+  /** FR-19: the original's id when linked to translations, else null. */
+  translationGroup: string | null;
 };
 
 /**
@@ -453,5 +458,52 @@ export async function getWorkListing(slug: string): Promise<WorkListing | null> 
     excerpt: row.excerpt ?? null,
     publishedAt: row.published_at,
     accessLevel: row.access_level,
+    translationGroup: row.translation_group ?? null,
   };
 }
+
+export type TranslationPartner = {
+  id: string;
+  slug: string;
+  kind: string;
+  lang: ReadingLang;
+  title: string;
+  /** Whether this partner is the original of the group. */
+  original: boolean;
+};
+
+/**
+ * FR-19: the other LISTED works of a translation group (published, not in Trash), from the
+ * allow-listed catalogue: titles and addresses only, never text. A protected partner's link
+ * leads to its landing page. Cached as `anon`; publishing, withdrawing or linking expires it.
+ */
+export async function getTranslationPartners(
+  workId: string,
+  group: string,
+): Promise<TranslationPartner[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.catalogue);
+  cacheTag(cacheTags.work(workId));
+  const { data, error } = await createSupabasePublicClient().rpc("catalogue_works", {});
+  if (error) throw new Error("Could not load the translations");
+  return data
+    .filter((row) => row.translation_group === group && row.id !== workId)
+    .filter((row) => row.title && row.published_at)
+    .map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      kind: row.kind,
+      lang: row.lang,
+      title: row.title,
+      original: row.id === group,
+    }))
+    .sort((a, b) => Number(b.original) - Number(a.original) || a.lang.localeCompare(b.lang));
+}
+
+/** getTranslationPartners for a page: none when not linked; on any failure, none. */
+export const loadTranslationPartners = (
+  workId: string,
+  group: string | null,
+): Promise<TranslationPartner[]> =>
+  group ? getTranslationPartners(workId, group).catch(() => []) : Promise.resolve([]);
