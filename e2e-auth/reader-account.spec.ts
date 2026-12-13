@@ -21,6 +21,9 @@ test.describe.configure({ mode: "serial" });
 
 const MAILPIT = "http://127.0.0.1:54324";
 const stamp = Date.now();
+// Unique per run and browser: a run that stops before its account deletion must not leave a
+// comment that the next browser's deletion check would mistake for its own.
+const COMMENT = `Placeholder comment ${stamp} (fabricated).`;
 const reader = {
   email: `e2e-reader-${stamp}@example.com`,
   password: `Placeholder${stamp % 1000}Aa`,
@@ -72,6 +75,9 @@ async function fillSignIn(page: Page, locale: "ne" | "en", email: string, passwo
 }
 
 async function axe(page: Page) {
+  // After a Server Action the page's metadata may still be streaming in; check the page as a
+  // reader finds it, with its title.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -569,11 +575,11 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     .locator('[data-testid="comments"][data-ready]')
     .getByTestId("comment-form")
     .last();
-  await commentForm.locator("textarea").fill("Placeholder comment (fabricated).");
+  await commentForm.locator("textarea").fill(COMMENT);
   await commentForm.getByRole("button", { name: "Post" }).click();
   await expect(
     page.locator('[data-testid="comment"][data-own]').filter({
-      hasText: "Placeholder comment (fabricated).",
+      hasText: COMMENT,
     }),
   ).toBeVisible();
   // A visitor: no cookies, no session.
@@ -583,7 +589,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     await visitor.dispose();
     return html;
   };
-  expect(await visitorPage()).toContain("Placeholder comment (fabricated).");
+  expect(await visitorPage()).toContain(COMMENT);
   sql(`insert into public.reactions (work_id, user_id, kind)
        values (${quote(workId)}, ${quote(userId)}, 'loved')`);
 
@@ -604,9 +610,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   expect(data.account).toMatchObject({ id: userId, email: reader.email });
   expect(data.profile.display_name).toBe(renamed);
   expect(data.settings.preferred_locale).toBe("ne");
-  expect(data.comments.map((comment) => comment.body)).toEqual([
-    "Placeholder comment (fabricated).",
-  ]);
+  expect(data.comments.map((comment) => comment.body)).toEqual([COMMENT]);
   expect(data.reactions.map((reaction) => reaction.kind)).toEqual(["loved"]);
   const anonymous = await page.context().browser()!.newContext();
   const refused = await anonymous.request.get("/en/account/export", { maxRedirects: 0 });
@@ -695,7 +699,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await expect(page).toHaveURL(/\/en\/account\/sign-in\?deleted=1$/);
   await expect(page.getByTestId("account-deleted")).toBeVisible();
   // The deleted reader's comment is gone from the public page at once (cache expired).
-  expect(await visitorPage()).not.toContain("Placeholder comment (fabricated).");
+  expect(await visitorPage()).not.toContain(COMMENT);
   expect(await accessTokenFromCookies(page.context())).toBeNull();
 
   const id = quote(userId);
