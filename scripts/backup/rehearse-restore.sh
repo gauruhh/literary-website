@@ -28,6 +28,9 @@ umask 077
 here="$(cd "$(dirname "$0")" && pwd)"
 inbox="${INBOX:-rehearsal-inbox}"
 cli="${SUPABASE_CLI:-supabase@3.5.0}"
+# Every psql below (also inside restore-db.sh and fetch-originals.sh) reports errors by SQLSTATE
+# only: a failed restore must not print a row's values into the public log.
+export PSQLRC="$here/psqlrc-quiet"
 [[ "$inbox" =~ ^[a-z0-9][a-z0-9-]{2,62}$ ]] || { echo "::error::Invalid inbox bucket name"; exit 1; }
 [[ -n "${W:-}" && -d "$W" ]] || { echo "::error::No private work area"; exit 1; }
 [[ -f "${ONE_TIME_IDENTITY:-}" ]] || { echo "::error::No one-time identity"; exit 1; }
@@ -104,7 +107,8 @@ awk -F'|' '{ split($1, a, "."); n[a[1]]++; r[a[1]] += $2 }
 [[ "$ok" == 0 ]] || { echo "::error::The restored database differs from the source"; exit 1; }
 
 # ── 6. Access control ─────────────────────────────────────────────────────────────────────
-psql "$TARGET_DB_URL" -q -f "$here/access-probes.sql"
+# The probes' own messages carry counts only, so they keep their normal wording here.
+PSQLRC=/dev/null psql "$TARGET_DB_URL" -q -f "$here/access-probes.sql"
 
 # ── 7. Media ──────────────────────────────────────────────────────────────────────────────
 "$here/restore-media.sh" "$W/media"

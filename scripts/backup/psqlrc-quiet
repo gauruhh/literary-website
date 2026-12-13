@@ -1,0 +1,4 @@
+-- psql start-up file for the Option B rehearsal (PSQLRC): on any error, print only the severity
+-- and SQLSTATE code. Default messages can carry row values (DETAIL, CONTEXT of COPY, invalid
+-- input), and the rehearsal's log is public. SHOW_CONTEXT has no effect at this verbosity.
+\set VERBOSITY sqlstate

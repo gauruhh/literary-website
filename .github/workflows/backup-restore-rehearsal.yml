@@ -210,6 +210,21 @@ jobs:
           ro scripts/backup/drill-fingerprint.sql > "$W/after-second.txt"
           cmp -s "$W/before-second.txt" "$W/after-second.txt"
           echo "a second rehearsal on the restored target was refused and changed nothing"
+      - name: Failed statements print no values (the rehearsal's quiet error mode)
+        run: |
+          marker=QuietErrorMarker7731
+          quiet() { PSQLRC=scripts/backup/psqlrc-quiet psql "$LOCAL_DB" -v ON_ERROR_STOP=1 "$@"; }
+          # An invalid value, a duplicate key (DETAIL names the key) and a failing COPY row
+          # (CONTEXT quotes the line): each must fail and report its SQLSTATE only.
+          if quiet -c "select '$marker'::uuid" > "$W/q1.log" 2>&1; then exit 1; fi
+          if quiet -c "create temp table q (k text primary key); insert into q values ('$marker'), ('$marker')" > "$W/q2.log" 2>&1; then exit 1; fi
+          if printf '%s\tnot-a-number\n' "$marker" | quiet -c "create temp table c (k text, n int)" -c "copy c from stdin" > "$W/q3.log" 2>&1; then exit 1; fi
+          grep -q '22P02' "$W/q1.log" && grep -q '23505' "$W/q2.log" && grep -q '22P02' "$W/q3.log"
+          if grep -q "$marker" "$W"/q1.log "$W"/q2.log "$W"/q3.log; then echo "::error::a failed statement printed a value"; exit 1; fi
+          # Control: without the start-up file psql does print the value (so the test can fail).
+          PSQLRC=/dev/null psql "$LOCAL_DB" -c "select '$marker'::uuid" > "$W/q0.log" 2>&1 || true
+          grep -q "$marker" "$W/q0.log"
+          echo "quiet error mode: 3 failing statements reported by SQLSTATE only, no value printed (control printed it)"
       - name: Credentials never reach the log (fake values, simulated failures)
         run: scripts/backup/test-credential-hiding.sh 127.0.0.1:54322
 
@@ -272,6 +287,7 @@ jobs:
       - name: Source fingerprints (development project, read-only)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PSQLRC: scripts/backup/psqlrc-quiet # errors by SQLSTATE only
         run: |
           scripts/backup/check-db-url.sh
           ro() { psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q \
@@ -294,6 +310,7 @@ jobs:
         run: |
           scripts/backup/check-db-url.sh # masks the source in this step too
           SUPABASE_DB_URL="$TARGET_DB_URL" scripts/backup/check-db-url.sh # and the target
+          umask 077
           printf '%s\n' "$ONE_TIME_AGE_IDENTITY" > "$W/one-time-key.txt"
           unset ONE_TIME_AGE_IDENTITY
           grep -q '^AGE-SECRET-KEY-PQ-1' "$W/one-time-key.txt" || { echo "::error::REHEARSAL_AGE_IDENTITY is not a post-quantum age identity"; exit 1; }
@@ -301,6 +318,7 @@ jobs:
       - name: The source was not changed (read-only fingerprint again)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PSQLRC: scripts/backup/psqlrc-quiet
         run: |
           scripts/backup/check-db-url.sh
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' \
