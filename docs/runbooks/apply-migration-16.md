@@ -46,7 +46,7 @@ These are repeated just before you apply.
 | Check | Result |
 |---|---|
 | Final file passes in CI | Database 49104508910 ✅ (926 pgTAP tests, lint, types); PR #13 (commit 9d82a45 plus the E2E fix): Database 49108279680 ✅, CI 49108279676 ✅, Admin auth 49108279702 Chromium + WebKit **168 passed, 3 skipped (the known Chromium-only measurements), 0 failed**, including all seven FR-07/FR-19 journeys; Firefox: the known finding-7 crash only (`reader-account.spec.ts:87`; 18 passed, 8 did not run) |
-| Image-only change (owner, 2026-12-14) | The file changed (new SHA-256 above): image-only works and chapters are publishable. **The CI runs above predate it; the re-run on the final file is pending**, and this row will record it |
+| Image-only change (owner, 2026-12-14) | The file changed (new SHA-256 above): image-only works and chapters are publishable. Re-verified on the final file (commit e4c679f): Database 49134852224 ✅ (938 pgTAP tests, lint, generated types unchanged); Admin auth on 41e00a8 (same migration file): Chromium and WebKit 168 passed, Firefox only the known finding 7; CI 49132731955 ✅ |
 | Pre-migration Backup | *to run* (manual, with originals) |
 | Preconditions reconfirmed | *after the Backup* |
 

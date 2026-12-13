@@ -137,7 +137,7 @@ visitors: pgTAP 140 checks this before publication and again after a draft-only 
 | Check | Result |
 |---|---|
 | pgTAP on CI's local stack | Database run 49104508910: 16 files, **926 tests, all pass** (including 140 figures, 150 translations and the updated 010 schema guards); db lint clean; generated types committed unchanged |
-| Image-only change (2026-12-14) | The file changed after these runs: both publish functions check figures before the blank test. **Re-verification on CI's local stack is pending** (pgTAP, lint, types, Admin auth); results are recorded in the runbook before you are asked to apply it |
+| Image-only change (2026-12-14) | The file changed after these runs: both publish functions check figures before the blank test. Re-verified on the final file: Database 49134852224 ✅ (938 pgTAP tests, lint, types); Admin auth Chromium and WebKit 168 passed, Firefox only finding 7 (details in the runbook) |
 | Earlier suites unchanged | 000–130 pass in the same run |
 | Unit tests | 49 files, 475 tests pass locally (model, renderer, export, reading time, catalogue, refusals, translation errors, JSON-LD) |
 | E2E | `e2e-auth/figures-translations.spec.ts`, Admin auth 49108279702: Chromium + WebKit 168 passed, 0 failed (all seven FR-07/FR-19 journeys). The first run (49106569808) failed one FR-19 test because of a defect in the test itself: a browser-side closure used a Node variable. It was fixed by passing the value in; the application was not changed. Firefox: the known finding 7 only |
