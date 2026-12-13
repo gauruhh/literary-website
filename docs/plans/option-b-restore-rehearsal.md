@@ -36,7 +36,7 @@ No real backup has yet been restored into a hosted database.
 | P4 | Restore tools: `psql` and the AWS CLI | Not on the laptop (measured 2026-12-12); **present on GitHub runners**, hence the runner option |
 | P5 | A rehearsal workflow `backup-restore-rehearsal.yml` (manual-only), written by Claude and proven first on fabricated data in CI | To be written after approval (about half a day) |
 | P6 | About 50 MB free on the laptop for the opened files | Available (2.7 GB free) |
-| P7 | Dependabot #7 (actions v7) settled, so the rehearsal runs on the same action versions as the backup | In progress |
+| P7 | Dependabot #7 (actions v7) settled, so the rehearsal runs on the same action versions as the backup | Done: merged 2026-12-13; Backup 48994253395 and restore test 48994256135 passed on v7 |
 
 ## 3. Procedure (recommended: open on the laptop, restore on a runner)
 
