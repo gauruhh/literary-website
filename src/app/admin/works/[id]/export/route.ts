@@ -100,7 +100,7 @@ export async function GET(request: Request, { params }: RouteContext<"/admin/wor
     supabase
       .from("works")
       .select(
-        "id, slug, kind, lang, status, published_at, published_version, title, published_doc, work_drafts(title, doc, version)",
+        "id, slug, kind, lang, status, published_at, published_version, title, published_doc, translation_group, work_drafts(title, doc, version)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -141,6 +141,22 @@ export async function GET(request: Request, { params }: RouteContext<"/admin/wor
     return new Response("The export could not be prepared.", { status: 500, headers });
   }
   const withMedia = new URL(request.url).searchParams.get("format") === "entries";
+  // FR-19: the other works of its translation group (metadata only).
+  const group = row.translation_group;
+  const linked = group
+    ? await supabase.from("works").select("id, slug, lang").eq("translation_group", group)
+    : null;
+  if (linked?.error) {
+    return new Response("The export could not be prepared.", { status: 500, headers });
+  }
+  const translations = (linked?.data ?? [])
+    .filter((work) => work.id !== row.id)
+    .map((work) => ({
+      id: work.id,
+      slug: work.slug,
+      lang: work.lang,
+      role: work.id === group ? ("original" as const) : ("translation" as const),
+    }));
 
   const input = {
     work: {
@@ -178,6 +194,7 @@ export async function GET(request: Request, { params }: RouteContext<"/admin/wor
     exportedAt,
     media,
     mediaIncluded: withMedia,
+    translations,
   };
   const date = exportedAt.toISOString().slice(0, 10).replaceAll("-", "");
   const filename = `${row.slug}-${date}.zip`;

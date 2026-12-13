@@ -64,6 +64,11 @@ export type ExportInput = {
   media?: ExportMedia[];
   /** Whether the media files themselves are in this archive (only when the browser adds them). */
   mediaIncluded?: boolean;
+  /**
+   * FR-19: the works linked with this one as translations (ids, addresses, languages and
+   * roles only; never their text, which is exported with each work).
+   */
+  translations?: { id: string; slug: string; lang: string; role: "original" | "translation" }[];
 };
 
 export const EXPORT_FORMAT = "literary-website-export/1";
@@ -210,6 +215,7 @@ export function buildExportEntries(input: ExportInput): ZipEntry[] {
       folder: chapterFolder(chapter),
     })),
     files,
+    ...(input.translations?.length ? { translations: input.translations } : {}),
     ...(input.media?.length
       ? { mediaIncluded: Boolean(input.mediaIncluded), media: input.media }
       : {}),

@@ -113,6 +113,31 @@ describe("buildExportEntries", () => {
     expect(manifest.files).toContain("draft/work.json");
     expect(byName.get("README.txt")).toContain("Published version: 4");
   });
+  it("lists translation links in the manifest only when there are any (FR-19)", () => {
+    expect(JSON.parse(byName.get("manifest.json")!).translations).toBeUndefined();
+    const linked = buildExportEntries({
+      ...input,
+      translations: [
+        {
+          id: "00000000-0000-4000-8000-0000000000f1",
+          slug: "placeholder-en",
+          lang: "en",
+          role: "translation",
+        },
+      ],
+    });
+    const manifest = JSON.parse(
+      linked.find((entry) => entry.name === "manifest.json")!.data as string,
+    );
+    expect(manifest.translations).toEqual([
+      {
+        id: "00000000-0000-4000-8000-0000000000f1",
+        slug: "placeholder-en",
+        lang: "en",
+        role: "translation",
+      },
+    ]);
+  });
 });
 
 describe("export of a manga work (M5)", () => {
