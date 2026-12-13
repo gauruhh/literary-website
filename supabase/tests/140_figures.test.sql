@@ -272,7 +272,8 @@ select throws_ok($$ select public.publish_work('f7000000-0000-0000-0000-00000000
                     tests.f7_version('f7000000-0000-0000-0000-0000000000b4')) $$,
   '22023', 'There is no text to publish.', 'a document with no text and no image is still refused');
 select tests.as_owner();
-select is((select status::text from public.works where id = 'f7000000-0000-0000-0000-0000000000b4'), 'draft',
+select ok((select published_doc = tests.doc() and cardinality(published_media_ids) = 0
+            from public.works where id = 'f7000000-0000-0000-0000-0000000000b4'),
   'refused image-only publications changed nothing');
 
 select tests.f7_set_draft('f7000000-0000-0000-0000-0000000000b4',
