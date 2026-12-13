@@ -96,7 +96,7 @@ owner.
 | Abuse prevention | ◐ | Database limits (comments, edits, reactions, key attempts), validation, honeypot, email verification ✅; Turnstile ⏸ pre-launch decision |
 | Personal data export and account deletion | ◐ | NFR-08; Chromium and WebKit ✅; part of the Firefox-crashing C2 journey |
 | Protected literary works | ✅ (CI) / ◐ (hosted) | Section D |
-| Bilingual (Nepali default, English) | ◐ | FR-19 ✅; Nepali wording review outstanding (OI-08, 241 strings plus the new Protected namespace); translation linking via `translation_group` |
+| Bilingual (Nepali default, English) | ◐ | FR-19 interface ✅; **correction 2026-12-13: translation links between works were never implemented (audit A2); `translation_group` is an unused column, not a feature**; Nepali wording review outstanding (OI-08, 241 strings plus the new Protected namespace); translation linking via `translation_group` |
 | Dark and light modes | ✅ | FR-18 |
 | Responsive layouts | ✅ | FR-20; reflow at 320 px tested on every template |
 | SEO | ◐ | NFR-05: metadata, JSON-LD, sitemap, robots, hreflang and a static sharing image ✅; **site deliberately `noindex`** until Phase 8 (OI-13); per-work images deferred |

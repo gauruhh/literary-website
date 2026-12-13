@@ -1,9 +1,9 @@
 # Database
 
-> Status (reconciled 2026-12-12): **all 15 migration files (numbered 1–14; 10a and 10b are
+> Status (reconciled 2026-12-13): **all 16 migration files (numbered 1–15; 10a and 10b are
 > separate files) applied to the development project by the owner** and each verified
-> read-only by Claude (runbooks in `docs/runbooks/apply-*.md`). The last is migration 14
-> (protected works), applied 2026-12-12. Production does not exist yet. Supabase MCP stays
+> read-only by Claude (runbooks in `docs/runbooks/apply-*.md`). The last is migration 15
+> (visitor analytics), applied 2026-12-13. Production does not exist yet. Supabase MCP stays
 > read-only; only the owner applies migrations. Section 1 records the project as found before
 > the first apply.
 
@@ -59,6 +59,7 @@
 | 12 | `20261210120000_public_work_media` (Phase 4; applied 2026-12-10, `docs/runbooks/apply-migration-12.md`) | `work_served_media` (cover and PDF a visitor may load; PDF download permission, FR-11) |
 | 13 | `20261211120000_reader_engagement` (Phase 5 C2/C4/C5; applied 2026-12-10, `docs/runbooks/apply-migration-13.md`) | Post-moderated comments, edits and reports; database limiter `private.take_rate` with its own `private.rate_events` table (OI-21); own-account export and deletion; avatars |
 | 14 | `20261212120000_protected_works` (Phase 5 C7; applied 2026-12-12, `docs/runbooks/apply-migration-14.md`; ADR-029) | `works.access_level` (`public`, `protected`); row-level protection through `private.can_read_work`; allow-listed `catalogue_works()`; private `work_access_keys` (bcrypt), `work_access_grants`, `work_key_failures`; key redemption with database limits, alert and pause; admin access functions (aal2, audited) |
+| 15 | `20261213120000_analytics` (Phase 6; applied 2026-12-13, `docs/runbooks/apply-migration-15.md`; ADR-031) | Six `private` tables: `analytics_salts` and `analytics_visitors` (daily salt and daily identifiers, deleted after 2 days, **excluded from backups**), `analytics_visitor_works`, and the aggregates `analytics_daily`, `analytics_site_daily`, `analytics_referrers_daily` (kept 25 months). `record_visit` (the only function `anon` may call besides the catalogue and served-media functions), six administrator-only reading functions, purge and health checks; no extension, no cron |
 
 ### Enums
 `app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·
@@ -110,8 +111,9 @@ administrator. Editing a published work's draft changes nothing public until `pu
 `comment.moderated`), readable by the aal2 admin, never updatable or deletable through the API.
 
 ### Deferred to later phases
-`analytics_daily` and the view RPC (Phase 6), tags (Should), scheduled publishing (after V1,
-owner) and revision pruning (not scheduled). **No automatic purge:** works and chapters stay in
+Tags (Should), scheduled publishing (after V1, owner), **translation links between works
+(`works.translation_group` exists since migration 3 but nothing sets or reads it: FR-19 reopened
+by the 2026-12-13 audit)** and revision pruning (not scheduled). **No automatic purge:** works and chapters stay in
 Trash until the administrator deletes them permanently with an explicit confirmation (owner,
 M4). Avatar upload shipped in Phase 5 (C2b).
 
@@ -136,6 +138,8 @@ M4). Avatar upload shipped in Phase 5 (C2b).
 | `public.trash_work` / `restore_work` / `purge_work(id, slug)` · `trash_section` / `restore_section` / `purge_section(id, slug)` (M4) | invoker | Trash hides and unpublishes (snapshot kept); restore returns a draft (a chapter goes to the end); permanent deletion only from Trash with the web address repeated |
 | `public.publish_collection` / `unpublish_collection` · `add_collection_item` / `remove_collection_item` / `move_collection_item` (M4) | invoker | Collections and series; entries appended, removed with renumbering, moved by swapping with the nearest neighbour; collection row locked |
 | `public.save_manga_draft` · `confirm_manga_import` · `move_manga_page` · `admin_media_details` · `media_storage_usage` (10b) | invoker | aal2 admin only. Manga drafts (version-checked), import confirmation, audited page moves, private media details, storage use per bucket. From 10b, `move_section` and `move_collection_item` call private definer helpers that swap and write the audit entry together (OI-30) |
+| `public.record_visit(...)` (15) | invoker over a definer | Visitor beacon intake from `/v`: validated fields and an HMAC pre-hash only (no address or user agent); daily salt and identifier in `private`; protected reads only with `can_read_work`. Executable by `anon` and `authenticated` |
+| `public.analytics_days` · `analytics_works` · `analytics_work_days` · `analytics_pages` · `analytics_referrers` · `analytics_health` (15) | invoker over definers | aal2 administrator only (visitors and readers get 42501); aggregates for the dashboard and CSV; opening the dashboard also runs the purge (D6) |
 | triggers | | new user → profile; comment/reaction guards; engagement counters; audit |
 
 ## 5. RLS policy matrix (as implemented and tested)
@@ -153,7 +157,7 @@ M4). Avatar upload shipped in Phase 5 (C2b).
 | `reactions` | no grant | own; INSERT on readable works (limited, 13); DELETE own | as reader | SELECT all |
 | `comment_reports` | no grant | own; INSERT on visible approved comments | as reader | SELECT, DELETE |
 | `work_engagement` | SELECT for readable works | same | same | SELECT all |
-| `private.*` tables (`rate_events`, `work_access_keys`, `work_access_grants`, `work_key_failures`) | not exposed (schema not in the Data API), RLS on, no grants | same | same | only through definer functions |
+| `private.*` tables (`rate_events`, `work_access_keys`, `work_access_grants`, `work_key_failures`; the six `analytics_*` tables, 15) | not exposed (schema not in the Data API), RLS on, no grants | same | same | only through definer functions |
 | `audit_log` | no grant | 0 rows | 0 rows | SELECT only |
 
 ## 6. Storage (migration 7)
@@ -161,7 +165,7 @@ M4). Avatar upload shipped in Phase 5 (C2b).
 | Bucket | Public URL | Limit | Types | Policies |
 |---|---|---|---|---|
 | `media-private` | no | 50 MiB | jpeg, png, webp, avif, pdf | aal2 admin only (read/write); served via signed URLs |
-| `media-public` | yes | 50 MiB | jpeg, png, webp, avif, pdf | Download by URL for anyone; API list/write aal2 admin only |
+| `media-public` | **no** since migration 11 (was yes) | 50 MiB | jpeg, png, webp, avif, pdf | Unused and empty: made private and unwritable in migration 11 (OI-34 N4); nothing is promoted to it (ADR-008 superseded) |
 | `avatars` | yes | 1 MiB | jpeg, png, webp | One object per reader, `avatars/{own id}/avatar.{jpg,png,webp}` (caps each reader's storage use) |
 
 SVG and HTML are not accepted (XSS via uploads); the server also sniffs bytes (ST-09, Phase 3).
@@ -169,9 +173,14 @@ SVG and HTML are not accepted (XSS via uploads); the server also sniffs bytes (S
 `anon` has no policy on `storage.objects`, so it cannot list any bucket or read private objects (ST-07).
 
 ## 7. Search
-`publish_work` builds `search_tsv`: weighted title (A) and excerpt (B) plus body text, extracted
-from the ProseMirror JSON (`$.**.text`), using the `nepali` config, `english`, or both for `mixed`.
-GIN index on `search_tsv`; trigram index on `title`.
+**V1 search does not use the database (ADR-030):** `/search` matches catalogue fields in server
+TypeScript, from the cached catalogue (`catalogue_works()`) and published collections. Visitors'
+queries never reach SQL.
+
+Prepared for body-text search after V1 (not used yet): `publish_work` builds `search_tsv`, the
+weighted title (A) and excerpt (B) plus body text, extracted from the ProseMirror JSON
+(`$.**.text`) with the `nepali` config, `english`, or both for `mixed`. GIN index on `search_tsv`;
+trigram index on `title`. Protected works' text must never be matched (FR-29).
 
 ## 8. Environments, testing, types and backups
 

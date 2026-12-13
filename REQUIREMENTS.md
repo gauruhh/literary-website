@@ -1,7 +1,7 @@
 # Requirements
 
 > Status: **Approved baseline** (plan and stack approved by the owner 2026-12-02), amended by later
-> owner decisions recorded inline · Last reconciled: 2026-12-12 (implementation status: ROADMAP.md)
+> owner decisions recorded inline · Last reconciled: 2026-12-13, after the Phase 0–6 audit (implementation status: ROADMAP.md)
 > Working name: *(undecided)*. Use the placeholder `{{SITE_NAME}}` in code and copy until a name is chosen.
 
 ## 1. Product statement
@@ -45,7 +45,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-06 | Private administrator dashboard (works, collections, series, media, comments, analytics). | Must |
-| FR-07 | Rich-text editor (TipTap) with literary blocks: verse/stanza, section break, epigraph, dedication, footnote, image with caption, pull quote. | Must |
+| FR-07 | Rich-text editor (TipTap) with literary blocks: verse/stanza, section break, epigraph, dedication, footnote, image with caption, pull quote. **Image with caption not yet implemented: reopened by the owner 2026-12-13 (audit A1), mandatory for V1; plan `docs/plans/fr-07-image-with-caption.md`.** | Must |
 | FR-08 | Private drafts with **automatic saving** (debounced, plus on blur/visibility change) and visible save state; recoverable revision history. | Must |
 | FR-09 | Publish, edit (without affecting the live version until republished), unpublish, schedule (Should; **deferred to after V1**, owner 2026-12-03, confirmed 2026-12-12) and delete (Trash, then permanent deletion only by the administrator with explicit confirmation; nothing is purged automatically, owner M4 2026-12-03). | Must |
 | FR-10 | Image and PDF uploads with validation, size limits, metadata stripping and responsive variants. | Must |
@@ -64,7 +64,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 |---|---|---|
 | FR-16 | Privacy-conscious first-party visitor analytics and per-publication statistics (views, reads, reactions, comments). | Must |
 | FR-18 | Dark and light modes, defaulting to the OS preference, persisted per device (and per account when signed in). | Must |
-| FR-19 | Nepali (**default**) and English **interface** localisation; each work declares its own content language; works may be linked as translations of each other. | Must |
+| FR-19 | Nepali (**default**) and English **interface** localisation; each work declares its own content language; works may be linked as translations of each other. **Translation links not yet implemented: reopened by the owner 2026-12-13 (audit A2), mandatory for V1; plan `docs/plans/fr-19-translation-links.md`.** | Must |
 | FR-20 | Responsive design for mobile, tablet and desktop. | Must |
 | FR-22 | Search across published works (title, excerpt, body) in Nepali and English. **Basic literary search is in V1** (owner, 2026-12-12): title and catalogue metadata in Nepali and English; protected works found only through their public catalogue information. Body-text search is **deferred until after V1** (owner, 2026-12-13); the catalogue-field search is implemented (`docs/plans/fr-22-search.md`). | Should (V1: basic) |
 | FR-23 | RSS/Atom feed of published works. **Deferred to after V1** (owner, 2026-12-12). | Could |
@@ -73,7 +73,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 
 | ID | Area | Requirement (measurable) |
 |---|---|---|
-| NFR-01 | Performance | LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75 on a mid-range mobile on 4G (Lighthouse "Slow 4G" + real-user Web Vitals). |
+| NFR-01 | Performance | LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75 on a mid-range mobile on 4G (lab "Slow 4G" + real-user Web Vitals). LCP and CLS are measured in the lab today; **INP and real-user verification are assigned to Phase 8** (owner, 2026-12-13; criteria in ROADMAP Phase 8). |
 | NFR-02 | Performance | Reading pages ship ≤ 120 KB compressed JS on first load; the editor and PDF viewer are lazy-loaded and excluded from reader bundles. **V1 application (owner, 2026-12-10/12):** enforced limits JS ≤ 160 KB and fonts ≤ 205 KB (230 KB on Nepali work pages); 120 KB JS stays the long-term objective, not yet met (ROADMAP OI-02, OI-41). |
 | NFR-03 | Accessibility | WCAG 2.2 AA: zero serious/critical axe violations on all page templates; full keyboard operation; visible focus; contrast ≥ 4.5:1 for body text in both themes. |
 | NFR-04 | Typography | Nepali text renders in Noto Serif Devanagari with correct conjuncts; no line-break or whitespace normalisation of verse. |
@@ -100,7 +100,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | SR-09 | Secrets only in environment variables; `.env*` git-ignored; service-role key never shipped to the browser or used in reader-facing code paths. |
 | SR-10 | Admin account requires MFA (TOTP); admin database writes require an `aal2` session. |
 | SR-11 | Security headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. |
-| SR-12 | Versioned SQL migrations; documented backup and restore procedure tested at least once before launch. |
+| SR-12 | Versioned SQL migrations; documented backup and restore procedure tested at least once before launch. **Met 2026-12-13:** hosted restoration rehearsal (Option B) passed; repeat before launch if the backups change materially. |
 | SR-13 | Audit log of admin actions (publish, unpublish, delete, moderation). |
 | SR-14 | **Untrusted rich media** (owner, 2026-12-03): interactive HTML manga runs only in a sandboxed context that cannot reach the site's cookies, storage, session or APIs (separate origin or opaque-origin sandbox, its own restrictive CSP, no network access beyond its own files). SVG shown inline is sanitised to an allow-list (no scripts, event handlers, external references or `foreignObject`); otherwise SVG is shown only as an image. Unpublished media and previews are reachable only by the aal2 administrator (private bucket, short-lived signed URLs), never cached publicly or indexed. |
 

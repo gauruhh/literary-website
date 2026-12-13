@@ -1,7 +1,8 @@
 # Architecture
 
-> Status: **Proposed — awaiting approval** · Last updated: 2026-12-02
-> Versions were verified on 2026-12-02 against GitHub releases, the npm registry and Context7 docs. Re-verify at scaffold time.
+> Status: **Approved** (plan and stack approved by the owner 2026-12-02); reconciled with the
+> implementation 2026-12-13 (Phase 0–6 audit, `docs/status/2026-12-13-phase-0-6-completion-audit.md`).
+> Versions were verified on 2026-12-02; the installed versions are pinned in `package.json`.
 
 ## 1. System overview
 
@@ -13,7 +14,7 @@
    ├─ proxy.ts ............ i18n routing · Supabase session refresh · optimistic /admin gate · security headers
    ├─ Server Components ... public reading pages (cached; invalidated by tag on publish)
    ├─ Server Actions ...... admin mutations, comments, reactions, autosave (zod-validated)
-   ├─ Route Handlers ...... analytics beacon, upload finalisation, RSS, sitemap, OG images
+   ├─ Route Handlers ...... analytics intake (/v), media (publication-aware), account export, sitemap, robots
    └─ Client islands ...... editor (lazy), PDF viewer (lazy), manga reader, theme toggle, reactions
    │
    ▼
@@ -103,24 +104,26 @@ Server-only modules import `server-only` so they fail the build if bundled for t
 - Authorisation on the server uses `supabase.auth.getClaims()`, which verifies the JWT signature with the project's asymmetric signing keys. Sensitive admin actions use `getUser()`, which also confirms the session hasn't been revoked. `getSession()` is never trusted on the server.
 - The admin role lives in `public.user_roles`. A **Custom Access Token Hook** copies it into the JWT (`user_role`) for cheap optimistic checks in `proxy.ts`. RLS checks the **table** through `public.is_admin()` (security definer, `search_path=''`), so revoking the role takes effect immediately.
 - Admin writes additionally require `(auth.jwt()->>'aal') = 'aal2'` (TOTP MFA).
-- Public signup creates readers only. Signup and comments are protected by Turnstile, and Supabase Auth's built-in rate limits apply.
+- Public signup creates readers only. Comments, edits, reactions and key attempts are limited in the database (ADR-011 revised), a honeypot and email verification apply, and Supabase Auth's built-in rate limits apply. Turnstile is approved in principle; its activation is a pre-launch decision (`docs/security/turnstile-review.md`).
 
-### 4.5 Analytics (privacy-first, first-party)
-- The beacon sends `{workId?, path, referrerHost?, event: 'view'|'read'}`. `'read'` fires after 60% scroll depth plus a minimum dwell time.
-- The server derives `visitor_hash = sha256(daily_secret ‖ ip ‖ ua ‖ date)` in memory, uses it only to dedupe within the day, and **never stores IP or UA**. The daily secret rotates and is not retained, so hashes can't be linked across days.
-- Bots are filtered by UA heuristics. `DNT`/`Sec-GPC` are honoured, which skips the unique-visitor counting.
-- Events are aggregated into `analytics_daily (day, work_id, path, views, uniques, reads)` and raw events are not kept.
+### 4.5 Analytics (privacy-first, first-party): as built in Phase 6 (ADR-031)
+- A small inline beacon sends one `view` after load and one `read` when the end of the text first comes into view (an **estimated read**). Nothing is sent without JavaScript, on `/admin`, during prefetch, or with DNT or GPC set.
+- `/v` validates the body (page kind, ids, interface language, referrer host), ignores bots, prefetch, DNT/GPC, other origins and the administrator, and computes an **HMAC-SHA-256 pre-hash** of address and user agent with a server-only key. The database never receives an address or user agent.
+- `public.record_visit` combines the pre-hash with a **daily random salt** kept only in the database (Kathmandu days, deleted after 2 days, excluded from backups) and writes aggregates only: views, visitor-days, estimated reads and referrer hosts per day. Protected works count landing views, and reads only for a reader with a current grant.
+- Aggregates are kept 25 months. The dashboard labels every figure as an estimate and never calls visitor-days unique visitors.
 
 ## 5. Rendering & caching strategy
 
 | Page | Strategy |
 |---|---|
-| Home, listings, work pages, collections, series | Static/cached at the data layer with tag-based invalidation on publish/unpublish/edit |
-| Comments list | Cached per work, tag `comments:{workId}`, invalidated on moderation |
-| Reactions counts | Cached with short revalidation (60 s); my-reaction state is client-side |
+| Home, listings, work pages, collections, series | Data cached with tag-based invalidation on publish/unpublish/edit (ADR-028). **Work pages render per request** and are sent `private, no-cache, no-store` to every visitor (since Phase 3 M4); page-level CDN caching is OI-42 (Phase 8) and may never weaken protected-work access, revocation or reader privacy |
+| Protected-work reading pages (`/account/read/...`) | Dynamic, private, never stored (ADR-029) |
+| Search | Dynamic, `no-store`, `noindex` (ADR-030) |
+| Comments list and reaction counts (public works) | Cached per work (`cacheLife("hours")`, tag `engagement:{workId}`), expired on every comment, edit, moderation action and reaction; the reader's own reactions and comment state are client-side |
+| Comments and reactions of protected works | Read per request with the reader's session (RLS), never cached (ADR-029) |
 | Account pages, /admin | Dynamic, `noindex`, `Cache-Control: private, no-store` |
 
-Next 16's Cache Components (`'use cache'`, `cacheTag`) is the intended mechanism. The exact API surface is verified in Phase 1 against the v16.4 docs before use.
+Next 16's Cache Components (`'use cache'`, `cacheTag`) is the mechanism in use (verified in Phase 1).
 
 ## 6. Architecture Decision Records (summary)
 
@@ -129,18 +132,18 @@ longer designs are in `docs/plans/` and each ADR row points to them).
 
 | ADR | Decision | Rationale | Status |
 |---|---|---|---|
-| 001 | Next.js 16.4 App Router on Node 26 LTS, deployed to Vercel | Stable, supported, matches proposal; Node 26 is current Active LTS and Vercel default | Proposed |
-| 002 | Supabase is the system of record; RLS is the authorisation boundary | Defence in depth: app bugs cannot leak drafts | Proposed |
-| 003 | Single-admin model via `user_roles` + `is_admin()`; JWT claim only for optimistic routing | Immediate revocation; avoids stale-JWT trust | Proposed |
+| 001 | Next.js 16.4 App Router on Node 26 LTS, deployed to Vercel | Stable, supported, matches proposal; Node 26 is current Active LTS and Vercel default | Accepted and implemented (Next.js 16.4, Node 26). Hosting platform confirmed at deployment (Phase 8) |
+| 002 | Supabase is the system of record; RLS is the authorisation boundary | Defence in depth: app bugs cannot leak drafts | Accepted and implemented (every table has RLS; pgTAP in CI) |
+| 003 | Single-admin model via `user_roles` + `is_admin()`; JWT claim only for optimistic routing | Immediate revocation; avoids stale-JWT trust | Accepted and implemented (Phase 2, Phase 3 M1) |
 | 004 | Store content as **validated TipTap/ProseMirror JSON**; separate draft and published copies (refined by ADR-020) | Lossless verse formatting; safe rendering; edit-without-unpublish | Accepted |
-| 005 | Render content JSON → React elements on the server with an allow-listed node/mark map; never `dangerouslySetInnerHTML` for content | Eliminates stored-XSS class without a sanitiser dependency | Proposed |
-| 006 | Custom `verse` node (lines and stanzas) with `white-space: pre-wrap` in addition to TipTap's paragraph | Exact preservation of line breaks/indentation in poems | Proposed |
-| 007 | Interface i18n with next-intl, `/en` and `/ne` prefixes; content language is a per-work attribute, translations linked by `translation_group` | A work is authored in one language; UI chrome is translated | Proposed |
-| 008 | Two storage buckets (private drafts / public published); media is promoted on publish | Satisfies "private draft media" while keeping public images CDN-cacheable | Proposed |
-| 009 | Image variants generated with sharp at upload time; `next/image` custom loader | Avoids Supabase paid image transforms and Vercel image-optimisation quotas; strips metadata | Proposed |
-| 010 | First-party, cookieless, aggregate-only analytics | Privacy requirement; no third-party scripts | Proposed |
+| 005 | Render content JSON → React elements on the server with an allow-listed node/mark map; never `dangerouslySetInnerHTML` for content | Eliminates stored-XSS class without a sanitiser dependency | Accepted and implemented (`src/lib/content/doc/render.tsx`) |
+| 006 | Custom `verse` node (lines and stanzas) with `white-space: pre-wrap` in addition to TipTap's paragraph | Exact preservation of line breaks/indentation in poems | Accepted; refined by ADR-025 (verse is one text block per passage) |
+| 007 | Interface i18n with next-intl, `/en` and `/ne` prefixes; content language is a per-work attribute, translations linked by `translation_group` | A work is authored in one language; UI chrome is translated | Accepted. Interface i18n implemented. **Translation links between works (`translation_group`) not yet implemented: FR-19 reopened (audit 2026-12-13)** |
+| 008 | Two storage buckets (private drafts / public published); media is promoted on publish | Satisfies "private draft media" while keeping public images CDN-cacheable | **Superseded** (owner decision A1, M5, 2026-12-04): all media in private storage; readers get derived files of published, readable works through the publication-aware media route (SR-04); nothing is promoted to a public bucket (`media-public` made private and unwritable, migration 11) |
+| 009 | Image variants generated with sharp at upload time; `next/image` custom loader | Avoids Supabase paid image transforms and Vercel image-optimisation quotas; strips metadata | Accepted in part: sharp variants at upload (M5). `next/image` is not used; images are served by the media route |
+| 010 | First-party, cookieless, aggregate-only analytics | Privacy requirement; no third-party scripts | **Superseded by ADR-031** (Phase 6 as built) |
 | 011 | Postgres-backed rate limiting plus Turnstile | No extra paid services; sufficient for expected scale | **Revised:** migration 13 replaced counting recent rows with the attempt limiter `private.take_rate` and its own `private.rate_events` table (OI-21; also used for access keys, migration 14). Turnstile: deferred to a pre-launch decision (owner, 2026-12-12) |
-| 012 | TypeScript 6.0 now; re-evaluate 7.x after Next officially supports it | Toolchain stability | Proposed |
+| 012 | TypeScript 6.0 now; re-evaluate 7.x after Next officially supports it | Toolchain stability | Accepted (TypeScript 6.0; TypeScript 7 blocked, OI-19) |
 | 013 | CSP: nonce-based strict CSP on `/admin` and auth pages (dynamic anyway); static CSP without nonces on cached public pages | Nonces force dynamic rendering, which would hurt LCP on reading pages; public pages render no untrusted HTML | Accepted; admin part implemented in Phase 3 M1 (see ADR-024) |
 | 014 | PDF viewer: **`pdfjs-dist` used directly** (react-pdf was never installed; reconciled 2026-12-12), loaded on demand, worker self-hosted; `disableFontFace`, no system fonts, XFA off, `stopAtErrors` | pdf.js 6 has removed the `isEvalSupported` option together with the eval-based glyph compilation it guarded (glyphs are drawn through `Path2D`), so the original `isEvalSupported:false` requirement no longer applies | Implemented (Phase 4 R4) |
 | 015 | No reuse of code from unlicensed repositories; reference-only study | Licence compliance | Accepted |
@@ -158,6 +161,8 @@ longer designs are in `docs/plans/` and each ADR row points to them).
 | 027 | Publishing workflow (Phase 3 M4, migration 9). **Publishing** names the draft version the author previewed (`publish_work(id, version)`, `publish_section(id, version)`); a newer draft is refused with `PT409`, so what goes public is exactly what was seen; blank text can't be published; the unchecked one-argument functions are removed. **Chapters** (stories and essays only) have the M3 draft/autosave/conflict/revision rules (`save_section_draft`, `restore_section_revision`); a chapter is public only when it is published, not in Trash, and its work is public. **Trash**: `trash_work`/`trash_section` hide and unpublish (the snapshot is kept; restoring never republishes); permanent deletion (`purge_work`/`purge_section`) works only from Trash and only with the item's web address repeated, and RLS limits even the admin's direct deletes to Trash (collections: only when unpublished). Deleting a work removes only what belongs to it (drafts, chapters, history, comments, reactions, collection entries), never media, other works, translations or collections. **Ordering**: move up/down swaps with the nearest neighbour under row locks (deferrable unique positions), so concurrent moves can't break the order. `create_work` makes the work and its draft in one transaction. Chapters and collections are audited | Every publication, reordering and deletion is one transaction; the server, not the UI, enforces the rules | Accepted (Phase 3 M4; owner approval of the plan 2026-12-03, migration awaiting the owner's apply) |
 | 028 | Public reading pages and export (Phase 3 M4). **Reads:** public pages read only through a cookie-less `anon` Supabase client inside `'use cache'` functions (`src/features/reading/queries.ts`), so RLS alone decides what exists and no per-user data can enter a shared cache; a missing or unpublished address shows the not-found page, `noindex` and `no-store`, with no content; because Cache Components sends the prerendered layout shell first, that page is streamed with status **200, not 404** (Next.js 16 documents this; a real 404 for addresses unknown at build time needs a lookup in the proxy, accepted temporarily by the owner 2026-12-03, to be resolved in Phase 4 before public deployment: OI-26). **Cache:** cached reads tag themselves (`work:<id>`, `work-slug:<slug>`, `collection:<id>`, `collection-slug:<slug>`; a collection page also carries the tag of every work it lists); each publishing action expires exactly the affected tags with `updateTag`, plus the tags of every collection that lists a changed work (`src/lib/cache-tags.ts`). Admin previews render the draft with the same allow-listed renderer, in the no-store, noindex admin area. **Export:** a small built-in ZIP writer (`src/lib/zip`, stored entries, CRC-32, UTF-8 names) instead of a new dependency; the archive holds each document exactly as stored (JSON) plus a readable text copy with verse unchanged | One security boundary (RLS) for public reads; the cache cannot leak drafts; only changed pages are rebuilt; no dependency for ~150 lines of well-specified format, checked by `unzip` and Python's `zipfile` in tests | Accepted |
 | 029 | Protected works (Phase 5 C7, migration 14; owner, 2026-12-12). Two levels: `public` and `protected`. **Row-level protection (option R; supersedes the column-level design):** a protected work's `works` row, and every row that depends on it (sections, media other than the catalogue cover, comments, reactions, totals, commenter profiles, search), is readable only when `private.can_read_work()` is true: listed and (public, or the aal2 administrator, or a confirmed-email reader whose grant matches the key's current version). The public catalogue reads every listed work through `public.catalogue_works()` (invoker wrapper over a definer function; the only new `anon` function), which returns an explicit allow-list: title, subtitle, owner-written excerpt, form, language, date, featured rank, level, and opening lines and chapter count **for public works only**. Keys: 12 characters to 72 UTF-8 bytes, case-sensitive, NFC, weak keys refused, never truncated; bcrypt cost 12 in the database (pgcrypto); never stored, logged, audited, returned or exported; no cross-work uniqueness check (guidance only). Redemption is a database function that limits each account (5 a minute, 20 a day, successes counted, advisory-locked), answers every failure alike, records the attempt even on error, and raises a deduplicated audit alert above 50 failures an hour from 3+ accounts; no automatic lockout; the administrator can pause new unlocks (audited). Grants belong to an account and one work; key change, key revocation and level change end them at the next request. Protected reading happens on per-request account pages (`/account/read/…`: private, no-store, noindex) with the reader's session; the public page of a protected work shows only the catalogue entry | Hides the text, search vector and every future column of a protected work together, with no column grant to keep in step and no change to audited administrator functions; one additive migration that leaves public works unchanged | Accepted (Phase 5 C7) |
+| 030 | **Basic literary search (FR-22, owner 2026-12-12/13).** `/ne/search` and `/en/search` search catalogue fields only (title, subtitle, the owner's description, collection and series titles and descriptions, form, language), from a cached, tag-invalidated index built from `catalogue_works()` and published collections. Matching runs in server TypeScript (`src/features/search/`): NFC, lower case, joiners and soft hyphens removed, Devanagari digits folded, every term must match, weighted ranking, at most 50 results. The query never reaches SQL and is never stored or logged by the application. Pages are `noindex`, `no-store`, not in the sitemap, and work without JavaScript. Body text is deferred after V1 (levels A/B in `docs/plans/fr-22-search.md` section 10) | No SQL input from visitors, no load per search, protected text can never match (its document is never in the index), no dependency | Accepted and implemented (owner acceptance 2026-12-13; review `docs/security/fr-22-search-review.md`) |
+| 031 | **First-party visitor analytics (Phase 6, migration 15; owner decisions D1–D7 and amendments A1–A5, 2026-12-13).** Supersedes ADR-010. Beacon (≤ 1 KB) to `/v`; HMAC-SHA-256 pre-hash with a server-only key (`ANALYTICS_HASH_KEY`); daily database salt and daily identifiers in `private`, deleted after 2 days and excluded from backups; aggregates only (views, visitor-days, estimated reads, referrer hosts) kept 25 months; DNT/GPC excluded; administrator excluded; protected reads only with a current grant; expiry without an extension (nightly Backup, first visit of a day, opening the dashboard). Six administrator-only reading functions; dashboard with SVG charts and tables. Details: section 4.5, `docs/plans/phase-6-plan.md` | Privacy (no address, user agent or account identity stored; not linkable across days), no third-party service, measurable accuracy | Accepted and implemented (owner acceptance 2026-12-13; review `docs/security/phase-6-review.md`). **Inactive until the Phase 8 production settings exist** (trusted address header, hash key, access-log review) |
 
 ## 7. Open-source research summary
 
@@ -166,8 +171,8 @@ longer designs are in `docs/plans/` and each ADR row points to them).
 | vercel/next.js `examples/with-supabase` | MIT | Example is stale (Tailwind 3, eslint-config-next 15.3) | Reference for the cookie/auth pattern only; don't scaffold from it |
 | supabase/ssr | MIT | Active (0.12.7, Sep 2026; pushes Nov 2026) | **Use** |
 | ueberdosis/tiptap | MIT | Very active (3.35.1, 27 Nov 2026; 39k★) | **Use** core and open extensions only |
-| wojtekmaj/react-pdf | MIT | Active (11.1.0; pins pdfjs-dist 6.5.438) | **Use** |
-| mozilla/pdf.js | Apache-2.0 | Very active (6.5.438, 1 Nov 2026) | Via react-pdf |
+| wojtekmaj/react-pdf | MIT | Active (11.1.0; pins pdfjs-dist 6.5.438) | Not used: `pdfjs-dist` is used directly (ADR-014) |
+| mozilla/pdf.js | Apache-2.0 | Very active (6.5.438, 1 Nov 2026) | **Use** (`pdfjs-dist`, pinned; ADR-014) |
 | amannn/next-intl | MIT | Active (pushed 1 Dec 2026) | **Use** |
 | cure53/DOMPurify | Apache-2.0 / MPL-2.0 | Active | Not needed (ADR-005); keep as fallback if HTML import is added |
 | hiretimsf/Next.js-Blog-App (469★) | **No licence** | Last push Jan 2026 | Study only; **must not copy code** |

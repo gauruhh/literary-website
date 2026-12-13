@@ -1,6 +1,8 @@
 # Testing Strategy
 
-> Status: **In use** (Phase 1 unit/E2E/axe; Phase 2 pgTAP in CI) · Last updated: 2026-12-02
+> Status: **In use** · Reconciled with the implementation 2026-12-13 (Phase 0–6 audit,
+> `docs/status/2026-12-13-phase-0-6-completion-audit.md`). Where practice differs from the
+> original plan, the table says so; no target was lowered.
 
 ## 1. Test pyramid
 
@@ -8,15 +10,15 @@
 |---|---|---|---|
 | Static | `tsc --noEmit` (strict), ESLint, Prettier check | Whole repo | Pre-commit (lint-staged) + CI |
 | Unit | Vitest 5 (node + jsdom) | Pure logic: content schema, verse normalisation, reading time, slugging, env validation, JWT-claim parsing and admin checks, upload sniffing, i18n message completeness | CI on every push |
-| Component | Vitest + Testing Library | Reader blocks, reaction bar, comment form, save indicator | CI |
+| Component | ~~Vitest + Testing Library~~ **not used** (Testing Library is not installed) | Reader blocks, reaction bar, comment form, save indicator are covered in the browser by the Playwright suites instead | CI |
 | Database | pgTAP via `supabase test db` | RLS policies, triggers, functions (publish, rate limit, column protection) | **CI only**: workflow `database.yml`, ephemeral `supabase start`, runs when `supabase/**` or the generated types change (ADR-016) |
-| Integration | Vitest + a real Supabase (local) | Server actions end-to-end with real RLS: autosave, publish, comment flow | CI (local stack) |
+| Integration | **As built:** Playwright against the local Supabase stack (`e2e-auth/`, workflow `admin-auth.yml`), checking Postgres directly after each action | Server actions end-to-end with real RLS: autosave, publish, comments, reactions, protected works, search, analytics | CI (local stack) |
 | E2E | Playwright 1.65 (Chromium, WebKit, Firefox; mobile viewports) | Critical user journeys | CI on PRs |
 | Accessibility | @axe-core/playwright + manual keyboard/screen-reader passes | Every page template, both themes, both locales | CI + manual before each release |
-| Performance | Lighthouse CI (budgets) + `web-vitals` RUM | Home, poem, story chapter, manga, essay | CI on PRs (lab); RUM after launch |
+| Performance | **As built:** Chrome DevTools throttling and performance entries (`e2e/support/performance.ts`, no Lighthouse dependency; section 5). INP and real-user Web Vitals are **not measured yet: Phase 8** (section 5) | Home, listings, poem, chapter, essay, PDF page | CI (lab) |
 | Security | Dependency audit (`npm audit`, Dependabot), secret scanning, RLS negative tests, header checks, upload fuzz cases | — | CI + Dependabot (monthly version updates; security updates immediately) |
 
-Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|actions.ts`. **100% of RLS policies** have both a positive and a negative pgTAP test.
+Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|actions.ts`. **Not measured so far** (audit 2026-12-13, finding A5): no coverage provider is installed, and much of the `actions.ts` logic is exercised by the Playwright integration suites, which Vitest coverage does not count. The target stands; measuring it needs the owner's approval of `@vitest/coverage-v8` (decision pending). **100% of RLS policies** have both a positive and a negative pgTAP test (checked by review, not by a tool).
 
 ## 2. Critical security tests (must exist before launch)
 
@@ -100,13 +102,36 @@ the audit log records every step. Unit tests: the renderer (`render.test.ts`), t
 (`export.test.ts`) and audit labels for every action the migrations write. The workflow now
 also runs on changes to public routes (`src/app/**`), `src/lib/**`, components and messages.
 
+### Suites added in Phases 3 (M5–M6) to 6 (reconciled 2026-12-13)
+
+| Layer | File | Covers |
+|---|---|---|
+| pgTAP | `080_media_manga` | Media and manga tables and functions (10b), private columns, move audit |
+| pgTAP | `090_m6_hardening` | Direct writes revoked (OI-33), audited moves, `media-public` private |
+| pgTAP | `100_public_work_media` | `work_served_media`, PDF download permission (FR-11) |
+| pgTAP | `110_reader_engagement` | Post-moderation, edits, reports, the database limiter (ST-05, ST-13, OI-21) |
+| pgTAP | `120_protected_works` | Access levels, keys, grants, limits, catalogue allow-list, no key in audit (FR-29) |
+| pgTAP | `130_analytics` | `record_visit`, administrator-only reading functions, ST-16 deny- and allow-lists, purge, protected reads only with a grant |
+| E2E (local stack) | `media.spec.ts`, `manga.spec.ts` | Uploads, sniffing, variants, originals, manga importer and reader, PDF reader and download permission |
+| E2E | `export-draft.spec.ts`, `public-cache.spec.ts`, `reorder.spec.ts`, `verse-paste.spec.ts` | Export leaks, warmed public caches, reordering (OI-29), paste fidelity (OI-27) |
+| E2E | `reader-account.spec.ts`, `reader-moderation.spec.ts` | Journeys 3 and 6 (Chromium, WebKit, Firefox) |
+| E2E | `protected-works.spec.ts` | FR-29 / C7 in all three browsers |
+| E2E | `search.spec.ts` | FR-22 in all three browsers |
+| E2E | `analytics.spec.ts` | Phase 6: beacon, exclusions, accuracy run, dashboard, log review |
+| E2E | `autosave.spec.ts` (OI-43 additions, 2026-12-13) | Undo cannot cross a restored or replaced text; leaving through an in-app link right after typing still saves; writing after the session ended is recovered |
+
+**Known failure:** Firefox finding 7 (`docs/security/phase-5-review.md`), never skipped and never
+reported as passed. Since 2026-12-13 Firefox runs in its **own Admin auth job** (own runner and
+stack; its Chromium prerequisites reported as a separate step), so the Chromium and WebKit job
+shows its own result. The released-Firefox manual check stays a pre-launch gate.
+
 ## 3. Critical E2E journeys
 
 1. **Reader**: visit home → open a poem → switch to Nepali UI → toggle dark mode → reload (preference persists) → reach a chapter of a story via the TOC → next chapter.
 2. **Manga**: open a manga → paged mode → keyboard navigate → switch to vertical scroll → images lazy-load with alt text present.
 3. **Account**: sign up → verify email (Supabase local Inbucket/Mailpit) → log in → react → comment (public at once) → edit it ("Edited") → log out → reset password → delete account (password re-entered; comments, reactions and sessions gone).
 4. **Admin authoring**: log in with TOTP → create poem → type verse with indentation → wait for "Saved" → kill the page → reopen (content intact) → publish → visible publicly with identical line breaks → edit draft (public unchanged) → republish → unpublish (public 404) → delete (soft).
-5. **Admin media**: upload image → variants generated → insert in work → publish → image served from the public bucket. Upload PDF → viewer renders → download hidden when disallowed.
+5. **Admin media**: upload image → variants generated → use it as a cover or manga page (inserting it into a poem, story or essay awaits FR-07, reopened 2026-12-13) → publish → image served by the publication-aware media route from private storage (SR-04), and no longer served after unpublishing. Upload PDF → viewer renders → download hidden when disallowed.
 6. **Moderation** (post-moderation): a reader's comment is public → another reader reports it → the report appears in the admin view → hide → gone publicly, and the author cannot make it public by editing → restore → public again; every action audited.
 
 ## 4. Content-fidelity fixtures
@@ -125,7 +150,7 @@ the editor E2E checks browser → database. Pasted Word/Google Docs HTML is pars
 the editor's own rules (unknown elements and all styles are dropped); a dedicated paste fixture
 is added in M3.
 
-Golden tests: `doc → render → text` round-trip equals the source byte-for-byte (after NFC). Visual regression snapshots (Playwright `toHaveScreenshot`) for poem, chapter and manga templates in both themes and both locales.
+Golden tests: `doc → render → text` round-trip equals the source byte-for-byte (after NFC). Visual regression snapshots (Playwright `toHaveScreenshot`) are **not implemented**; the Admin auth suite uploads placeholder screenshots for human review instead. Phase 7 (P7-0) proposes a screenshot baseline.
 
 ## 5. Performance budgets (mobile, Slow 4G, 4× CPU)
 
@@ -140,6 +165,7 @@ measurement. A breach is investigated, not answered by changing the limit.
 | Initial JS, compressed | ≤ 160 KB | ≤ 120 KB, **not met** (≈155 KB) |
 | Initial fonts, compressed | ≤ 205 KB; **≤ 230 KB on Nepali work pages** (OI-41, owner 2026-12-12) | ≤ 160 KB, **not met** (≈199 KB in 3 files; ≈227 KB on Nepali work pages) |
 | TBT (INP proxy) | measured and reported, not asserted (OI-37, owner decision) | ≤ 200 ms, **not met** at 4× CPU locally |
+| INP (NFR-01) | **not measured: Phase 8** (owner, 2026-12-13); acceptance criteria in ROADMAP Phase 8 | ≤ 200 ms at p75 |
 
 Where it runs: the **Admin auth suite**, the only one with a real (local) database and
 published placeholder works. The public suite's fake endpoint would measure a page waiting for
@@ -151,8 +177,8 @@ a catalogue that never loads.
 ## 6. Environments for tests
 
 - Tests never touch production.
-- **Local machine (no Docker):** typecheck, lint, unit and component tests, and Playwright E2E for read-only flows using mocked data (`next/experimental/testmode` or MSW).
-- **CI (GitHub Actions):** `npx supabase start` brings up an ephemeral stack (Postgres, Auth, Storage, Mailpit), applies all migrations, seeds placeholder data, then runs pgTAP, integration and the full E2E suite. The stack is destroyed after each run.
+- **Local machine (no Docker):** typecheck, lint, unit tests, and the public Playwright suite (Chromium, one worker) against a build that uses a clearly fake Supabase endpoint (no mocking library). Laptop limits apply: heavy runs go to CI.
+- **CI (GitHub Actions):** `npx supabase start` brings up an ephemeral stack (workflows `database.yml` and `admin-auth.yml`) (Postgres, Auth, Storage, Mailpit), applies all migrations, seeds placeholder data, then runs pgTAP, integration and the full E2E suite. The stack is destroyed after each run.
 - Tests **never** run against the development project the MCP inspects, or against production, unless the owner approves.
 - Test users are created by the test harness and removed afterwards. Credentials come from `.env.test.local` (git-ignored).
 
