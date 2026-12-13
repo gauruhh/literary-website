@@ -1,6 +1,6 @@
-# Option B rehearsal session (owner-supervised), Monday 14 December 2026
+# Option B rehearsal session (owner-supervised), held 2026-12-13 (planned for 14 December 2026)
 
-Approved in principle by the owner 2026-12-13 for this date. Background:
+Approved by the owner 2026-12-13 and held the same day; passed (run 49093492525, `docs/status/2026-12-13-option-b-acceptance-report.md`). The folder path is an example; the owner used a folder on C:. Background:
 - plan: `docs/plans/option-b-restore-rehearsal.md` (section 9 has the full commands);
 - review: `docs/security/option-b-review.md`;
 - workflow: `.github/workflows/backup-restore-rehearsal.yml`.
