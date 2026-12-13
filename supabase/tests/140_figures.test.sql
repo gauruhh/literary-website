@@ -19,17 +19,17 @@ update public.works set kind = 'story' where id = 'f7000000-0000-0000-0000-00000
 -- a PDF original d5 of b1. Each image has one derived copy (e1..e4).
 insert into public.media (id, kind, role, work_id, original_id, private_path, mime, bytes, sha256)
 values
-  ('f7000000-0000-0000-0000-0000000000d1', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b1', null, 'originals/f7-d1.png', 'image/png', 10, repeat('1', 64)),
-  ('f7000000-0000-0000-0000-0000000000d2', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b2', null, 'originals/f7-d2.png', 'image/png', 10, repeat('2', 64)),
-  ('f7000000-0000-0000-0000-0000000000d3', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b3', null, 'originals/f7-d3.png', 'image/png', 10, repeat('3', 64)),
-  ('f7000000-0000-0000-0000-0000000000d4', 'image', 'original', null, null, 'originals/f7-d4.png', 'image/png', 10, repeat('4', 64)),
-  ('f7000000-0000-0000-0000-0000000000d5', 'pdf', 'original', 'f7000000-0000-0000-0000-0000000000b1', null, 'originals/f7-d5.pdf', 'application/pdf', 10, repeat('5', 64));
+  ('f7000000-0000-0000-0000-0000000000d1', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b1', null, 'originals/f7000000-0000-0000-0000-0000000000d1.png', 'image/png', 10, repeat('1', 64)),
+  ('f7000000-0000-0000-0000-0000000000d2', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b2', null, 'originals/f7000000-0000-0000-0000-0000000000d2.png', 'image/png', 10, repeat('2', 64)),
+  ('f7000000-0000-0000-0000-0000000000d3', 'image', 'original', 'f7000000-0000-0000-0000-0000000000b3', null, 'originals/f7000000-0000-0000-0000-0000000000d3.png', 'image/png', 10, repeat('3', 64)),
+  ('f7000000-0000-0000-0000-0000000000d4', 'image', 'original', null, null, 'originals/f7000000-0000-0000-0000-0000000000d4.png', 'image/png', 10, repeat('4', 64)),
+  ('f7000000-0000-0000-0000-0000000000d5', 'pdf', 'original', 'f7000000-0000-0000-0000-0000000000b1', null, 'originals/f7000000-0000-0000-0000-0000000000d5.pdf', 'application/pdf', 10, repeat('5', 64));
 insert into public.media (id, kind, role, work_id, original_id, private_path, mime, bytes, width, height, sha256)
 values
-  ('f7000000-0000-0000-0000-0000000000e1', 'image', 'variant', 'f7000000-0000-0000-0000-0000000000b1', 'f7000000-0000-0000-0000-0000000000d1', 'derived/f7-e1.webp', 'image/webp', 10, 480, 320, repeat('6', 64)),
-  ('f7000000-0000-0000-0000-0000000000e2', 'image', 'variant', 'f7000000-0000-0000-0000-0000000000b2', 'f7000000-0000-0000-0000-0000000000d2', 'derived/f7-e2.webp', 'image/webp', 10, 480, 320, repeat('7', 64)),
-  ('f7000000-0000-0000-0000-0000000000e3', 'image', 'variant', 'f7000000-0000-0000-0000-0000000000b3', 'f7000000-0000-0000-0000-0000000000d3', 'derived/f7-e3.webp', 'image/webp', 10, 480, 320, repeat('8', 64)),
-  ('f7000000-0000-0000-0000-0000000000e4', 'image', 'variant', null, 'f7000000-0000-0000-0000-0000000000d4', 'derived/f7-e4.webp', 'image/webp', 10, 480, 320, repeat('9', 64));
+  ('f7000000-0000-0000-0000-0000000000e1', 'image', 'variant', 'f7000000-0000-0000-0000-0000000000b1', 'f7000000-0000-0000-0000-0000000000d1', 'derived/f7000000-0000-0000-0000-0000000000e1.webp', 'image/webp', 10, 480, 320, repeat('6', 64)),
+  ('f7000000-0000-0000-0000-0000000000e2', 'image', 'variant', 'f7000000-0000-0000-0000-0000000000b2', 'f7000000-0000-0000-0000-0000000000d2', 'derived/f7000000-0000-0000-0000-0000000000e2.webp', 'image/webp', 10, 480, 320, repeat('7', 64)),
+  ('f7000000-0000-0000-0000-0000000000e3', 'image', 'variant', 'f7000000-0000-0000-0000-0000000000b3', 'f7000000-0000-0000-0000-0000000000d3', 'derived/f7000000-0000-0000-0000-0000000000e3.webp', 'image/webp', 10, 480, 320, repeat('8', 64)),
+  ('f7000000-0000-0000-0000-0000000000e4', 'image', 'variant', null, 'f7000000-0000-0000-0000-0000000000d4', 'derived/f7000000-0000-0000-0000-0000000000e4.webp', 'image/webp', 10, 480, 320, repeat('9', 64));
 
 -- A document with one figure, as the editor stores it (placeholder caption).
 create function tests.fig_doc(p_media text, p_alt text, p_decorative boolean default false)
@@ -205,8 +205,9 @@ select tests.authenticate_as('f7000000-0000-0000-0000-0000000000a1');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e2'), 0, 'after a key change the figure is no longer served');
 
 -- ── Trash ───────────────────────────────────────────────────────────────────────────────
-select tests.as_owner();
-update public.works set access_level = 'public' where id = 'f7000000-0000-0000-0000-0000000000b2';
+select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
+select lives_ok($$ select public.set_work_access_level('f7000000-0000-0000-0000-0000000000b2', 'public') $$,
+  'the work is made public again');
 select tests.as_anon();
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e2'), 1, 'public again: served');
 select tests.as_owner();
