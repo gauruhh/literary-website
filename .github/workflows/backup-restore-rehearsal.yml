@@ -150,7 +150,8 @@ jobs:
             echo "S3_REGION=${S3_PROTOCOL_REGION:?}"
             echo "AWS_ACCESS_KEY_ID=${S3_PROTOCOL_ACCESS_KEY_ID:?}"
             echo "AWS_SECRET_ACCESS_KEY=${S3_PROTOCOL_ACCESS_KEY_SECRET:?}"
-          } >> "$GITHUB_ENV" # local stack defaults, not secrets
+          } >> "$GITHUB_ENV" # local stack defaults, not secrets (later steps)
+          export AWS_ACCESS_KEY_ID="$S3_PROTOCOL_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$S3_PROTOCOL_ACCESS_KEY_SECRET"
           aws s3 mb s3://rehearsal-inbox --endpoint-url "$STORAGE_S3_URL" --region "$S3_PROTOCOL_REGION" > /dev/null
           for f in "$OUT"/resealed/*.age; do
             aws s3 cp "$f" "s3://rehearsal-inbox/$(basename "$f")" --endpoint-url "$STORAGE_S3_URL" \
