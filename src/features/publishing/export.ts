@@ -95,6 +95,13 @@ function blockText(node: LiteraryBlock, notes: string[]): string {
       return node.content.map((inner) => blockText(inner, notes)).join("\n\n");
     case "sectionBreak":
       return "* * *";
+    case "figure": {
+      // FR-07: the image is named by its alternative text; the file itself is in the media
+      // export, named by its id in manifest.json.
+      const label = node.attrs.decorative ? "[Image: decorative]" : `[Image: ${node.attrs.alt}]`;
+      const caption = inlineText(node.content, notes);
+      return caption ? `${label}\n${caption}` : label;
+    }
   }
 }
 

@@ -143,6 +143,43 @@ const SectionBreak = Node.create({
   renderHTML: () => ["hr", { class: "section-break", "aria-label": "Section break" }],
 });
 
+/**
+ * FR-07: an image of the media library with alternative text and an optional caption (the
+ * node's content). Images enter only through the editor's image picker; pasted HTML from
+ * elsewhere never carries data-type="figure", so pasted images are still dropped.
+ */
+const Figure = Node.create({
+  name: "figure",
+  group: "block",
+  content: "(text | hardBreak)*",
+  marks: "bold italic link",
+  defining: true,
+  isolating: true,
+  addAttributes: () => ({
+    mediaId: {
+      default: null,
+      parseHTML: (element) => element.getAttribute("data-media-id"),
+      renderHTML: (attributes) => ({ "data-media-id": String(attributes.mediaId ?? "") }),
+    },
+    alt: {
+      default: "",
+      parseHTML: (element) => element.getAttribute("data-alt") ?? "",
+      renderHTML: (attributes) => ({ "data-alt": String(attributes.alt ?? "") }),
+    },
+    decorative: {
+      default: false,
+      parseHTML: (element) => element.getAttribute("data-decorative") === "true",
+      renderHTML: (attributes) => ({ "data-decorative": String(Boolean(attributes.decorative)) }),
+    },
+  }),
+  parseHTML: () => [{ tag: "figure[data-type='figure']", contentElement: "figcaption" }],
+  renderHTML: ({ HTMLAttributes }) => [
+    "figure",
+    { ...HTMLAttributes, "data-type": "figure", class: "editor-figure" },
+    ["figcaption", 0],
+  ],
+});
+
 const HardBreak = Node.create({
   name: "hardBreak",
   group: "inline",
@@ -229,6 +266,7 @@ export const schemaExtensions: Extensions = [
   Dedication,
   PullQuote,
   SectionBreak,
+  Figure,
   HardBreak,
   Footnote,
   Bold,

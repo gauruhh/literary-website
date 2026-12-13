@@ -3,8 +3,10 @@ import { PLACEHOLDER_DOC, PLACEHOLDER_VERSE_EN, PLACEHOLDER_VERSE_NE } from "./f
 import {
   LIMITS,
   canonicalJson,
+  docFigures,
   docFootnotes,
   docToPlainText,
+  figureReady,
   isSafeHref,
   parseLiteraryDoc,
   type LiteraryDoc,
@@ -203,5 +205,76 @@ describe("canonicalJson", () => {
     expect(canonicalJson(a)).toBe(canonicalJson(b));
     expect(canonicalJson({ content: [1, 2] })).not.toBe(canonicalJson({ content: [2, 1] }));
     expect(canonicalJson({ text: "x " })).not.toBe(canonicalJson({ text: "x" }));
+  });
+});
+
+describe("figure (FR-07)", () => {
+  const id = "0f000000-0000-4000-8000-000000000001";
+  const fig = (attrs: Record<string, unknown>, content?: unknown[]) => ({
+    type: "doc",
+    content: [{ type: "figure", attrs, ...(content ? { content } : {}) }],
+  });
+
+  it("accepts an image with alt text and a caption with bold, italic, links and line breaks", () => {
+    const doc = expectOk(
+      fig({ mediaId: id, alt: "Placeholder description", decorative: false }, [
+        { type: "text", text: "Placeholder ", marks: [{ type: "italic" }] },
+        { type: "hardBreak" },
+        { type: "text", text: "caption", marks: [{ type: "link", attrs: { href: "/en" } }] },
+      ]),
+    );
+    expect(docFigures(doc)).toEqual([
+      { mediaId: id, alt: "Placeholder description", decorative: false },
+    ]);
+    expect(docToPlainText(doc)).toBe("Placeholder \ncaption");
+    expect(docToPlainText(doc, { captions: false })).toBe("");
+  });
+
+  it("allows empty alt text while drafting; figureReady decides publication (F1)", () => {
+    expectOk(fig({ mediaId: id, alt: "", decorative: false }));
+    expect(figureReady({ alt: "", decorative: false })).toBe(false);
+    expect(figureReady({ alt: "   ", decorative: false })).toBe(false);
+    expect(figureReady({ alt: "Placeholder", decorative: false })).toBe(true);
+    expect(figureReady({ alt: "", decorative: true })).toBe(true);
+    expect(figureReady({ alt: "Placeholder", decorative: true })).toBe(false);
+  });
+
+  it("rejects a missing or malformed image reference, unknown attributes, notes and unsafe links", () => {
+    expectRejected(fig({ alt: "x", decorative: false }));
+    expectRejected(fig({ mediaId: "https://example.test/a.png", alt: "x", decorative: false }));
+    expectRejected(fig({ mediaId: id, alt: "x", decorative: false, src: "/a.png" }));
+    expectRejected(fig({ mediaId: id, alt: "line\nfeed", decorative: false }));
+    expectRejected(fig({ mediaId: id, alt: "x".repeat(LIMITS.altChars + 1), decorative: false }));
+    expectRejected(
+      fig({ mediaId: id, alt: "x", decorative: false }, [
+        { type: "footnote", attrs: { note: "n" } },
+      ]),
+    );
+    expectRejected(
+      fig({ mediaId: id, alt: "x", decorative: false }, [
+        {
+          type: "text",
+          text: "x",
+          marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+        },
+      ]),
+    );
+  });
+
+  it("is top-level only (not inside an epigraph or dedication)", () => {
+    expectRejected({
+      type: "doc",
+      content: [
+        {
+          type: "epigraph",
+          content: [{ type: "figure", attrs: { mediaId: id, alt: "x", decorative: false } }],
+        },
+      ],
+    });
+  });
+
+  it("normalises alt text to NFC", () => {
+    const doc = expectOk(fig({ mediaId: id, alt: "é", decorative: false }));
+    expect(docFigures(doc)[0]?.alt).toBe("é");
   });
 });

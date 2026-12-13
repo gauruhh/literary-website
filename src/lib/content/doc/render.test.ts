@@ -173,3 +173,56 @@ describe("essay side-notes (Phase 4 R3)", () => {
     expect(markup).toContain('href="#fn-1"');
   });
 });
+
+describe("LiteraryText figures (FR-07)", () => {
+  const id = "0f000000-0000-4000-8000-000000000001";
+  const doc = (decorative: boolean, alt: string) => ({
+    type: "doc",
+    content: [
+      {
+        type: "figure",
+        attrs: { mediaId: id, alt, decorative },
+        content: [{ type: "text", text: "Placeholder <caption>" }],
+      },
+    ],
+  });
+  const figures = {
+    [id]: [
+      { id: "0f000000-0000-4000-8000-0000000000a1", width: 480, height: 320 },
+      { id: "0f000000-0000-4000-8000-0000000000a2", width: 960, height: 640 },
+    ],
+  };
+  const renderWith = (input: unknown, withFigures: boolean) => {
+    const parsed = parseLiteraryDoc(input);
+    if (!parsed.ok) throw new Error("fixture invalid");
+    return renderToStaticMarkup(
+      createElement(LiteraryText, {
+        doc: parsed.doc,
+        lang: "en",
+        labels,
+        figures: withFigures ? figures : undefined,
+      }),
+    );
+  };
+
+  it("renders the served copies with alt text, sizes and an escaped caption", () => {
+    const html = renderWith(doc(false, 'Placeholder "alt"'), true);
+    expect(html).toContain('<figure class="doc-figure">');
+    expect(html).toContain('src="/media/0f000000-0000-4000-8000-0000000000a2"');
+    expect(html).toContain("/media/0f000000-0000-4000-8000-0000000000a1 480w");
+    expect(html).toContain('width="960" height="640"');
+    expect(html).toContain('alt="Placeholder &quot;alt&quot;"');
+    expect(html).toContain("<figcaption><span>Placeholder &lt;caption&gt;</span></figcaption>");
+    expect(html).not.toContain(id); // the original is never referenced
+  });
+
+  it("gives a decorative image empty alt text", () => {
+    expect(renderWith(doc(true, ""), true)).toContain('alt=""');
+  });
+
+  it("renders only the caption when no copy may be served", () => {
+    const html = renderWith(doc(false, "Placeholder"), false);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("<figcaption>");
+  });
+});

@@ -17,6 +17,8 @@ import { z } from "zod";
  *   dedication   paragraph+
  *   pullQuote    inline*
  *   sectionBreak (empty)                  a scene/section break ornament
+ *   figure       caption inline*         an image of the media library (FR-07): attrs mediaId
+ *                                          (image original), alt, decorative
  *   inline       text | hardBreak | footnote
  *   footnote     (empty)   note: plain text, max 2,000 characters
  *   marks        bold, italic, link (http, https, mailto or a site path)
@@ -30,6 +32,7 @@ export const BLOCK_TYPES = [
   "dedication",
   "pullQuote",
   "sectionBreak",
+  "figure",
 ] as const;
 export const INLINE_TYPES = ["text", "hardBreak", "footnote"] as const;
 export const MARK_TYPES = ["bold", "italic", "link"] as const;
@@ -44,6 +47,8 @@ export const LIMITS = {
   hrefChars: 2_000,
   epigraphBlocks: 50,
   dedicationBlocks: 20,
+  /** Alternative text of one figure (FR-07). */
+  altChars: 1_000,
 } as const;
 
 // Control characters other than tab and line feed are never part of literature.
@@ -151,6 +156,36 @@ const dedication = z.strictObject({
 const pullQuote = z.strictObject({ type: z.literal("pullQuote"), content: inlineContent });
 const sectionBreak = z.strictObject({ type: z.literal("sectionBreak") });
 
+/**
+ * FR-07: an image from the site's own media library, with alternative text and an optional
+ * caption (owner decisions F1, F2). `mediaId` names an image ORIGINAL; readers are served its
+ * derived copies. Alt text may be empty while drafting; publication requires it unless the
+ * image is explicitly decorative (then it must be empty). The caption takes paragraph text,
+ * bold, italic, validated links and line breaks (no notes). Figures are top-level blocks.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const figure = z.strictObject({
+  type: z.literal("figure"),
+  attrs: z.strictObject({
+    mediaId: z.string().regex(UUID),
+    alt: z
+      .string()
+      .max(LIMITS.altChars)
+      .refine((value) => !CONTROL_OR_TAB_NEWLINE.test(value), "Invalid characters")
+      .transform(nfc),
+    decorative: z.boolean(),
+  }),
+  content: z
+    .array(z.discriminatedUnion("type", [proseTextNode, hardBreak]))
+    .max(LIMITS.blocks)
+    .optional(),
+});
+
+/** Whether a figure may be published (F1): meaningful alt text, or decorative with none. */
+export function figureReady(attrs: { alt: string; decorative: boolean }): boolean {
+  return attrs.decorative ? attrs.alt === "" : attrs.alt.trim().length > 0;
+}
+
 const block = z.discriminatedUnion("type", [
   paragraph,
   heading,
@@ -159,6 +194,7 @@ const block = z.discriminatedUnion("type", [
   dedication,
   pullQuote,
   sectionBreak,
+  figure,
 ]);
 
 export const literaryDocSchema = z.strictObject({
@@ -225,6 +261,8 @@ function blockText(node: LiteraryBlock): string {
       return node.content.map(blockText).join("\n\n");
     case "sectionBreak":
       return "";
+    case "figure":
+      return inlineText(node.content); // the caption (alt text describes the image instead)
   }
 }
 
@@ -233,8 +271,10 @@ function blockText(node: LiteraryBlock): string {
  * written. Footnotes are excluded (they are not part of the body text) and section breaks
  * produce nothing.
  */
-export function docToPlainText(doc: LiteraryDoc): string {
+export function docToPlainText(doc: LiteraryDoc, options: { captions?: boolean } = {}): string {
+  const captions = options.captions ?? true;
   return (doc.content ?? [])
+    .filter((node) => captions || node.type !== "figure")
     .map(blockText)
     .filter((text) => text.length > 0)
     .join("\n\n");
@@ -271,4 +311,11 @@ export function canonicalJson(value: unknown): string {
         )
       : inner,
   );
+}
+
+/** Figures in document order (FR-07: reading time, export, the media references). */
+export function docFigures(
+  doc: LiteraryDoc,
+): { mediaId: string; alt: string; decorative: boolean }[] {
+  return (doc.content ?? []).flatMap((node) => (node.type === "figure" ? [node.attrs] : []));
 }

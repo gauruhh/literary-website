@@ -25,12 +25,20 @@ export type LiteraryTextLabels = {
   noteReference: (number: string) => string;
 };
 
+/**
+ * FR-07: the served copies of each figure's image, by the original's id (widths ascending).
+ * Built on the server from media rows the visitor may read (RLS: only while the work is
+ * readable), so a figure whose image is not available renders its caption only.
+ */
+export type FigureSources = Record<string, { id: string; width: number; height: number }[]>;
+
 type Context = {
   lang: string;
   idPrefix: string;
   labels: LiteraryTextLabels;
   notes: string[];
   sidenotes: boolean;
+  figures: FigureSources;
 };
 
 function withMarks(text: string, marks: Marks | undefined, key: number): ReactNode {
@@ -134,6 +142,32 @@ function renderBlock(node: LiteraryBlock, index: number, ctx: Context): ReactNod
       );
     case "sectionBreak":
       return <hr key={index} className="doc-section-break" />;
+    case "figure": {
+      const copies = ctx.figures[node.attrs.mediaId] ?? [];
+      const largest = copies[copies.length - 1];
+      const src = copies.find((copy) => copy.width >= 960) ?? largest;
+      return (
+        <figure key={index} className="doc-figure">
+          {src && largest ? (
+            // A plain img: the media route already serves sized WebP copies (no next/image).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/media/${src.id}`}
+              srcSet={copies.map((copy) => `/media/${copy.id} ${copy.width}w`).join(", ")}
+              sizes="(min-width: 48rem) 48rem, 100vw"
+              width={largest.width}
+              height={largest.height}
+              alt={node.attrs.decorative ? "" : node.attrs.alt}
+              loading={index === 0 ? "eager" : "lazy"}
+              decoding="async"
+            />
+          ) : null}
+          {node.content && node.content.length > 0 ? (
+            <figcaption>{renderInline(node.content, ctx)}</figcaption>
+          ) : null}
+        </figure>
+      );
+    }
   }
 }
 
@@ -148,6 +182,7 @@ export function LiteraryText({
   labels,
   idPrefix = "",
   sidenotes = false,
+  figures = {},
 }: {
   doc: LiteraryDoc;
   lang: string | undefined;
@@ -155,8 +190,10 @@ export function LiteraryText({
   idPrefix?: string;
   /** Also show each note in the margin on wide screens (essays). */
   sidenotes?: boolean;
+  /** FR-07: served copies of the figures' images (see FigureSources). */
+  figures?: FigureSources;
 }) {
-  const ctx: Context = { lang: lang ?? "en", idPrefix, labels, notes: [], sidenotes };
+  const ctx: Context = { lang: lang ?? "en", idPrefix, labels, notes: [], sidenotes, figures };
   const body = (doc.content ?? []).map((node, index) => renderBlock(node, index, ctx));
   const notesHeadingId = `${idPrefix}notes-heading`;
   return (

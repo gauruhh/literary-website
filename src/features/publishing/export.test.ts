@@ -162,3 +162,29 @@ describe("export of a manga work (M5)", () => {
     expect(manifest.media).toBeUndefined();
   });
 });
+
+describe("export of figures (FR-07)", () => {
+  it("names each image by its alt text, or as decorative, followed by its caption", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "figure",
+          attrs: {
+            mediaId: "0f000000-0000-4000-8000-000000000001",
+            alt: "Placeholder alt",
+            decorative: false,
+          },
+          content: [{ type: "text", text: "Placeholder caption" }],
+        },
+        {
+          type: "figure",
+          attrs: { mediaId: "0f000000-0000-4000-8000-000000000002", alt: "", decorative: true },
+        },
+      ],
+    } as LiteraryDoc;
+    expect(exportPlainText({ title: "Placeholder", doc })).toBe(
+      "Placeholder\n\n[Image: Placeholder alt]\nPlaceholder caption\n\n[Image: decorative]\n",
+    );
+  });
+});
