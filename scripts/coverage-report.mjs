@@ -1,5 +1,5 @@
 // Coverage report against the TESTING.md target (section 1): >= 80% lines for src/lib/** and
-// src/features/**/{schema,actions}.ts. Reads coverage/coverage-final.json (per-file counts from
+// src/features/**/{schema,actions}.ts. Reads coverage/coverage-summary.json (per-file totals from
 // the v8 provider) and prints, for the requirement's scope and for all of src/, the
 // statements, branches, functions and lines covered. Writes the same table to the GitHub job
 // summary when there is one. Reports only: it never changes the files counted or the target.
@@ -7,32 +7,25 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
 
 const TARGET = 80;
-const data = JSON.parse(readFileSync("coverage/coverage-final.json", "utf8"));
+// Per-file totals exactly as the provider computes them (Istanbul's standard definitions).
+const data = JSON.parse(readFileSync("coverage/coverage-summary.json", "utf8"));
 
 const inRequirement = (file) =>
   file.startsWith("src/lib/") || /^src\/features\/[^/]+\/(schema|actions)\.ts$/.test(file);
 
 function count(entry) {
-  const s = Object.values(entry.s);
-  const f = Object.values(entry.f);
-  const b = Object.values(entry.b).flat();
-  // Lines: a line is covered when every statement starting on it ran at least once.
-  const lines = new Map();
-  for (const [id, loc] of Object.entries(entry.statementMap)) {
-    const line = loc.start.line;
-    lines.set(line, (lines.get(line) ?? true) && entry.s[id] > 0);
-  }
-  return {
-    statements: [s.filter((n) => n > 0).length, s.length],
-    branches: [b.filter((n) => n > 0).length, b.length],
-    functions: [f.filter((n) => n > 0).length, f.length],
-    lines: [[...lines.values()].filter(Boolean).length, lines.size],
-  };
+  return Object.fromEntries(
+    ["statements", "branches", "functions", "lines"].map((m) => [
+      m,
+      [entry[m].covered, entry[m].total],
+    ]),
+  );
 }
 
 const groups = { requirement: [], all: [] };
 const files = [];
 for (const [abs, entry] of Object.entries(data)) {
+  if (abs === "total") continue;
   const file = relative(process.cwd(), abs).replaceAll("\\", "/");
   const c = count(entry);
   files.push({ file, c });
