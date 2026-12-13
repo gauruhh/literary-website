@@ -316,9 +316,9 @@ Beacon endpoint, daily hashing, bot filtering, DNT/GPC, the `analytics_daily` ag
 
 ## Phase 7: Artistic design and refinement
 
-The visual and typographic refinement deferred from earlier phases (owner, 2026-12-02: no major redesign until the core features are done; OI-12). Scope is what was deferred, not new features:
-
 **Plan:** `docs/plans/phase-7-plan.md`, **proposed 2026-12-13, awaiting the owner's approval** of the process, milestones P7-0 to P7-8 and creative decisions C1–C16. No artistic implementation before that approval.
+
+The visual and typographic refinement deferred from earlier phases (owner, 2026-12-02: no major redesign until the core features are done; OI-12). Scope is what was deferred, not new features:
 - DESIGN.md reading-mode ornaments: "page N of M", end ornaments, drop caps, a contents drawer styled as a book (DESIGN.md section 4);
 - typography: real Lora italic (OI-03), a metric-adjusted Devanagari fallback (OI-39), the Noto Serif Devanagari Latin-subset question (OI-41), subsetting under OI-02;
 - the artistic approval of the reading pages (R3 was accepted technically by delegation; artistic approval is the owner's, here);
