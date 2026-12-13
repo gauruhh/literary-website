@@ -375,14 +375,14 @@ isOneToOne: true
                   ]
                 },"work_sections": {
                   Row: {
-                    "cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"id": string,"part_id": string | null,"position": number,"published_at": string | null,"published_doc": Json | null,"published_manga_doc": Json | null,"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
+                    "cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"id": string,"part_id": string | null,"position": number,"published_at": string | null,"published_doc": Json | null,"published_manga_doc": Json | null,"published_media_ids": (string)[],"reading_minutes": number | null,"slug": string,"status": Database["public"]['Enums']["publish_state"],"title": string | null,"updated_at": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"part_id"?: string | null,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"published_manga_doc"?: Json | null,"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
+                    "cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"part_id"?: string | null,"position": number,"published_at"?: string | null,"published_doc"?: Json | null,"published_manga_doc"?: Json | null,"published_media_ids"?: (string)[],"reading_minutes"?: number | null,"slug": string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"part_id"?: string | null,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"published_manga_doc"?: Json | null,"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
+                    "cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"part_id"?: string | null,"position"?: number,"published_at"?: string | null,"published_doc"?: Json | null,"published_manga_doc"?: Json | null,"published_media_ids"?: (string)[],"reading_minutes"?: number | null,"slug"?: string,"status"?: Database["public"]['Enums']["publish_state"],"title"?: string | null,"updated_at"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -407,14 +407,14 @@ isOneToOne: false
                   ]
                 },"works": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
+                    "access_level": Database["public"]['Enums']["access_level"],"comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_media_ids": (string)[],"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_media_ids"?: (string)[],"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_media_ids"?: (string)[],"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Relationships: [
                     {
@@ -514,6 +514,9 @@ isOneToOne: false
 "keep_unsaved_copy":
 { Args: { "p_doc": Json,"p_section_id": string,"p_title": string,"p_work_id": string }; Returns: string
                            },
+"link_translation":
+{ Args: { "p_original": string,"p_translation": string }; Returns: undefined
+                           },
 "media_storage_usage":
 { Args: Record<PropertyKey, never>; Returns: {
               "bucket": string,"bytes": number,"objects": number
@@ -567,6 +570,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_manga_doc": Json | null,
+"published_media_ids": (string)[],
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -596,6 +600,7 @@ isOneToOne: false
 "pdf_media_id": string | null,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_media_ids": (string)[],
 "published_version": number | null,
 "reading_direction": string,
 "reading_minutes": number | null,
@@ -641,6 +646,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_manga_doc": Json | null,
+"published_media_ids": (string)[],
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -675,6 +681,7 @@ isOneToOne: false
 "pdf_media_id": string | null,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_media_ids": (string)[],
 "published_version": number | null,
 "reading_direction": string,
 "reading_minutes": number | null,
@@ -749,6 +756,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_manga_doc": Json | null,
+"published_media_ids": (string)[],
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -778,6 +786,7 @@ isOneToOne: false
 "pdf_media_id": string | null,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_media_ids": (string)[],
 "published_version": number | null,
 "reading_direction": string,
 "reading_minutes": number | null,
@@ -797,6 +806,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"unlink_translation":
+{ Args: { "p_work": string }; Returns: undefined
+                           },
 "unpublish_collection":
 { Args: { "p_collection_id": string }; Returns: {
               "cover_media_id": string | null,
@@ -828,6 +840,7 @@ isOneToOne: false
 "published_at": string | null,
 "published_doc": Json | null,
 "published_manga_doc": Json | null,
+"published_media_ids": (string)[],
 "reading_minutes": number | null,
 "slug": string,
 "status": Database["public"]['Enums']["publish_state"],
@@ -857,6 +870,7 @@ isOneToOne: false
 "pdf_media_id": string | null,
 "published_at": string | null,
 "published_doc": Json | null,
+"published_media_ids": (string)[],
 "published_version": number | null,
 "reading_direction": string,
 "reading_minutes": number | null,
@@ -878,6 +892,11 @@ isOneToOne: false
       } },
 "work_access_state":
 { Args: { "p_work_id": string }; Returns: string
+                           },
+"work_figure_media":
+{ Args: { "p_section_id"?: string,"p_work_id": string }; Returns: {
+              "height": number,"id": string,"original_id": string,"width": number
+            }[]
                            },
 "work_served_media":
 { Args: { "p_work_id": string }; Returns: {
