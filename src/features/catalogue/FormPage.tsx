@@ -9,6 +9,7 @@ import type { LiteraryForm } from "@/lib/content/types";
 import { CatalogueNotice } from "./CatalogueNotice";
 import { loadCatalogue } from "./queries";
 import { VerseSpecimen } from "./VerseSpecimen";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /**
  * Shared template for the four form landing pages (poetry, stories, writings, manga). The
@@ -22,6 +23,7 @@ export function FormPage({ form }: { form: LiteraryForm }) {
 
   return (
     <div className="layout-wide">
+      <AnalyticsBeacon kind="listing" locale={locale === "en" ? "en" : "ne"} />
       <header className="border-b border-ink pt-12 pb-10 sm:pt-16">
         <h1 className="text-[clamp(3rem,1.8rem+5.5vw,6.5rem)] leading-none text-ink">
           {t(`${form}.title`)}

@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { HomeCatalogue } from "@/features/home/HomeCatalogue";
 import { pageAlternates } from "@/lib/seo/metadata";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { alternates: pageAlternates((await getLocale()) === "en" ? "en" : "ne", "/") };
@@ -18,6 +19,7 @@ export default function HomePage() {
 
   return (
     <div>
+      <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
       {/* Masthead: full width (hero) */}
       <section aria-labelledby="masthead" className="layout-full pt-8 sm:pt-12">
         <div className="rule-double" />

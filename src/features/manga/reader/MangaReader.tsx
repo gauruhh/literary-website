@@ -12,6 +12,7 @@ import {
   type StyleFile,
 } from "@/lib/manga/model";
 import { toLocaleDigits } from "@/lib/i18n/digits";
+import { READING_END_EVENT } from "@/features/analytics/beacon";
 import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
 import { ImagePage, PdfPage } from "./MediaPages";
@@ -142,6 +143,12 @@ export function MangaReader({
   const spread = mode === "spread" && wide;
   const step = spread ? 2 : 1;
   const first = spread ? index - (index % 2) : index;
+
+  /* Phase 6: the last page is on screen; the analytics beacon counts an estimated read (D2). */
+  const atEnd = ready && count > 0 && (mode === "vertical" ? index : first + step - 1) >= count - 1;
+  useEffect(() => {
+    if (atEnd) root.current?.dispatchEvent(new Event(READING_END_EVENT, { bubbles: true }));
+  }, [atEnd]);
 
   /* ── Start: settings, then the page from the address (#p-5) or the remembered one ──── */
   useEffect(() => {

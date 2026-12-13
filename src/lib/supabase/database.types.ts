@@ -455,6 +455,36 @@ isOneToOne: false
               "current": boolean,"display_name": string,"granted_at": string,"user_id": string
             }[]
                            },
+"analytics_days":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "day": string,"reads": number,"views": number,"visitor_days": number
+            }[]
+                           },
+"analytics_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ceiling_days": number,"oldest_salt": string,"salt_days": number,"today": string,"total_bytes": number,"visitor_rows": number
+            }[]
+                           },
+"analytics_pages":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "collection_id": string,"locale": string,"page_kind": string,"views": number
+            }[]
+                           },
+"analytics_referrers":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "host": string,"views": number
+            }[]
+                           },
+"analytics_work_days":
+{ Args: { "p_from": string,"p_to": string,"p_work_id": string }; Returns: {
+              "day": string,"reads": number,"views": number,"visitor_days": number
+            }[]
+                           },
+"analytics_works":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "reads": number,"views": number,"visitor_days": number,"work_id": string
+            }[]
+                           },
 "catalogue_works":
 { Args: { "p_ids"?: (string)[],"p_slugs"?: (string)[] }; Returns: {
               "access_level": Database["public"]['Enums']["access_level"],"chapter_count": number,"excerpt": string,"featured_rank": number,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"opening_doc": Json,"published_at": string,"slug": string,"subtitle": string,"title": string,"translation_group": string
@@ -590,6 +620,9 @@ isOneToOne: false
                            },
 "purge_work":
 { Args: { "p_confirm_slug": string,"p_work_id": string }; Returns: string
+                           },
+"record_visit":
+{ Args: { "p_collection_id"?: string,"p_event": string,"p_locale": string,"p_page_kind": string,"p_prehash": string,"p_referrer_host"?: string,"p_work_id"?: string }; Returns: undefined
                            },
 "redeem_work_key":
 { Args: { "p_key": string,"p_work_id": string }; Returns: string

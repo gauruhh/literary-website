@@ -107,3 +107,31 @@ export function assertEnvAtBuild(source: EnvSource, mode: "production" | "develo
     console.warn(`\n⚠ ${error.message}\n(Development continues without Supabase.)\n`);
   }
 }
+
+/**
+ * Phase 6 analytics (server only; amendment A8). Neither value is NEXT_PUBLIC_, so neither can
+ * reach a client bundle.
+ * - ANALYTICS_HASH_KEY: 32 random bytes as 64 hex characters (`openssl rand -hex 32`), the HMAC
+ *   key of the visitor pre-hash. Never in the database, the repository, a client or a log.
+ * - ANALYTICS_CLIENT_IP_HEADER: the request header in which the hosting platform puts the
+ *   visitor's address (a Phase 8 hosting decision; a test header locally and in CI).
+ * Without both, nothing is counted (there is no unkeyed or address-less fallback).
+ */
+export type AnalyticsEnv = { hashKey: string; clientIpHeader: string };
+
+const analyticsEnvSchema = z.object({
+  hashKey: z.string().regex(/^[0-9a-fA-F]{64}$/),
+  clientIpHeader: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{1,64}$/),
+});
+
+export function readAnalyticsEnv(source: EnvSource = process.env): AnalyticsEnv | null {
+  const result = analyticsEnvSchema.safeParse({
+    hashKey: source.ANALYTICS_HASH_KEY,
+    clientIpHeader: source.ANALYTICS_CLIENT_IP_HEADER,
+  });
+  return result.success ? result.data : null;
+}

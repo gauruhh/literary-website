@@ -5,13 +5,14 @@ import { defineConfig, devices } from "@playwright/test";
  * admin-auth.yml). Never point this at a hosted project. One worker: the tests share one test
  * administrator and run in order. Everything runs in Chromium; Phase 5's reader journeys
  * (3: accounts, 6: comments and moderation), the protected-work journeys (C7, added in the
- * Phase 5 close-out) and basic search (FR-22) also run in WebKit and Firefox, after Chromium,
- * whose publishing tests leave the placeholder works the reader journeys use (the C7 and search
- * specs create their own works each run).
+ * Phase 5 close-out), basic search (FR-22) and the analytics beacon (Phase 6) also run in WebKit
+ * and Firefox, after Chromium,
+ * whose publishing tests leave the placeholder works the reader journeys use (the C7, search and
+ * analytics specs create their own works each run).
  * Ordered by the project list (one worker), not by `dependencies`: a failure in a dependency
  * would skip them entirely.
  */
-const READER_JOURNEYS = /(reader-(account|moderation)|protected-works|search)\.spec\.ts$/;
+const READER_JOURNEYS = /(reader-(account|moderation)|protected-works|search|analytics)\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 
 export default defineConfig({

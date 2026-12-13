@@ -12,6 +12,7 @@ import {
 import { hasSupabaseEnv, readPublicEnv } from "./lib/env";
 import { parsePublicAddress, publicAddressExists } from "./lib/reading/public-address";
 import { refreshSession } from "./lib/supabase/proxy";
+import { BEACON_PATH } from "./features/analytics/beacon";
 
 const handleLocale = createMiddleware(routing);
 
@@ -28,6 +29,7 @@ const handleLocale = createMiddleware(routing);
  */
 export default async function proxy(request: NextRequest) {
   if (isAdminPath(request.nextUrl.pathname)) return handleAdmin(request);
+  if (request.nextUrl.pathname === BEACON_PATH) return handleBeacon(request);
   if (ACCOUNT_PATH.test(request.nextUrl.pathname)) return handleAccount(request);
   const missing = await missingReadingAddress(request);
   const response = missing ?? handleLocale(request);
@@ -139,6 +141,21 @@ async function handleAccount(request: NextRequest): Promise<NextResponse> {
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+/**
+ * The analytics intake (`/v`, Phase 6): no locale routing. A signed-in reader's session is
+ * refreshed here, as on any page, so the route can verify it without rotating the refresh token
+ * itself; anonymous visitors (no auth cookie) cause no auth work at all. The route adds no
+ * cookie of its own.
+ */
+async function handleBeacon(request: NextRequest): Promise<NextResponse> {
+  const refreshed = NextResponse.next();
+  await refreshSession(request, refreshed);
+  // refreshSession has already written any refreshed cookies into the request headers.
+  const response = NextResponse.next({ request: { headers: new Headers(request.headers) } });
+  for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
   return response;
 }
 

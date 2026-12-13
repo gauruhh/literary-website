@@ -15,6 +15,7 @@ import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, schemaType } from "@/lib/seo/metadata";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { textLang, WorkText } from "@/features/reading/WorkText";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /**
  * A work's reading view: header, cover, text, chapters, PDF, reactions, comments and
@@ -43,9 +44,21 @@ export async function WorkView({
   const hasIntro = docToPlainText(work.doc).trim().length > 0;
   const pdf = media.pdf;
   const pdfLabels = pdf ? await readerLabelsFor(locale) : null;
+  // Phase 6: an estimated read is the end of the text coming into view, on a work without
+  // chapters (chapters count on their own pages), or the PDF reader's last page (D2).
+  const textEnd = hasIntro && work.chapters.length === 0 && !pdf;
+  const beacon = (
+    <AnalyticsBeacon
+      kind={basePath === "/works" ? "work" : "reading"}
+      locale={locale}
+      work={work.id}
+      end={textEnd}
+    />
+  );
 
   return (
     <article className={pdf ? "layout-viewport" : "layout-reading"} data-testid="work">
+      {textEnd ? null : beacon}
       {perRequest ? null : (
         <JsonLd
           data={{
@@ -76,6 +89,7 @@ export async function WorkView({
             locale={locale}
             sidenotes={work.kind === "essay"}
           />
+          {textEnd ? beacon : null}
         </div>
       ) : null}
       {work.chapters.length > 0 ? (

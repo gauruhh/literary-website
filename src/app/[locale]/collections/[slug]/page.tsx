@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { getPublishedCollection } from "@/features/reading/queries";
 import { textLang } from "@/features/reading/WorkText";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /*
  * Public page of a collection or series (Phase 3 M4): its published works in the author's
@@ -45,6 +46,7 @@ export default async function CollectionPage({ params }: Props) {
 
   return (
     <article className="layout-wide" data-testid="collection">
+      <AnalyticsBeacon kind="collection" locale={locale} collection={collection.id} />
       <header className="border-b border-ink pt-12 pb-8 sm:pt-16">
         <p className="smallcaps text-sm text-ink-muted">{kinds(collection.kind)}</p>
         <h1

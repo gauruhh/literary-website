@@ -119,6 +119,16 @@ jobs:
             echo "E2E_READER_PASSWORD=$reader_pw"
           } >> "$GITHUB_ENV"
 
+      # Phase 6 analytics: a throwaway HMAC key for this run only (never reused, masked), and
+      # the test-only address header the analytics journey uses to simulate distinct visitors.
+      - name: Analytics test settings
+        run: |
+          key="$(openssl rand -hex 32)"; echo "::add-mask::$key"
+          {
+            echo "ANALYTICS_HASH_KEY=$key"
+            echo "ANALYTICS_CLIENT_IP_HEADER=x-test-client-ip"
+          } >> "$GITHUB_ENV"
+
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit firefox
       - name: Chromium and WebKit
@@ -126,7 +136,7 @@ jobs:
         run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
       # Firefox separately, with the browser's own output (Phase 5 C6: its page crashed with no
       # page error and no out-of-memory kill). After Chromium, whose tests publish the works.
-      - name: Firefox reader, protected-work and search journeys (browser output for the crash investigation)
+      - name: Firefox reader, protected-work, search and analytics journeys (browser output for the crash investigation)
         id: firefox
         if: success() || failure()
         env:

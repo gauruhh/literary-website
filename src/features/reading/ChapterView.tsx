@@ -12,6 +12,7 @@ import { textLang, WorkText } from "@/features/reading/WorkText";
 import type { ReaderLabels } from "@/features/manga/reader/MangaReader";
 import { LazyReader } from "@/features/manga/reader/LazyReader";
 import { mangaFontVariables } from "@/styles/manga-fonts";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /**
  * A chapter's reading view, shared by the public chapter page (`/works`) and, for protected
@@ -32,6 +33,15 @@ export async function ChapterView({
   const t = await getTranslations({ locale, namespace: "Reading" });
   const { work } = chapter;
   const manga = chapter.manga;
+  // Phase 6: the end of the chapter's text, or the manga reader's last page (D2).
+  const beacon = (
+    <AnalyticsBeacon
+      kind={basePath === "/works" ? "chapter" : "reading"}
+      locale={locale}
+      work={work.id}
+      end={!manga && Boolean(chapter.doc)}
+    />
+  );
   let readerLabels: ReaderLabels | null = null;
   if (manga) {
     readerLabels = await readerLabelsFor(locale);
@@ -39,6 +49,7 @@ export async function ChapterView({
 
   return (
     <article className={manga ? "layout-viewport" : "layout-reading"} data-testid="chapter">
+      {!manga && chapter.doc ? null : beacon}
       {perRequest ? null : (
         <JsonLd
           data={{
@@ -101,6 +112,7 @@ export async function ChapterView({
             locale={locale}
             sidenotes={work.kind === "essay"}
           />
+          {beacon}
         </div>
       ) : null}
       <RememberChapter workId={work.id} chapter={chapter.slug} />

@@ -10,6 +10,7 @@ import { getCatalogue } from "@/features/catalogue/queries";
 import { SEARCH_LIMITS, parseQuery } from "./match";
 import { getSearchIndex } from "./queries";
 import { runSearch, type SearchResults } from "./results";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 type Locale = "ne" | "en";
 
@@ -23,6 +24,8 @@ export async function SearchView({ locale, query }: { locale: Locale; query: str
 
   return (
     <div className="layout-wide" data-testid="search">
+      {/* Counted as a page kind only: the query is never sent (plan section 6). */}
+      <AnalyticsBeacon kind="search" locale={locale === "en" ? "en" : "ne"} />
       <header className="border-b border-ink pt-12 pb-10 sm:pt-16">
         <h1 className="text-[clamp(2.75rem,1.8rem+4vw,5rem)] leading-none text-ink">
           {t("title")}

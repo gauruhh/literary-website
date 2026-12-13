@@ -7,6 +7,7 @@ import { WorkCover } from "@/features/reading/WorkCover";
 import { textLang } from "@/features/reading/WorkText";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, schemaType } from "@/lib/seo/metadata";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /**
  * The public page of a protected work (Phase 5 C7): only the approved catalogue information
@@ -27,6 +28,8 @@ export async function ProtectedLanding({
   const readPath = `/account/read/${listing.slug}`;
   return (
     <article className="layout-reading" data-testid="protected-landing">
+      {/* A landing view counts like any public view; never a read (D3). */}
+      <AnalyticsBeacon kind="work" locale={locale} work={listing.id} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
