@@ -170,7 +170,7 @@ the corrected version of the failed attempt 49100791843).
 
 Firefox (same run, its own job): the prerequisite step (Chromium enrolment and placeholder works) **passed**; the Firefox test step **failed** with the known finding 7 ("Page crashed" in `reader-account.spec.ts`, 18 passed and 8 not run before the crash). This is a browser-test failure, not a setup failure, and is unrelated to OI-43; it stays open and visible, and the released-Firefox manual check stays a launch gate.
 
-The R1 to R3 changes (commit 6788980: recovery-failure notice, cross-device sign-out warning, 30-day retention with warnings, saving before sign-out) are verified in the run that follows this one; see the PR checks.
+The R1 to R3 changes (commit 6788980: recovery-failure notice, cross-device sign-out warning, 30-day retention with warnings, saving before sign-out) are verified in Admin auth run 49104077668: Chromium and WebKit **161 passed, 3 skipped, 0 failed**. That is the 158 above plus the three new tests: expired copies deleted with a notice and expiring copies listed with links; an unreadable copy reported and removed, never silently; text typed just before signing out saved, with the cross-device warning. CI 49104077617 passed. Firefox: setup passed, then finding 7 in the same test as before. The owner's live check is `docs/runbooks/oi-43-owner-live-check.md` (on the FR-07/FR-19 branch until merged).
 
 ## 6. Review of the encrypted local recovery copies (owner request, 2026-12-13)
 
