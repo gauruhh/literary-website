@@ -166,7 +166,11 @@ the corrected version of the failed attempt 49100791843).
 
 **Run 49101736192: the corrected session-expiry test alone: passed** on the unfixed editor. As concluded in section 3, session expiry was never a defect: the text was kept and recovered. The test now guards that behaviour.
 
-**After the fixes:** {{AFTER_FIX}}
+**After the fixes (commit 547629d onwards, PR #12):** Admin auth run 49102297028, job "Chromium and WebKit": **158 passed, 3 skipped, 0 failed** (the three skips are the Chromium-only measurements on WebKit: analytics dashboard, analytics lab measurement, search lab measurement). This includes all four OI-43 tests in Chromium and WebKit: Undo after a restore keeps the restored text; Undo after "Use the saved version" keeps the saved version; leaving through a link saves the draft first; session expiry keeps and offers the text. CI run 49102297038: unit, build, E2E and accessibility passed. The same tests failed on the unfixed editor (runs 49101052691 and 49099076332 above), so the change in result comes from the fix, not from the tests.
+
+Firefox (same run, its own job): the prerequisite step (Chromium enrolment and placeholder works) **passed**; the Firefox test step **failed** with the known finding 7 ("Page crashed" in `reader-account.spec.ts`, 18 passed and 8 not run before the crash). This is a browser-test failure, not a setup failure, and is unrelated to OI-43; it stays open and visible, and the released-Firefox manual check stays a launch gate.
+
+The R1 to R3 changes (commit 6788980: recovery-failure notice, cross-device sign-out warning, 30-day retention with warnings, saving before sign-out) are verified in Admin auth run 49104077668: Chromium and WebKit **161 passed, 3 skipped, 0 failed**. That is the 158 above plus the three new tests: expired copies deleted with a notice and expiring copies listed with links; an unreadable copy reported and removed, never silently; text typed just before signing out saved, with the cross-device warning. CI 49104077617 passed. Firefox: setup passed, then finding 7 in the same test as before. The owner's live check is `docs/runbooks/oi-43-owner-live-check.md` (on the FR-07/FR-19 branch until merged).
 
 ## 6. Review of the encrypted local recovery copies (owner request, 2026-12-13)
 
@@ -298,3 +302,64 @@ signing out is saved first, and the warning names other devices".
 - a short owner live check on a new placeholder work repeats the conflict, restore and
   leave-right-after-typing cases (the steps will be added to
   `docs/runbooks/phase-5-owner-live-check.md` when the owner approves).
+
+## 8. Owner live check (2026-12-13/14) and acceptance review
+
+**Setup:** run by the owner with `npm run dev` on `develop` at 13dc444 (PR #12 merged), against
+the dev project, in the owner's own browser, signed in with MFA. Steps from
+`docs/runbooks/oi-43-owner-live-check.md`, given one at a time by Claude.
+
+**Placeholder:** new work `oi43-live-check-20261214`, titled "OI-43 live check (placeholder)",
+with placeholder lines only. Between steps, Claude read only this work's metadata: draft version,
+times, sizes and History labels, never its text.
+
+| Step | Runbook | Owner observation | Read-only database evidence (UTC, 2026-12-13) | Result |
+|---|---|---|---|---|
+| 1 | §1.1–2 | Work created; two lines saved | Draft v4 at 16:21:05; History `autosave` 16:20:28 | ✅ |
+| 2 | §1.3–5: restore, then Ctrl+Z ×5, reload | Restored text stayed; undo changed nothing; same after reload | Draft v5 at 16:22:56; History `before_restore` 16:22:56 kept the replaced draft | ✅ defect 1 |
+| 3 | §2: two windows, "Use the saved version", Ctrl+Z ×5 | Conflict warning shown; window 1 showed window 2's text; undo changed nothing | Draft v10 at 16:30:28; History `unsaved_copy` 16:32:11 kept window 1's discarded text | ✅ defect 1 |
+| 4 | §3: type, then click Works within a second | Line three present after reopening; no leave-page question | Draft v20 at 16:37:01, larger: saved on the server | ✅ defect 2 |
+| 5 | §4: type, then sign out at once | Autosave saved the text before Sign out could be clicked; the unsaved sign-out case was **not reproduced manually** | Draft v28 at 16:39:40, larger | **Accepted by the owner** on this observation and the automated R3 tests |
+| 6 | §5: offline, close tab, reopen, restore | Offline status shown; "Unsaved writing was found on this device", copy dated 14 Dec 2026 03:48 (browser time), deletion date 13 Jan 2027; restored and saved | Draft v29 at 16:50:52, larger; History `autosave` 16:50:52 | ✅ R2 |
+| — | §6: two devices (R1, optional) | Not run | — | Covered by automated tests only |
+
+- The browser's 14 Dec 03:48 and the database's 13 Dec 16:48–16:50 UTC are the same moment
+  in the browser's time zone.
+- The deletion date is 30 days after the copy was written, as R2 requires.
+
+**Other works untouched:** 12 works in all (the 11 before plus this placeholder). The latest
+change to any other draft is still 2026-12-06 13:54:12 UTC, unchanged since the snapshot
+before the check.
+
+**Acceptance review (for the owner's decision):**
+- *Resolved and verified:*
+  - defect 1, undo across a restored or replaced text (steps 2 and 3);
+  - defect 2, leaving right after typing (step 4);
+  - R2, local recovery with 30-day retention (step 6).
+  - Each step is also covered by the CI regression tests: PR #12, Chromium and WebKit 161 passed.
+- *Accepted on automated evidence:*
+  - R3, saving before sign-out (step 5, owner decision 2026-12-14);
+  - R1, two devices (optional step not run).
+- *Not resolved, and not claimed:*
+  - The cause of the 2026-12-03 losses stays not conclusively identified (section 7). Defects 1
+    and 2 each fit one loss; a deliberate deletion cannot be excluded.
+- *Unchanged gates:*
+  - Firefox finding 7, a Phase 8 release gate and never reported as passed;
+  - the content-fidelity sign-off before launch.
+- *Recommendation:* close OI-43 as **"fixed and verified; historical cause not conclusively
+  identified"**, keeping the section 7 recommendations for valuable originals. Closing needs
+  the owner's explicit decision; until then OI-43 stays open.
+- *Placeholder work:* left in place as evidence. The owner may move it to Trash from the
+  dashboard; Claude does not modify dev data.
+
+## 9. Owner decision (2026-12-14): OI-43 closed
+
+The owner accepted and closed OI-43 as **fixed and verified, with the historical cause not
+conclusively identified**. These remain in force and are kept as written above:
+- the manual evidence (section 8) and the automated regression results (PR #12; sections 4
+  and 5);
+- the limitations: step 5 (sign-out) and the two-device case (R1) rest on automated tests;
+  Firefox finding 7 is a Phase 8 release gate;
+- the precautions for valuable originals (section 7).
+
+Any new unexplained change to a text is a new issue, reported at once with its time.

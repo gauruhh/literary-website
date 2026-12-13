@@ -344,3 +344,10 @@ decision before the Phase 7 reading-page design (P7-4), not necessarily before P
    reported red.
 
 Nothing in this audit changes a release gate. All gates listed in CLAUDE.md stay open.
+
+## Follow-up (2026-12-14)
+
+**A3 / OI-43: closed by the owner, fixed and verified; historical cause not conclusively
+identified.** Evidence: `docs/status/2026-12-13-oi-43-content-integrity.md` sections 8 and 9.
+A1 (FR-07) and A2 (FR-19) are implemented on PR #13, which awaits migration 16. All release
+gates remain open.
