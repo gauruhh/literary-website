@@ -530,9 +530,8 @@ grant execute on function
   public.analytics_work_days(uuid, date, date), public.analytics_pages(date, date),
   public.analytics_referrers(date, date), public.analytics_health()
   to authenticated, service_role;
--- Expiry: the Backup job (as postgres) and service_role; never visitors.
+-- Expiry and helpers: the Backup job (as postgres) and service_role; never visitors or readers
+-- (the definer functions above call them with their owner's rights).
 grant execute on function private.analytics_purge(), private.analytics_daily_ceiling(),
-  private.analytics_check(date, date)
+  private.analytics_check(date, date), private.analytics_today()
   to service_role;
--- The current Kathmandu date reveals nothing.
-grant execute on function private.analytics_today() to anon, authenticated, service_role;

@@ -127,6 +127,7 @@ jobs:
           {
             echo "ANALYTICS_HASH_KEY=$key"
             echo "ANALYTICS_CLIENT_IP_HEADER=x-test-client-ip"
+            echo "E2E_SERVER_LOG=$RUNNER_TEMP/next-server.log"
           } >> "$GITHUB_ENV"
 
       - run: npm run build
@@ -143,6 +144,23 @@ jobs:
           DEBUG: pw:browser
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox
         run: npx playwright test -c playwright.auth.config.ts --project firefox --output test-results-firefox
+
+      # Phase 6 log review (ST-16, amendment A5): the accuracy run's simulated addresses
+      # (198.18.x.x, RFC 2544) and marked user agent must appear in no log of the run: the
+      # application server's output and every container of the local stack (database, API
+      # gateway, PostgREST, Auth...). Prints counts only, never log lines.
+      - name: Analytics log review (no visitor address or user agent in any log)
+        if: success() || failure()
+        run: |
+          found=0
+          check() { n=$(grep -cE '198\.18\.[0-9]+\.[0-9]+|AccuracyRunMarker' || true); echo "$1: $n"; [ "$n" = 0 ] || found=1; }
+          if [ -s "$E2E_SERVER_LOG" ]; then check "application server" < "$E2E_SERVER_LOG"; else echo "::error::no application server log"; exit 1; fi
+          for c in $(docker ps -a --format '{{.Names}}' | grep '^supabase_'); do
+            docker logs "$c" > "$RUNNER_TEMP/container.log" 2>&1; check "$c" < "$RUNNER_TEMP/container.log"
+          done
+          rm -f "$RUNNER_TEMP/container.log"
+          [ "$found" = 0 ] || { echo "::error::a simulated visitor address or user agent appears in a log"; exit 1; }
+          echo "no simulated address or user agent in any log"
 
       # Diagnostic (Phase 5 C6): Firefox pages crashed with no browser output; memory and kernel
       # out-of-memory kills tell an exhausted runner from a browser or application fault.

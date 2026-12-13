@@ -42,7 +42,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run start -- -p ${PORT}`,
+    // In CI the server's own output goes to a file for the Phase 6 log review (ST-16): it is
+    // searched for the accuracy run's simulated addresses and user agent afterwards.
+    command: process.env.E2E_SERVER_LOG
+      ? `npm run start -- -p ${PORT} >> ${process.env.E2E_SERVER_LOG} 2>&1`
+      : `npm run start -- -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/admin/login`,
     reuseExistingServer: false,
     timeout: 120_000,

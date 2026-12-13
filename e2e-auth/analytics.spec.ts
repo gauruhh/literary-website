@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
@@ -60,6 +61,12 @@ const guarded: Fixture = {
   slug: `e2e-analytics-protected-${run}`,
   title: `Placeholder protected analytics text ${run}`,
   paragraphs: 3,
+};
+const accuracy: Fixture = {
+  id: "",
+  slug: `e2e-analytics-accuracy-${run}`,
+  title: `Placeholder accuracy text ${run}`,
+  paragraphs: 2,
 };
 const series = { id: "", slug: `e2e-analytics-series-${run}` };
 
@@ -174,17 +181,18 @@ test("the administrator publishes placeholder works and protects one", async ({
   context,
 }) => {
   test.setTimeout(180_000);
-  for (const work of [long, short, guarded]) seed(work);
+  for (const work of [long, short, guarded, accuracy]) seed(work);
   series.id = sql(
-    `insert into public.collections (kind, slug, lang, title, status, published_at)
-     values ('series', ${quote(series.slug)}, 'en', 'Placeholder analytics series', 'published', now())
-     returning id`,
+    `with c as (insert into public.collections (kind, slug, lang, title, status, published_at)
+                values ('series', ${quote(series.slug)}, 'en', 'Placeholder analytics series',
+                        'published', now()) returning id)
+     select id from c`,
   );
 
   await signInWithCode(page);
   if (!existsSync("test-results")) mkdirSync("test-results");
   await context.storageState({ path: STORAGE });
-  for (const work of [long, short, guarded]) {
+  for (const work of [long, short, guarded, accuracy]) {
     await page.goto(`/admin/works/${work.id}/preview`);
     await page.getByRole("button", { name: "Publish this version" }).click();
     await expect(page).toHaveURL(/\?published=1$/);
@@ -559,4 +567,165 @@ test("the dashboard shows the aggregates as estimates, accessibly, and exports t
   await page.reload();
   await expect(page.getByTestId("analytics-expiry-warning")).toHaveCount(0);
   await context.close();
+});
+
+/* ── Accuracy and measurements (A5, A7; Chromium) ──────────────────────────────────────── */
+
+// The simulated visitors of the accuracy run: benchmark addresses (RFC 2544) and a marked
+// agent, searched for afterwards in every log of the run (ST-16 log review, CI step).
+const ACCURACY_AGENT =
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 AccuracyRunMarker/1";
+const accuracyAddress = (i: number) => `198.18.${Math.floor(i / 250)}.${(i % 250) + 1}`;
+
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+const p95 = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * 0.95))]!;
+
+test("accuracy run: 200 simulated visitors are counted exactly; measurements", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "measured once, in Chromium");
+  test.setTimeout(300_000);
+  const timings: number[] = [];
+  const send = async (
+    i: number,
+    body: Record<string, string>,
+    headers: Record<string, string> = {},
+  ) => {
+    const started = performance.now();
+    const answer = await post(body, {
+      "user-agent": ACCURACY_AGENT,
+      [IP_HEADER]: accuracyAddress(i),
+      ...headers,
+    });
+    timings.push(performance.now() - started);
+    expect(answer.status).toBe(204);
+  };
+  const view = { e: "view", k: "work", l: "en", w: accuracy.id };
+  const read = { e: "read", k: "work", l: "en", w: accuracy.id };
+
+  // The script: every visitor views the work; every third reads it (and sends the read twice);
+  // every fifth comes back for a second view; bots and DNT requests on top.
+  let expectedViews = 0;
+  let expectedReads = 0;
+  const visitors = Array.from({ length: 200 }, (_, i) => i);
+  for (let start = 0; start < visitors.length; start += 10) {
+    await Promise.all(
+      visitors.slice(start, start + 10).map(async (i) => {
+        await send(i, view);
+        if (i % 3 === 0) {
+          await send(i, read);
+          await send(i, read);
+        }
+        if (i % 5 === 0) await send(i, view);
+        if (i % 20 === 0)
+          await send(i, view, { "user-agent": "Mozilla/5.0 (compatible; bingbot/2.0)" });
+        if (i % 25 === 0) await send(i, view, { dnt: "1" });
+      }),
+    );
+  }
+  for (const i of visitors) {
+    expectedViews += 1 + (i % 5 === 0 ? 1 : 0);
+    expectedReads += i % 3 === 0 ? 1 : 0;
+  }
+  // Ten real browser visitors on top (the beacon itself, not only the intake).
+  for (let i = 200; i < 210; i++) {
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      userAgent: ACCURACY_AGENT,
+      extraHTTPHeaders: { [IP_HEADER]: accuracyAddress(i) },
+    });
+    await (await context.newPage()).goto(`/en/works/${accuracy.slug}`);
+    expectedViews += 1;
+    expectedReads += 1; // A two-paragraph text ends on screen.
+    await expect.poll(() => stats(accuracy.id).views).toBe(expectedViews);
+    await context.close();
+  }
+  const expected = { views: expectedViews, visitorDays: 210, reads: expectedReads };
+
+  // The beacon's own code: the script chunk(s) that contain it, raw and compressed (A7).
+  const probe = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const probePage = await probe.newPage();
+  const scripts: Promise<Buffer>[] = [];
+  probePage.on("response", (response) => {
+    if (response.request().resourceType() === "script") scripts.push(response.body());
+  });
+  await probePage.goto(`/en/works/${accuracy.slug}`);
+  await probePage.waitForLoadState("networkidle");
+  const bodies = await Promise.all(scripts);
+  const beaconChunks = bodies.filter(
+    (body) => body.includes("readingend") && body.includes("sendBeacon"),
+  );
+  const allScripts = bodies.reduce((sum, body) => sum + gzipSync(body).byteLength, 0);
+  console.warn(
+    `[measure] beacon chunk(s): ${beaconChunks.length}, ${beaconChunks.map((b) => `${b.byteLength} B raw, ${gzipSync(b).byteLength} B gzip`).join("; ")}; all scripts on a work page ${Math.round(allScripts / 1024)} KB gzip`,
+  );
+  expect(beaconChunks.length).toBeGreaterThan(0);
+  await probe.close();
+  // The probe was a visitor too (a different simulated address is not set: no address header,
+  // so the intake ignored it). Nothing to add to the expectations.
+  await expect.poll(() => stats(accuracy.id)).toEqual(expected);
+
+  // The dashboard shows the same numbers (expected exact; criterion ±2%).
+  const admin = await browser.newContext({ storageState: STORAGE });
+  const page = await admin.newPage();
+  await page.goto(`/admin/analytics/works/${accuracy.id}?days=7`);
+  const tile = (label: string) =>
+    page
+      .getByTestId("work-tiles")
+      .locator("div", { has: page.locator("dt", { hasText: new RegExp(`^${label}$`) }) })
+      .locator("dd")
+      .first();
+  await expect(tile("Views")).toHaveText(expected.views.toLocaleString("en-GB"));
+  await expect(tile("Visitor-days")).toHaveText(expected.visitorDays.toLocaleString("en-GB"));
+  await expect(tile("Estimated reads")).toHaveText(expected.reads.toLocaleString("en-GB"));
+  console.warn(
+    `[measure] accuracy: expected views ${expected.views}, visitor-days ${expected.visitorDays}, estimated reads ${expected.reads}; database ${JSON.stringify(stats(accuracy.id))}`,
+  );
+
+  // /v as the server sees it, from the client (204 included).
+  console.warn(
+    `[measure] /v round trip over ${timings.length} requests: median ${median(timings).toFixed(1)} ms, p95 ${p95(timings).toFixed(1)} ms`,
+  );
+
+  // Dashboard response (12 months), warm, median of 5.
+  const dashboard: number[] = [];
+  for (let n = 0; n < 6; n++) {
+    const started = performance.now();
+    const response = await page.request.get("/admin/analytics?days=365");
+    await response.text();
+    if (n > 0) dashboard.push(performance.now() - started);
+    expect(response.status()).toBe(200);
+  }
+  console.warn(
+    `[measure] dashboard (12 months) server response: median ${median(dashboard).toFixed(0)} ms`,
+  );
+  await admin.close();
+
+  // record_visit database time and table growth over 1,000 events by distinct visitors.
+  const size = () =>
+    Number(
+      sql(`select sum(pg_total_relation_size(c.oid)) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'private' and c.relkind = 'r' and c.relname like 'analytics\_%'`),
+    );
+  const before = size();
+  const ms = Number(
+    sql(`do $$
+           declare started timestamptz := clock_timestamp();
+           begin
+             perform public.record_visit(encode(extensions.digest('accuracy-db-' || g, 'sha256'), 'hex'),
+                                         'view', 'work', 'en', ${quote(accuracy.id)})
+             from generate_series(1, 1000) g;
+             perform set_config('analytics.measure', (extract(epoch from clock_timestamp() - started) * 1000)::text, false);
+           end $$;
+         select current_setting('analytics.measure')`)
+      .split("\n")
+      .pop(),
+  );
+  const growth = size() - before;
+  console.warn(
+    `[measure] record_visit: ${(ms / 1000).toFixed(2)} ms per event (1,000 new visitors, in the database); analytics tables grew ${Math.round(growth / 1024)} KB (identifiers included, which expire after 2 days)`,
+  );
 });

@@ -70,10 +70,13 @@ select ok(
   and not has_function_privilege('anon', 'public.analytics_health()', 'execute'),
   'visitors cannot call any reading function'
 );
-select ok(
-  not has_function_privilege('anon', 'private.analytics_purge()', 'execute')
-  and not has_function_privilege('authenticated', 'private.analytics_purge()', 'execute'),
-  'only the Backup job and the service role purge directly'
+select is_empty(
+  $$ select f || ':' || r.role
+     from unnest(array['private.analytics_purge()', 'private.analytics_today()',
+                       'private.analytics_daily_ceiling()', 'private.analytics_check(date,date)']) as f,
+          (values ('anon'), ('authenticated')) as r (role)
+     where has_function_privilege(r.role, f, 'execute') $$,
+  'only the Backup job and the service role run expiry and the helpers directly'
 );
 select is(private.analytics_today(), (now() at time zone 'Asia/Kathmandu')::date,
   'days are Kathmandu calendar days (D5)');
@@ -236,23 +239,23 @@ select throws_ok($$ select * from public.analytics_days(current_date - 900, curr
   'periods are limited to 800 days');
 select results_eq(
   $$ select sum(views)::bigint, sum(reads)::bigint, sum(visitor_days)::bigint
-     from public.analytics_days(private.analytics_today() - 6, private.analytics_today()) $$,
+     from public.analytics_days((now() at time zone 'Asia/Kathmandu')::date - 6, (now() at time zone 'Asia/Kathmandu')::date) $$,
   $$ values (9::bigint, 2::bigint, 5::bigint) $$,
   'daily totals: views, estimated reads and site visitor-days');
-select is((select count(*)::integer from public.analytics_days(private.analytics_today() - 6, private.analytics_today())), 7,
+select is((select count(*)::integer from public.analytics_days((now() at time zone 'Asia/Kathmandu')::date - 6, (now() at time zone 'Asia/Kathmandu')::date)), 7,
   'every day of the period is listed, zero-filled');
 select results_eq(
-  $$ select work_id, views, visitor_days, reads from public.analytics_works(private.analytics_today() - 6, private.analytics_today())
+  $$ select work_id, views, visitor_days, reads from public.analytics_works((now() at time zone 'Asia/Kathmandu')::date - 6, (now() at time zone 'Asia/Kathmandu')::date)
      order by work_id $$,
   $$ values ('a6000000-0000-0000-0000-0000000000b1'::uuid, 3::bigint, 2::bigint, 1::bigint),
             ('a6000000-0000-0000-0000-0000000000b2'::uuid, 2::bigint, 2::bigint, 1::bigint) $$,
   'per work: views, visitor-days and estimated reads');
 select results_eq(
-  $$ select views, visitor_days, reads from public.analytics_work_days('a6000000-0000-0000-0000-0000000000b1', private.analytics_today(), private.analytics_today()) $$,
+  $$ select views, visitor_days, reads from public.analytics_work_days('a6000000-0000-0000-0000-0000000000b1', (now() at time zone 'Asia/Kathmandu')::date, (now() at time zone 'Asia/Kathmandu')::date) $$,
   $$ values (3::bigint, 2::bigint, 1::bigint) $$,
   'one work per day');
 select results_eq(
-  $$ select host, views from public.analytics_referrers(private.analytics_today(), private.analytics_today()) order by host collate "C" $$,
+  $$ select host, views from public.analytics_referrers((now() at time zone 'Asia/Kathmandu')::date, (now() at time zone 'Asia/Kathmandu')::date) order by host collate "C" $$,
   $$ values ('example.org', 1::bigint), ('other', 2::bigint) $$,
   'referring hosts');
 select results_eq(
@@ -298,11 +301,11 @@ insert into private.analytics_salts (day) values (private.analytics_today() - 3)
 select tests.authenticate_as('a6000000-0000-0000-0000-0000000000aa', 'aal2');
 select results_eq(
   $$ select oldest_salt, salt_days from public.analytics_health() $$,
-  $$ values (private.analytics_today() - 3, 2) $$,
+  $$ values ((now() at time zone 'Asia/Kathmandu')::date - 3, 2) $$,
   'the dashboard''s health check reports the late salt (its warning), then deletes it');
 select results_eq(
   $$ select oldest_salt from public.analytics_health() $$,
-  $$ values (private.analytics_today() - 1) $$,
+  $$ values ((now() at time zone 'Asia/Kathmandu')::date - 1) $$,
   'after that, the oldest salt is yesterday''s again');
 select tests.as_owner();
 
