@@ -255,3 +255,29 @@ REQUIREMENTS FR-22 keeps the text-search part open until you decide.
 1. Approve this plan for V1 (catalogue fields only).
 2. Text search: after V1 (recommended), or level A in V1.
 3. The header link label in Nepali (proposed "खोज"; goes to the wording review).
+
+## 12. Implementation and verification record (2026-12-13)
+
+**Built as planned, with these differences:**
+- `src/features/search/queries.ts` holds the cached index (the plan said `index.ts`). The
+  `catalogue` tag already expires on every collection edit, so no new tag was needed.
+- `SearchPage.tsx` holds the form and the results (one server component file instead of two).
+- Each search result must also be in the catalogue (`results.ts`), so search can never show what
+  the listing pages would not.
+- Collection results also match the words "collection"/"series" in both languages.
+
+**Verification:** `docs/security/fr-22-search-review.md` sections 3 and 4:
+- unit tests 29 of 29;
+- public E2E with search pages;
+- Admin auth 49050794368: Chromium, WebKit and Firefox all pass the search journey;
+- measured cost and the V1 performance limits.
+
+**Acceptance criteria (section 8):**
+
+| Criterion | Result |
+|---|---|
+| CI green | Met; Firefox fails only on the known finding 7 |
+| No new dependency | Met |
+| No migration | Met |
+| Nepali strings listed for review | Met: `docs/i18n/ne-ui-review.md`, rows 242–257 |
+| Security review section added | Met |

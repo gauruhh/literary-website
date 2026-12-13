@@ -287,7 +287,7 @@ Sign up, login, verification, recovery, profile, account deletion and data expor
 - A reader cannot publish, restore or un-hide a comment through the API (ST-05); counters stay exact through publish, edit, hide, restore and delete.
 - **C7, protected literary works (owner requirement 2026-12-11; approved 2026-12-12; implemented):** every published work stays in the public catalogue; a work is either public or protected (an email-verified account plus the work's own access key). Plan `docs/plans/phase-5-c7-protected-works.md`, ADR-029, review `docs/security/phase-5-migration-14-review.md`. Migration 14 applied by the owner and hosted-verified 2026-12-12; application merged into `develop`. C6 close-out (Admin auth 48989661181): the C7 journeys pass in Chromium, WebKit and Firefox; a description field was added to the admin (finding 9). No work is protected on the hosted project yet; the protected path is proven in CI, not yet exercised hosted (owner live check, `docs/runbooks/phase-5-owner-live-check.md`).
 
-## Between Phase 5 and Phase 6: FR-22 basic literary search (approved 2026-12-13)
+## Between Phase 5 and Phase 6: FR-22 basic literary search (approved 2026-12-13): ✅ implemented and CI-verified 2026-12-13
 
 Search of public catalogue fields in Nepali and English: titles, subtitles, the owner's descriptions, collection and series titles and descriptions, form and language. Body text after V1. Plan and verification record `docs/plans/fr-22-search.md`; security review `docs/security/fr-22-search-review.md`.
 
@@ -298,6 +298,8 @@ Search of public catalogue fields in Nepali and English: titles, subtitles, the 
 - Works without JavaScript; axe clean in both languages and themes; reflow at 320 px; `noindex`, `no-store`, not in the sitemap.
 - No migration, no dependency; the V1 performance limits hold (measured).
 - End-to-end in Chromium, WebKit and Firefox.
+
+**Status:** all met (Admin auth 49050794368; CI 49050794449; review `docs/security/fr-22-search-review.md`). Firefox fails only on the known finding 7 (C2), not counted as passed. Owner acceptance pending (the Nepali wording stays provisional until the wording review).
 
 ## Phase 6: Visitor analytics (≈ 1 week)
 

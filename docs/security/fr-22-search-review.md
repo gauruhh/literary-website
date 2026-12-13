@@ -1,6 +1,6 @@
 # FR-22 basic search: security and privacy review
 
-Status: **draft, pending the CI evidence in section 4.** Scope: commit 1ec72bc and its follow-ups
+Status: **final for the automated scope, 2026-12-13.** Scope: commit 1ec72bc and its follow-ups
 (`src/features/search/`, `src/app/[locale]/search/page.tsx`, the header and Contents-menu links,
 `e2e-auth/search.spec.ts`). No migration, no new dependency, no new environment value.
 
@@ -33,21 +33,38 @@ Status: **draft, pending the CI evidence in section 4.** Scope: commit 1ec72bc a
 
 ## 3. Performance and size (measured, not assumed)
 
-To be completed from the CI run: server response time (median of 10, warm) against a listing
-page, and the lab measurement of `/ne/search` and `/en/search` against the V1 limits.
+| Measure | Result | Limit or estimate |
+|---|---|---|
+| Matching cost, 1,000 works with 400-character descriptions (unit test) | **0.33 ms** per query on the laptop, **0.39 ms** on the CI runner | Plan: under 1 ms for a few hundred works |
+| Index size for those 1,000 works | **1.28 MB** as UTF-8 JSON; about 0.4 MB scaled to 300 works | Plan: "well under 1 MB for a few hundred works": holds at 300; at 1,000 works with long descriptions it is 1.28 MB |
+| Server response, warm, median of 10 (CI, Admin auth 49049124357) | **search 17 ms**, `/en/poetry` 14 ms | – |
+| `/ne/search?q=…` lab (Slow 4G, 4× CPU) | LCP 812 ms, CLS 0.001, JS 155 KB, fonts 199 KB | LCP 2,500 ms, CLS 0.1, JS 160 KB, fonts 205 KB |
+| `/en/search?q=…` lab | LCP 792 ms, CLS 0.001, JS 155 KB, fonts 199 KB | as above |
 
-Local measurement (unit test, laptop): **0.33 ms per query** over 1,000 works with 400-character
-descriptions; the index for those 1,000 works is **1.28 MB** as UTF-8 JSON. That is above the
-plan's "well under 1 MB for a few hundred works" only because the test catalogue is larger:
-scaled to 300 works it is about 0.4 MB.
+No client JavaScript was added: the search pages load the same 155 KB as the listing pages.
 
 ## 4. CI evidence
 
-To be added.
+- **CI 49049124347** (878cb8c) and **49050794449** (1d23217): type checks, lint, format, **387 unit
+  tests** (29 for search); public E2E **280 passed**, 24 skipped by design, including axe and
+  screen-reader structure on `/ne/search` and `/en/search` in both themes.
+- **Admin auth 49050794368** (1d23217): Chromium + WebKit **140 passed** (the search
+  journey's 8 tests in each; the lab measurement runs in Chromium only); Firefox 20 passed, all
+  search tests included; the only failure is the known Firefox page crash in C2 (finding 7,
+  `docs/security/phase-5-review.md`), unchanged and not counted as passed.
+- Two test-only corrections on the way:
+  - the reader's account page opens in the reader's own language;
+  - the C2 test now uses a unique comment text per run and waits for the page title before axe.
+    Its Chromium axe check had once run while the title was still streaming in after a Server
+    Action. That run stopped before the account deletion, and the fixed comment text it left
+    then failed WebKit's deletion check.
+- One transient `ECONNRESET` on a media request in the manga journey (Admin auth 49047507495)
+  did not recur in the two following runs. Code the search change does not touch.
 
 ## 5. Findings
 
-None blocking. Recorded:
+None blocking. Verdict: **the search change introduces no new path to protected, unpublished or
+private data, and no new database input from visitors.** Recorded:
 - **F1 (Phase 8):** hosting access logs and any CDN logs contain search URLs. Review their
   retention and access with OI-42.
 - **F2 (after V1):** Nepali spelling variants and English word endings are not folded; the page
