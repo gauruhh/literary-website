@@ -1,6 +1,6 @@
 # Phase 6 visitor analytics: security and privacy review
 
-Status: **final for the automated scope, 2026-12-13** (pending the WebKit re-run recorded in section 4).
+Status: **final for the automated scope, 2026-12-13.**
 Scope: branch `phase-6-analytics` (draft PR #10): migration 15
 (`supabase/migrations/20261213120000_analytics.sql`), pgTAP `130_analytics`, the `010` guard,
 the backup changes, `src/features/analytics/`, `src/app/v/route.ts`, the proxy, the beacon
@@ -81,8 +81,12 @@ figures, 49065499871 for the rest). Hosted figures will differ; these are the CI
     Kong, PostgREST, Auth, Storage, Studio, pg-meta, Inbucket...);
   - Firefox: 26 passed, including every analytics test; the only failure is the known C2 page
     crash (finding 7, not counted as passed);
-  - WebKit: one analytics test failed on timing (it counted the administrator's beacons before
-    the second of two had been sent); the test now waits for both. Re-run: see the PR.
+  - WebKit: one analytics test failed once on timing (it counted the administrator's beacons
+    before the second of two had been sent); the test now waits for both.
+- **Final run, commit 64c262f:** Admin auth 49067010545: Chromium and WebKit **154 passed, 0
+  failed** (3 skipped by design: Chromium-only checks); Firefox **26 passed**, every analytics
+  test included, the only failure the known C2 crash (finding 7); accuracy exact again
+  (250 / 210 / 77); log review ✅. CI 49067010522 ✅, Database 49067010469 ✅.
 - Earlier test-only corrections: a collection seed read the `INSERT` tag with the id.
 
 ## 5. Findings

@@ -49,7 +49,7 @@ changes.**
 
 | Check | Result |
 |---|---|
-| CI on the final file | Database 49065499884 ✅ (14 pgTAP files, generated types equal); Backup restore test 49053093428 ✅; CI ✅; Admin auth: see PR #10 (the analytics journey in three browsers, the dashboard and the accuracy run in Chromium; Firefox's only failure is the known C2 crash, finding 7) |
+| CI on the final file | Database 49065499884 ✅ (14 pgTAP files, generated types equal); Backup restore test 49053093428 ✅; CI 49067010522 ✅; Admin auth 49067010545: Chromium and WebKit 154 passed, 0 failed (the analytics journey, the dashboard and the exact accuracy run; log review ✅); Firefox 26 passed, the only failure the known C2 crash (finding 7) |
 | Pre-migration Backup | **To do:** run Backup manually with originals after the last change on the dev project |
 | Preconditions | To be reconfirmed by Claude (read-only) after that Backup |
 
