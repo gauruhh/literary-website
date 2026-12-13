@@ -84,6 +84,18 @@ async function expireWork(supabase: Supabase, workId: string, slug?: string) {
   for (const row of data ?? []) updateTag(cacheTags.collection(row.collection_id));
 }
 
+/** True when the chapter belongs to the work (both ids come from the browser). Checked before
+ * a write, so a mismatched form changes nothing instead of changing another work's chapter. */
+async function chapterOf(supabase: Supabase, sectionId: string, workId: string) {
+  const { data } = await supabase
+    .from("work_sections")
+    .select("id")
+    .eq("id", sectionId)
+    .eq("work_id", workId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
 async function workSlug(supabase: Supabase, workId: string) {
   const { data } = await supabase.from("works").select("slug").eq("id", workId).maybeSingle();
   return data?.slug;
@@ -217,11 +229,14 @@ export async function publishChapter(_: ActionState, formData: FormData): Promis
   });
   if (!input.success) return { error: "The request could not be read." };
   const supabase = await createSupabaseServerClient();
+  if (!(await chapterOf(supabase, input.data.sectionId, input.data.workId))) {
+    return { error: "This chapter no longer exists or is in Trash." };
+  }
   const { data, error } = await supabase.rpc("publish_section", {
     p_section_id: input.data.sectionId,
     p_expected_version: input.data.version,
   });
-  if (error || !data || data.work_id !== input.data.workId) {
+  if (error || !data) {
     return {
       error: explain(error?.code, "This chapter no longer exists or is in Trash.", error?.message),
     };
@@ -258,6 +273,9 @@ export async function moveChapter(_: ActionState, formData: FormData): Promise<A
   });
   if (!input.success) return { error: "The request could not be read." };
   const supabase = await createSupabaseServerClient();
+  if (!(await chapterOf(supabase, input.data.sectionId, input.data.workId))) {
+    return { error: "This chapter no longer exists or is in Trash." };
+  }
   const { data: moved, error } = await supabase.rpc("move_section", {
     p_section_id: input.data.sectionId,
     p_direction: input.data.direction,
