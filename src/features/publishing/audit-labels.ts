@@ -37,6 +37,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   "work.access_level_changed": "Access level changed",
   "work.access_key_set": "Access key changed",
   "work.access_key_revoked": "Access key revoked",
+  "work.translation_linked": "Translation linked to its original",
+  "work.translation_unlinked": "Translation link removed",
   "work.access_granted": "Reader unlocked a protected work",
   "work.access_grant_revoked": "Reader's access revoked",
   "work.unlock_paused": "New unlocks paused",
