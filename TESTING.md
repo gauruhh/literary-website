@@ -33,10 +33,33 @@ Coverage target: ≥ 80% lines for `src/lib/**` and `src/features/**/schema.ts|a
   Playwright integration suites (`e2e-auth/`, Admin auth workflow) against a real database,
   and their database rules by pgTAP. Those suites test behaviour and security, but Vitest
   coverage does not see them, and it would be wrong to report them as unit coverage.
-- **Important logic with no unit test today:** the input validation and error mapping in each
+- **Important logic with no unit test at the first measurement** (now tested; see below): the input validation and error mapping in each
   `actions.ts` (zod parsing, error-code to message mapping, cache-tag expiry choices), the
   media upload preparation and finalisation (`media/actions.ts`), and the publishing actions'
   order of checks.
+- **Second measurement (2026-12-14, after the improvement work): CI run 49129214787 on commit
+  6495a26. Requirement scope (51 files): lines 85.1% (1,684 of 1,979), statements 80.9%,
+  branches 76.3%, functions 86.5%: MET for the 80% lines target.**
+  - The scope, the threshold and the counting are unchanged. Untested files still count as 0%,
+    and no file was excluded.
+  - Most of the gain comes from unit tests for every `actions.ts`: 78.8% of their lines (741
+    of 940), up from 0%. Each test checks real behaviour: the authorisation gate,
+    input validation, writes scoped to the caller's own rows or the work in the form, fixed
+    error wording with no database detail, and cache expiry. Writing them found and fixed four
+    defects:
+    - `claimedType` matched inherited object members;
+    - `publishChapter` checked chapter ownership only after publishing;
+    - `moveChapter` and `movePart` expired another work's pages for a mismatched form;
+    - the coverage report showed an empty scope as a 100% pass (it now says NOT MEASURED and
+      fails).
+  - **Still below 50% or untested:**
+    - `manga/actions.ts` (finalisation, about 30%) and `media/actions.ts` (finalisation, about
+      48%), exercised end to end by `e2e-auth/manga.spec.ts` and `media.spec.ts` against real
+      Storage;
+    - `media/storage-rest.ts` and the Supabase client factories, which are thin wrappers over
+      network calls.
+  - Statements (80.9%) and branches (76.3%) are reported for information; the requirement is
+    stated for lines.
 - **No threshold is enforced yet;** enforcement is the owner's decision after this report.
 
 New in FR-07 and FR-19 (2026-12-13): pgTAP `140_figures`, `150_translations`, the
