@@ -141,10 +141,32 @@ clicked straight away). It is not proven either.
 
 ## 5. Reproduction on unfixed code
 
-- **Run:** Admin auth run 49099076332, on commit 992ebde (the tests alone, with the editor
-  unchanged).
-- **Expected:** the three OI-43 browser tests written for the defects fail.
-- **Result:** {{REPRO_RESULT}}
+All runs below use the **unfixed editor** (commit 992ebde), with the regression tests added.
+Only fabricated placeholder text is used.
+
+**Run 49099076332: the whole suite.**
+- "Undo cannot step back past a version restored from History" **failed as predicted**:
+  - after the restore and new typing, Undo went back past the restored text to older
+    placeholder verse from an earlier test;
+  - expected "Placeholder undo base.", received the older verse.
+- The file runs in serial mode, so the remaining OI-43 tests were skipped after that failure
+  ("4 did not run").
+- Everything else: 152 passed. In the Firefox step, 26 passed and 1 failed: the known page
+  crash (finding 7).
+
+**Run 49101052691: each OI-43 test on its own** (temporary branch `oi-43-repro`, never merged;
+the corrected version of the failed attempt 49100791843).
+
+| Test | Result on the unfixed editor | What it shows |
+|---|---|---|
+| Undo cannot step back past a restored version | **Failed** | Expected "Placeholder undo base."; Undo emptied the editor, going back past the restore. Defect 1 |
+| After "Use the saved version", Undo cannot bring back the discarded text | **Failed** | Expected "kept by window one"; Undo removed the chosen text. Defect 1 |
+| Leaving through a link right after typing still saves | **Failed** | Expected the stored draft to contain the typed text; it was empty. Defect 2 |
+| Writing after the session ended is recovered | **Failed: a test error, not evidence** | The test waited for the editor to become editable, but a found copy correctly pauses editing until the author chooses. Corrected (d719420); see the next run |
+
+**Run 49101736192: the corrected session-expiry test alone: passed** on the unfixed editor. As concluded in section 3, session expiry was never a defect: the text was kept and recovered. The test now guards that behaviour.
+
+**After the fixes:** {{AFTER_FIX}}
 
 ## 6. Review of the encrypted local recovery copies (owner request, 2026-12-13)
 
