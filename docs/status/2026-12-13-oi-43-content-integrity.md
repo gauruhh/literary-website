@@ -351,3 +351,15 @@ before the check.
   the owner's explicit decision; until then OI-43 stays open.
 - *Placeholder work:* left in place as evidence. The owner may move it to Trash from the
   dashboard; Claude does not modify dev data.
+
+## 9. Owner decision (2026-12-14): OI-43 closed
+
+The owner accepted and closed OI-43 as **fixed and verified, with the historical cause not
+conclusively identified**. These remain in force and are kept as written above:
+- the manual evidence (section 8) and the automated regression results (PR #12; sections 4
+  and 5);
+- the limitations: step 5 (sign-out) and the two-device case (R1) rest on automated tests;
+  Firefox finding 7 is a Phase 8 release gate;
+- the precautions for valuable originals (section 7).
+
+Any new unexplained change to a text is a new issue, reported at once with its time.
