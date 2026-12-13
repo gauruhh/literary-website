@@ -153,6 +153,9 @@ select tests.as_anon();
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e1'), 1, 'a published figure''s copy is served to visitors');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000d1'), 0, 'the original is never served');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e4'), 0, 'an image no longer published is not served');
+select results_eq($$ select original_id, id, width from public.work_figure_media('f7000000-0000-0000-0000-0000000000b1') $$,
+  $$ values ('f7000000-0000-0000-0000-0000000000d1'::uuid, 'f7000000-0000-0000-0000-0000000000e1'::uuid, 480) $$,
+  'the reading page learns the figure''s served copy');
 
 -- Draft edits do not change what is served until republished.
 select tests.as_owner();
@@ -176,6 +179,10 @@ select is((select published_media_ids from public.work_sections where id = 'f700
   array['f7000000-0000-0000-0000-0000000000d4']::uuid[], 'the chapter records its image');
 select tests.as_anon();
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e4'), 1, 'a published chapter''s figure is served');
+select results_eq($$ select id from public.work_figure_media('f7000000-0000-0000-0000-0000000000b1', 'f7000000-0000-0000-0000-0000000000c1') $$,
+  $$ values ('f7000000-0000-0000-0000-0000000000e4'::uuid) $$, 'the chapter''s figures, by chapter');
+select is_empty($$ select id from public.work_figure_media('f7000000-0000-0000-0000-0000000000b3', 'f7000000-0000-0000-0000-0000000000c1') $$,
+  'a chapter asked for under another work returns nothing');
 
 -- Unpublishing the work withdraws both at once.
 select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
@@ -183,6 +190,8 @@ select lives_ok($$ select public.unpublish_work('f7000000-0000-0000-0000-0000000
 select tests.as_anon();
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e1'), 0, 'after unpublishing, the work''s figure is not served');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e4'), 0, 'nor the chapter''s');
+select is_empty($$ select id from public.work_figure_media('f7000000-0000-0000-0000-0000000000b1') $$,
+  'the reader function returns nothing for an unpublished work');
 
 -- ── Serving: protected work ─────────────────────────────────────────────────────────────
 select tests.as_owner();
@@ -197,8 +206,12 @@ select tests.as_anon();
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e2'), 0, 'a protected work''s figure is not served to visitors');
 select tests.authenticate_as('f7000000-0000-0000-0000-0000000000a1');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e2'), 0, 'nor to a reader without a grant');
+select is_empty($$ select id from public.work_figure_media('f7000000-0000-0000-0000-0000000000b2') $$,
+  'the reader function returns nothing without a grant');
 select is(public.redeem_work_key('f7000000-0000-0000-0000-0000000000b2', 'Placeholder-Fig-Key-01'), 'granted', 'the reader redeems the key');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000e2'), 1, 'with a grant the figure is served');
+select results_eq($$ select id from public.work_figure_media('f7000000-0000-0000-0000-0000000000b2') $$,
+  $$ values ('f7000000-0000-0000-0000-0000000000e2'::uuid) $$, 'and the reader function lists it');
 select is(tests.f7_served('f7000000-0000-0000-0000-0000000000d2'), 0, 'never the original, even with a grant');
 select tests.authenticate_as('f7000000-0000-0000-0000-0000000000aa', 'aal2');
 select lives_ok($$ select public.change_work_access_key('f7000000-0000-0000-0000-0000000000b2', 'Placeholder-Fig-Key-02') $$,

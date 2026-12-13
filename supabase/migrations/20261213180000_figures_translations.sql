@@ -46,7 +46,7 @@ declare
   v_id text;
   v_alt text;
   v_decorative boolean;
-  v_ids uuid[] := '{}';
+  v_ids uuid[] := '{}'::uuid[];
 begin
   for v_figure in
     select f from jsonb_path_query(coalesce(p_doc, '{}'::jsonb), 'strict $.** ? (@.type == "figure")') f
@@ -229,6 +229,45 @@ as $$
       select 1 from m join public.work_sections s on s.published_media_ids @> array[m.root]
       where private.is_section_public(s.id));
 $$;
+
+-- The served copies of a work's (or one chapter's) published figures, for the reading page:
+-- readers cannot read media.original_id, so this returns, per figure image, the derived
+-- copies the caller may load (exactly the rows is_media_public allows: nothing for a draft,
+-- an unpublished or trashed work, or a protected work without a current grant).
+create function private.work_figure_media(p_work_id uuid, p_section_id uuid default null)
+returns table (original_id uuid, id uuid, width integer, height integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.original_id, m.id, m.width, m.height
+  from public.media m
+  where m.role = 'variant'
+    and m.kind = 'image'
+    and m.original_id = any (
+      case when p_section_id is null
+        then (select w.published_media_ids from public.works w where w.id = p_work_id)
+        else (select s.published_media_ids from public.work_sections s
+              where s.id = p_section_id and s.work_id = p_work_id)
+      end)
+    and private.is_media_public(m.id)
+  order by m.original_id, m.width nulls last, m.id;
+$$;
+revoke all on function private.work_figure_media(uuid, uuid) from public, anon, authenticated;
+grant execute on function private.work_figure_media(uuid, uuid) to anon, authenticated, service_role;
+
+create function public.work_figure_media(p_work_id uuid, p_section_id uuid default null)
+returns table (original_id uuid, id uuid, width integer, height integer)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$ select * from private.work_figure_media(p_work_id, p_section_id); $$;
+revoke all on function public.work_figure_media(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.work_figure_media(uuid, uuid) to anon, authenticated, service_role;
+comment on function public.work_figure_media(uuid, uuid) is
+  'FR-07: derived copies of the published figures of a work or chapter that the caller may load.';
 
 -- ── C. Translation links (FR-19) ────────────────────────────────────────────────────────
 -- The original's translation_group is its own id; each translation's is the original's id.
