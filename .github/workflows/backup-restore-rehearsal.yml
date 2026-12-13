@@ -1,0 +1,316 @@
+name: Backup restore rehearsal
+
+# Option B (docs/plans/option-b-restore-rehearsal.md; review docs/security/option-b-review.md).
+#
+#   fabricated (pull requests, pushes and manual runs; no secrets)
+#     Proves the whole procedure end to end on placeholder data with local stacks only: a
+#     fabricated source and its Backup sealed to a stand-in "permanent" key; the owner's
+#     laptop step (Reseal-Backup.ps1, run in PowerShell) re-seals to a one-time key; a fresh,
+#     empty target with an inbox bucket; then scripts/backup/rehearse-restore.sh, the same
+#     script the hosted rehearsal runs. Negative checks follow.
+#
+#   hosted (manual only, on develop, by the repository owner, with a typed confirmation, in
+#     the protected environment "restore-rehearsal", which holds the restore project's
+#     credentials and the one-time identity and requires the owner's approval)
+#     NOT AUTHORISED until the owner approves the final instructions. Reads the development
+#     project READ-ONLY for its fingerprints and restores into the separate, empty restore
+#     project. It cannot run before the owner creates that environment.
+#
+# Nothing is uploaded (checked at the end); nothing is cached; the work area is shredded on
+# success, failure and cancellation. The log carries counts and pass/fail lines only.
+on:
+  pull_request:
+    paths:
+      - "scripts/backup/**"
+      - ".github/workflows/backup-restore-rehearsal.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "scripts/backup/**"
+      - ".github/workflows/backup-restore-rehearsal.yml"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "fabricated (test data) or hosted (owner-approved rehearsal only)"
+        type: choice
+        options: [fabricated, hosted]
+        default: fabricated
+      confirm:
+        description: "For hosted only: type  rehearse-restore-into-empty-project"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read # final check: this run uploaded no artifacts
+
+concurrency:
+  group: backup-restore-rehearsal-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI: supabase@3.5.0
+  # The development project: never a restore target (production is added when it exists).
+  PROTECTED_REFS: neguwjvndpyeayuxvgtk
+
+jobs:
+  fabricated:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'fabricated'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta # mail kept: sign-up sends a confirmation
+      W: ${{ github.workspace }}/../rehearsal # private work area outside the checkout
+      OUT: ${{ github.workspace }}/../laptop # the simulated laptop's folders
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7 # no dependency cache: nothing is cached between runs
+        with:
+          node-version: 26
+      - name: Install age
+        run: scripts/backup/install-age.sh
+      - name: Private work areas
+        run: umask 077 && mkdir -p "$W/expected" "$OUT/downloads" && chmod 700 "$W" "$OUT"
+
+      - name: Fabricated source - placeholder works, a fake administrator and placeholder files
+        run: |
+          sed -i '/"s3_protocol": {/,/}/ s/"enabled": false/"enabled": true/' supabase/config.jsonc
+          npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
+          npx -y "$SUPABASE_CLI" status -o env > "$W/a.env"
+          . "$W/a.env"
+          export S3_ENDPOINT="${STORAGE_S3_URL:?}" S3_REGION="${S3_PROTOCOL_REGION:?}" \
+            AWS_ACCESS_KEY_ID="${S3_PROTOCOL_ACCESS_KEY_ID:?}" AWS_SECRET_ACCESS_KEY="${S3_PROTOCOL_ACCESS_KEY_SECRET:?}"
+          curl -fsS -o /dev/null -X POST "${API_URL:?}/auth/v1/signup" -H "apikey: ${ANON_KEY:?}" \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"drill-fabricated-admin@example.com","password":"FakeDrillPassword1234","data":{"display_name":"Fabricated Admin"}}'
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/drill-seed.sql
+          for i in 1 2 3; do # placeholder originals named originals/<media id>.<ext> (random bytes)
+            id=$(cat /proc/sys/kernel/random/uuid)
+            head -c $((4096 * i)) /dev/urandom > "$W/p.png"
+            aws s3 cp "$W/p.png" "s3://media-private/originals/$id.png" --endpoint-url "$S3_ENDPOINT" \
+              --region "$S3_REGION" --content-type image/png --only-show-errors
+            psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -c "insert into public.media (id, kind, private_path, mime, bytes, sha256)
+              values ('$id', 'image', 'originals/$id.png', 'image/png', $((4096 * i)), '$(sha256sum "$W/p.png" | cut -d' ' -f1)')"
+          done
+          shred -u "$W/p.png"
+          # Analytics (Phase 6): aggregates restored; salts and identifiers never backed up.
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -c "insert into private.analytics_daily (day, page_kind, locale, views)
+            values (current_date - 1, 'home', 'ne', 4)" -c "insert into private.analytics_salts (day) values (current_date)"
+          ro() { psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q \
+                   -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
+          ro scripts/backup/drill-catalog.sql > "$W/expected/catalog.txt"
+          ro scripts/backup/drill-fingerprint.sql > "$W/expected/data.txt"
+          echo "source: $(wc -l < "$W/expected/catalog.txt") catalog items, $(wc -l < "$W/expected/data.txt") tables"
+
+          # The nightly Backup's own scripts, sealed to a stand-in for the owner's permanent key.
+          age-keygen -pq -o "$OUT/permanent-key.txt" 2>/dev/null
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          scripts/backup/dump-db.sh "$LOCAL_DB" "$W/dump"
+          scripts/backup/seal.sh "$W/dump" "$OUT/downloads/db-backup-$stamp.tar.gz.age" "$(age-keygen -y "$OUT/permanent-key.txt")"
+          scripts/backup/fetch-originals.sh "$LOCAL_DB" "$W/files"
+          scripts/backup/seal.sh "$W/files" "$OUT/downloads/media-backup-$stamp.tar.gz.age" "$(age-keygen -y "$OUT/permanent-key.txt")"
+          test ! -e "$W/dump" && test ! -e "$W/files"
+          npx -y "$SUPABASE_CLI" stop --no-backup
+
+      - name: Owner's laptop (simulated) - re-seal to a one-time key with Reseal-Backup.ps1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = $env:OUT
+          & age-keygen -pq -o "$out/one-time-key.txt" 2>$null
+          $recipient = (& age-keygen -y "$out/one-time-key.txt").Trim()
+          $resealed = Join-Path $out 'resealed'
+          foreach ($f in Get-ChildItem "$out/downloads" -Filter '*.tar.gz.age') {
+            ./scripts/backup/Reseal-Backup.ps1 -Backup $f.FullName -Identity "$out/permanent-key.txt" -Recipient $recipient -OutputFolder $resealed
+          }
+          # Only the two re-sealed ciphertexts were written: no plaintext file anywhere in the laptop folders.
+          $written = @(Get-ChildItem $resealed -File)
+          if ($written.Count -ne 2) { throw "expected 2 re-sealed files, found $($written.Count)" }
+          $plain = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.Name -notmatch '\.age$' -and $_.Name -notmatch '-key\.txt$' })
+          if ($plain.Count -ne 0) { throw "$($plain.Count) unexpected file(s) on the simulated laptop" }
+          # Refusals: a secret key as recipient, an output inside the project, a wrong identity.
+          $first = (Get-ChildItem "$out/downloads" -Filter 'db-*.age').FullName
+          $refused = 0
+          try { ./scripts/backup/Reseal-Backup.ps1 -Backup $first -Identity "$out/permanent-key.txt" -Recipient 'AGE-SECRET-KEY-PQ-1X' -OutputFolder "$out/x1" } catch { $refused++ }
+          try { ./scripts/backup/Reseal-Backup.ps1 -Backup $first -Identity "$out/permanent-key.txt" -Recipient $recipient -OutputFolder "$PWD/x2" } catch { $refused++ }
+          try { ./scripts/backup/Reseal-Backup.ps1 -Backup $first -Identity "$out/one-time-key.txt" -Recipient $recipient -OutputFolder "$out/x3" } catch { $refused++ }
+          if ($refused -ne 3) { throw "only $refused of 3 refusals" }
+          if ((Test-Path "$out/x3/$(Split-Path -Leaf $first)") -or (Test-Path "$PWD/x2")) { throw "a refused run left a file" }
+          Write-Host "laptop step: 2 files re-sealed, no plaintext written; secret-key recipient, output in the project and wrong key refused"
+
+      - name: Restore target - a fresh, empty stack with a private inbox holding the re-sealed files
+        run: |
+          mv supabase/migrations "$W/migrations-aside" # a new project has none of our objects
+          npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
+          npx -y "$SUPABASE_CLI" status -o env > "$W/b.env"
+          . "$W/b.env"
+          {
+            echo "S3_ENDPOINT=${STORAGE_S3_URL:?}"
+            echo "S3_REGION=${S3_PROTOCOL_REGION:?}"
+            echo "AWS_ACCESS_KEY_ID=${S3_PROTOCOL_ACCESS_KEY_ID:?}"
+            echo "AWS_SECRET_ACCESS_KEY=${S3_PROTOCOL_ACCESS_KEY_SECRET:?}"
+          } >> "$GITHUB_ENV" # local stack defaults, not secrets
+          aws s3 mb s3://rehearsal-inbox --endpoint-url "$STORAGE_S3_URL" --region "$S3_PROTOCOL_REGION" > /dev/null
+          for f in "$OUT"/resealed/*.age; do
+            aws s3 cp "$f" "s3://rehearsal-inbox/$(basename "$f")" --endpoint-url "$STORAGE_S3_URL" \
+              --region "$S3_PROTOCOL_REGION" --only-show-errors
+          done
+          shred -u "$OUT/permanent-key.txt"
+          cp "$OUT/one-time-key.txt" "$W/one-time-key.txt" && shred -u "$OUT/one-time-key.txt"
+          echo "inbox: $(ls "$OUT"/resealed | wc -l) re-sealed files; the stand-in permanent key is gone"
+
+      - name: Rehearsal (the same script as the hosted rehearsal)
+        env:
+          TARGET_KIND: local
+          TARGET_DB_URL: ${{ env.LOCAL_DB }}
+          ONE_TIME_IDENTITY: ${{ env.W }}/one-time-key.txt
+          EXPECTED_DIR: ${{ env.W }}/expected
+        run: scripts/backup/rehearse-restore.sh
+
+      - name: Negative checks - target verification and a second run on the restored target
+        env:
+          ONE_TIME_IDENTITY: ${{ env.W }}/one-time-key.txt
+          EXPECTED_DIR: ${{ env.W }}/expected
+        run: |
+          fails() { # fails <label> <env assignments...>: the target check must refuse
+            if env "${@:2}" scripts/backup/check-rehearsal-target.sh > "$W/check.log" 2>&1; then
+              echo "::error::accepted: $1"; exit 1; fi
+            grep -q '::error::Rehearsal refused\|::error::SUPABASE_DB_URL has the wrong form' "$W/check.log" || { echo "::error::no refusal message: $1"; exit 1; }
+          }
+          a=aaaaaaaaaaaaaaaaaaaa; b=bbbbbbbbbbbbbbbbbbbb # fake project references
+          url() { echo "postgresql://postgres.$1:FakePassword1234567890@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"; }
+          s3() { echo "https://$1.storage.supabase.co/storage/v1/s3"; }
+          env TARGET_KIND=hosted TARGET_DB_URL="$(url $a)" S3_ENDPOINT="$(s3 $a)" PROTECTED_REFS="$b" \
+            scripts/backup/check-rehearsal-target.sh > "$W/check.log"
+          grep -q '^target check: hosted' "$W/check.log"
+          fails "storage of another project" TARGET_KIND=hosted TARGET_DB_URL="$(url $a)" S3_ENDPOINT="$(s3 $b)" PROTECTED_REFS=""
+          fails "a protected project" TARGET_KIND=hosted TARGET_DB_URL="$(url $b)" S3_ENDPOINT="$(s3 $b)" PROTECTED_REFS="x,$b"
+          fails "the source project" TARGET_KIND=hosted TARGET_DB_URL="$(url $a)" S3_ENDPOINT="$(s3 $a)" PROTECTED_REFS="" SOURCE_DB_URL="$(url $a)"
+          fails "a non-pooler URL" TARGET_KIND=hosted TARGET_DB_URL="$LOCAL_DB" S3_ENDPOINT="$(s3 $a)" PROTECTED_REFS=""
+          fails "a hosted URL as a local target" TARGET_KIND=local TARGET_DB_URL="$(url $a)" S3_ENDPOINT="$S3_ENDPOINT"
+          fails "an unknown kind" TARGET_KIND=other TARGET_DB_URL="$LOCAL_DB" S3_ENDPOINT="$S3_ENDPOINT"
+          fails "no storage endpoint" TARGET_KIND=local TARGET_DB_URL="$LOCAL_DB" S3_ENDPOINT=""
+          ! grep -q "$a\|$b\|FakePassword" "$W/check.log" || { echo "::error::a refusal printed a value"; exit 1; }
+          echo "target verification: the right project accepted; 7 wrong targets refused without printing a value"
+
+          # A second rehearsal on the restored (non-empty) target is refused before anything changes.
+          ro() { psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q \
+                   -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
+          ro scripts/backup/drill-fingerprint.sql > "$W/before-second.txt"
+          if TARGET_KIND=local TARGET_DB_URL="$LOCAL_DB" scripts/backup/rehearse-restore.sh > "$W/second.log" 2>&1; then
+            echo "::error::a second rehearsal ran on a non-empty target"; exit 1; fi
+          grep -q 'the target is not a new, empty project' "$W/second.log"
+          ro scripts/backup/drill-fingerprint.sql > "$W/after-second.txt"
+          cmp -s "$W/before-second.txt" "$W/after-second.txt"
+          echo "a second rehearsal on the restored target was refused and changed nothing"
+      - name: Credentials never reach the log (fake values, simulated failures)
+        run: scripts/backup/test-credential-hiding.sh 127.0.0.1:54322
+
+      - name: Shred plaintext and keys, stop the local stack
+        if: always()
+        run: |
+          for d in "$W" "$OUT"; do
+            if [ -d "$d" ]; then find "$d" -type f -exec shred -u {} + 2>/dev/null || true; rm -rf "$d"; fi
+            test ! -e "$d"
+          done
+          echo "work areas removed"
+          npx -y "$SUPABASE_CLI" stop --no-backup > /dev/null 2>&1 || true
+      - name: This run uploaded no artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq .total_count)
+          [ "$n" = 0 ] || { echo "::error::$n artifact(s) found on this run"; exit 1; }
+          echo "no artifacts uploaded"
+
+  hosted:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'hosted'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Protected environment: the owner's approval for each run, develop only; it holds the
+    # restore project's credentials and the one-time identity. Deleted after the rehearsal.
+    environment: restore-rehearsal
+    env:
+      W: ${{ github.workspace }}/../rehearsal
+    steps:
+      - name: Guard - develop, the repository owner and the typed confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }} # passed as data, never pasted into the script
+          REF: ${{ github.ref }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$REF" != refs/heads/develop ] || [ "$ACTOR" != "$OWNER" ] || [ "$CONFIRM" != rehearse-restore-into-empty-project ]; then
+            echo "::error::The hosted rehearsal needs the develop branch, the repository owner and the typed confirmation."; exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Install age
+        run: scripts/backup/install-age.sh
+      - name: Private work area
+        run: umask 077 && mkdir -p "$W/expected" && chmod 700 "$W"
+      - name: Check both projects before connecting (masks every credential)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.REHEARSAL_DB_URL }}
+          S3_ENDPOINT: ${{ secrets.REHEARSAL_S3_ENDPOINT }}
+          TARGET_KIND: hosted
+        run: |
+          scripts/backup/check-db-url.sh
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::SUPABASE_DB_URL is not set"; exit 1; }
+          SOURCE_DB_URL="$SUPABASE_DB_URL" scripts/backup/check-rehearsal-target.sh
+      - name: Source fingerprints (development project, read-only)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          scripts/backup/check-db-url.sh
+          ro() { psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q \
+                   -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
+          ro scripts/backup/drill-catalog.sql > "$W/expected/catalog.txt"
+          ro scripts/backup/drill-fingerprint.sql > "$W/expected/data.txt"
+          echo "source: $(wc -l < "$W/expected/catalog.txt") catalog items, $(wc -l < "$W/expected/data.txt") tables"
+      - name: Rehearsal
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.REHEARSAL_DB_URL }}
+          S3_ENDPOINT: ${{ secrets.REHEARSAL_S3_ENDPOINT }}
+          S3_REGION: ${{ secrets.REHEARSAL_S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.REHEARSAL_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.REHEARSAL_S3_SECRET_ACCESS_KEY }}
+          ONE_TIME_AGE_IDENTITY: ${{ secrets.REHEARSAL_AGE_IDENTITY }}
+          TARGET_KIND: hosted
+          EXPECTED_DIR: ${{ env.W }}/expected
+        run: |
+          scripts/backup/check-db-url.sh # masks the source in this step too
+          SUPABASE_DB_URL="$TARGET_DB_URL" scripts/backup/check-db-url.sh # and the target
+          printf '%s\n' "$ONE_TIME_AGE_IDENTITY" > "$W/one-time-key.txt"
+          unset ONE_TIME_AGE_IDENTITY
+          grep -q '^AGE-SECRET-KEY-PQ-1' "$W/one-time-key.txt" || { echo "::error::REHEARSAL_AGE_IDENTITY is not a post-quantum age identity"; exit 1; }
+          ONE_TIME_IDENTITY="$W/one-time-key.txt" scripts/backup/rehearse-restore.sh
+      - name: The source was not changed (read-only fingerprint again)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          scripts/backup/check-db-url.sh
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' \
+            -f scripts/backup/drill-fingerprint.sql -c 'COMMIT' > "$W/source-after.txt"
+          scripts/backup/compare-fingerprints.sh "source unchanged" "$W/expected/data.txt" "$W/source-after.txt"
+
+      - name: Shred plaintext and keys
+        if: always()
+        run: |
+          if [ -d "$W" ]; then find "$W" -type f -exec shred -u {} + 2>/dev/null || true; rm -rf "$W"; fi
+          test ! -e "$W" && echo "work area removed"
+      - name: This run uploaded no artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq .total_count)
+          [ "$n" = 0 ] || { echo "::error::$n artifact(s) found on this run"; exit 1; }
+          echo "no artifacts uploaded"

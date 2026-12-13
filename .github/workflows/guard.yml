@@ -25,7 +25,7 @@ jobs:
           [ -z "$sql" ] || { echo "::error::Unexpected SQL files (possible dump):"; echo "$sql"; exit 1; }
       - name: Restore workflows upload nothing (they handle plaintext data)
         run: |
-          if grep -nE 'upload-artifact|actions/cache' .github/workflows/backup-restore-drill.yml .github/workflows/backup-restore-test.yml; then
+          if grep -nE 'upload-artifact|actions/cache' .github/workflows/backup-restore-drill.yml .github/workflows/backup-restore-test.yml .github/workflows/backup-restore-rehearsal.yml; then
             echo "::error::The restore drill and restore test must never upload artifacts or use caches."; exit 1
           fi
           echo "no upload or cache steps in the restore workflows"
