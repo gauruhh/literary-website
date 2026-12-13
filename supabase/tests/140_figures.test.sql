@@ -141,9 +141,11 @@ select lives_ok($$ select public.publish_work('f7000000-0000-0000-0000-000000000
 select tests.as_owner();
 select is((select published_media_ids from public.works where id = 'f7000000-0000-0000-0000-0000000000b1'),
   array['f7000000-0000-0000-0000-0000000000d1']::uuid[], 'republishing replaces the recorded images');
-select ok((select doc #>> '{content,1,attrs,alt}' = 'Placeholder description of the image.'
-           from public.work_revisions where work_id = 'f7000000-0000-0000-0000-0000000000b1'
-           and reason = 'publish' order by created_at desc limit 1),
+-- (every revision in this transaction has the same created_at, so match on content)
+select ok(exists (select 1 from public.work_revisions where work_id = 'f7000000-0000-0000-0000-0000000000b1'
+                  and reason = 'publish'
+                  and doc #>> '{content,1,attrs,mediaId}' = 'f7000000-0000-0000-0000-0000000000d1'
+                  and doc #>> '{content,1,attrs,alt}' = 'Placeholder description of the image.'),
   'the publish revision keeps the figure and its alt text');
 
 -- ── Serving: public work ────────────────────────────────────────────────────────────────
