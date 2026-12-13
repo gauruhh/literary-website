@@ -434,9 +434,12 @@ test.describe("with the admin session", () => {
     await expect(status(page)).not.toHaveAttribute("data-state", "saved");
 
     await signInWithCode(page);
-    await openWork(page);
+    // Not openWork(): with a copy found, editing waits for the author's choice.
+    await page.goto(workUrl);
     const banner = page.getByTestId("recovery");
+    await expect(banner).toBeVisible();
     await expect(banner).toContainText("Unsaved writing was found on this device");
+    await expect(content(page)).toHaveAttribute("contenteditable", "false");
     await page.getByRole("button", { name: "Restore unsaved writing" }).click();
     await expect(status(page)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
     expect(storedDraft().text).toContain("Placeholder typed after the session ended.");

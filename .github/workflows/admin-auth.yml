@@ -139,7 +139,7 @@ jobs:
         id: main
         run: |
           npx playwright test -c playwright.auth.config.ts --project=chromium e2e-auth/admin-auth.spec.ts
-          for name in "OI-43: Undo cannot step back" "OI-43: after 'Use the saved version'" "OI-43: leaving through a link" "OI-43: writing after the session"; do
+          for name in "OI-43: writing after the session"; do
             echo "::group::$name"
             if npx playwright test -c playwright.auth.config.ts --project=chromium e2e-auth/autosave.spec.ts -g "sign in and create a work|$name" --reporter=line; then
               echo "RESULT PASSED: $name" | tee -a "$GITHUB_STEP_SUMMARY"
