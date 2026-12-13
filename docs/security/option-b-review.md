@@ -1,6 +1,6 @@
 # Option B restoration rehearsal: security review of the GitHub-runner method
 
-Status: **draft for the owner, 2026-12-13; fabricated proof in section 4.** Scope: branch
+Status: **complete for the fabricated scope, 2026-12-13** (proof in section 4); the hosted run awaits the owner's approval. Scope: branch
 `option-b-rehearsal` (draft PR #11):
 - `.github/workflows/backup-restore-rehearsal.yml`;
 - `scripts/backup/rehearse-restore.sh`, `check-rehearsal-target.sh` and `Reseal-Backup.ps1`;
@@ -202,4 +202,30 @@ tests these refusals:
 
 ## 4. Fabricated proof (CI)
 
-_Recorded after the run passes._
+Backup restore rehearsal **49076238058** and, after the two corrections below, **49077740568**
+(`fabricated` job, local stacks only, no secrets): **every step passed.**
+
+| Stage | Result |
+|---|---|
+| Source | Placeholder works, a fake administrator and 3 placeholder originals; analytics aggregate plus a salt; 1,347 catalog items, 30 tables fingerprinted read-only |
+| Backup | The nightly Backup's own `dump-db.sh`, `fetch-originals.sh` and `seal.sh`, sealed to a stand-in for the permanent key |
+| Laptop step | `Reseal-Backup.ps1` in PowerShell: 2 files re-sealed to a one-time key, **no plaintext file written**; a secret key given as recipient, an output inside the project and a wrong identity each refused, leaving no file |
+| Target | A fresh, empty stack with a private inbox. Target check passed; "new and empty" passed |
+| Inbox | Both files fetched (pair from one Backup run, age headers checked, SHA-256 printed); inbox emptied and deleted |
+| Open | Both opened with the one-time key; every checksum matched |
+| Database | Restored. Data: 30 tables identical. Structure and security: 12 categories identical (constraints 160, functions 173, function privileges 692, policies 51, RLS 28, table privileges 112, triggers 39…). Schema dump and roles dump identical. No analytics salt or identifier restored |
+| Access control | All three probes passed (visitors, signed-in readers, administrator with MFA) |
+| Media | 3 files restored with their recorded type, read back from the restored project byte-identical |
+| Negative checks | The right project accepted; **8 wrong targets refused** without printing any value (another project's storage, a listed protected project, the development project, the source, a non-pooler URL, a hosted URL as a local target, an unknown kind, no endpoint); a second run on the restored target refused, with nothing changed |
+| Credentials and clean-up | Credential-hiding test passed; work areas shredded; **0 artifacts** |
+| Timing (fabricated, tiny) | 7–11 s from inbox to verified copy; the hosted figure is measured in the real run |
+
+**Log review:** no age key, no placeholder text, no fabricated email, password or project
+reference appears in any output line; they occur only in the workflow's own script text, which
+the log echoes. The development project's reference: 0 occurrences.
+
+Corrections on the way, both test-harness or log hygiene:
+- the target step needed the local stack's (default, non-secret) S3 keys in the same step;
+- the protected-project list moved from a workflow variable, which the log prints in every
+  step's environment, to `scripts/backup/protected-projects.txt`, which is not printed. Every
+  refusal's output is now checked for leaked values, not only the last one.

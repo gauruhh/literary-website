@@ -12,6 +12,10 @@ execution instructions. Before that, Claude:
 - proves the rehearsal workflow on fabricated data;
 - presents the final execution instructions for separate approval.
 
+**Update 2026-12-13:** review done (`docs/security/option-b-review.md`); the workflow is proven on
+fabricated data (Backup restore rehearsal 49077740568, PR #11, not merged); the final
+instructions are in section 9 and await the owner's separate approval.
+
 **Mandatory before:**
 - any valuable original literary file is uploaded;
 - launch (owner, 2026-12-03, reconfirmed 2026-12-13).
@@ -147,3 +151,119 @@ A drill-log entry in `docs/runbooks/backup-restore.md` section 8, with:
 
 Then ROADMAP marks the Option B gate passed. Until then, uploading valuable originals stays
 blocked.
+
+## 9. Final execution instructions (2026-12-13; for the owner's separate approval)
+
+Security review: `docs/security/option-b-review.md`. Workflow, scripts and fabricated proof:
+PR #11, Backup restore rehearsal 49077740568 ✅. These instructions **replace steps 4–12 of
+section 3**:
+- the re-seal now streams from your key to the one-time key, so no plaintext is written on
+  the laptop;
+- the credentials go into a protected GitHub environment, not repository secrets.
+
+**Nothing below happens before you approve it.** Approving means approving all five:
+1. merging PR #11 into `develop`;
+2. creating the project `literary-website-restore`;
+3. creating the environment `restore-rehearsal` with 6 secrets;
+4. one hosted run;
+5. the same-day clean-up.
+
+### Before the day
+- Choose a date and keep about 1 hour free in one sitting.
+- Don't sign in to the development app between the fresh Backup (A1) and the run (A7). A
+  sign-in changes `auth.users` and fails the comparison (review R4).
+
+### A. On the day
+
+**A1. Fresh Backup** (Claude). Claude dispatches Backup with originals, then verifies it:
+completion, checksums, no plaintext left, a clean log. Claude gives you the run id and both
+SHA-256 values.
+
+**A2. Create the restore project** (you, dashboard):
+1. New project `literary-website-restore`, in the same organisation and region as development,
+   on the Free plan.
+2. Generate a database password of **letters and digits only, at least 16 characters**. Keep it
+   only until A6.
+3. **If the dashboard shows any charge, stop and tell Claude.**
+4. In the new project:
+   - Authentication → Sign In / Providers: turn off **Allow new users to sign up**.
+   - Storage: create a **private** bucket `rehearsal-inbox`.
+   - Storage → Settings → S3 Connection: note the endpoint and region, and create one S3
+     access key.
+
+**A3. Download and check the two artifacts** (you, PowerShell, in a folder outside the project
+and outside synced folders, for example `D:\rehearsal`):
+```powershell
+gh run download <run id> -R gauruhh/literary-website -D D:\rehearsal\downloads
+Get-ChildItem D:\rehearsal\downloads -Recurse -Filter *.age | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())" }
+```
+Both hashes must equal the values Claude gave in A1.
+
+**A4. One-time key and re-seal** (you; your real key and passphrase stay on this computer):
+```powershell
+age-keygen -pq -o D:\rehearsal\one-time-key.txt
+$r = age-keygen -y D:\rehearsal\one-time-key.txt
+Get-ChildItem D:\rehearsal\downloads -Recurse -Filter *.age | ForEach-Object {
+  .\scripts\backup\Reseal-Backup.ps1 -Backup $_.FullName -Identity <path to your real key> -Recipient $r -OutputFolder D:\rehearsal\resealed }
+```
+- age asks for your passphrase twice, once per file. Type it only at age's prompt.
+- Each file ends with "Re-sealed … sha256 …".
+
+**A5. Upload** (you, dashboard): put the two files from `D:\rehearsal\resealed` into the
+`rehearsal-inbox` bucket.
+
+**A6. Environment and secrets** (you).
+1. In GitHub, go to Settings → Environments → New environment `restore-rehearsal`.
+   - **Required reviewers:** yourself.
+   - **Deployment branches:** Selected branches → `develop`.
+2. Add the five restore-project secrets. Each command prompts for the value hidden; paste it
+   only there:
+   ```powershell
+   gh secret set REHEARSAL_DB_URL --env restore-rehearsal -R gauruhh/literary-website
+   gh secret set REHEARSAL_S3_ENDPOINT --env restore-rehearsal -R gauruhh/literary-website
+   gh secret set REHEARSAL_S3_REGION --env restore-rehearsal -R gauruhh/literary-website
+   gh secret set REHEARSAL_S3_ACCESS_KEY_ID --env restore-rehearsal -R gauruhh/literary-website
+   gh secret set REHEARSAL_S3_SECRET_ACCESS_KEY --env restore-rehearsal -R gauruhh/literary-website
+   ```
+   `REHEARSAL_DB_URL` is the restore project's **Session pooler** URI, port 5432, with its
+   password filled in.
+3. Add the one-time identity:
+   ```powershell
+   Get-Content D:\rehearsal\one-time-key.txt -Raw | gh secret set REHEARSAL_AGE_IDENTITY --env restore-rehearsal -R gauruhh/literary-website
+   ```
+4. Then discard the restore password.
+
+**A7. Run** (you, or Claude on your word):
+```powershell
+gh workflow run backup-restore-rehearsal.yml -R gauruhh/literary-website --ref develop -f mode=hosted -f confirm=rehearse-restore-into-empty-project
+```
+Then approve the pending deployment in the Actions tab. It names the run and the commit.
+
+**A8. Verification** (Claude). Claude reads the aggregate log and scans it for every
+credential pattern, project reference and the one-time key. Claude checks the pass lines:
+target, inbox, checksums, data, structure, schema and roles dumps, probes, media read-back and
+source unchanged. Claude records the drill-log entry with the recovery time.
+
+**A9. Optional** (you, about 10 minutes): sign in to the restore project's dashboard and look
+at a placeholder work's row count and one Storage file's presence. Don't connect the app or a
+deployed site to it.
+
+### B. Clean-up, the same day, whatever the outcome (you)
+1. GitHub → Settings → Environments → `restore-rehearsal` → **Delete**. This deletes its 6
+   secrets.
+2. Delete the folder:
+   ```powershell
+   Remove-Item -Recurse -Force D:\rehearsal; Test-Path D:\rehearsal
+   ```
+   It must print `False`. Your encrypted downloads are copies of the Backup artifacts, so
+   nothing is lost.
+3. Dashboard → `literary-website-restore` → Project settings → General → **Delete project**.
+4. Tell Claude. Claude confirms through the API that no environment remains:
+   `gh api repos/gauruhh/literary-website/environments` shows `total_count` 0.
+
+### C. Pass, fail and repeat
+- **Passed** only if every check in A8 passes and the clean-up is confirmed. ROADMAP then marks
+  the Option B gate passed.
+- **Any failure:** do the clean-up, then Claude investigates from aggregate output only (review
+  R1: hosted platform differences are the first suspect). Repeat from A1 with a new project.
+  Nothing is ever repaired in place.
