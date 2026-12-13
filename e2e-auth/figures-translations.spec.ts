@@ -267,10 +267,10 @@ test.describe("with the admin session", () => {
     expect(
       await en.page
         .locator('link[rel="alternate"][hreflang]')
-        .evaluateAll((els) =>
-          els
-            .map((el) => el.getAttribute("href") ?? "")
-            .filter((href) => href.includes(translation.slug)),
+        .evaluateAll(
+          (els, slug) =>
+            els.map((el) => el.getAttribute("href") ?? "").filter((href) => href.includes(slug)),
+          translation.slug,
         ),
     ).toEqual([]);
     await en.context.close();
