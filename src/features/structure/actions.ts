@@ -143,6 +143,14 @@ export async function movePart(_: ActionState, formData: FormData): Promise<Acti
   });
   if (!input.success) return { error: FAILED };
   const supabase = await createSupabaseServerClient();
+  // Both ids come from the browser: refuse a part of another work before moving anything.
+  const { data: part } = await supabase
+    .from("work_parts")
+    .select("id")
+    .eq("id", input.data.partId)
+    .eq("work_id", input.data.workId)
+    .maybeSingle();
+  if (!part) return { error: "This part no longer exists." };
   // OI-36: one database transaction swaps the two parts and audits the move.
   const { data: moved, error } = await supabase.rpc("move_part", {
     p_part_id: input.data.partId,
