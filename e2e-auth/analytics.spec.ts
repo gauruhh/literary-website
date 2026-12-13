@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
   request as playwrightRequest,
@@ -476,5 +477,86 @@ test("protected work: landing views count; reads only with a current grant, neve
   sql(`delete from private.work_access_grants where work_id = ${quote(guarded.id)}`);
   expect((await direct()).status()).toBe(204);
   expect(stats(guarded.id, "reading")).toEqual({ views: 2, visitorDays: 1, reads: 1 });
+  await context.close();
+});
+
+/* ── Dashboard (administrator with MFA) ────────────────────────────────────────────────── */
+
+test("the dashboard shows the aggregates as estimates, accessibly, and exports them", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "the admin dashboard is checked in Chromium");
+  const context = await browser.newContext({ storageState: STORAGE });
+  const page = await context.newPage();
+  await page.goto("/admin/analytics?days=7&sort=views");
+  await expect(page.getByTestId("analytics-tiles")).toBeVisible();
+  await expect(page.getByTestId("analytics-note")).toContainText("estimates");
+  await expect(page.getByTestId("analytics-tiles")).toContainText("Visitor-days");
+  await expect(page.getByTestId("analytics-tiles")).toContainText("Estimated reads");
+  // A1: no figure is labelled as (unique) visitors.
+  await expect(page.locator("dt", { hasText: /visitors/i })).toHaveCount(0);
+  await expect(page.getByTestId("analytics-expiry-warning")).toHaveCount(0);
+
+  // The long work's row: 3 views, 2 visitor-days, 1 estimated read (counted above).
+  const row = page
+    .getByTestId("analytics-works")
+    .getByRole("row", { name: new RegExp(long.title) });
+  await expect(row.getByRole("cell")).toHaveText([/poem · en · public/, "3", "2", "1", "–"]);
+  await expect(page.getByTestId("analytics-referrers")).toContainText(`news-${run}.example.org`);
+  await expect(page.getByTestId("chart-views")).toBeVisible();
+
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const found = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(found.violations.map((v) => `${scheme} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Keyboard: the period links and a chart's table are reachable.
+  await page.getByRole("link", { name: "30 days" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/days=30/);
+  await page.getByText("Page views: table").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("chart-views").getByRole("table")).toBeVisible();
+
+  // The work's own page.
+  await page.goto(`/admin/analytics/works/${long.id}?days=7`);
+  await expect(page.getByTestId("work-tiles")).toContainText("Estimated reads");
+  await expect(page.getByTestId("chart-work-views")).toBeVisible();
+  await page.goto(`/admin/works/${long.id}`);
+  await expect(page.getByTestId("work-stats-panel")).toContainText("3 views");
+
+  // CSV: aggregates only.
+  const csv = await page.request.get("/admin/analytics/export?days=7");
+  expect(csv.status()).toBe(200);
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  const text = await csv.text();
+  expect(text.split("\r\n")[0]).toBe("section,key,title,views,visitor_days,estimated_reads");
+  expect(text).toContain(`work,${long.slug},`);
+  expect(text).not.toMatch(/192\.0\.2\.|198\.51\.100\.|203\.0\.113\./);
+  expect(text).not.toContain(env("E2E_READER_EMAIL"));
+
+  // A visitor or reader cannot export or open it.
+  const outsider = await playwrightRequest.newContext({ baseURL: BASE });
+  const refused = await outsider.get("/admin/analytics/export?days=7", { maxRedirects: 0 });
+  expect([303, 307, 403]).toContain(refused.status());
+  await outsider.dispose();
+
+  // A late salt (expiry did not run) is reported once, then deleted by opening the page.
+  sql(
+    `insert into private.analytics_salts (day) values (private.analytics_today() - 3) on conflict do nothing`,
+  );
+  await page.goto("/admin/analytics?days=7");
+  await expect(page.getByTestId("analytics-expiry-warning")).toBeVisible();
+  expect(
+    sql(`select count(*) from private.analytics_salts where day < private.analytics_today() - 1`),
+  ).toBe("0");
+  await page.reload();
+  await expect(page.getByTestId("analytics-expiry-warning")).toHaveCount(0);
   await context.close();
 });

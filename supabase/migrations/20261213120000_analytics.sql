@@ -432,7 +432,9 @@ begin
 end;
 $$;
 
--- Expiry and size, for the dashboard (A4, A7). Purges first, so opening the dashboard also
+-- Expiry and size, for the dashboard (A4, A7). `oldest_salt` is the oldest salt found when the
+-- dashboard was opened, before this call purges (an expired one means expiry had not run: the
+-- dashboard warns); the other figures are after the purge. So opening the dashboard also
 -- enforces expiry.
 create function private.analytics_health()
 returns table (
@@ -449,12 +451,14 @@ set search_path = ''
 as $$
 declare
   v_today date := private.analytics_today();
+  v_oldest date;
 begin
   perform private.analytics_check(v_today, v_today);
+  select min(s.day) into v_oldest from private.analytics_salts s;
   perform private.analytics_purge();
   return query
     select v_today,
-           (select min(s.day) from private.analytics_salts s),
+           v_oldest,
            (select count(*)::integer from private.analytics_salts),
            (select count(*) from private.analytics_visitors),
            (select count(*)::integer from private.analytics_site_daily d

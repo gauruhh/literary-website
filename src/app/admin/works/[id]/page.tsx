@@ -17,6 +17,7 @@ import { getWorkPublication, listChapters } from "@/features/publishing/queries"
 import { getRecoveryKey, getWorkForEditing } from "@/features/works/queries";
 import { CHAPTERED_KINDS, EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
 import { requireAdminPage } from "@/lib/auth/session";
+import { WorkStatsPanel } from "@/features/analytics/WorkStatsPanel";
 
 export const metadata: Metadata = { title: "Editor" };
 
@@ -78,6 +79,7 @@ export default async function EditWorkPage({
           / {KIND_LABELS[work.kind]} · {LANG_LABELS[work.lang]} · <code>{work.slug}</code>
         </p>
         <PublicationPanel work={publication} notice={notice ? NOTICES[notice] : undefined} />
+        <WorkStatsPanel workId={work.id} />
         <WorkDescriptionForm
           action={saveWorkDescription}
           workId={work.id}

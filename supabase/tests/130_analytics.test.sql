@@ -296,8 +296,14 @@ select results_eq(
 -- Opening the dashboard purges too.
 insert into private.analytics_salts (day) values (private.analytics_today() - 3);
 select tests.authenticate_as('a6000000-0000-0000-0000-0000000000aa', 'aal2');
-select results_eq($$ select salt_days from public.analytics_health() $$, $$ values (2) $$,
-  'the dashboard''s health check deletes expired salts');
+select results_eq(
+  $$ select oldest_salt, salt_days from public.analytics_health() $$,
+  $$ values (private.analytics_today() - 3, 2) $$,
+  'the dashboard''s health check reports the late salt (its warning), then deletes it');
+select results_eq(
+  $$ select oldest_salt from public.analytics_health() $$,
+  $$ values (private.analytics_today() - 1) $$,
+  'after that, the oldest salt is yesterday''s again');
 select tests.as_owner();
 
 -- ── Permanent deletion takes a work's statistics with it ────────────────────────────────
