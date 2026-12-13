@@ -324,7 +324,8 @@ test("nothing is sent or counted with GPC or DNT, without JavaScript, or for the
     silent.push(page);
   }
   // The administrator's browser sends its beacon; the intake ignores it. Admin pages have none.
-  await expect.poll(() => sentBy.admin!.length).toBeGreaterThan(0);
+  // The short text ends on screen: a view and an estimated read, both sent (and both ignored).
+  await expect.poll(() => sentBy.admin!.length).toBe(2);
   const adminSent = sentBy.admin!.length;
   const adminPage = silent[3]!;
   await adminPage.goto(`/admin/works/${short.id}`);
