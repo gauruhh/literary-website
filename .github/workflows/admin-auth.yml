@@ -159,7 +159,7 @@ jobs:
         if: matrix.suite == 'firefox'
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox-setup
-        run: npx playwright test -c playwright.auth.config.ts --project chromium e2e-auth/admin-auth.spec.ts e2e-auth/publishing.spec.ts --output test-results-firefox-setup
+        run: npx playwright test -c playwright.auth.config.ts --project=chromium e2e-auth/admin-auth.spec.ts e2e-auth/publishing.spec.ts --output test-results-firefox-setup
       # Firefox with the browser's own output (Phase 5 C6: its page crashed with no page error
       # and no out-of-memory kill). Runs whenever its prerequisites passed; never skipped.
       - name: Firefox reader, protected-work, search and analytics journeys (browser output for the crash investigation)
