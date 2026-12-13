@@ -320,6 +320,105 @@ test.describe("with the admin session", () => {
     );
   });
 
+  /* ── OI-43: content integrity (docs/status/2026-12-13-oi-43-content-integrity.md) ──────── */
+
+  /** Presses Undo many times (keyboard and toolbar), then waits for any save to finish. */
+  async function undoRepeatedly(page: Page) {
+    await content(page).click();
+    for (let i = 0; i < 15; i += 1) await page.keyboard.press("ControlOrMeta+Z");
+    const toolbarUndo = page.getByRole("button", { name: "Undo" });
+    for (let i = 0; i < 5 && (await toolbarUndo.isEnabled()); i += 1) await toolbarUndo.click();
+    // Give autosave time to run (1 s after the last change), then wait until it has settled.
+    await page.waitForTimeout(2_000);
+    await expect(status(page)).toHaveAttribute("data-state", /^(saved|idle)$/, {
+      timeout: 10_000,
+    });
+  }
+
+  test("OI-43: Undo cannot step back past a version restored from History", async ({ page }) => {
+    await openWork(page);
+    page.on("dialog", (dialog) => void dialog.accept());
+    const save = page.getByRole("button", { name: "Save", exact: true });
+
+    await content(page).click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Placeholder undo base.");
+    await save.click();
+    await expect(status(page)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
+    await content(page).click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Placeholder newer text.");
+    await save.click();
+    await expect(status(page)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
+
+    // Restore the earlier version, in the same editing session.
+    await page.getByRole("button", { name: "History" }).click();
+    const saved = page
+      .getByTestId("history")
+      .getByRole("listitem")
+      .filter({ hasText: /· Saved ·/ });
+    await expect(saved.nth(1)).toBeVisible({ timeout: 10_000 });
+    await saved.nth(1).getByRole("button", { name: "Restore" }).click();
+    await expect(content(page)).toHaveText("Placeholder undo base.");
+    const restoredVersion = storedDraft().version;
+
+    // Typing after the restore can be undone, but Undo must stop at the restored text.
+    await typeAtEnd(page, " Placeholder typed after restoring.");
+    await expect(status(page)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
+    await undoRepeatedly(page);
+    await expect(content(page)).toHaveText("Placeholder undo base.");
+    const draft = storedDraft();
+    expect(draft.text).toBe("Placeholder undo base.");
+    expect(draft.text).not.toContain("newer");
+    expect(draft.version).toBeGreaterThan(restoredVersion);
+  });
+
+  test("OI-43: after 'Use the saved version', Undo cannot bring back the discarded text", async ({
+    page,
+    context,
+  }) => {
+    const first = page;
+    const second = await context.newPage();
+    await openWork(first);
+    await openWork(second);
+
+    await typeAtEnd(first, " Placeholder kept by window one.");
+    await expect(status(first)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
+    await typeAtEnd(second, " Placeholder discarded by window two.");
+    await expect(status(second)).toHaveAttribute("data-state", "conflict", { timeout: 10_000 });
+    await second.getByRole("button", { name: "Use the saved version" }).click();
+    await expect(status(second)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
+    await expect(content(second)).toContainText("kept by window one");
+    await expect(content(second)).not.toContainText("discarded");
+
+    await undoRepeatedly(second);
+    await expect(content(second)).toContainText("kept by window one");
+    await expect(content(second)).not.toContainText("discarded");
+    expect(storedDraft().text).toContain("kept by window one");
+    expect(storedDraft().text).not.toContain("discarded");
+    // The discarded text itself stays in the history, as before.
+    const copies = storedRevisions().filter((revision) => revision.reason === "unsaved_copy");
+    expect(copies.at(-1)!.text).toContain("Placeholder discarded by window two.");
+    await second.close();
+  });
+
+  test("OI-43: leaving through a link right after typing still saves the text", async ({
+    page,
+  }) => {
+    await openWork(page);
+    await typeAtEnd(page, " Placeholder typed just before leaving.");
+    // At once, before the 1 s autosave: an in-app link (client-side navigation, no unload).
+    await adminNav(page, "Works").click();
+    await expect(page).toHaveURL(/\/admin\/works$/);
+    await expect
+      .poll(() => storedDraft().text, { timeout: 10_000 })
+      .toContain("Placeholder typed just before leaving.");
+    // Back in the editor: the saved text, and no stale recovery offer.
+    await openWork(page);
+    await expect(content(page)).toContainText("Placeholder typed just before leaving.");
+    await expect(page.getByText(/unsaved writing/i)).toHaveCount(0);
+  });
+
   test("local copies belonging to another account are deleted", async ({ page }) => {
     await openWork(page);
     // Pretend another account left a copy in this browser.
