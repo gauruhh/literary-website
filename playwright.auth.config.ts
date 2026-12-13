@@ -10,7 +10,9 @@ import { defineConfig, devices } from "@playwright/test";
  * whose publishing tests leave the placeholder works the reader journeys use (the C7, search and
  * analytics specs create their own works each run).
  * Ordered by the project list (one worker), not by `dependencies`: a failure in a dependency
- * would skip them entirely.
+ * would skip them entirely. In CI, Firefox runs in its own job (admin-auth.yml, owner
+ * 2026-12-13): there Chromium first runs only admin-auth.spec.ts (enrolment) and
+ * publishing.spec.ts (published works), as a separate, separately reported step.
  */
 const READER_JOURNEYS = /(reader-(account|moderation)|protected-works|search|analytics)\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);

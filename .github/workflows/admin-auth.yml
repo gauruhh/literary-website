@@ -56,11 +56,25 @@ concurrency:
   group: admin-auth-${{ github.ref }}
   cancel-in-progress: true
 
+# Two independent jobs, each on its own runner with its own local stack (owner, 2026-12-13,
+# audit A6): Chromium and WebKit in one, Firefox in the other. A Firefox failure (Phase 5
+# finding 7, open) can no longer hide a Chromium or WebKit regression, and neither job cancels
+# the other (fail-fast off). Firefox is never skipped, and its failure stays red and visible.
 jobs:
   admin-auth:
-    name: Admin sign-in · MFA · claims (local Supabase)
+    name: Admin auth · ${{ matrix.title }} (local Supabase)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: main
+            title: Chromium and WebKit
+            browsers: chromium webkit
+          - suite: firefox
+            title: Firefox
+            browsers: chromium firefox
     env:
       CI: "true"
       SUPABASE_CLI: supabase@3.5.0
@@ -131,15 +145,26 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npx playwright install --with-deps ${{ matrix.browsers }}
       - name: Chromium and WebKit
         id: main
+        if: matrix.suite == 'main'
         run: npx playwright test -c playwright.auth.config.ts --project chromium --project webkit
-      # Firefox separately, with the browser's own output (Phase 5 C6: its page crashed with no
-      # page error and no out-of-memory kill). After Chromium, whose tests publish the works.
+
+      # The Firefox journeys need what Chromium's earlier tests leave in this job's own stack:
+      # the enrolled test administrator (TOTP secret) and published placeholder works with
+      # comments enabled. Reported as its own step, so a failure here is not a Firefox result.
+      - name: Firefox prerequisites (Chromium enrolment and published placeholder works)
+        id: firefox_setup
+        if: matrix.suite == 'firefox'
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox-setup
+        run: npx playwright test -c playwright.auth.config.ts --project chromium e2e-auth/admin-auth.spec.ts e2e-auth/publishing.spec.ts --output test-results-firefox-setup
+      # Firefox with the browser's own output (Phase 5 C6: its page crashed with no page error
+      # and no out-of-memory kill). Runs whenever its prerequisites passed; never skipped.
       - name: Firefox reader, protected-work, search and analytics journeys (browser output for the crash investigation)
         id: firefox
-        if: success() || failure()
+        if: matrix.suite == 'firefox' && steps.firefox_setup.outcome == 'success'
         env:
           DEBUG: pw:browser
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-firefox
@@ -178,7 +203,7 @@ jobs:
       # in the docs (run ids and results), not kept as artifacts.
       # Screenshots of fabricated placeholder pages for the owner's visual review (Phase 4).
       - uses: actions/upload-artifact@v7
-        if: success() || failure()
+        if: (success() || failure()) && matrix.suite == 'main'
         with:
           name: placeholder-screenshots
           path: test-results/screenshots
@@ -191,10 +216,13 @@ jobs:
           path: playwright-report
           retention-days: 2
       - uses: actions/upload-artifact@v7
-        if: (success() || failure()) && steps.firefox.outcome == 'failure'
+        if: (success() || failure()) && (steps.firefox.outcome == 'failure' || steps.firefox_setup.outcome == 'failure')
         with:
           name: admin-auth-report-firefox
-          path: playwright-report-firefox
+          path: |
+            playwright-report-firefox
+            playwright-report-firefox-setup
+          if-no-files-found: ignore
           retention-days: 2
       - name: Stop Supabase
         if: always()
