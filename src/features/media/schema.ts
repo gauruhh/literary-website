@@ -22,9 +22,10 @@ const EXTENSIONS: Record<string, AcceptedMime> = {
 
 /** The accepted type a file claims (by declared type, else by extension), if any. */
 export function claimedType(filename: string, declared: string): AcceptedMime | null {
-  if (declared in acceptedOriginals) return declared as AcceptedMime;
+  // Own properties only: "toString" or "x.constructor" must not match inherited members.
+  if (Object.hasOwn(acceptedOriginals, declared)) return declared as AcceptedMime;
   const ext = /\.([a-z0-9]+)$/i.exec(filename)?.[1]?.toLowerCase();
-  return ext ? (EXTENSIONS[ext] ?? null) : null;
+  return ext && Object.hasOwn(EXTENSIONS, ext) ? EXTENSIONS[ext]! : null;
 }
 
 export const ACCEPT_ATTRIBUTE =
