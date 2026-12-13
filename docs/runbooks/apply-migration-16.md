@@ -47,8 +47,11 @@ These are repeated just before you apply.
 |---|---|
 | Final file passes in CI | Database 49104508910 ✅ (926 pgTAP tests, lint, types); PR #13 (commit 9d82a45 plus the E2E fix): Database 49108279680 ✅, CI 49108279676 ✅, Admin auth 49108279702 Chromium + WebKit **168 passed, 3 skipped (the known Chromium-only measurements), 0 failed**, including all seven FR-07/FR-19 journeys; Firefox: the known finding-7 crash only (`reader-account.spec.ts:87`; 18 passed, 8 did not run) |
 | Image-only change (owner, 2026-12-14) | The file changed (new SHA-256 above): image-only works and chapters are publishable. Re-verified on the final file (commit e4c679f): Database 49134852224 ✅ (938 pgTAP tests, lint, generated types unchanged); Admin auth on 41e00a8 (same migration file): Chromium and WebKit 168 passed, Firefox only the known finding 7; CI 49132731955 ✅ |
-| Pre-migration Backup | *to run* (manual, with originals) |
-| Preconditions reconfirmed | *after the Backup* |
+| Pre-migration Backup | ✅ run 49138314235 (2026-12-13 17:06 UTC, manual, with originals): database 4 files `a1a370d7…11d1`; media 30 checked (9 originals, 21 derived), all matching, `fa732d86…a031` |
+| Preconditions reconfirmed | ✅ read-only after the Backup: 16 migrations, last `20261213120000`; works 12 (11 plus the OI-43 placeholder), chapters 4, media 30 (9 originals), revisions 62, audit 103; no change after the Backup started; no text contains a figure; no work linked; no new name exists; the branch file's SHA-256 matches |
+| Applied | ✅ by the owner 2026-12-13 ~17:15 UTC (2026-12-14 local): dry run listed exactly this file on `literary-website-dev`; push succeeded |
+| Post-migration verification (Claude, read-only) | ✅ 17 migrations, last `20261213180000`; all 11 function bodies equal the file (MD5 of each body); untouched helpers unchanged; `anon` executes only `catalogue_works`, `record_visit`, `work_served_media`, `work_figure_media`; visitors refused on both link functions (401, 42501); new columns empty, no link, trigger present; RLS on every table, 51 policies; counts and last changes unchanged, no audit entry; generated types identical to the committed file (159 columns, 58 functions, 11 enums); advisors: only the known notes. Visitor probes repeated: no original row, `private_path` and `original_id` refused, original download, public and signed URL HTTP 400, listing empty |
+| Post-migration Backup | ✅ run 49139787944 (17:20 UTC, with originals): database 4 files `1b4cc0ac…6553`; media 30 checked (9 originals, 21 derived), all matching, `58549da4…735d` |
 
 ## 0. Before you start (all must hold)
 
