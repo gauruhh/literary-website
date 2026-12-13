@@ -54,8 +54,9 @@ These are repeated just before you apply.
 
 1. You have explicitly authorised the application.
 2. **Backup is green** (manual, with originals), run after the last change on the dev project.
-3. Your working copy is clean, on the branch `fr-07-fr-19`, and the hash matches. In
-   PowerShell, from the project folder:
+3. Your working copy is clean, on the branch `fr-07-fr-19`, and the hash matches. First stop
+   the local dev server if it is running (Ctrl+C in its window). Then, in PowerShell, from the
+   project folder:
    ```powershell
    git switch fr-07-fr-19
    git pull
@@ -104,8 +105,10 @@ Send Claude the error output, which contains no password.
    - the types match;
    - the advisors show nothing unexpected.
 2. Run **Backup** again (post-migration).
-3. Claude then asks you to approve merging PR #13. Hosted image tests (uploading a placeholder
-   image to the dev project) need your separate approval.
+3. Merging PR #13 follows: the owner approved the order on 2026-12-14. Pre-migration Backup,
+   apply, read-only verification, post-migration Backup, then PR #13, then hosted functional
+   verification. The owner approved uploading one fabricated placeholder image to the dev
+   project for that verification on 2026-12-14. It is documented and cleaned up afterwards.
 
 ## 4. Undoing it
 

@@ -105,6 +105,28 @@ visitors: pgTAP 140 checks this before publication and again after a draft-only 
   - asking for a chapter under the wrong work returns nothing (pgTAP 140).
 
   It is invoker, allow-listed in `010_schema_guards`, and tested.
+
+  **Against OI-22 and SR-04 (owner question, 2026-12-14):**
+  - OI-22 made `media.original_id`, `private_path`, `filename`, `sha256` and `work_id`
+    unreadable through the Data API. This function does not widen that grant.
+  - It returns an original's id only paired with copies the caller may already load. That
+    original's id is already readable by visitors in the same work's `published_doc`, where it
+    is the figure's `mediaId`. Covers and PDFs expose their original ids in the same way, in
+    `cover_media_id` and `pdf_media_id` (pre-existing, migration 12).
+  - It never returns a path, a file name, a checksum or an original row.
+  - An original's id alone gives no access. The media route, the `media` policy and the storage
+    policy all refuse `role = 'original'`, and the bucket is private.
+  - The storage path `originals/<id>.<ext>` is predictable from the id. Protection never relied
+    on keeping it secret: it relies on the private bucket and its policy.
+  - Hosted evidence (dev project, before migration 16, plain visitor requests with the
+    publishable key):
+    - `media` rows with role original: none returned;
+    - selecting `private_path`: refused (42501);
+    - downloading an original, its public URL and a signed URL: HTTP 400 each;
+    - listing `originals/`: empty.
+  - The post-migration check repeats these after applying.
+  - Verdict: compliant with SR-04, FR-27 and OI-22's intent. No original file, path, file name
+    or checksum is exposed.
 - **F4 (accepted): translation links reveal only listed metadata.**
   - Readers learn partners only from `catalogue_works()`, so they see titles and addresses of
     published, non-Trashed works, never text.
