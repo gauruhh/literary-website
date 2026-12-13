@@ -1,6 +1,11 @@
 # Migration 16: proposed scope, risks and rollback (for owner review)
 
-Status: **proposed 2026-12-13; not written, not applied.** It serves FR-07
+Status: **written and CI-tested 2026-12-13; not applied.** Review:
+`docs/security/migration-16-review.md`; runbook: `docs/runbooks/apply-migration-16.md`.
+Additions during implementation:
+- `work_figure_media`: readers cannot read `media.original_id`, so the reading page needs it to
+  find a figure's copies. It is allow-listed in the schema guard.
+- `{}` defaults cast explicitly (db lint). It serves FR-07
 (`docs/plans/fr-07-image-with-caption.md`) and FR-19 (`docs/plans/fr-19-translation-links.md`),
 combined as recommended in decision F4. If the owner prefers two migrations, the same content
 splits along the two halves below, numbered 16 and 17.

@@ -1,6 +1,22 @@
 # FR-19: translation links between works (technical plan for review)
 
-Status: **proposed 2026-12-13, not approved.** Nothing in this plan is implemented.
+Status: **approved in principle by the owner 2026-12-13 (T1 to T4); implemented for review**
+on branch `fr-07-fr-19` (draft PR #13), with migration 16 not yet applied to any hosted project.
+
+**Owner decisions (2026-12-13), as implemented:**
+- **T1:** one original with manually linked translations.
+- **T2:** drafts may be linked. A link survives when a work enters Trash, but **no new link can
+  be made to a work in Trash** until it is restored (the database refuses it).
+- **T3:** visible links and schema.org `workTranslation` / `translationOfWork`. The conservative
+  `hreflang` policy stays: `hreflang` describes the interface languages of the **same** page
+  (`/ne` and `/en`). A translation is a different work with its own text, often published at a
+  different time and possibly protected. Marking it as an `hreflang` alternate would tell search
+  engines the two pages are the same content, which they are not, and could point at a page whose
+  text a visitor cannot read.
+- **T4:** wording accepted provisionally, subject to the Nepali wording and artistic reviews.
+- No automatic translation, external translation services or AI APIs.
+
+Where this plan's text below differs, the decisions above apply.
 
 ## Background
 
@@ -40,8 +56,9 @@ translation and decides every link.
 - both works must exist and not be purged.
 
 **What a link never changes:**
-- **Drafts and Trashed works may be linked** (the author prepares a translation before
-  publishing it). A link never publishes, unpublishes or exposes anything.
+- **Drafts may be linked** (the author prepares a translation before publishing it); a work in
+  Trash keeps its link but cannot gain a new one (T2). A link never publishes, unpublishes or
+  exposes anything.
 - **Access levels stay independent:** a public original may have a protected translation, and the
   reverse.
 
@@ -76,7 +93,8 @@ Both are invoker wrappers over `private` definer functions, `search_path = ''`, 
 - when unlinking leaves an original with no translations, clears the original's group too;
 - writes the audit entries `work.translation_linked` and `work.translation_unlinked`, holding
   the two work ids only, no titles or text;
-- expires the public cache tags of both works and of every remaining member of the group.
+- (in the application, not the database) the Server Action then expires the public cache tags
+  of every work in the group and the catalogue.
 
 **When a work is purged:** a trigger clears the group of every member, or of the purged
 translation alone. The other works are never deleted or changed in any other way.

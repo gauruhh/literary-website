@@ -1,0 +1,116 @@
+# Runbook: apply migration 16, figures and translation links (owner only)
+
+> Claude never applies migrations: the Supabase MCP is read-only by design (CLAUDE.md rule 7).
+> Apply only **after** you have explicitly authorised it. The security review is
+> `docs/security/migration-16-review.md`; the scope, risks and rollback are in
+> `docs/plans/migration-16-scope.md`.
+
+## What it does
+
+| File | SHA-256 (as reviewed) |
+|---|---|
+| `20261213180000_figures_translations.sql` | *recorded here when the file is final (after PR #13's checks)* |
+
+It runs as one transaction, so if anything fails nothing changes.
+
+**FR-07, figures:**
+- adds the column `published_media_ids` to works and chapters (empty on every existing row);
+- publishing checks every image in the text (an image of the work or a shared image; alt text,
+  or decorative with none) and records which images it uses;
+- those images' copies become visible exactly while the work or chapter is readable; originals
+  never;
+- `work_figure_media` gives the reading page the copies a visitor may load.
+
+**FR-19, translation links:**
+- two administrator-only functions, with MFA and audited, link and unlink works (rules T1, T2);
+- deleting a work permanently clears its links.
+
+**No existing text, revision, account, media file or setting changes.**
+
+**Effect on the site:**
+- The current application keeps working unchanged after this migration. Documents without
+  images pass the new check.
+- Images and translation links appear only after PR #13 is merged, and that happens **after**
+  this migration (review F8).
+
+**Hosted pre-checks (Claude, read-only, 2026-12-13):**
+- 16 migrations, last `20261213120000`;
+- works 11, chapters 4, media 30;
+- no work is linked; no draft or published text contains an image node;
+- none of the new names exist.
+
+These are repeated just before you apply.
+
+## Readiness
+
+| Check | Result |
+|---|---|
+| Final file passes in CI | Database 49104508910 ✅ (926 pgTAP tests, lint, types); PR #13 checks: *pending* |
+| Pre-migration Backup | *to run* (manual, with originals) |
+| Preconditions reconfirmed | *after the Backup* |
+
+## 0. Before you start (all must hold)
+
+1. You have explicitly authorised the application.
+2. **Backup is green** (manual, with originals), run after the last change on the dev project.
+3. Your working copy is clean, on the branch `fr-07-fr-19`, and the hash matches. In
+   PowerShell, from the project folder:
+   ```powershell
+   git switch fr-07-fr-19
+   git pull
+   git status
+   (Get-FileHash -Algorithm SHA256 supabase\migrations\20261213180000_figures_translations.sql).Hash.ToLower() -eq '<hash from the table above>'
+   ```
+   `git status` must say `nothing to commit, working tree clean`, and the last line must print
+   `True`. If it prints `False`, stop and tell Claude.
+
+## 1. Dry run, then apply
+
+```powershell
+npx supabase@3.5.0 db push --remote=neguwjvndpyeayuxvgtk --dry-run
+```
+
+Check the output:
+- the `Target:` line names **literary-website-dev (neguwjvndpyeayuxvgtk)**;
+- **exactly one** migration is listed: `20261213180000_figures_translations.sql`.
+
+If anything else is listed, stop and send Claude the output. Otherwise:
+
+```powershell
+npx supabase@3.5.0 db push --remote=neguwjvndpyeayuxvgtk
+```
+
+Answer `y` at the prompt. If the password is asked for, type it only at the prompt.
+
+> Never run `supabase test db`, `supabase db reset` or `supabase config push` against a hosted
+> project.
+
+## 2. If it fails
+
+Don't retry, edit anything or run SQL by hand. A failure changes nothing (one transaction).
+Send Claude the error output, which contains no password.
+
+## 3. After applying
+
+1. Tell Claude "applied". Claude verifies read-only:
+   - the migration is listed;
+   - the function bodies equal the reviewed file;
+   - `anon` can execute only `catalogue_works`, `record_visit`, `work_served_media` and
+     `work_figure_media` in `public`;
+   - the link functions refuse a visitor;
+   - the new columns are empty, and no work is linked;
+   - counts and last changes are unchanged, and no audit entry was written;
+   - the types match;
+   - the advisors show nothing unexpected.
+2. Run **Backup** again (post-migration).
+3. Claude then asks you to approve merging PR #13. Hosted image tests (uploading a placeholder
+   image to the dev project) need your separate approval.
+
+## 4. Undoing it
+
+In this order (review section 7):
+1. **Revert the application.** The earlier application works with migration 16.
+2. **A corrective migration (16a)**, reviewed and tested like this one. It restores the previous
+   function bodies and removes the new objects; either half can go alone.
+3. **Restore the pre-migration Backup** only if data was damaged and a corrective migration
+   cannot repair it.

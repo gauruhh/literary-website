@@ -1,6 +1,21 @@
 # FR-07: image-with-caption block (technical plan for review)
 
-Status: **proposed 2026-12-13, not approved.** Nothing in this plan is implemented.
+Status: **approved in principle by the owner 2026-12-13 (F1 to F4); implemented for review**
+on branch `fr-07-fr-19` (draft PR #13), with migration 16 not yet applied to any hosted project.
+
+**Owner decisions (2026-12-13), as implemented:**
+- **F1:** an informative image needs meaningful alt text. An explicit **decorative** choice
+  (document attribute `decorative: true`) requires empty alt text. Enforced by the editor panel,
+  the preview and, authoritatively, the database at publication.
+- **F2:** optional caption with the existing safe inline formatting (bold, italic, validated
+  links, line breaks; no notes).
+- **F3:** +10 s of reading time per figure.
+- **F4:** one combined migration 16, after independent database tests (pgTAP 140 and 150) and the
+  security review (`docs/security/migration-16-review.md`).
+
+Where this plan's text below differs (for example the alternative "decorative option added
+later"), the decisions above apply. Draft and revision media references: the application has
+no media-deletion action and an image cannot be moved to another work; see review finding F2.
 
 ## Background
 
