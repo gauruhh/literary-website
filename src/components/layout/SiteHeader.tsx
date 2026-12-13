@@ -13,11 +13,13 @@ export function SiteHeader() {
   const account = useTranslations("Account");
   const localeNames = useTranslations("Locale");
   const theme = useTranslations("Theme");
+  const search = useTranslations("Search");
   const navLabels = Object.fromEntries([
     ...NAV_ITEMS.map((item) => [item.key, nav(item.key)]),
     ["primary", nav("primary")],
     ["menu", nav("menu")],
     ["account", account("nav")],
+    ["search", search("nav")],
   ]) as SiteNavLabels;
   const name = siteConfig.name[locale];
 
@@ -43,6 +45,15 @@ export function SiteHeader() {
           <ThemeToggle
             labels={{ label: theme("label"), toLight: theme("toLight"), toDark: theme("toDark") }}
           />
+          {/* FR-22: a plain link to the search page (no search box or script in the header in
+              V1). Below md it is in the Contents menu. */}
+          <Link
+            href="/search"
+            className="hidden min-h-6 items-center px-1 text-sm text-ink underline-offset-4 hover:underline md:inline-flex"
+            data-testid="search-link"
+          >
+            {search("nav")}
+          </Link>
           {/* Same link for everyone (no per-reader state in the cached header): the account
               page shows the sign-in form or the reader's account. Below md it is in the
               Contents menu. */}

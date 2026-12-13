@@ -18,7 +18,7 @@ function isActive(pathname: string, href: string) {
  * JavaScript (OI-17); the script adds Escape to close, focus return and closing on navigation.
  */
 export type SiteNavLabels = Record<
-  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account",
+  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account" | "search",
   string
 >;
 
@@ -133,8 +133,17 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
               );
             })}
           </ol>
-          {/* On narrow screens the header has no room for the account link; it lives here. */}
-          <p className="mt-4 border-t border-parchment pt-4">
+          {/* On narrow screens the header has no room for the search and account links; they
+              live here. */}
+          <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-parchment pt-4">
+            <Link
+              href="/search"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-6 items-center text-lg text-ink underline underline-offset-4"
+              data-testid="menu-search-link"
+            >
+              {t("search")}
+            </Link>
             <Link
               href="/account"
               onClick={() => setOpen(false)}

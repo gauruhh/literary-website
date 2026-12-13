@@ -291,5 +291,23 @@
     "yourWorks": "Protected works you can read",
     "noWorks": "You have not unlocked any protected work.",
     "ended": "Access ended (the key changed)"
+  },
+  "Search": {
+    "nav": "Search",
+    "title": "Search",
+    "intro": "Find works, collections and series by their title, subtitle or description, or by form and language.",
+    "label": "Search the works",
+    "submit": "Search",
+    "help": "Every word you type must appear; put words in quotation marks to find them together. Nepali spelling variants (such as ब and व, or short and long vowels) and English word endings are not matched to each other. The text of the works is not searched.",
+    "results": "{count, plural, =0 {No results for “{query}”.} one {# result for “{query}”.} other {# results for “{query}”.}}",
+    "works": "Works",
+    "collections": "Collections & series",
+    "showing": "Showing the first {shown, number} of {total, number}.",
+    "empty": "Type a word from a title, subtitle or description.",
+    "tooShort": "Type at least two letters or digits.",
+    "shortened": "Your search was long, so only its first part was used.",
+    "termsDropped": "Only the first {max, number} words were used.",
+    "none": "Try fewer words or another spelling, or browse by form:",
+    "inLanguage": "{lang, select, en {In English} other {In Nepali}}"
   }
 }

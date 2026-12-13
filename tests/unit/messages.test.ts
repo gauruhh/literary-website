@@ -44,6 +44,10 @@ describe("interface messages (FR-19)", () => {
     // Account (Phase 5 C1).
     email: "x",
     name: "x",
+    // Search (FR-22).
+    query: "x",
+    shown: 1,
+    max: 8,
   };
 
   it("every message formats without error in its locale", () => {

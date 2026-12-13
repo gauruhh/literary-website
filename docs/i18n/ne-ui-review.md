@@ -349,3 +349,24 @@
 | 239 | `Protected.yourWorks` | Protected works you can read | तपाईंले पढ्न सक्ने सुरक्षित रचना |  |
 | 240 | `Protected.noWorks` | You have not unlocked any protected work. | तपाईंले अहिलेसम्म कुनै सुरक्षित रचना खोल्नुभएको छैन। |  |
 | 241 | `Protected.ended` | Access ended (the key changed) | पहुँच सकियो (कुञ्जी बदलियो) |  |
+
+## Search
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 242 | `Search.nav` | Search | खोज |  |
+| 243 | `Search.title` | Search | खोज |  |
+| 244 | `Search.intro` | Find works, collections and series by their title, subtitle or description, or by form and language. | शीर्षक, उपशीर्षक वा परिचयबाट, अथवा विधा र भाषाबाट रचना, सङ्ग्रह र शृङ्खला खोज्नुहोस्। |  |
+| 245 | `Search.label` | Search the works | रचनाहरू खोज्नुहोस् |  |
+| 246 | `Search.submit` | Search | खोज्नुहोस् |  |
+| 247 | `Search.help` | Every word you type must appear; put words in quotation marks to find them together. Nepali spelling variants (such as ब and व, or short and long vowels) and English word endings are not matched to each other. The text of the works is not searched. | तपाईंले लेखेका सबै शब्द मिल्नुपर्छ; शब्दहरू सँगै खोज्न उद्धरण चिह्नभित्र राख्नुहोस्। नेपाली हिज्जेका फरक रूप (जस्तै ब र व, ह्रस्व र दीर्घ) र अङ्ग्रेजी शब्दका फरक अन्त्य एउटै मानिँदैनन्। रचनाको पाठभित्र खोजिँदैन। |  |
+| 248 | `Search.results` | {count, plural, =0 {No results for “{query}”.} one {# result for “{query}”.} other {# results for “{query}”.}} | {count, plural, =0 {“{query}” का लागि कुनै नतिजा भेटिएन।} other {“{query}” का लागि # नतिजा।}} |  |
+| 249 | `Search.works` | Works | रचनाहरू |  |
+| 250 | `Search.collections` | Collections & series | सङ्ग्रह र शृङ्खला |  |
+| 251 | `Search.showing` | Showing the first {shown, number} of {total, number}. | {total, number} मध्ये पहिलो {shown, number} देखाइएको छ। |  |
+| 252 | `Search.empty` | Type a word from a title, subtitle or description. | शीर्षक, उपशीर्षक वा परिचयको कुनै शब्द लेख्नुहोस्। |  |
+| 253 | `Search.tooShort` | Type at least two letters or digits. | कम्तीमा दुई अक्षर वा अङ्क लेख्नुहोस्। |  |
+| 254 | `Search.shortened` | Your search was long, so only its first part was used. | खोज लामो भएकाले यसको पहिलो भाग मात्र प्रयोग गरियो। |  |
+| 255 | `Search.termsDropped` | Only the first {max, number} words were used. | पहिलो {max, number} शब्द मात्र प्रयोग गरिए। |  |
+| 256 | `Search.none` | Try fewer words or another spelling, or browse by form: | थोरै शब्द वा अर्को हिज्जे प्रयोग गरी हेर्नुहोस्, वा विधाअनुसार हेर्नुहोस्: |  |
+| 257 | `Search.inLanguage` | {lang, select, en {In English} other {In Nepali}} | {lang, select, en {अङ्ग्रेजीमा} other {नेपालीमा}} |  |
