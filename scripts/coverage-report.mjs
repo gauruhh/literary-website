@@ -58,13 +58,15 @@ rows.push(
   line("Requirement: src/lib/** + features schema/actions", groups.requirement.length, req),
 );
 rows.push(line("All of src/", groups.all.length, total(groups.all)));
-const verdict = pct(req.lines) >= TARGET ? "MET" : "NOT MET";
+// No file in scope (for example paths that no longer match) is "not measured", never a pass.
+const measured = groups.requirement.length > 0 && req.lines[1] > 0;
+const verdict = !measured ? "NOT MEASURED" : pct(req.lines) >= TARGET ? "MET" : "NOT MET";
 const out = [
   "## Unit test coverage (Vitest, v8)",
   "",
   ...rows,
   "",
-  `Target: >= ${TARGET}% lines in the requirement's scope: **${verdict}** (${pct(req.lines).toFixed(1)}%).`,
+  `Target: >= ${TARGET}% lines in the requirement's scope: **${verdict}** (${measured ? `${pct(req.lines).toFixed(1)}%` : "no files in scope"}).`,
   "",
   "Lowest requirement-scope files by lines (untested files count as 0%):",
   "",
@@ -76,3 +78,7 @@ const out = [
 ].join("\n");
 console.log(out);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${out}\n`);
+if (!measured) {
+  console.error("No file of the requirement scope was found in the coverage summary.");
+  process.exitCode = 1;
+}
