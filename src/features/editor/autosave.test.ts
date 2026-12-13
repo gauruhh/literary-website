@@ -263,4 +263,58 @@ describe("AutosaveController", () => {
       expect(calls).toHaveLength(1);
     });
   });
+
+  describe("flush (OI-43 R3: save before signing out)", () => {
+    it("resolves at once when everything is saved", async () => {
+      const { controller, calls } = setup();
+      await expect(controller.flush()).resolves.toBe(true);
+      expect(calls).toHaveLength(0);
+    });
+
+    it("saves an unsaved change immediately, without waiting for the autosave delay", async () => {
+      const { controller, calls } = setup(3);
+      controller.change();
+      const flushed = controller.flush();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toMatchObject([{ mode: "autosave", expected: 3 }]);
+      calls[0]!.resolve(ok(4));
+      await expect(flushed).resolves.toBe(true);
+      expect(controller.hasUnsavedChanges).toBe(false);
+    });
+
+    it("waits for a save in flight, then saves the changes made after it", async () => {
+      const { controller, calls } = setup(1);
+      controller.change();
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
+      controller.change(); // typed while the first save is in flight
+      const flushed = controller.flush();
+      calls[0]!.resolve(ok(2));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toMatchObject({ expected: 2 });
+      calls[1]!.resolve(ok(3));
+      await expect(flushed).resolves.toBe(true);
+    });
+
+    it("reports failure when the save is refused, so sign-out can warn", async () => {
+      const { controller, calls } = setup(1);
+      controller.change();
+      const flushed = controller.flush();
+      await vi.advanceTimersByTimeAsync(0);
+      calls[0]!.resolve({ kind: "error", message: "Placeholder failure", retry: true });
+      await expect(flushed).resolves.toBe(false);
+      expect(controller.hasUnsavedChanges).toBe(true);
+    });
+
+    it("never overwrites a conflict", async () => {
+      const { controller, calls } = setup(1);
+      controller.change();
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
+      calls[0]!.resolve({ kind: "conflict", version: 5, savedAt: "t5" });
+      await vi.runOnlyPendingTimersAsync();
+      controller.change();
+      await expect(controller.flush()).resolves.toBe(false);
+      expect(calls).toHaveLength(1);
+    });
+  });
 });

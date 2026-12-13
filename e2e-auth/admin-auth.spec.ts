@@ -121,6 +121,11 @@ test("signing out ends the session", async ({ page, context }) => {
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
+  // Signing out asks first: it makes unsaved writing on other devices unrecoverable (OI-43 R1).
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("other devices");
+    void dialog.accept();
+  });
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect(await accessTokenFromCookies(context)).toBeNull();

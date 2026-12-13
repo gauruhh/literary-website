@@ -9,6 +9,7 @@ import {
 } from "@/features/works/actions";
 import { REVISION_REASON_LABELS } from "@/features/works/schema";
 import type { AutosaveState } from "./autosave";
+import { recoveryExpiresAt } from "./recovery-retention";
 
 /* Status bar, conflict and recovery banners, and the revision history (Phase 3 M3). */
 
@@ -17,6 +18,7 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
 });
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 const numberFormat = new Intl.NumberFormat("en-GB");
 
 export const buttonClass =
@@ -184,7 +186,8 @@ export function RecoveryBanner({
         {olderBase
           ? " The draft has been saved from somewhere else since then; if you restore your text, the saved version is kept in the history."
           : ""}{" "}
-        Editing is paused until you choose.
+        Editing is paused until you choose. If you do neither, it stays on this device until{" "}
+        {dateFormat.format(new Date(recoveryExpiresAt(writtenAt)))} and is then deleted.
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primaryClass} onClick={onRestore}>

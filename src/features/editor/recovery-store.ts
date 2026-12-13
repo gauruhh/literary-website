@@ -6,8 +6,11 @@
  *   browser, every copy is deleted (claimRecoveryStore). Signing out deletes them too, after
  *   warning if any unsaved writing would be lost.
  * - A copy is deleted once the server has confirmed saving the same text.
+ * - A copy is kept at most 30 days after it was last written (OI-43 R2): the admin area warns
+ *   during the last 7 days and reports deletions (RecoveryOwnerGuard).
  */
 import { openCopy, sealCopy } from "./recovery-crypto";
+import { isRecoveryExpired } from "./recovery-retention";
 
 const DB_NAME = "literary-editor-recovery";
 const DB_VERSION = 1;
@@ -28,6 +31,8 @@ type StoredCopy = {
   ownerId: string;
   baseVersion: number;
   writtenAt: number;
+  /** The editor page the copy belongs to (a same-site path, no text), for the expiry notice. */
+  href?: string;
   iv: Uint8Array<ArrayBuffer>;
   data: ArrayBuffer;
 };
@@ -104,6 +109,7 @@ export async function writeRecoveryCopy(
   workId: string,
   payload: RecoveryPayload,
   baseVersion: number,
+  href?: string,
 ): Promise<void> {
   const sealed = await sealCopy(key, ownerId, workId, JSON.stringify(payload));
   const record: StoredCopy = {
@@ -111,6 +117,7 @@ export async function writeRecoveryCopy(
     ownerId,
     baseVersion,
     writtenAt: Date.now(),
+    href,
     iv: sealed.iv,
     data: sealed.data,
   };
@@ -160,6 +167,37 @@ export async function deleteRecoveryCopy(workId: string): Promise<void> {
 export async function countRecoveryCopies(): Promise<number> {
   if (!recoveryAvailable()) return 0;
   return withStore([COPIES], "readonly", (tx) => request(tx.objectStore(COPIES).count()));
+}
+
+/** What the admin area may show about the copies kept here: no text, nothing decrypted. */
+export type RecoveryCopyInfo = { docId: string; writtenAt: number; href: string | null };
+
+/** The copies kept on this device (metadata only), oldest first. */
+export async function listRecoveryCopies(): Promise<RecoveryCopyInfo[]> {
+  if (!recoveryAvailable()) return [];
+  const records = await withStore([COPIES], "readonly", (tx) =>
+    request(tx.objectStore(COPIES).getAll() as IDBRequest<StoredCopy[]>),
+  );
+  return records
+    .map((record) => ({
+      docId: record.workId,
+      writtenAt: record.writtenAt,
+      href:
+        typeof record.href === "string" && record.href.startsWith("/admin/") ? record.href : null,
+    }))
+    .sort((a, b) => a.writtenAt - b.writtenAt);
+}
+
+/** Deletes copies past the retention period (OI-43 R2). Returns how many were deleted. */
+export async function deleteExpiredRecoveryCopies(now = Date.now()): Promise<number> {
+  if (!recoveryAvailable()) return 0;
+  return withStore([COPIES], "readwrite", async (tx) => {
+    const store = tx.objectStore(COPIES);
+    const records = (await request(store.getAll())) as StoredCopy[];
+    const expired = records.filter((record) => isRecoveryExpired(record.writtenAt, now));
+    for (const record of expired) await request(store.delete(record.workId));
+    return expired.length;
+  });
 }
 
 /** Deletes every copy and the owner record (sign-out). */

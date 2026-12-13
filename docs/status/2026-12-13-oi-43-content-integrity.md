@@ -194,29 +194,78 @@ migration 4 (`editor_recovery_keys`). Nothing was run against the hosted project
 | **Reliability** | A copy is written 300 ms after a change. Since this fix, it is also written at once when the editor closes, and it is deleted only after the server confirms the same text. Recovery runs before editing is allowed, so a found copy is never overwritten. The tests cover a crashed tab, offline, server errors and session expiry | **Sound, with R1** |
 | **Data retention** | A copy is kept until it is saved, signed out, replaced by another account's claim, or found unreadable. **There is no maximum age**, and the key lasts until sign-out | **R2 below** |
 
-**Findings for the owner** (neither is a confidentiality issue, so neither is fixed without a
-decision):
-- **R1. Signing out on one device silently discards unsaved writing on the owner's other
-  devices.**
-  - **Cause:** sign-out deletes the server key, so copies kept on another device become
-    unreadable. The next time that work is opened there, the copy is deleted **without a
-    message**. The confirmation counts only this device's copies.
-  - **Proposal (small, no migration):**
-    - tell the author when a copy could not be opened ("Unsaved writing kept on this device
-      could not be opened, because you signed out elsewhere; it has been deleted");
-    - say in the sign-out confirmation that writing kept unsaved on other devices also becomes
-      unrecoverable.
-  - **Alternative:** one key per device. It needs a migration and gives a weaker guarantee on
-    shared devices, so it is not recommended.
-- **R2. No retention limit.**
-  - **Proposal:** delete copies older than **30 days** when the editor or admin area opens.
-    The copy is offered before that, and the confirmation shows its date (`writtenAt` is
-    already stored).
-  - **Alternative:** keep the current behaviour (kept until saved or signed out).
-- **R3 (low, recorded only).** Typing and then pressing **Sign out** within 300 ms can leave the
-  last keystrokes unsaved. The copy is written after sign-out has deleted the key, so it is
-  unreadable and is deleted at the next visit: nothing leaks. It can't happen with deliberate
-  use, and no change is proposed.
+**Findings and what was done** (owner decisions 2026-12-13; nothing stores plaintext, and the
+encryption is unchanged):
+
+**R1. Signing out on one device made unsaved writing on the owner's other devices
+unrecoverable, and the copy was then deleted without a message.**
+
+*Done:*
+- When a copy can't be opened, the editor now says so: "could not be opened… cannot be
+  recovered and has been removed" (`data-testid="recovery-lost"`). The saved draft is
+  unchanged.
+- The sign-out confirmation now **always** says that any unsaved writing kept on other devices
+  becomes unrecoverable, and how much is kept on this device.
+- The text it shows cannot be recovered by anyone: the key was random and has been deleted.
+  Keeping the ciphertext would only hide the loss.
+
+*Investigation: can the loss be prevented without weakening security?*
+- **Not with the current design.**
+  - The server deletes the single per-account key so that copies left on **any** device (a
+    shared or lost one where the owner never signed out) become permanently unreadable. That
+    is the shared-device protection.
+  - Keeping the key at sign-out would remove that protection.
+  - Asking "keep other devices' copies?" would make it optional.
+- **Prevention needs a schema change** (an architecture change, not authorised now). Two
+  possibilities:
+  - **per-device keys**, with "sign out" deleting this device's key and a separate "sign out
+    everywhere" deleting all of them;
+  - **a server-side register of which works have unsaved copies on which device** (ids and
+    times only, no text), so sign-out can name them before deleting the key.
+- **Recommendation:** per-device keys, as a later ADR-026 revision with a reviewed migration.
+  Until then, the warning and the notice make the loss visible, never silent.
+- **One remaining silent deletion, kept deliberately:** when a **different administrator
+  account** opens the admin area in the same browser, the previous account's copies are deleted
+  (ADR-026, to protect that account on a shared browser). The site has a single administrator,
+  so this does not arise in normal use. It is listed here so it is not hidden.
+
+*Tests:* "R1: a copy that can no longer be opened is reported, never discarded silently"
+deletes the key as postgres, which is what signing out elsewhere does. The sign-out test in
+`admin-auth.spec.ts` checks the warning.
+
+**R2. Copies had no retention limit.**
+
+*Done:*
+- Copies are deleted **30 days** after they were last written (`recovery-retention.ts`).
+- On every admin page (`RecoveryOwnerGuard`), copies in their last **7 days** are listed. Each
+  shows its date, its deletion date and a link to its editor page. The page path is stored with
+  the copy, and it holds no text.
+- When expired copies are deleted, the admin page says how many.
+- The recovery banner shows each copy's deletion date.
+
+*Risk reviewed:*
+- A copy is the only version of its text **only if every save failed** and the owner did not
+  return to the work for 30 days.
+- The owner sees the banner whenever that work is opened, and the list on every admin page
+  for the last 7 days.
+- Saved drafts and History are never affected.
+
+*Tests:* unit (`recovery-retention.test.ts`). Browser: "R2: copies are deleted after 30 days,
+with a warning and a link before" uses fabricated copies of random bytes, written 31 and 25
+days ago.
+
+**R3. Typing and then pressing Sign out within the autosave delay could lose the last
+keystrokes.**
+
+*Done:*
+- Before asking, sign-out now makes every open editor **save at once** (`flushBeforeSignOut`,
+  `AutosaveController.flush()`, waiting at most 5 seconds).
+- If the save fails, the editor writes the encrypted local copy at once, so the warning counts
+  it.
+- No copy can be written after the key is deleted, because the pending write is done first.
+
+*Tests:* unit (`flush`, `sign-out-flush.test.ts`). Browser: "R3: text typed just before
+signing out is saved first, and the warning names other devices".
 
 ## 7. Conclusion and remaining uncertainty
 

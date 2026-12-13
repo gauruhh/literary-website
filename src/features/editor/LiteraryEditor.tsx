@@ -34,6 +34,7 @@ import {
 import { editorExtensions } from "./extensions";
 import { PasteFormattingDialog, type PasteChoice } from "./PasteFormattingDialog";
 import { freshEditorState } from "./replace-content";
+import { registerSignOutFlush } from "./sign-out-flush";
 import { formattingAtRisk, normalizeLineEnds, type PasteRisk } from "./paste-formatting";
 import { base64ToBytes, importRecoveryKey } from "./recovery-crypto";
 import {
@@ -105,7 +106,7 @@ function fingerprint(title: string, doc: unknown): string {
 
 type Recovery =
   | { status: "checking" }
-  | { status: "ready" }
+  | { status: "ready"; lostCopy?: boolean }
   | { status: "unavailable"; reason: string }
   | { status: "found"; copy: RecoveryCopy & { doc: LiteraryDoc } };
 
@@ -173,6 +174,7 @@ export function LiteraryEditor({
           docId,
           { title: titleRef.current, doc: editor.getJSON() },
           controller.currentVersion,
+          window.location.pathname,
         );
       });
     }, RECOVERY_WRITE_DELAY_MS);
@@ -338,7 +340,8 @@ export function LiteraryEditor({
         if (recoveryActive.current && key && current && controller.hasUnsavedChanges) {
           const copy = { title: titleRef.current, doc: current.getJSON() };
           const version = controller.currentVersion;
-          enqueueRecovery(() => writeRecoveryCopy(key, userId, docId, copy, version));
+          const href = window.location.pathname;
+          enqueueRecovery(() => writeRecoveryCopy(key, userId, docId, copy, version, href));
         }
       }
       controller.close();
@@ -347,6 +350,32 @@ export function LiteraryEditor({
     // The controller lives for the page; later props never change for the same work.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docId]);
+
+  // OI-43 R3: before signing out, save now; if that fails, write the encrypted local copy now,
+  // so the last words are neither lost nor written after sign-out has deleted the key. Waits
+  // for the copy to be written or deleted, so the sign-out warning counts correctly.
+  useEffect(
+    () =>
+      registerSignOutFlush(async () => {
+        const controller = controllerRef.current;
+        if (!controller) return;
+        if (recoveryTimer.current !== null) {
+          clearTimeout(recoveryTimer.current);
+          recoveryTimer.current = null;
+        }
+        const saved = await controller.flush();
+        const key = keyRef.current;
+        const current = editorRef.current;
+        if (!saved && recoveryActive.current && key && current && controller.hasUnsavedChanges) {
+          const copy = { title: titleRef.current, doc: current.getJSON() };
+          const version = controller.currentVersion;
+          const href = window.location.pathname;
+          enqueueRecovery(() => writeRecoveryCopy(key, userId, docId, copy, version, href));
+        }
+        await recoveryQueue.current;
+      }),
+    [enqueueRecovery, userId, docId],
+  );
 
   // Check for a recovery copy before allowing edits, so a found copy is never overwritten.
   useEffect(() => {
@@ -380,7 +409,9 @@ export function LiteraryEditor({
             return;
           }
         }
-        setRecovery({ status: "ready" });
+        // OI-43 R1: a copy that can't be opened (its key was deleted by signing out on another
+        // device) is unrecoverable; say so rather than discarding it silently.
+        setRecovery({ status: "ready", lostCopy: copy === "unreadable" });
       } catch {
         if (!cancelled) {
           setRecovery({
@@ -561,6 +592,17 @@ export function LiteraryEditor({
       className={focusMode ? "fixed inset-0 z-50 overflow-y-auto bg-paper px-4 py-6" : "space-y-4"}
     >
       <div className={focusMode ? "mx-auto max-w-3xl space-y-4" : "space-y-4"}>
+        {recovery.status === "ready" && recovery.lostCopy ? (
+          <p
+            role="status"
+            data-testid="recovery-lost"
+            className="rounded border-2 border-sepia-text p-3 text-sm"
+          >
+            Unsaved writing that this device kept for this work could not be opened: the key that
+            protected it no longer exists (for example after signing out on another device). It
+            cannot be recovered and has been removed. The saved draft below is unchanged.
+          </p>
+        ) : null}
         {recovery.status === "found" ? (
           <RecoveryBanner
             writtenAt={recovery.copy.writtenAt}

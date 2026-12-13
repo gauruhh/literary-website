@@ -6,6 +6,7 @@ import {
   countRecoveryCopies,
   recoveryOwner,
 } from "@/features/editor/recovery-store";
+import { flushBeforeSignOut } from "@/features/editor/sign-out-flush";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
   signIn,
@@ -189,10 +190,16 @@ export function TotpEnrollment() {
 }
 
 /**
- * Signs out. Given the signed-in administrator's id (aal2 admin pages), it also deletes this
- * browser's local recovery copies, after warning if unsaved writing would be lost. Without
- * an id (sign-in and MFA pages, where the session may belong to another account or lack MFA)
- * the copies are left alone, so no other account can destroy them.
+ * Signs out. Given the signed-in administrator's id (aal2 admin pages):
+ * 1. every open editor first saves its unsaved text, or keeps it as an encrypted local copy
+ *    (OI-43 R3);
+ * 2. the author confirms. Signing out deletes the key that protects local copies on every
+ *    device, so the question always says that unsaved writing kept on other devices will no
+ *    longer be recoverable (OI-43 R1), and how much is kept on this one;
+ * 3. this browser's copies are deleted, then the session ends (the server deletes the key).
+ * Without an id (sign-in and MFA pages, where the session may belong to another account or
+ * lack MFA) nothing is asked and the copies are left alone, so no other account can destroy
+ * them.
  */
 export function SignOutButton({ label = "Sign out", userId }: { label?: string; userId?: string }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -201,21 +208,32 @@ export function SignOutButton({ label = "Sign out", userId }: { label?: string; 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     if (!userId || confirmed.current) return;
     event.preventDefault();
+    await flushBeforeSignOut();
+    let count = 0;
+    let ownCopies = false;
     try {
-      if ((await recoveryOwner()) === userId) {
-        const count = await countRecoveryCopies();
-        if (
-          count > 0 &&
-          !window.confirm(
-            `Unsaved writing from ${count === 1 ? "1 work is" : `${count} works are`} kept only on this device. Signing out deletes it. Sign out anyway?`,
-          )
-        ) {
-          return;
-        }
-        await clearRecoveryStore();
-      }
+      ownCopies = (await recoveryOwner()) === userId;
+      if (ownCopies) count = await countRecoveryCopies();
     } catch {
-      // Local storage unavailable: nothing to delete.
+      // Local storage unavailable: nothing is kept on this device.
+    }
+    const here =
+      count > 0
+        ? `Unsaved writing from ${count === 1 ? "1 work is" : `${count} works are`} kept only on this device and will be deleted. `
+        : "";
+    if (
+      !window.confirm(
+        `${here}Signing out also makes any unsaved writing kept on your other devices unrecoverable. Sign out?`,
+      )
+    ) {
+      return;
+    }
+    if (ownCopies) {
+      try {
+        await clearRecoveryStore();
+      } catch {
+        // Nothing to delete.
+      }
     }
     confirmed.current = true;
     formRef.current?.requestSubmit();

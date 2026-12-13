@@ -153,6 +153,7 @@ test.describe("with the admin session", () => {
     expect(local.records[0]!.keys).toEqual([
       "baseVersion",
       "data",
+      "href", // the editor page's path, for the expiry notice (OI-43 R2): no text
       "iv",
       "ownerId",
       "workId",
@@ -522,5 +523,123 @@ test.describe("with the admin session", () => {
         `select count(*) from public.editor_recovery_keys k join auth.users u on u.id = k.user_id where u.email = ${quote(env("E2E_ADMIN_EMAIL"))}`,
       ),
     ).toBe("0");
+  });
+});
+
+/* ── OI-43 R1–R3 (owner decisions 2026-12-13). Each signs in afresh: the test above signed out. */
+
+test.describe("local recovery after the owner's decisions (OI-43 R1–R3)", () => {
+  const failSaves = (page: Page) =>
+    page.route(workUrl, (route) =>
+      route.request().method() === "POST" &&
+      (route.request().postData() ?? "").includes("expectedVersion")
+        ? route.fulfill({ status: 500, body: "Placeholder server failure" })
+        : route.continue(),
+    );
+
+  test("R2: copies are deleted after 30 days, with a warning and a link before", async ({
+    page,
+  }) => {
+    await signInWithCode(page);
+    await expect.poll(async () => (await readRecovery(page)).owner).not.toBeNull();
+    const path = new URL(workUrl, page.url()).pathname;
+    // Two fabricated copies (no text: random bytes), written 31 and 25 days ago.
+    await page.evaluate(async (editorPath) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("literary-editor-recovery");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const day = 24 * 60 * 60 * 1000;
+      const tx = db.transaction("copies", "readwrite");
+      const base = { ownerId: "placeholder", baseVersion: 1, iv: new Uint8Array(12) };
+      tx.objectStore("copies").put({
+        ...base,
+        workId: "00000000-0000-4000-8000-0000000000a1",
+        writtenAt: Date.now() - 31 * day,
+        data: crypto.getRandomValues(new Uint8Array(32)).buffer,
+      });
+      tx.objectStore("copies").put({
+        ...base,
+        workId: "00000000-0000-4000-8000-0000000000a2",
+        writtenAt: Date.now() - 25 * day,
+        href: editorPath,
+        data: crypto.getRandomValues(new Uint8Array(32)).buffer,
+      });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }, path);
+
+    await page.reload();
+    const notice = page.getByTestId("recovery-retention");
+    await expect(notice).toContainText(
+      "for more than 30 days without being saved, and has been deleted",
+    );
+    await expect(notice).toContainText("will be deleted soon");
+    await expect(notice.getByRole("link")).toHaveAttribute("href", path);
+    const local = await readRecovery(page);
+    expect(local.count).toBe(1); // only the expired copy was deleted
+
+    // Not expiring yet: no notice. (Clean up the fabricated copy first.)
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("literary-editor-recovery");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction("copies", "readwrite");
+      tx.objectStore("copies").clear();
+      await new Promise((resolve) => (tx.oncomplete = resolve));
+      db.close();
+    });
+    await page.reload();
+    await expect(page.getByRole("navigation", { name: "Admin" })).toBeVisible();
+    await expect(page.getByTestId("recovery-retention")).toHaveCount(0);
+  });
+
+  test("R1: a copy that can no longer be opened is reported, never discarded silently", async ({
+    page,
+  }) => {
+    await signInWithCode(page);
+    await openWork(page);
+    await failSaves(page);
+    await typeAtEnd(page, " Placeholder kept before signing out elsewhere.");
+    await expect(status(page)).toHaveAttribute("data-state", "error", { timeout: 10_000 });
+    await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
+
+    // Signing out on another device deletes the key that protects this copy.
+    sql(
+      `delete from public.editor_recovery_keys where user_id = (select id from auth.users where email = ${quote(env("E2E_ADMIN_EMAIL"))})`,
+    );
+    page.on("dialog", (dialog) => void dialog.accept()); // "leave with unsaved changes?"
+    await page.goto(workUrl);
+    await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
+    await expect(page.getByTestId("recovery-lost")).toContainText("could not be opened");
+    await expect(page.getByTestId("recovery")).toHaveCount(0);
+    expect((await readRecovery(page)).count).toBe(0);
+    expect(storedDraft().text).not.toContain("Placeholder kept before signing out elsewhere.");
+  });
+
+  test("R3: text typed just before signing out is saved first, and the warning names other devices", async ({
+    page,
+  }) => {
+    await signInWithCode(page);
+    await openWork(page);
+    const messages: string[] = [];
+    page.on("dialog", (dialog) => {
+      messages.push(dialog.message());
+      void dialog.accept();
+    });
+    await typeAtEnd(page, " Placeholder typed just before signing out.");
+    await page.getByRole("button", { name: "Sign out" }).click(); // within the autosave delay
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    expect(storedDraft().text).toContain("Placeholder typed just before signing out.");
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("unsaved writing kept on your other devices unrecoverable");
+    expect(messages[0]).not.toContain("kept only on this device"); // saved, so nothing kept
+    expect((await readRecovery(page)).count).toBe(0);
   });
 });

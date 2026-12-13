@@ -61,6 +61,7 @@ export class AutosaveController {
   private inFlightSeq = 0;
   /** Text captured at close, to send once the save in flight has returned its version. */
   private closingContent: { content: unknown } | null = null;
+  private flightWaiters: Array<() => void> = [];
   private queued: SaveMode | null = null;
   private idleTimer: unknown = null;
   private maxTimer: unknown = null;
@@ -203,6 +204,7 @@ export class AutosaveController {
       result = "offline";
     }
     this.inFlight = false;
+    for (const wake of this.flightWaiters.splice(0)) wake();
     if (this.disposed) {
       // Closed while this save was in flight, with later changes: send them now (OI-43).
       const closing = this.closingContent;
@@ -255,6 +257,25 @@ export class AutosaveController {
     if (queued && this.state.kind !== "offline" && this.state.kind !== "error") {
       void this.run(queued);
     }
+  }
+
+  /**
+   * Before signing out (OI-43 R3): save any unsaved text now and resolve once it is stored
+   * (true) or cannot be (false: offline, refused, or a conflict awaiting the author's choice).
+   * Waits for a save already in flight first. Never overwrites a conflict.
+   */
+  async flush(): Promise<boolean> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (this.inFlight) {
+        await new Promise<void>((wake) => this.flightWaiters.push(wake));
+        continue;
+      }
+      if (this.disposed || this.state.kind === "conflict") break;
+      if (this.seq === this.savedSeq) return true;
+      await this.run("autosave");
+      if (this.state.kind === "offline" || this.state.kind === "error") break;
+    }
+    return !this.inFlight && this.seq === this.savedSeq;
   }
 
   private clear(which: "idle" | "all") {
