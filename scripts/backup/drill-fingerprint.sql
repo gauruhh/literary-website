@@ -11,5 +11,8 @@ where c.relkind in ('r', 'p')
   and (n.nspname in ('public', 'private')
        or (n.nspname = 'auth' and c.relname in ('users', 'identities', 'mfa_factors'))
        or (n.nspname = 'storage' and c.relname in ('buckets', 'objects')))
+  -- Phase 6 (A4): short-lived analytics identifiers are deliberately not backed up.
+  and not (n.nspname = 'private'
+           and c.relname in ('analytics_salts', 'analytics_visitors', 'analytics_visitor_works'))
 order by n.nspname, c.relname
 \gexec

@@ -38,9 +38,17 @@ select is_empty(
        -- Migration 14 (Phase 5 C7): the catalogue's allow-listed fields of every listed work,
        -- an invoker wrapper as well (tested in 120_*).
        and p.proname <> 'catalogue_works'
+       -- Migration 15 (Phase 6): recording one analytics event, an invoker wrapper that writes
+       -- only aggregates and short-lived identifiers (tested in 130_*).
+       and p.proname <> 'record_visit'
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
-  'anon cannot execute any function in public, except the allow-listed work_served_media and catalogue_works'
+  'anon cannot execute any function in public, except the allow-listed work_served_media, catalogue_works and record_visit'
+);
+select ok(
+  (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'record_visit'),
+  'the allow-listed analytics recorder is SECURITY INVOKER'
 );
 select ok(
   (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -102,6 +110,18 @@ select ok(
   and not has_column_privilege('authenticated', 'public.comments', 'user_id', 'insert')
   and not has_column_privilege('authenticated', 'public.comments', 'user_id', 'update'),
   'readers cannot supply comment status or author'
+);
+
+-- ST-16 (Phase 6, amendment A2): no analytics column can hold an address, a user agent, an
+-- account or a secret, whatever later migrations add.
+select is_empty(
+  $$ select c.table_name || '.' || c.column_name
+     from information_schema.columns c
+     where c.table_schema = 'private' and c.table_name like 'analytics\_%'
+       and (c.data_type in ('inet', 'cidr', 'macaddr', 'macaddr8')
+            or c.column_name ~* '(^|_)(ip|ips|inet|addr|address|ua|agent|user|uid|email|key|token|query|session)(_|$)'
+            or c.column_name ~* 'user_agent|user_id|prehash|password') $$,
+  'no analytics column can hold an IP address, user agent, account, key, token or query (ST-16)'
 );
 
 select * from finish();

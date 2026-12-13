@@ -7,5 +7,8 @@ select format(
   n.nspname || '.' || c.relname, n.nspname, c.relname)
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where c.relkind in ('r', 'p') and n.nspname in ('public', 'private')
+  -- Phase 6 (A4): short-lived analytics identifiers are deliberately not backed up.
+  and not (n.nspname = 'private'
+           and c.relname in ('analytics_salts', 'analytics_visitors', 'analytics_visitor_works'))
 order by n.nspname, c.relname
 \gexec

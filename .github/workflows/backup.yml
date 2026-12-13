@@ -101,6 +101,9 @@ jobs:
       - name: Dump, seal and check the database backup
         if: steps.config.outputs.db == 'true'
         run: |
+          # Phase 6 (A4): expire analytics salts and identifiers every night, whether or not
+          # anyone visits (a no-op until migration 15 is applied). Prints nothing.
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -c "do \$\$ begin if to_regprocedure('private.analytics_purge()') is not null then perform private.analytics_purge(); end if; end \$\$;"
           scripts/backup/dump-db.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/db"
           scripts/backup/seal.sh "$RUNNER_TEMP/db" "db-backup-$STAMP.tar.gz.age" "$BACKUP_AGE_RECIPIENT" | tee -a "$GITHUB_STEP_SUMMARY"
           scripts/backup/storage-guard.sh "db-backup-$STAMP.tar.gz.age"
