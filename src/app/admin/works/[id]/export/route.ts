@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/session";
-import { parseLiteraryDoc } from "@/lib/content/doc/model";
+import { docFigures, parseLiteraryDoc } from "@/lib/content/doc/model";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   buildExportEntries,
@@ -14,10 +14,15 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 /**
  * The work's media for the export (M5): its originals, the page and style files of imported
- * manga, and shared images used as covers of the work, its parts or chapters. Derived image
- * widths and PDF copies are left out (rebuilt from, or identical to, the originals).
+ * manga, and shared images used as covers of the work, its parts or chapters, or in a figure
+ * of any of its drafts or published texts (FR-07). Derived image widths and PDF copies are
+ * left out (rebuilt from, or identical to, the originals).
  */
-async function workMedia(supabase: Supabase, workId: string): Promise<ExportMedia[] | null> {
+async function workMedia(
+  supabase: Supabase,
+  workId: string,
+  figureIds: Set<string>,
+): Promise<ExportMedia[] | null> {
   const [{ data: rows, error }, work, parts, sections] = await Promise.all([
     supabase.from("media").select("id, kind, role, mime, bytes").limit(5000),
     supabase.from("works").select("cover_media_id").eq("id", workId).maybeSingle(),
@@ -42,8 +47,11 @@ async function workMedia(supabase: Supabase, workId: string): Promise<ExportMedi
     const ext = EXT_BY_MIME[row.mime];
     if (!d || !ext) continue;
     const own = d.work_id === workId && (row.role === "original" || row.role === "page_tree");
-    const sharedCover = d.work_id === null && row.role === "original" && covers.has(row.id);
-    if (!own && !sharedCover) continue;
+    const shared =
+      d.work_id === null &&
+      row.role === "original" &&
+      (covers.has(row.id) || figureIds.has(row.id));
+    if (!own && !shared) continue;
     media.push({
       id: row.id,
       role: row.role,
@@ -114,7 +122,21 @@ export async function GET(request: Request, { params }: RouteContext<"/admin/wor
   const drafts = row.work_drafts!;
   const exportedAt = new Date();
   const paged = row.kind === "manga" || row.kind === "illustrated";
-  const media = paged ? await workMedia(supabase, row.id) : [];
+  // Every image a figure points to, in the drafts and published texts of the work and chapters.
+  const figureIds = new Set(
+    [
+      drafts.doc,
+      row.published_doc,
+      ...chapters.data.flatMap((chapter) => [
+        chapter.work_section_drafts?.doc ?? null,
+        chapter.published_doc,
+      ]),
+    ].flatMap((stored) => {
+      const parsed = parseLiteraryDoc(stored);
+      return parsed.ok ? docFigures(parsed.doc).map((figure) => figure.mediaId) : [];
+    }),
+  );
+  const media = await workMedia(supabase, row.id, figureIds);
   if (media === null) {
     return new Response("The export could not be prepared.", { status: 500, headers });
   }

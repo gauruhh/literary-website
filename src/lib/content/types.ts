@@ -16,6 +16,8 @@ export type PublicationSummary = {
   /** ISO 8601 date (no time component). */
   publishedOn: string;
   wordCount?: number;
+  /** Images in the text (FR-07: 10 seconds each in the reading time). */
+  figureCount?: number;
   /** Manga / illustrated works. */
   pageCount?: number;
   /** Multi-chapter stories and manga. */

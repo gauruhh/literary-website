@@ -5,7 +5,12 @@ import { docToPlainText } from "@/lib/content/doc/model";
 import { CollectionNav } from "@/features/reading/CollectionNav";
 import { Reactions } from "@/features/engagement/Reactions";
 import { Comments } from "@/features/comments/Comments";
-import type { getCollectionNeighbours, PublishedWork, WorkMedia } from "@/features/reading/queries";
+import {
+  loadFigureSources,
+  type getCollectionNeighbours,
+  type PublishedWork,
+  type WorkMedia,
+} from "@/features/reading/queries";
 import { WorkCover } from "@/features/reading/WorkCover";
 import { LazyReader } from "@/features/manga/reader/LazyReader";
 import { readerLabelsFor } from "@/features/manga/reader/labels";
@@ -41,7 +46,10 @@ export async function WorkView({
   perRequest: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Reading" });
-  const hasIntro = docToPlainText(work.doc).trim().length > 0;
+  const hasIntro =
+    docToPlainText(work.doc).trim().length > 0 ||
+    work.doc.content?.some((n) => n.type === "figure");
+  const figures = hasIntro ? await loadFigureSources(work.doc, work.id, null, perRequest) : {};
   const pdf = media.pdf;
   const pdfLabels = pdf ? await readerLabelsFor(locale) : null;
   // Phase 6: an estimated read is the end of the text coming into view, on a work without
@@ -88,6 +96,7 @@ export async function WorkView({
             lang={work.lang}
             locale={locale}
             sidenotes={work.kind === "essay"}
+            figures={figures}
           />
           {textEnd ? beacon : null}
         </div>

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
-import type { PublishedChapter } from "@/features/reading/queries";
+import { loadFigureSources, type PublishedChapter } from "@/features/reading/queries";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { RememberChapter } from "@/features/reading/RememberChapter";
 import { readerLabelsFor } from "@/features/manga/reader/labels";
@@ -42,6 +42,7 @@ export async function ChapterView({
       end={!manga && Boolean(chapter.doc)}
     />
   );
+  const figures = await loadFigureSources(chapter.doc, work.id, chapter.id, perRequest);
   let readerLabels: ReaderLabels | null = null;
   if (manga) {
     readerLabels = await readerLabelsFor(locale);
@@ -111,6 +112,7 @@ export async function ChapterView({
             lang={work.lang}
             locale={locale}
             sidenotes={work.kind === "essay"}
+            figures={figures}
           />
           {beacon}
         </div>

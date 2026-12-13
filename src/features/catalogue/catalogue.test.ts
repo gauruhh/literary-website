@@ -121,3 +121,28 @@ describe("catalogue mapping", () => {
     });
   });
 });
+
+describe("catalogue mapping of figures (FR-07)", () => {
+  const figure = {
+    type: "figure",
+    attrs: {
+      mediaId: "0f000000-0000-4000-8000-000000000001",
+      alt: "Placeholder alt",
+      decorative: false,
+    },
+    content: [{ type: "text", text: "Placeholder caption" }],
+  };
+  const withFigure = { type: "doc", content: [figure, ...verseDoc.content] };
+
+  it("skips images when taking the opening", () => {
+    expect(openingLines(withFigure, null)[0]).toBe("नमुना पङ्क्ति १ (placeholder)");
+  });
+
+  it("counts figures for the reading time of a single-text work", () => {
+    expect(toPublication(row({ published_doc: withFigure }))?.figureCount).toBe(1);
+    expect(toPublication(row())?.figureCount).toBeUndefined();
+    expect(
+      toPublication(row({ published_doc: withFigure, chapter_count: 2 }))?.figureCount,
+    ).toBeUndefined();
+  });
+});

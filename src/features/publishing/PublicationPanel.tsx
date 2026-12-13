@@ -80,9 +80,7 @@ export function PublicationPanel({
         <a href={`/admin/works/${work.id}/export`} className={adminStyles.secondary} download>
           Export (ZIP)
         </a>
-        {work.kind === "manga" || work.kind === "illustrated" ? (
-          <ExportWithMedia workId={work.id} />
-        ) : null}
+        <ExportWithMedia workId={work.id} />
         <ActionButton
           action={trashWork}
           fields={{ workId: work.id }}

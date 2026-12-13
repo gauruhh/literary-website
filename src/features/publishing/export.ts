@@ -159,7 +159,7 @@ function readme(input: ExportInput, files: string[]): string {
             ? "media/      The work's original files byte-for-byte, imported manga page and style"
             : 'media/      NOT in this archive: use "Export with media files" in the admin to',
           input.mediaIncluded
-            ? "            files, and shared cover images; each checked against its SHA-256."
+            ? "            files, and shared images used as covers or figures; each checked against its SHA-256."
             : "            include the originals (listed with their SHA-256 in manifest.json).",
         ]
       : []),

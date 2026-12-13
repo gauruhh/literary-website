@@ -1,7 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
-import { parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
+import { docFigures, parseLiteraryDoc, type LiteraryDoc } from "@/lib/content/doc/model";
+import type { FigureSources } from "@/lib/content/doc/render";
 import { mangaDocSchema, type MangaDoc } from "@/lib/manga/model";
 import { isSlug } from "@/lib/reading/public-address";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -117,6 +118,8 @@ async function readWork(client: Client, slug: string): Promise<PublishedWork | n
 
 export type PublishedChapter = {
   work: PublishedWork;
+  /** The chapter's id (its figures are looked up by it, FR-07). */
+  id: string;
   slug: string;
   title: string;
   /** The text of a story or essay chapter; null for a manga or illustrated chapter. */
@@ -177,7 +180,7 @@ async function readChapter(
 
   const { data, error } = await client
     .from("work_sections")
-    .select("slug, title, published_doc, published_manga_doc")
+    .select("id, slug, title, published_doc, published_manga_doc")
     .eq("work_id", work.id)
     .eq("slug", chapterSlug)
     .maybeSingle();
@@ -186,6 +189,7 @@ async function readChapter(
 
   return {
     work,
+    id: data.id,
     slug: data.slug,
     title: data.title,
     ...publishedContent(work.kind, data.published_doc, data.published_manga_doc),
@@ -342,6 +346,63 @@ async function readWorkMedia(client: Client, workId: string): Promise<WorkMedia>
     }
   }
   return media;
+}
+
+/**
+ * FR-07: the served copies of the published figures of a work's text (no section) or of one
+ * chapter, by image, through the narrow work_figure_media lookup (migration 16): nothing for a
+ * work the visitor may not read. Like the cover, a failure throws (never cached) and the page
+ * then shows captions only.
+ */
+export async function getFigureSources(
+  workId: string,
+  sectionId: string | null,
+): Promise<FigureSources> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.work(workId));
+  return readFigureSources(createSupabasePublicClient(), workId, sectionId);
+}
+
+/** C7: figures of a work the reader may read, with their session; not cached. */
+export async function getReadableFigureSources(
+  workId: string,
+  sectionId: string | null,
+): Promise<FigureSources> {
+  return readFigureSources(await createSupabaseServerClient(), workId, sectionId);
+}
+
+async function readFigureSources(
+  client: Client,
+  workId: string,
+  sectionId: string | null,
+): Promise<FigureSources> {
+  const { data, error } = await client.rpc("work_figure_media", {
+    p_work_id: workId,
+    ...(sectionId ? { p_section_id: sectionId } : {}),
+  });
+  if (error) throw new Error("Could not load the work's figures");
+  const sources: FigureSources = {};
+  for (const row of data ?? []) {
+    if (!row.width || !row.height) continue;
+    (sources[row.original_id] ??= []).push({ id: row.id, width: row.width, height: row.height });
+  }
+  return sources;
+}
+
+/**
+ * Figures for a page: no lookup at all when the text has none; on any failure, captions only.
+ * `readable` uses the reader's session (protected works, never cached).
+ */
+export function loadFigureSources(
+  doc: LiteraryDoc | null,
+  workId: string,
+  sectionId: string | null,
+  readable: boolean,
+): Promise<FigureSources> {
+  if (!doc || docFigures(doc).length === 0) return Promise.resolve({});
+  const read = readable ? getReadableFigureSources : getFigureSources;
+  return read(workId, sectionId).catch(() => ({}));
 }
 
 /** getWorkMedia for a page: on any failure, no cover and no PDF. */

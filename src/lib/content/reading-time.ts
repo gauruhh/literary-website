@@ -10,10 +10,13 @@ import type { ContentLang, LiteraryForm } from "./types";
  *   published reading-speed data is scarce, so this is an assumption.
  * - Verse is read more slowly, so poetry applies a 0.75 factor.
  * - Manga and illustrated works use a per-page estimate.
+ * - Each figure of a text adds 10 seconds (FR-07, owner decision F3, 2026-12-13); its caption
+ *   is counted with the words.
  */
 export const WORDS_PER_MINUTE: Readonly<Record<ContentLang, number>> = { en: 230, ne: 150 };
 export const VERSE_FACTOR = 0.75;
 export const SECONDS_PER_ILLUSTRATED_PAGE = 12;
+export const SECONDS_PER_FIGURE = 10;
 
 /** Counts words using the platform's Unicode word segmentation (handles Devanagari). */
 export function countWords(text: string, lang: ContentLang): number {
@@ -31,6 +34,8 @@ export type ReadingTimeInput = {
   lang: ContentLang;
   wordCount?: number;
   pageCount?: number;
+  /** Images in the text (FR-07). */
+  figureCount?: number;
 };
 
 /** Whole minutes, never less than 1 for non-empty works; 0 for empty works. */
@@ -39,8 +44,11 @@ export function estimateReadingMinutes({
   lang,
   wordCount = 0,
   pageCount = 0,
+  figureCount = 0,
 }: ReadingTimeInput): number {
-  if (wordCount < 0 || pageCount < 0) throw new RangeError("Counts must be non-negative");
+  if (wordCount < 0 || pageCount < 0 || figureCount < 0) {
+    throw new RangeError("Counts must be non-negative");
+  }
 
   let seconds = 0;
   if (wordCount > 0) {
@@ -48,6 +56,7 @@ export function estimateReadingMinutes({
     seconds += (wordCount / rate) * 60;
   }
   if (pageCount > 0) seconds += pageCount * SECONDS_PER_ILLUSTRATED_PAGE;
+  if (figureCount > 0) seconds += figureCount * SECONDS_PER_FIGURE;
 
   if (seconds === 0) return 0;
   return Math.max(1, Math.round(seconds / 60));

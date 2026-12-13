@@ -1,4 +1,4 @@
-import { docToPlainText, parseLiteraryDoc } from "@/lib/content/doc/model";
+import { docFigures, docToPlainText, parseLiteraryDoc } from "@/lib/content/doc/model";
 import { countWords } from "@/lib/content/reading-time";
 import type {
   CollectionSummary,
@@ -68,7 +68,8 @@ export function openingLines(doc: unknown, excerpt: string | null): string[] {
   if (excerpt && excerpt.trim()) return excerpt.split("\n");
   const parsed = parseLiteraryDoc(doc);
   if (!parsed.ok) return [];
-  const first = docToPlainText(parsed.doc).split("\n\n")[0] ?? "";
+  // Captions are not the opening of a work (FR-07): images are skipped.
+  const first = docToPlainText(parsed.doc, { captions: false }).split("\n\n")[0] ?? "";
   return first ? first.split("\n") : [];
 }
 
@@ -83,6 +84,8 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
     chapterCount === 0 && form !== "manga" && parsed.ok
       ? countWords(docToPlainText(parsed.doc), lang)
       : undefined;
+  const figureCount =
+    wordCount !== undefined && parsed.ok ? docFigures(parsed.doc).length : undefined;
   return {
     id: row.id,
     slug: row.slug,
@@ -92,6 +95,7 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
     opening: form === "manga" ? [] : openingLines(row.published_doc, row.excerpt),
     publishedOn: row.published_at.slice(0, 10),
     wordCount,
+    ...(figureCount ? { figureCount } : {}),
     chapterCount: chapterCount > 0 ? chapterCount : undefined,
     href: `/works/${row.slug}`,
     isPlaceholder: false,
