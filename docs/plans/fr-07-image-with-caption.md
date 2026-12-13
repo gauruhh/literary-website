@@ -140,8 +140,10 @@ only, with **no client JavaScript**: work pages are at 159 of 160 KB, and this a
 
 - **Export ZIP:**
   - the document JSON already contains figures;
-  - the export adds each referenced original, byte for byte, plus its variants, under
-    `media/`, as it does for manga;
+  - **Export with media files** (the existing option) adds each referenced original, byte for
+    byte, under `media/`, as it does for manga and PDF works;
+  - the plain export names each figure's media id in `manifest.json` and says the files are in
+    the media export;
   - the `.txt` copy shows `[Image: <alt>] <caption>`.
 - **Backups:**
   - media rows and Storage objects (originals and variants) are already in the encrypted
@@ -208,9 +210,44 @@ only, with **no client JavaScript**: work pages are at 159 of 160 KB, and this a
 
 ## 9. Decisions for the owner
 
-| # | Decision | Recommendation |
-|---|---|---|
-| F1 | Alt text required at publication, with no "decorative image" exception | Required (DESIGN.md 7). A decorative option can come later |
-| F2 | Captions allow bold, italic and links (like a paragraph) | Yes |
-| F3 | Reading time: +10 s per figure, or images not counted | +10 s |
-| F4 | One combined migration 16 for FR-07 and FR-19 | Yes: one Backup, apply and verification cycle |
+**F1. Is alternative text required before publishing?**
+- **Recommended: required, for every figure.**
+  - Matches DESIGN.md section 7 and WCAG 1.1.1.
+  - Publishing is refused, naming the figure's position, until each figure has alt text.
+  - A purely decorative image cannot be published until a "decorative" option is added later.
+- **Alternative: an explicit "decorative image" checkbox, stored as empty alt (`alt=""`).**
+  - More flexible for ornaments and dividers.
+  - Adds one attribute and one validation rule now.
+  - There is a risk of the box being ticked to skip writing alt text.
+- **Alternative: optional alt text.** Not recommended: it breaks the accessibility requirement
+  (NFR-03), and axe would flag the missing text.
+
+**F2. What may a caption contain?**
+- **Recommended: the same inline content as a paragraph** (text, line breaks, bold, italic,
+  links; links are checked as now).
+  - Captions can credit a source or name a translator with a link.
+  - No new validation code, because it reuses the paragraph rules.
+- **Alternative: plain text only.**
+  - Simpler to render.
+  - Removes the possibility of emphasis or a source link.
+  - Changing it later is a model change, kept backward-compatible.
+
+**F3. How do figures count towards reading time?**
+- **Recommended: +10 seconds per figure.**
+  - Reading time changes only on works with figures.
+  - Recomputed when a work is (re)published, like the word count.
+- **Alternative: not counted.** Simplest, but slightly underestimates illustrated works.
+- **Alternative: +12 s for the first figure, decreasing for later ones** (a common
+  convention). More precise, but harder to explain. Not recommended for V1.
+- Captions count as words in every option.
+
+**F4. One combined migration 16 for FR-07 and FR-19?**
+- **Recommended: yes**, with one review, one pre-migration Backup, one application and one
+  verification. Both features change `works`-related functions and pgTAP, so reviewing them
+  together catches interactions.
+- **Alternative: two migrations, 16 and 17.**
+  - Each is smaller and can be applied separately.
+  - The cost is two Backup, apply and verify cycles for the owner.
+  - It allows shipping one feature first if the other's review raises questions.
+
+Scope, risks and rollback of the combined migration: `docs/plans/migration-16-scope.md`.

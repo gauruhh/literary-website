@@ -160,9 +160,50 @@ About 2 days including tests, done together with FR-07. Order:
 
 ## 8. Decisions for the owner
 
-| # | Decision | Recommendation |
-|---|---|---|
-| T1 | One original with translations (direction recorded), or an undirected group of equals | Original plus translations: the reader is told which is the original |
-| T2 | Allow linking drafts and Trashed works (shown publicly only when published) | Yes |
-| T3 | Visible links only in V1, no `hreflang` between different works | Yes |
-| T4 | Wording: "Also in English" / "अङ्ग्रेजीमा पनि"; "Translated from the Nepali" / "नेपालीबाट अनुवादित" (provisional, for the wording review) | As proposed, provisional |
+**T1. What shape does a translation relationship take?**
+- **Recommended: one original with its translations.**
+  - The direction is recorded, so pages can say "Translated from the Nepali".
+  - It needs the one-level rule in the database, and changing which work is the original
+    means unlinking and linking again.
+- **Alternative: an undirected group of equals.**
+  - Simpler rules: any two works may be grouped.
+  - Pages can only say "Also in English", and the original is never identified.
+  - Switching to directed links later needs a data change.
+- **Alternative: a separate link table** (pairs, with a role).
+  - The most flexible: several originals, chains of translations.
+  - It needs a new table with RLS and pgTAP, and leaves `translation_group` unused. More than
+    V1 needs.
+
+**T2. May drafts and Trashed works be linked?**
+- **Recommended: yes.**
+  - The author can prepare the link before publishing a translation.
+  - The public page shows a partner only while it is published and not Trashed.
+  - The admin box marks unpublished partners.
+- **Alternative: published works only.**
+  - Simpler to explain.
+  - The author must remember to link after publishing, and unpublishing or Trashing a work
+    would have to delete its link, which is a surprising side effect.
+
+**T3. How are translations linked for search engines?**
+- **Recommended: visible links only in V1,** plus schema.org `workTranslation` and
+  `translationOfWork` in JSON-LD.
+  - `hreflang` stays reserved for the interface language of the same page, its current
+    meaning.
+  - The cost is that search engines don't treat the two works as language alternates.
+- **Alternative: also `hreflang` between the works.**
+  - It may help search engines show the right language.
+  - It mixes two meanings: the `/ne` and `/en` interface versions of each work already use
+    `hreflang`. It also needs care with protected partners (landing page only). Revisit in
+    Phase 8 SEO review if wanted.
+
+**T4. What wording do the reading pages use?** (provisional until the Nepali wording review)
+- **Recommended:**
+  - "Also in English: *Title*" / "अङ्ग्रेजीमा पनि: *शीर्षक*";
+  - "Also in Nepali" / "नेपालीमा पनि";
+  - "Translated from the Nepali: *Title*" / "नेपालीबाट अनुवादित: *शीर्षक*".
+- **Alternative: a neutral "Read in English" / "अङ्ग्रेजीमा पढ्नुहोस्".** Shorter, but it doesn't
+  say which work is the original.
+- **Either way:** the strings are added to `messages/{en,ne}.json` and to the review sheet
+  (OI-08), and the owner can change them without code.
+
+Scope, risks and rollback of the combined migration: `docs/plans/migration-16-scope.md`.
