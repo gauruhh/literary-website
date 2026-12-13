@@ -280,6 +280,21 @@
     margin-inline: auto;
     margin-block: 2rem;
   }
+  /* FR-07 figures: structural only (layout and legibility); the artistic treatment is Phase 7. */
+  .literary-text .doc-figure {
+    margin-block: 2rem;
+  }
+  .literary-text .doc-figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+  .literary-text .doc-figure figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.9em;
+    color: var(--ink-muted);
+  }
   .literary-text .doc-footnote-ref a {
     display: inline-block;
     position: relative;
@@ -440,6 +455,29 @@
   .literary-editor-content a {
     color: var(--sepia-text);
     text-decoration: underline;
+  }
+  .literary-editor-content .editor-figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .literary-editor-content .editor-figure-note {
+    font-size: 0.85em;
+    color: var(--ink-muted);
+  }
+  .literary-editor-content .editor-figure[data-ready="false"] .editor-figure-note {
+    color: var(--danger);
+    font-weight: 500;
+  }
+  .literary-editor-content .editor-figure figcaption {
+    min-height: 1.75em;
+    font-size: 0.9em;
+    border-bottom: 1px dashed var(--parchment);
+  }
+  .literary-editor-content .editor-figure figcaption:empty::before {
+    content: attr(data-placeholder);
+    color: var(--ink-muted);
+    pointer-events: none;
   }
   .literary-editor-content .is-editor-empty:first-child::before {
     content: attr(data-placeholder);
