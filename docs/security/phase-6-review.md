@@ -6,7 +6,8 @@ Scope: branch `phase-6-analytics` (draft PR #10): migration 15
 the backup changes, `src/features/analytics/`, `src/app/v/route.ts`, the proxy, the beacon
 placements and the administrator dashboard (`/admin/analytics`). Plan:
 `docs/plans/phase-6-plan.md` with the owner's binding decisions D1–D7 and amendments A1–A8
-(section 13). **Migration 15 is not applied anywhere but the CI stacks.**
+(section 13). **Migration 15 applied by the owner to the dev project 2026-12-13 and hosted-verified;
+PR #10 merged into `develop`.** Analytics records nothing until the Phase 8 settings exist (A8).
 
 ## 1. What changed and what an attacker can reach
 
@@ -88,6 +89,20 @@ figures, 49065499871 for the rest). Hosted figures will differ; these are the CI
   test included, the only failure the known C2 crash (finding 7); accuracy exact again
   (250 / 210 / 77); log review ✅. CI 49067010522 ✅, Database 49067010469 ✅.
 - Earlier test-only corrections: a collection seed read the `INSERT` tag with the id.
+- **Hosted (dev project), 2026-12-13:** applied by the owner after Backup 49070690774; verified
+  read-only (function bodies identical to the reviewed file, privileges and RLS as designed,
+  tables empty, counts unchanged, every reading function refuses a visitor, logging settings
+  unchanged); post-migration Backup 49071522151 green. Details: `docs/runbooks/apply-migration-15.md`.
+- **Integrated on `develop` (fa841c9, the same commit as the PR's final checks):** CI 49072475329
+  ✅; Database 49072475264 ✅; restore test 49072475271 ✅; restore drill 49072475310 ✅.
+  Admin auth 49072475304: Chromium + WebKit **154 passed, 0 failed**; accuracy exact
+  (250 / 210 / 77); log review ✅; measurements within the CI range (`/v` median 52.7 ms,
+  `record_visit` 0.24 ms per event, dashboard 132 ms; runner variation). Firefox: 18 passed,
+  every analytics, search and protected-work test included; the **finding-7 page crash** struck
+  the first reader-account test this time (`account pages`, during the axe scan), so the
+  file's 8 serial tests after it did not run. The identical commit passed that test in
+  Firefox on the PR run (49070997485), where the crash hit C2 as before. Not a Phase 6 change
+  (no beacon on account pages); recorded under finding 7, never reported as passed.
 
 ## 5. Findings
 

@@ -169,7 +169,9 @@ remain open and are release gates.
 ## 3. Open items (not passed)
 
 - **Firefox (finding 7):** the CI C2 test stays failing; the manual check in a released Firefox
-  is a pre-launch gate.
+  is a pre-launch gate. Update 2026-12-13: the same "Page crashed" error also struck the first
+  test of `reader-account.spec.ts` (account pages, during axe) in Admin auth 49072475304, on a
+  commit whose PR run passed that test; the crash is intermittent and not tied to C2 alone.
 - **Hosted acceptance with the owner** (`docs/runbooks/phase-5-owner-live-check.md`): C1
   registration and reset; the hosted C7 positive path (no work is protected on the hosted
   project yet); hosted media publication and revocation (OI-40).
