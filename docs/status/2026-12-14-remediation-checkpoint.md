@@ -23,8 +23,13 @@ been applied to a hosted project or merged.
   including the four fixes in section 3; later commits add only tests and documents.
 - CI 49127194684 on the same commit.
 - Database 49108279680 (926 pgTAP tests).
-- The confirming run on the final commit 6495a26: Admin auth 49129214785, CI 49129214787
-  (unit tests and coverage passed; its E2E is recorded in PR #13).
+- The confirming runs on the final commit 6495a26, with the same results:
+  - Admin auth 49129214785: Chromium and WebKit 168 passed, 3 skipped, 0 failed; Firefox
+    finding 7 only.
+  - CI 49129214787: public E2E 280 passed, none flaky; unit tests and coverage passed.
+  - Database 49129214806: 926 pgTAP tests, PASS on re-run. The first attempt failed before any
+    test, because the runner could not bind port 54324 when starting the containers; every
+    migration, 16 included, had applied without error.
 
 **Overall results:**
 - Chromium and WebKit: **168 passed, 3 skipped, 0 failed**. The 3 skipped tests are the known
