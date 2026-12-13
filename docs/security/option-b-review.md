@@ -48,6 +48,10 @@ approval of the final instructions.
   - is limited to the `develop` branch.
 
   Environments with these protection rules are available to public repositories at no cost.
+  By default, **administrators can bypass** protection rules. The session runbook therefore
+  has the owner turn off *Allow administrators to bypass*, and leave *Prevent self-review* off,
+  because the owner is the only reviewer. Claude verifies all three settings through the API
+  before the run (`docs/runbooks/option-b-rehearsal-session.md`, step 8).
 - **Pull requests.** Pull requests never receive them:
   - forks get no secrets;
   - the `pull_request` trigger runs only the `fabricated` job, which uses no secret;
@@ -99,6 +103,11 @@ approval of the final instructions.
   only. The comparison scripts print aggregate results and never names, hashes of rows or
   data. The restore and dump tools' own output goes to `/dev/null` where it could echo
   content.
+- **Error messages.** Every `psql` in the rehearsal, including those inside `restore-db.sh`
+  and `fetch-originals.sh`, reports errors by **SQLSTATE code only** (`psqlrc-quiet`).
+  PostgreSQL's DETAIL and COPY CONTEXT lines, and some primary messages, quote row values, so a
+  failed restore must not print them into the public log. This came from the final review on
+  2026-12-13; a CI test shows the quiet mode hides a marker value that default `psql` prints.
 - **Artifacts and caches.** There is no upload step and no cache:
   - `setup-node` has no dependency cache;
   - the guard workflow fails any restore workflow containing `upload-artifact` or
@@ -174,7 +183,7 @@ tests these refusals:
 
 | Resource | Use | Limit |
 |---|---|---|
-| Supabase projects | Development + `literary-website-restore` for one day | Free plan: 2 active projects per organisation. The dashboard shows any charge before creating; **stop if it shows one** |
+| Supabase projects | Development + `literary-website-restore` for one day | Free plan: **2 active free projects in total across every organisation where the owner is an owner or admin** (paused projects don't count). The owner checks beforehand that only the development project is active. The dashboard shows any charge before creating; **stop if it shows one** |
 | Database and Storage on the restore project | About 1 MB database and under 1 MB of files today | 500 MB database, 1 GB Storage |
 | GitHub Actions | Public repository: minutes free. The hosted run takes about 10 min, and the fabricated proof runs on changes to the backup scripts | No artifacts, so the 400 MB backup headroom (225 MB used) is unaffected |
 | GitHub environment | Free for public repositories | – |
@@ -226,6 +235,8 @@ the log echoes. The development project's reference: 0 occurrences.
 
 Corrections on the way, both test-harness or log hygiene:
 - the target step needed the local stack's (default, non-secret) S3 keys in the same step;
+- after the final review, rehearsal errors are reported by SQLSTATE only (run 49080761609: the
+  quiet-mode test passed, and every other step passed again);
 - the protected-project list moved from a workflow variable, which the log prints in every
   step's environment, to `scripts/backup/protected-projects.txt`, which is not printed. Every
   refusal's output is now checked for leaked values, not only the last one.

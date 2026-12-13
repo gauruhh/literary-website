@@ -152,7 +152,14 @@ A drill-log entry in `docs/runbooks/backup-restore.md` section 8, with:
 Then ROADMAP marks the Option B gate passed. Until then, uploading valuable originals stays
 blocked.
 
-## 9. Final execution instructions (2026-12-13; for the owner's separate approval)
+## 9. Final execution instructions
+
+**Owner decision 2026-12-13:** approved in principle; the live session is planned for
+**Monday 14 December 2026**, run from the step list in `docs/runbooks/option-b-rehearsal-session.md`.
+That list adds a check that only one free project is active across your organisations, and
+Claude's API check of the environment's protection before the run.
+
+### Full commands (2026-12-13; for the owner's separate approval)
 
 Security review: `docs/security/option-b-review.md`. Workflow, scripts and fabricated proof:
 PR #11, Backup restore rehearsal 49077740568 ✅. These instructions **replace steps 4–12 of
@@ -214,7 +221,8 @@ Get-ChildItem D:\rehearsal\downloads -Recurse -Filter *.age | ForEach-Object {
 
 **A6. Environment and secrets** (you).
 1. In GitHub, go to Settings → Environments → New environment `restore-rehearsal`.
-   - **Required reviewers:** yourself.
+   - **Required reviewers:** yourself. Leave *Prevent self-review* off, and turn **off**
+     *Allow administrators to bypass configured protection rules*.
    - **Deployment branches:** Selected branches → `develop`.
 2. Add the five restore-project secrets. Each command prompts for the value hidden; paste it
    only there:

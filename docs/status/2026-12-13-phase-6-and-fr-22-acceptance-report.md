@@ -84,7 +84,21 @@ deferred to after V1. No migration, dependency or environment value; no client J
 - F2 (after V1): spelling variants and word endings are not folded; the page says so.
 - The "खोज" label and Nepali wording await the Nepali wording review.
 
-## 3. Requested decisions
+## 3. Owner decision (2026-12-13)
+
+**Phase 6 and FR-22 are accepted** for their completed implementation and verified automated
+scope. These stay open and are **not passed**:
+- Firefox finding 7;
+- production analytics configuration;
+- production access logging and trusted address-header verification;
+- reliable analytics expiry on production;
+- search-query privacy at the hosting layer;
+- the Nepali wording review;
+- the outstanding hosted Phase 5 acceptance checks.
+
+Option B: the fabricated proof is accepted; the hosted rehearsal is planned for 2026-12-14.
+
+## Requested decisions (as submitted)
 1. Accept Phase 6 for its automated and dev-hosted scope, with the open items above.
 2. Accept FR-22 search for its automated scope, with the open items above.
 
