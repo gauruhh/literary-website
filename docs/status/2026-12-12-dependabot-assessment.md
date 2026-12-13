@@ -23,6 +23,16 @@ Owner decisions: #3 and #7 conditionally approved (rebase, verify, merge); #6 he
   approving #9 as a whole or a React-only update.
 - **#6 held**, as decided.
 
+Owner decisions 2026-12-13 (recorded):
+- **#7** integration and backup verification **accepted**.
+- **#3** recorded as **superseded** by #9.
+- **#6** stays **on hold** until the lint plugins support ESLint 10.
+- **#9** (and the Next.js 16.5 upgrade) **deferred**, unless an applicable security requirement
+  or a significant compatibility issue makes it necessary. Its checks so far (run 48992129358):
+  Chromium + WebKit 123/123, Firefox only the finding-7 pattern; type checks, unit, build and E2E
+  passed.
+- No unrelated upgrades are authorised.
+
 **Baseline:**
 - `npm audit`: 0 vulnerabilities;
 - Next 16.4.6, React 19.3.0, ESLint 9.39.5.

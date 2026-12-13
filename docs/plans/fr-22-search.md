@@ -1,6 +1,14 @@
 # FR-22: basic literary search for V1 (technical plan for review)
 
-Status: **plan for the owner's review, 2026-12-13. Nothing is implemented.**
+Status: **approved by the owner 2026-12-13 and implemented** (commit 1ec72bc; verification
+record in section 12). Owner decisions 2026-12-13:
+- catalogue-field search in Nepali and English, as planned;
+- **body-text search deferred until after V1** (levels A and B in section 10 stay later options);
+- "खोज" approved as the **provisional** Nepali navigation label, subject to the wording review;
+- unpublished and Trashed works must disappear from results on the next request;
+- queries are never recorded in application analytics or logs; unavoidable infrastructure logging
+  (hosting access logs) is reviewed separately (Phase 8, with OI-42);
+- the performance estimates are verified, not assumed (section 12).
 
 Owner decisions:
 - basic literary search is an **approved V1 requirement** (2026-12-12, confirmed 2026-12-13);

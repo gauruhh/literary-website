@@ -286,7 +286,8 @@ test("a reader with access to the protected work gets exactly a visitor's result
   await form.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
   await form.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
   await form.locator('button[type="submit"]').click();
-  await expect(reader).toHaveURL(/\/en\/account$/);
+  // The account page in the reader's own language preference.
+  await expect(reader).toHaveURL(/\/(ne|en)\/account$/);
   // The grant is real: this reader can read the text.
   await reader.goto(`/en/account/read/${guarded.slug}`);
   await expect(reader.getByText(HIDDEN)).toBeVisible();

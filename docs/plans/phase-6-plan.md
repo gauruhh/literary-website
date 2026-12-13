@@ -1,9 +1,10 @@
 # Phase 6 (visitor analytics): implementation plan for review
 
-Status: **plan for the owner's review, 2026-12-13. Not approved; nothing is implemented.**
-- Phase 5 was accepted 2026-12-13.
-- Phase 6 starts only after you approve this plan, and after FR-22 basic search, which comes
-  first by your decision.
+Status: **approved by the owner 2026-12-13, subject to decisions D1–D7 and the amendments in
+section 13**, which take precedence over sections 1–12 where they differ.
+- Phase 6 begins only after FR-22 basic search is implemented and verified.
+- Migration 15 is prepared, security-reviewed and CI-tested before the owner is asked to apply
+  it, with the pre- and post-migration encrypted Backups. Claude never applies it.
 
 **Requirements:**
 - FR-16: privacy-conscious first-party visitor analytics and per-publication statistics (views,
@@ -334,3 +335,101 @@ none. Costs: none.**
 5. Day boundaries: Asia/Kathmandu (recommended) or UTC.
 6. Purging without `pg_cron` (recommended), or install `pg_cron`.
 7. Text search in migration 15: only if you chose FR-22 level B.
+
+## 13. Owner decisions and amendments (2026-12-13): binding
+
+### Decisions
+
+| # | Decision |
+|---|---|
+| D1 | Visitors sending DNT or GPC are **excluded completely**: no beacon, and `/v` ignores the request |
+| D2 | A "read" is the end-of-content visibility signal. It is an **estimated read**, never presented as proof that a visitor read the whole work |
+| D3 | Protected works: landing views and **authorised** aggregate reads, without identifying readers |
+| D4 | Aggregates kept 25 months |
+| D5 | Days in Asia/Kathmandu time |
+| D6 | Clean-up without an extension, **provided expiry stays enforceable when there is no traffic** (see A4) |
+| D7 | No body-text search in migration 15 (FR-22 body text is after V1) |
+
+### Amendments to the design
+
+**A1. Wording on the dashboard.**
+- "Visitor-days" is explained next to the number: one visitor counted once per day, so the same
+  person on three days counts three times. It is never called "visitors" or "unique visitors",
+  and no total of unique visitors over a period is shown (it cannot be computed).
+- Reads and read-through rates are labelled **"estimated reads"** and **"estimated
+  read-through"**, with the definition (the end of the text came into view).
+- All counts carry a note that they are estimates (bots without JavaScript are not counted, and an
+  open endpoint can be inflated).
+
+**A2. Nothing linked to people.**
+- No analytics row, function parameter or log line holds a user id, email, account, access key,
+  unlock attempt, search query, protected text or private account field.
+- The schema guard (ST-16) checks every analytics column against a deny-list (`ip`, `inet`,
+  `user_agent`, `ua`, `user_id`, `email`, `key`, `query`, and types `inet`/`cidr`) and an
+  allow-list of the expected columns.
+
+**A3. Authorised protected reads only (unforgeable by direct requests).**
+- A `read` for a protected work is accepted only from a signed-in reader whose grant is current
+  (`private.can_read_work(work_id)` evaluated inside `record_visit` with the caller's own JWT;
+  `/v` forwards the reader's session to the database and nothing else).
+- The reader's id is used only for that check and is never stored or passed on.
+- Anonymous, ungranted, revoked or outdated-key requests to record a protected read are
+  silently ignored. pgTAP and E2E prove each case, including a direct POST to `/v` and a direct
+  RPC call with the publishable key.
+- Landing-page views of protected works are counted like any public page view (they are public).
+
+**A4. Hashing, cross-day linkage, backups and expiry.**
+
+*Dictionary attacks.* The IPv4 address space is small enough to enumerate, so an unkeyed hash of
+an IP address and user agent is reversible by brute force. Therefore:
+- `/v` computes the pre-hash as **HMAC-SHA-256 with a server-only secret** (`ANALYTICS_HASH_KEY`,
+  32 random bytes in the hosting environment, never in the database, the repository, the client
+  or the logs) over the IP address and user agent.
+- The database derives the daily identifier as SHA-256 of the **daily random salt** (created in
+  the database, never leaving it) and that pre-hash.
+- To reverse an identifier, someone would need both the server secret and the day's salt, and
+  the salt is deleted after 2 days.
+
+*Cross-day correlation.* A new salt each Kathmandu day; identifiers of different days share
+nothing. No identifier is kept beyond 2 days, and no aggregate row holds an identifier.
+
+*Backups.* The salts and daily identifiers are **excluded from every backup** (`supabase db dump
+-x private.analytics_salts,private.analytics_visitors`), so a retained backup can never hold them.
+The backup workflow checks that the dump contains no rows of those two tables. A restore loses at
+most the current day's de-duplication state, which only affects that day's visitor-days count.
+
+*Expiry when nobody visits (D6).* Deletion must not depend on traffic. It is enforced in three
+independent places, without an extension:
+1. **the nightly Backup job** runs `private.analytics_purge()` before it dumps (daily, whether or
+   not anyone visits);
+2. every `record_visit` purges when it creates a new day's salt;
+3. opening the dashboard purges.
+
+The dashboard shows the age of the oldest salt and turns into a warning if it is over 2 days
+(for example because GitHub has paused the scheduled workflow, which it does on public
+repositories after 60 days without activity). Fallback, only with your approval: `pg_cron`.
+
+**A5. Infrastructure logging (reviewed in Phase 8, recorded now).**
+- **Hosting access logs:** the hosting platform logs requests to `/v` with the client IP, like
+  every page request. This is outside the application. Its retention and access are part of the
+  Phase 8 hosting decision, together with search URLs (FR-22) and OI-42.
+- **Supabase:** `/v` calls the database **server to server**, so the API gateway sees the
+  server's address, never the visitor's. Postgres statement logging must not record parameter
+  values (migration 14 condition F3, extended to `record_visit`); verified on production before
+  launch.
+- **Application:** no request logging; `/v` logs nothing about the request.
+- **CI:** the accuracy run's log review (section 10) covers the CI database and application logs.
+
+**A6. Claims.** No document or page claims absolute anonymity, or that no consent is needed.
+The method is described as it is: pseudonymous daily identifiers that are deleted after 2 days,
+and aggregates. Whether consent or a notice is legally required is a Phase 8 question for you,
+with the privacy notice, not settled by this plan.
+
+**A7. Measured, not assumed.** In A5 (milestone) the following are measured and reported: the
+beacon's size (gzip and raw), `/v` server time, `record_visit` database time, table and index
+growth per 1,000 simulated views, and dashboard query times. The estimates in sections 7 and 8
+remain estimates until then.
+
+**A8. New environment value.** `ANALYTICS_HASH_KEY` (server-only, read through `src/lib/env.ts`).
+Locally and in CI it is a generated throwaway value; on the hosted project you set it in Phase 8.
+Without it, `/v` counts nothing (it does not fall back to an unkeyed hash).

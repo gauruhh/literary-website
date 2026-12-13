@@ -66,7 +66,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | FR-18 | Dark and light modes, defaulting to the OS preference, persisted per device (and per account when signed in). | Must |
 | FR-19 | Nepali (**default**) and English **interface** localisation; each work declares its own content language; works may be linked as translations of each other. | Must |
 | FR-20 | Responsive design for mobile, tablet and desktop. | Must |
-| FR-22 | Search across published works (title, excerpt, body) in Nepali and English. **Basic literary search is in V1** (owner, 2026-12-12): title and catalogue metadata in Nepali and English; protected works found only through their public catalogue information. Whether V1 also searches the body text of public works is decided with the search plan (`docs/plans/fr-22-search.md`); until then the body-text part stays an open requirement, not dropped. | Should (V1: basic) |
+| FR-22 | Search across published works (title, excerpt, body) in Nepali and English. **Basic literary search is in V1** (owner, 2026-12-12): title and catalogue metadata in Nepali and English; protected works found only through their public catalogue information. Body-text search is **deferred until after V1** (owner, 2026-12-13); the catalogue-field search is implemented (`docs/plans/fr-22-search.md`). | Should (V1: basic) |
 | FR-23 | RSS/Atom feed of published works. **Deferred to after V1** (owner, 2026-12-12). | Could |
 
 ## 4. Non-functional requirements

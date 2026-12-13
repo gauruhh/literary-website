@@ -1,7 +1,16 @@
 # Option B: hosted restoration rehearsal (complete plan for the owner's approval)
 
-Status: **plan for review, 2026-12-13. Needs your separate approval** (it creates a second
-Supabase project and temporary secrets).
+Status: **approved in principle by the owner 2026-12-13**; execution planned before Phase 7 and
+before any valuable original is uploaded. **Not yet authorised to run:** no second project is
+created and no live rehearsal starts until the owner approves the final, security-reviewed
+execution instructions. Before that, Claude:
+- reviews the GitHub-runner method against the public repository's security model: temporary
+  secret and credential isolation; restricted workflow execution and trusted code; no plaintext
+  in logs, artifacts or caches; restore-target verification; safe clean-up after success or
+  failure; backup scope (authentication and Storage recovery included); protection of the
+  permanent encryption key; free-tier capacity and costs;
+- proves the rehearsal workflow on fabricated data;
+- presents the final execution instructions for separate approval.
 
 **Mandatory before:**
 - any valuable original literary file is uploaded;
