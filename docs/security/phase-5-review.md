@@ -168,7 +168,7 @@ remain open and are release gates.
 
 ## 3. Open items (not passed)
 
-- **Firefox (finding 7):** the CI C2 test stays failing; the manual check in a released Firefox
+- **Firefox (finding 7):** **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. The CI C2 test stays failing; the manual check in a released Firefox
   is a pre-launch gate. Update 2026-12-13: the same "Page crashed" error also struck the first
   test of `reader-account.spec.ts` (account pages, during axe) in Admin auth 49072475304, on a
   commit whose PR run passed that test; the crash is intermittent and not tied to C2 alone.

@@ -345,7 +345,8 @@ Full security review (RLS audit, headers, dependency audit, secret scan), backup
   locally (bounded investigation, 2026-12-12). **Mandatory before launch (owner, 2026-12-12):**
   the reader journeys checked by hand in a released Firefox with no hang or crash, the
   preferences language-and-theme change included. The CI Firefox test stays failing until
-  explained or fixed; it is never skipped or reported as passed.
+  explained or fixed; it is never skipped or reported as passed. **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. Any genuine
+  compatibility issue affecting readers is fixed before launch.
 - **Key logging condition (C7, migration 14 review F3):** on the production project, database
   logging must never record bound parameters: statement-duration logging and pgaudit off for
   the API roles, and their statement timeouts below `auto_explain.log_min_duration`. Re-check
