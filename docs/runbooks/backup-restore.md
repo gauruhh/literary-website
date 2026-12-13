@@ -159,6 +159,13 @@ running their `create policy` statements from `supabase/migrations/2026120212060
 against the restored project. Without them nobody (not even the administrator) can read or
 upload media through the API; data and originals are unaffected.
 
+**Rehearsed 2026-12-13 (Option B):** this path, from a real Backup and the owner's real key into
+a new hosted project, ran end to end through `backup-restore-rehearsal.yml`. Session steps:
+`docs/runbooks/option-b-rehearsal-session.md`; commands: `docs/plans/option-b-restore-rehearsal.md`
+section 9. In a real disaster the source may be gone: the workflow's hosted job compares the
+restored copy with the live source, so a real recovery follows the commands above by hand, or a
+variant without the source comparison, which is still to be prepared (section 9).
+
 `restore-db.sh` refuses a target that is not empty, that is the source database or project
 (when `SOURCE_DB_URL` is set), or, with `RESTORE_TARGET_LOCAL_ONLY=1`, that is not on the
 same machine.
@@ -192,10 +199,13 @@ before/after fingerprints confirm the data did not change between them.
 |---|---|---|---|
 | Owner's local verification (5 B, "step 6") | an **existing** encrypted backup, the owner's real key, on the owner's PC | the real key decrypts it and its checksums match | Passed 2026-12-03 |
 | Restore drill, option A (5 D, "step 7") | a **newly made** dump, a throwaway key, a throwaway local database on a GitHub runner | the backup procedure captures everything and restores it identically, with the same security behaviour | fabricated source passed; hosted-dev source **not run** (see drill log) |
-| Full hosted restoration rehearsal, option B (5 C) | an **existing** encrypted backup and the owner's real key, restored into a separate hosted project | the whole disaster-recovery path, including the owner's key and a hosted target | **required before launch**; needs separate approval |
+| Full hosted restoration rehearsal, option B (5 C) | an **existing** encrypted backup and the owner's real key, restored into a separate hosted project | the whole disaster-recovery path, including the owner's key and a hosted target | **Passed 2026-12-13** (run 49093492525; drill log, section 8) |
 
 **Gate (owner, 2026-12-03):** valuable original literature is stored only after a real backup
-has passed B, and a full restore of a real backup (C) has succeeded once.
+has passed B, and a full restore of a real backup (C) has succeeded once. **Both conditions met
+2026-12-13** (B: 2026-12-03 and 2026-12-04; C: Option B rehearsal 49093492525). Media
+originals are backed up weekly, so after uploading valuable originals run Backup manually
+with originals the same day (section 9).
 
 ## 6. Local copies (owner, monthly and after important changes)
 - Download the newest backup artifacts to an external drive (they are encrypted; safe to keep
@@ -228,3 +238,41 @@ has passed B, and a full restore of a real backup (C) has succeeded once.
 | 2026-12-04 | `db-backup-20261204T095252Z.tar.gz.age` (run 47310634239, manual, OI-35 fix) | `--remote=<url>`; 4 files, 126,493 bytes, SHA-256 `a5a80ac9daa2af7f4d23e77efc327191e33aceb03593f58745031145394c2c14` (re-hashed by Claude); log: no project reference, host or credential | ~2 min | Succeeded |
 | 2026-12-04 | same artifact as run 47310634239, downloaded by the owner | Section 5 B: SHA-256 comparison `True`; "Verified: 4 files, every checksum matches"; plaintext folder removed (`Test-Path` `False`) | – | **Passed** (owner) |
 | 2026-12-04 | `db-backup-20261204T101745Z.tar.gz.age` (run 47314540767, manual, after migration 10) | 4 files, 132,416 bytes, SHA-256 `05c17461e0b4af148445e4030a1b39b2e317284de4072d73f47bbf830b745565` (re-hashed by Claude, never decrypted); log clean | ~2 min | Succeeded |
+| 2026-12-13 | `db-backup-20261213T080831Z.tar.gz.age` and `media-backup-20261213T080831Z.tar.gz.age` (Backup run 49085450535, manual, with originals; SHA-256 `868f308a…3e02` and `8f78db9a…291e`, 30 media files matching) | **Section 5 C, Option B hosted rehearsal**, run 49093492525 (`develop` 0f40d2b, protected environment, owner-approved). The owner downloaded both artifacts (hashes `True`) and re-sealed them on the laptop with `Reseal-Backup.ps1` from the real key to a one-time key, writing no plaintext (`81a9c43b…fcf`, `3c892b81…845`). The runner fetched exactly these hashes from the private inbox of the new, empty project `literary-website-restore` (`ap-northeast-1`, Free, no charge), then deleted the inbox; every checksum matched on opening. Data: 30 tables identical to the source, including auth users, identities, MFA factors and Storage records. Structure and security: 12 categories identical (constraints 160, functions 173, function privileges 692, policies 51, RLS 28, table privileges 112, triggers 39…). Schema and roles dumps identical. No analytics salt or identifier. 3 access probes passed. Media: 30 files (9 originals) restored with their types and read back byte-identical. Source unchanged (read-only before and after; MCP counts identical). Log (344 lines): no credential, host, project reference, key, email or content; secrets only as `***`; 0 artifacts | **5 min 9 s** on the runner (fetch and open 8 s, database 172 s, checks and media 129 s); the whole owner session took about 1 to 1.5 hours | **Passed.** Clean-up the same day: the environment and its 6 secrets were deleted by Claude (API: 0 environments; repository secrets unchanged); the owner deleted `C:ehearsal` (`Test-Path` `False`), the restore project and the saved temporary credentials. Corrected on the way: `-File` in the listings (`gh` saves each artifact in a folder ending in `.age`); distinct PowerShell variable names (names ignore case); the re-seal script runs in a child PowerShell with a per-process execution policy |
+
+## 9. Limitations and future recovery considerations (after Option B, 2026-12-13)
+
+- **Real disaster without a source.** The rehearsal compared the restored copy with the live
+  development project. In a real disaster the source may be gone. Recovery then follows section
+  5 C by hand, or uses a variant of the hosted job that checks the backup's own manifests,
+  probes and media instead of the source. That variant is to be prepared in Phase 8, before
+  launch, and proven on fabricated data like the rehearsal.
+- **Project configuration is not in any backup.** It must be recreated by hand. Before launch,
+  keep a written list (Phase 8) covering:
+  - Auth settings: sign-ups, MFA, redirect URLs, SMTP, email templates;
+  - the JWT secret and API keys, which are new on a new project: the application's environment
+    values must be updated;
+  - Storage S3 keys;
+  - hosting environment values, including the Phase 6 analytics settings.
+
+  Sessions from a backup are useless on a new project, so readers and the administrator sign in
+  again. The administrator's MFA factor is restored.
+- **Data loss windows (RPO).**
+  - Database: up to a day (nightly at 02:15 Nepal time).
+  - Media originals: up to a week (weekly). After uploading valuable originals, run Backup
+    manually with originals the same day.
+  - Retention: database backups 30 days, media 15 days. The owner's monthly local copies
+    (section 6) extend this.
+- **Recovery time (RTO).** The runner restore took 5 min 9 s for a 0.16 MB database and 30
+  files. The rest of a recovery is owner time, about 1 hour including project setup. Both grow
+  with content; repeat the measurement when the library grows.
+- **Single key holder.** Only the owner's post-quantum key, with its passphrase, opens the
+  backups. Its two encrypted offline copies (section 4, step 2) are the only protection against
+  its loss. Check them yearly.
+- **Free-plan limits.** 2 active free projects across every organisation where the owner is an
+  owner or admin. A recovery project needs a free slot or a paid plan. A free project pauses
+  after a week of inactivity.
+- **Repeat the rehearsal:**
+  - before launch, if the schema or backup scripts change materially;
+  - then yearly;
+  - after any change to the backup format, the key or the hosting platform.

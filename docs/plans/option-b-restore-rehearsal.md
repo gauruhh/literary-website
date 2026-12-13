@@ -1,6 +1,6 @@
 # Option B: hosted restoration rehearsal (complete plan for the owner's approval)
 
-Status: **approved in principle by the owner 2026-12-13**; execution planned before Phase 7 and
+Status: **✅ passed and accepted 2026-12-13** (hosted run 49093492525; report `docs/status/2026-12-13-option-b-acceptance-report.md`). The owner moved the session forward from 2026-12-14 to 2026-12-13. Originally: approved in principle by the owner 2026-12-13; execution planned before Phase 7 and
 before any valuable original is uploaded. **Not yet authorised to run:** no second project is
 created and no live rehearsal starts until the owner approves the final, security-reviewed
 execution instructions. Before that, Claude:
@@ -202,17 +202,30 @@ SHA-256 values.
 and outside synced folders, for example `D:\rehearsal`):
 ```powershell
 gh run download <run id> -R gauruhh/literary-website -D D:\rehearsal\downloads
-Get-ChildItem D:\rehearsal\downloads -Recurse -Filter *.age | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())" }
+Get-ChildItem D:\rehearsal\downloads -Recurse -File -Filter *.age | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())" }
 ```
-Both hashes must equal the values Claude gave in A1.
+Both hashes must equal the values Claude gave in A1. Use `-File`: `gh` saves each file inside a
+folder of the same name, which also ends in `.age`.
 
 **A4. One-time key and re-seal** (you; your real key and passphrase stay on this computer):
 ```powershell
-age-keygen -pq -o D:\rehearsal\one-time-key.txt
-$r = age-keygen -y D:\rehearsal\one-time-key.txt
-Get-ChildItem D:\rehearsal\downloads -Recurse -Filter *.age | ForEach-Object {
-  .\scripts\backup\Reseal-Backup.ps1 -Backup $_.FullName -Identity <path to your real key> -Recipient $r -OutputFolder D:\rehearsal\resealed }
+$RehearsalFolder = 'D:\rehearsal'
+age-keygen -pq -o "$RehearsalFolder\one-time-key.txt"
+$RecipientKey = (age-keygen -y "$RehearsalFolder\one-time-key.txt").Trim()
+Get-ChildItem "$RehearsalFolder\downloads" -Recurse -File -Filter *.age | ForEach-Object {
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\backup\Reseal-Backup.ps1 `
+    -Backup $_.FullName -Identity '<path to your real key>' -Recipient $RecipientKey `
+    -OutputFolder "$RehearsalFolder\resealed"
+  "exit code: $LASTEXITCODE"
+}
+Get-ExecutionPolicy -List
 ```
+- **Variable names:** PowerShell variable names ignore case, so use distinct names. The first
+  version of this step used `$R` and `$r`, which are the same variable (corrected 2026-12-13).
+- **Execution policy:** the script runs in a child PowerShell whose execution policy is relaxed
+  for that process only. No user or machine setting changes, and `Get-ExecutionPolicy -List`
+  shows that. If Windows reports the script as unsigned and downloaded, or a Group Policy
+  override appears, stop and tell Claude. Don't switch to `Bypass`.
 - age asks for your passphrase twice, once per file. Type it only at age's prompt.
 - Each file ends with "Re-sealed … sha256 …".
 

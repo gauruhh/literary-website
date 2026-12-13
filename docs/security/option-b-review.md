@@ -1,6 +1,6 @@
 # Option B restoration rehearsal: security review of the GitHub-runner method
 
-Status: **complete for the fabricated scope, 2026-12-13** (proof in section 4); the hosted run awaits the owner's approval. Scope: branch
+Status: **final, 2026-12-13.** Fabricated proof in section 4. The hosted rehearsal passed (run 49093492525, `docs/runbooks/backup-restore.md` section 8). Risk R1 did not occur: the schema and roles dumps were identical on the hosted target. Scope: branch
 `option-b-rehearsal` (draft PR #11):
 - `.github/workflows/backup-restore-rehearsal.yml`;
 - `scripts/backup/rehearse-restore.sh`, `check-rehearsal-target.sh` and `Reseal-Backup.ps1`;
