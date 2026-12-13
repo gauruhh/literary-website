@@ -33,6 +33,7 @@ import {
 } from "./EditorPanels";
 import { editorExtensions } from "./extensions";
 import { PasteFormattingDialog, type PasteChoice } from "./PasteFormattingDialog";
+import { freshEditorState } from "./replace-content";
 import { formattingAtRisk, normalizeLineEnds, type PasteRisk } from "./paste-formatting";
 import { base64ToBytes, importRecoveryKey } from "./recovery-crypto";
 import {
@@ -298,18 +299,21 @@ export function LiteraryEditor({
   useEffect(() => {
     const controller = new AutosaveController(
       {
-        save: (mode, expectedVersion) => {
+        save: (mode, expectedVersion, content) => {
           const current = editorRef.current;
-          if (!current) return Promise.reject(new Error("Editor not ready"));
+          if (content === undefined && !current) {
+            return Promise.reject(new Error("Editor not ready"));
+          }
           return saveDraft({
             workId,
             sectionId,
             title: titleRef.current,
-            doc: JSON.stringify(current.getJSON()),
+            doc: JSON.stringify(content ?? current!.getJSON()),
             expectedVersion,
             mode,
           });
         },
+        capture: () => editorRef.current?.getJSON(),
         onState: setSaveState,
         onSaved: (seq) => {
           if (seq === controllerRef.current?.currentSeq) forgetRecoveryCopy();
@@ -323,7 +327,21 @@ export function LiteraryEditor({
     window.addEventListener("online", onOnline);
     return () => {
       window.removeEventListener("online", onOnline);
-      controller.dispose();
+      // OI-43: leaving through an in-app link does not unload the page, so nothing warned
+      // and the pending autosave was cancelled. Write the local copy now if one was due,
+      // then send the unsaved change (close() never overwrites a conflict).
+      const key = keyRef.current;
+      const current = editorRef.current;
+      if (recoveryTimer.current !== null) {
+        clearTimeout(recoveryTimer.current);
+        recoveryTimer.current = null;
+        if (recoveryActive.current && key && current && controller.hasUnsavedChanges) {
+          const copy = { title: titleRef.current, doc: current.getJSON() };
+          const version = controller.currentVersion;
+          enqueueRecovery(() => writeRecoveryCopy(key, userId, docId, copy, version));
+        }
+      }
+      controller.close();
       controllerRef.current = null;
     };
     // The controller lives for the page; later props never change for the same work.
@@ -387,7 +405,17 @@ export function LiteraryEditor({
   }, [editor, recovery.status]);
 
   const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {
-    editorRef.current?.commands.setContent(editorContent(doc), { emitUpdate: false });
+    const current = editorRef.current;
+    if (current) {
+      // OI-43: a replacement starts a new editing session with an empty undo history, so Undo
+      // can never step back across it and bring the replaced text back (which autosave would
+      // then store). Not an update: nothing to save. The empty transaction refreshes the
+      // toolbar (Undo is now unavailable).
+      current.view.updateState(freshEditorState(current.state, editorContent(doc)));
+      current.view.dispatch(
+        current.state.tr.setMeta("addToHistory", false).setMeta("preventUpdate", true),
+      );
+    }
     titleRef.current = nextTitle;
     setTitleState(nextTitle);
     setRevision((value) => value + 1);

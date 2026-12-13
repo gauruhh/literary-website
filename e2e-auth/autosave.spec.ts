@@ -419,6 +419,30 @@ test.describe("with the admin session", () => {
     await expect(page.getByText(/unsaved writing/i)).toHaveCount(0);
   });
 
+  test("OI-43: writing after the session has ended is kept and recovered after signing in", async ({
+    page,
+    context,
+  }) => {
+    await openWork(page);
+    page.on("dialog", (dialog) => void dialog.accept()); // "leave with unsaved changes?"
+    // The session ends while the editor is open (cookies gone, as after expiry).
+    await context.clearCookies();
+    await typeAtEnd(page, " Placeholder typed after the session ended.");
+    await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
+    await page.waitForTimeout(3_000); // autosave tried and was refused
+    expect(storedDraft().text).not.toContain("after the session ended");
+    await expect(status(page)).not.toHaveAttribute("data-state", "saved");
+
+    await signInWithCode(page);
+    await openWork(page);
+    const banner = page.getByTestId("recovery");
+    await expect(banner).toContainText("Unsaved writing was found on this device");
+    await page.getByRole("button", { name: "Restore unsaved writing" }).click();
+    await expect(status(page)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
+    expect(storedDraft().text).toContain("Placeholder typed after the session ended.");
+    await expect.poll(async () => (await readRecovery(page)).count).toBe(0);
+  });
+
   test("local copies belonging to another account are deleted", async ({ page }) => {
     await openWork(page);
     // Pretend another account left a copy in this browser.

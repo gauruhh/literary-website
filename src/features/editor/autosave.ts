@@ -10,6 +10,8 @@
  * - A network failure means "offline": retried when the browser is back online and every
  *   10 s. A server-side failure means "save failed": retried with back-off (5 s … 60 s) and
  *   on request. Either way the text stays in the editor and in the local recovery copy.
+ * - Closing the editor (an in-app link, OI-43) sends any unsaved change once, best effort,
+ *   with the text as it was at that moment; a conflict is never overwritten by it.
  */
 
 export type SaveMode = "autosave" | "manual" | "overwrite";
@@ -29,8 +31,13 @@ export type AutosaveState =
   | { kind: "error"; message: string };
 
 export type AutosaveDeps = {
-  /** Sends the current text. May throw on a network failure. */
-  save: (mode: SaveMode, expectedVersion: number) => Promise<SaveResult>;
+  /**
+   * Sends the text: the editor's current text, or `content` when given (the text captured when
+   * the editor closed). May throw on a network failure.
+   */
+  save: (mode: SaveMode, expectedVersion: number, content?: unknown) => Promise<SaveResult>;
+  /** The editor's text now, for the final save when it closes (OI-43). */
+  capture?: () => unknown;
   onState: (state: AutosaveState) => void;
   /** Called after a successful save that covered every change up to `seq`. */
   onSaved?: (seq: number, version: number) => void;
@@ -51,6 +58,9 @@ export class AutosaveController {
   private seq = 0;
   private savedSeq = 0;
   private inFlight = false;
+  private inFlightSeq = 0;
+  /** Text captured at close, to send once the save in flight has returned its version. */
+  private closingContent: { content: unknown } | null = null;
   private queued: SaveMode | null = null;
   private idleTimer: unknown = null;
   private maxTimer: unknown = null;
@@ -147,6 +157,27 @@ export class AutosaveController {
     this.clear("all");
   }
 
+  /**
+   * The editor is going away without unloading the page (OI-43: an in-app link). A browser
+   * warns before unloading a page with unsaved text, but not before client-side navigation,
+   * and disposing would cancel the pending autosave. Unsaved changes are sent once, with the
+   * text captured now and the version last seen; nothing waits for the answer. A refused
+   * (conflicting) final save writes nothing, and the local recovery copy still holds the text.
+   */
+  close(): void {
+    if (this.disposed) return;
+    const unsaved = this.seq !== this.savedSeq && this.state.kind !== "conflict";
+    const coveredByFlight = this.inFlight && this.seq === this.inFlightSeq;
+    const content = unsaved && !coveredByFlight ? this.deps.capture?.() : undefined;
+    this.dispose();
+    if (!unsaved || coveredByFlight) return;
+    if (this.inFlight) {
+      this.closingContent = { content };
+      return;
+    }
+    this.deps.save("autosave", this.version, content).catch(() => undefined);
+  }
+
   private async run(mode: SaveMode): Promise<void> {
     if (this.disposed) return;
     if (this.inFlight) {
@@ -162,6 +193,7 @@ export class AutosaveController {
     this.clear("all");
     const seq = this.seq;
     this.inFlight = true;
+    this.inFlightSeq = seq;
     this.setState({ kind: "saving" });
 
     let result: SaveResult | "offline";
@@ -171,7 +203,15 @@ export class AutosaveController {
       result = "offline";
     }
     this.inFlight = false;
-    if (this.disposed) return;
+    if (this.disposed) {
+      // Closed while this save was in flight, with later changes: send them now (OI-43).
+      const closing = this.closingContent;
+      this.closingContent = null;
+      if (closing && result !== "offline" && result.kind === "saved") {
+        this.deps.save("autosave", result.version, closing.content).catch(() => undefined);
+      }
+      return;
+    }
 
     if (result === "offline" && (this.deps.isOnline?.() ?? true)) {
       // The request failed although the browser reports a connection: treat as a failure.

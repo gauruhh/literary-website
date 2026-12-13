@@ -10,20 +10,23 @@ import {
 type Call = {
   mode: SaveMode;
   expected: number;
+  content?: unknown;
   resolve: (result: SaveResult) => void;
   reject: (error: unknown) => void;
 };
 
 function setup(initialVersion = 1, online = { value: true }) {
   const calls: Call[] = [];
+  const text = { value: "placeholder text" as unknown };
   const states: AutosaveState[] = [];
   const saved: [number, number][] = [];
   const controller = new AutosaveController(
     {
-      save: (mode, expected) =>
+      save: (mode, expected, content) =>
         new Promise<SaveResult>((resolve, reject) =>
-          calls.push({ mode, expected, resolve, reject }),
+          calls.push({ mode, expected, content, resolve, reject }),
         ),
+      capture: () => text.value,
       onState: (state) => states.push(state),
       onSaved: (seq, version) => saved.push([seq, version]),
       isOnline: () => online.value,
@@ -31,7 +34,7 @@ function setup(initialVersion = 1, online = { value: true }) {
     initialVersion,
   );
   const last = () => states[states.length - 1]!;
-  return { controller, calls, states, saved, last, online };
+  return { controller, calls, states, saved, last, online, text };
 }
 
 const ok = (version: number): SaveResult => ({ kind: "saved", version, savedAt: `t${version}` });
@@ -185,5 +188,79 @@ describe("AutosaveController", () => {
     controller.adopt(4);
     await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
     expect(calls[0]).toMatchObject({ mode: "autosave", expected: 4 });
+  });
+
+  describe("close (OI-43: the editor goes away without unloading the page)", () => {
+    it("sends an unsaved change at once, with the text captured at that moment", async () => {
+      const { controller, calls, text } = setup(7);
+      controller.change();
+      text.value = "placeholder typed just before leaving";
+      controller.close();
+      expect(calls).toMatchObject([
+        { mode: "autosave", expected: 7, content: "placeholder typed just before leaving" },
+      ]);
+      text.value = "changed after closing";
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.maxWaitMs * 2);
+      expect(calls).toHaveLength(1); // no timer survives the close
+    });
+
+    it("sends nothing when everything is saved", async () => {
+      const { controller, calls } = setup();
+      controller.change();
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
+      calls[0]!.resolve(ok(2));
+      await vi.runOnlyPendingTimersAsync();
+      controller.close();
+      expect(calls).toHaveLength(1);
+    });
+
+    it("never overwrites a conflict", async () => {
+      const { controller, calls } = setup(1);
+      controller.change();
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
+      calls[0]!.resolve({ kind: "conflict", version: 5, savedAt: "t5" });
+      await vi.runOnlyPendingTimersAsync();
+      controller.change();
+      controller.close();
+      expect(calls).toHaveLength(1);
+    });
+
+    it("waits for a save in flight, then sends later changes with its new version", async () => {
+      const { controller, calls, text } = setup(1);
+      controller.change();
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
+      expect(calls).toHaveLength(1);
+      controller.change();
+      text.value = "placeholder typed while saving";
+      controller.close();
+      expect(calls).toHaveLength(1);
+      calls[0]!.resolve(ok(2));
+      await vi.runOnlyPendingTimersAsync();
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toMatchObject({
+        mode: "autosave",
+        expected: 2,
+        content: "placeholder typed while saving",
+      });
+    });
+
+    it("adds nothing when the save in flight already covers every change", async () => {
+      const { controller, calls } = setup(1);
+      controller.change();
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_TIMING.idleMs);
+      controller.close();
+      calls[0]!.resolve(ok(2));
+      await vi.runOnlyPendingTimersAsync();
+      expect(calls).toHaveLength(1);
+    });
+
+    it("swallows a failed final save (the local recovery copy keeps the text)", async () => {
+      const { controller, calls } = setup(1);
+      controller.change();
+      controller.close();
+      calls[0]!.reject(new TypeError("Failed to fetch"));
+      await vi.runOnlyPendingTimersAsync();
+      expect(calls).toHaveLength(1);
+    });
   });
 });
