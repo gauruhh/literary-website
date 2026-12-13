@@ -49,7 +49,17 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test
+      # The same unit tests, measured for coverage (TESTING.md section 1). The report goes to
+      # the job summary; it does not fail the job until the owner decides on enforcement.
+      - name: Unit tests with coverage
+        run: npm run test:coverage
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: coverage-summary
+          path: coverage/coverage-summary.json
+          if-no-files-found: ignore
+          retention-days: 2
 
   e2e:
     name: Build · E2E · accessibility
