@@ -52,6 +52,7 @@ These are repeated just before you apply.
 | Applied | ✅ by the owner 2026-12-13 ~17:15 UTC (2026-12-14 local): dry run listed exactly this file on `literary-website-dev`; push succeeded |
 | Post-migration verification (Claude, read-only) | ✅ 17 migrations, last `20261213180000`; all 11 function bodies equal the file (MD5 of each body); untouched helpers unchanged; `anon` executes only `catalogue_works`, `record_visit`, `work_served_media`, `work_figure_media`; visitors refused on both link functions (401, 42501); new columns empty, no link, trigger present; RLS on every table, 51 policies; counts and last changes unchanged, no audit entry; generated types identical to the committed file (159 columns, 58 functions, 11 enums); advisors: only the known notes. Visitor probes repeated: no original row, `private_path` and `original_id` refused, original download, public and signed URL HTTP 400, listing empty |
 | Post-migration Backup | ✅ run 49139787944 (17:20 UTC, with originals): database 4 files `1b4cc0ac…6553`; media 30 checked (9 originals, 21 derived), all matching, `58549da4…735d` |
+| PR #13 and hosted functional check | ✅ merged 2026-12-13 17:52 UTC (fast-forward to 25eb13d); hosted check passed and cleaned up: `docs/status/2026-12-14-fr07-fr19-hosted-verification.md` |
 
 ## 0. Before you start (all must hold)
 

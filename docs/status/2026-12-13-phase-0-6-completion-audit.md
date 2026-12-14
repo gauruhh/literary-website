@@ -349,5 +349,12 @@ Nothing in this audit changes a release gate. All gates listed in CLAUDE.md stay
 
 **A3 / OI-43: closed by the owner, fixed and verified; historical cause not conclusively
 identified.** Evidence: `docs/status/2026-12-13-oi-43-content-integrity.md` sections 8 and 9.
-A1 (FR-07) and A2 (FR-19) are implemented on PR #13, which awaits migration 16. All release
-gates remain open.
+A1 (FR-07) and A2 (FR-19): migration 16 applied by the owner and verified; PR #13 merged
+(25eb13d); hosted functional check passed and cleaned up (`docs/status/2026-12-14-fr07-fr19-hosted-verification.md`). The
+matrix rows for Phases 3 and 4 below are updated. **Owner acceptance of the functional
+remediation is pending.** All release gates remain open.
+
+| Phase | Implementation | Testing | Hosted verification | Owner acceptance | Outstanding requirements | Official status (2026-12-14) |
+|---|---|---|---|---|---|---|
+| 3 Author dashboard | Complete, **FR-07 included** (image-only works publishable) | Unit, pgTAP 140, E2E Chromium and WebKit; coverage 80% enforced | Migration 16 verified; hosted image upload, publication, serving and revocation passed | 2026-12-07; FR-07 **pending** | — (OI-43 closed 2026-12-14) | **Complete; FR-07 awaiting owner acceptance** |
+| 4 Public reading | Complete, **FR-19 included** | Unit, pgTAP 150, E2E Chromium and WebKit | Hosted link, visible links both ways, JSON-LD, `hreflang` unchanged, unlink by purge passed | 2026-12-10; FR-19 **pending** | OI-40; screen readers | **Accepted with outstanding release gates; FR-19 awaiting owner acceptance** |
