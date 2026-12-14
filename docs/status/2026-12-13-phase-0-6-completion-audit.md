@@ -345,6 +345,61 @@ decision before the Phase 7 reading-page design (P7-4), not necessarily before P
 
 Nothing in this audit changes a release gate. All gates listed in CLAUDE.md stay open.
 
+## Official closure (owner, 2026-12-14)
+
+**The owner officially accepted the functional remediation and closed A1 and A2:**
+- FR-07, the image-with-caption block, including image-only publishing;
+- FR-19, owner-controlled translation links.
+
+**Also accepted:**
+- the 80% line coverage requirement and its CI enforcement (statements, branches and functions
+  reported only);
+- the documentation reconciliation (A5, A6);
+- independent browser jobs (A7);
+- migration 16, with its security verification, pre- and post-migration Backups (49138314235,
+  49139787944), the hosted functional check, and the clean-up of the placeholder
+  (`docs/status/2026-12-14-fr07-fr19-hosted-verification.md`).
+
+**OI-43** stays closed as recorded: fixed and verified, with the historical cause not
+conclusively identified (`docs/status/2026-12-13-oi-43-content-integrity.md` sections 8 and 9).
+
+**Phases 0–6 are functionally complete and officially accepted within their approved scope.**
+No manual check that was not performed, and no failing test, is reported as passed.
+
+| Phase | Implementation | Testing | Hosted verification | Owner acceptance | Official status (2026-12-14) |
+|---|---|---|---|---|---|
+| 0 Planning | Complete (0.4d, 0.4g deferred by the owner) | n/a | n/a | 2026-12-02 | **Complete and accepted** |
+| 1 Foundation | Complete | CI green | n/a | 2026-12-02 | **Complete and accepted** (OI-06, OI-13, OI-18 in Phase 8) |
+| 2 Database and security | Complete | pgTAP, structural guards | Applied and verified 2026-12-03 | 2026-12-03 | **Complete and accepted** |
+| 3 Author dashboard | Complete, **FR-07 included** | Unit (coverage ≥ 80% enforced), pgTAP 140, E2E Chromium and WebKit | Migrations 8–11 and 16 verified; hosted image upload, image-only publication, serving and revocation | 2026-12-07; FR-07 2026-12-14 | **Complete and accepted** |
+| 4 Public reading | Complete, **FR-19 included** | All AC; pgTAP 150; E2E Chromium and WebKit | Migration 12 verified; hosted translation links | 2026-12-10; FR-19 2026-12-14 | **Complete and accepted, release gates open** |
+| 5 Readers, community, protected works | Complete | Chromium and WebKit ✅; Firefox finding 7 ❌ | Migrations 13–14 verified; reader authentication and protected path **not hosted-checked** | 2026-12-13 | **Complete and accepted, release gates open** |
+| FR-22 search | Complete (body text after V1) | All three browsers | No hosted component | 2026-12-13 | **Complete and accepted, release gates open** |
+| 6 Analytics | Complete (inactive until Phase 8 settings) | All AC | Migration 15 verified | 2026-12-13 | **Complete and accepted, release gates open** |
+| Option B | Complete | Fabricated proofs | Hosted rehearsal 49093492525 | 2026-12-13 | **Complete and accepted** |
+
+**Outstanding release gates (Phase 8; none is passed):**
+1. Firefox finding 7: the CI failure, and the manual check in a released Firefox.
+2. Hosted reader authentication: registration, sign-in and reset (C1).
+3. Hosted protected-work verification, positive path, including **protected figures**.
+4. Hosted chapter-image verification.
+5. Hosted media verification not covered on 2026-12-14: OI-40 media publication and revocation
+   in the remaining cases (covers, PDFs, manga).
+6. Accessibility: screen-reader listening (NVDA, TalkBack, VoiceOver) and the accessibility
+   review.
+7. The Nepali wording review (`docs/i18n/ne-ui-review.md`).
+8. Production email, the Turnstile decision, and the production security configuration (key
+   logging condition, trusted address header).
+9. Analytics: privacy review, activation settings, and reliable identifier expiry on production.
+10. INP and real-user Web Vitals.
+11. Production caching (OI-42) and privacy: access-log review for search and analytics URLs.
+    Caching must never weaken protected-work access, revocation or reader privacy.
+12. Disaster recovery without the original source project (`docs/runbooks/backup-restore.md`
+    section 9).
+13. The content-fidelity sign-off with the owner's own works.
+14. The final integrated regression suite.
+15. **Explicit owner deployment approval.**
+
 ## Follow-up (2026-12-14)
 
 **A3 / OI-43: closed by the owner, fixed and verified; historical cause not conclusively
