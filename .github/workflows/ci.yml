@@ -84,6 +84,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: No design specimen route in a normal build (Phase 7, P7-1)
+        run: node scripts/check-specimen-excluded.mjs
       - name: Secret scan of client bundles (ST-15)
         run: |
           if grep -rEl "service_role|SUPABASE_SERVICE_ROLE|sb_secret_" .next/static; then

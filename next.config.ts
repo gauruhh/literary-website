@@ -25,8 +25,17 @@ const withNextIntl = createNextIntlPlugin({
   },
 });
 
+// Phase 7 design specimens (P7-1): files named `*.specimen.tsx` under src/app/specimen are routes
+// only in builds made with DESIGN_SPECIMENS=1 (CI's design-review workflow, or a local preview).
+// Every other build, production included, has no /specimen route at all; CI checks this
+// (scripts/check-specimen-excluded.mjs).
+const withSpecimens = process.env.DESIGN_SPECIMENS === "1";
+
 const baseConfig: NextConfig = {
   reactStrictMode: true,
+  pageExtensions: withSpecimens
+    ? ["tsx", "ts", "jsx", "js", "specimen.tsx"]
+    : ["tsx", "ts", "jsx", "js"],
   poweredByHeader: false,
   // Next 16.4 defaults (create-next-app): Cache Components + partial prefetching.
   cacheComponents: true,
