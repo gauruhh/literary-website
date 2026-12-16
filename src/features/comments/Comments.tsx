@@ -91,8 +91,9 @@ export async function Comments({
 }
 
 /**
- * What visitors get: the public comments as text; trying to write opens the guest prompt (a
- * native popover, no script of its own).
+ * What visitors get: the field to write (trying to write opens the guest prompt, a native
+ * popover with no script of its own), then the public comments as text. The writing controls
+ * come before the comments (owner, 2026-12-17), as in the readers' island.
  */
 function StaticThread({
   comments,
@@ -129,6 +130,18 @@ function StaticThread({
   );
   return (
     <div data-testid="comments" data-ready="" className="comment-thread">
+      {!enabled ? (
+        <p className="text-ink-muted">{labels.closed}</p>
+      ) : (
+        <button
+          type="button"
+          className="comment-start"
+          popoverTarget={GUEST_PROMPT_ID}
+          aria-haspopup="dialog"
+        >
+          {labels.write}
+        </button>
+      )}
       {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
       <ol className="comment-list">
         {topLevel.map((comment) => {
@@ -147,18 +160,6 @@ function StaticThread({
           );
         })}
       </ol>
-      {!enabled ? (
-        <p className="text-ink-muted">{labels.closed}</p>
-      ) : (
-        <button
-          type="button"
-          className="comment-start"
-          popoverTarget={GUEST_PROMPT_ID}
-          aria-haspopup="dialog"
-        >
-          {labels.write}
-        </button>
-      )}
     </div>
   );
 }

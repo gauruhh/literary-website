@@ -459,7 +459,17 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   await expect(page).toHaveURL(/\/en\/account$/);
   await page.goto(path);
   const thread = page.locator('[data-testid="comments"][data-ready]');
-  const form = thread.getByTestId("comment-form").last();
+  const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
+  // The form comes before the comments (owner, 2026-12-17).
+  expect(
+    await thread.evaluate((element) => {
+      const compose = element.querySelector('[data-testid="comment-compose"]');
+      const list = element.querySelector(".comment-list");
+      return Boolean(
+        compose && list && compose.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }),
+  ).toBe(true);
 
   // Post: public at once (post-moderation), marked as the reader's own.
   const first = "Placeholder comment (fabricated), first.";
@@ -619,8 +629,8 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await page.goto(`/en/works/${workSlug}`);
   const commentForm = page
     .locator('[data-testid="comments"][data-ready]')
-    .getByTestId("comment-form")
-    .last();
+    .getByTestId("comment-compose")
+    .getByTestId("comment-form");
   await commentForm.locator("textarea").fill(COMMENT);
   await commentForm.getByRole("button", { name: "Post" }).click();
   await expect(

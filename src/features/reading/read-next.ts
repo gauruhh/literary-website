@@ -26,3 +26,30 @@ export function otherWorks(
   const ordered = at < 0 ? sameForm : [...sameForm.slice(at + 1), ...sameForm.slice(0, at)];
   return ordered.filter((work) => work.id !== current.id && !exclude.has(work.id)).slice(0, count);
 }
+
+type WithNeighbours = {
+  previous: { slug: string } | null;
+  next: { slug: string } | null;
+};
+
+/**
+ * The series and collections of a work with each neighbouring work offered once (owner,
+ * 2026-12-17). A work that several of them have as their next work stays with the first; the
+ * next works are kept before any previous work, so a work that one collection has next and
+ * another has previous is offered as next. Every collection stays in the list, so each keeps
+ * its link to all its works.
+ */
+export function uniqueNeighbours<T extends WithNeighbours>(collections: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const once = <N extends { slug: string }>(neighbour: N | null): N | null => {
+    if (!neighbour || seen.has(neighbour.slug)) return null;
+    seen.add(neighbour.slug);
+    return neighbour;
+  };
+  const next = collections.map((collection) => once(collection.next));
+  return collections.map((collection, index) => ({
+    ...collection,
+    next: next[index],
+    previous: once(collection.previous),
+  }));
+}

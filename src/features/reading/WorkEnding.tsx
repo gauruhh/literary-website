@@ -9,7 +9,7 @@ import { Reactions } from "@/features/engagement/Reactions";
 import { Comments } from "@/features/comments/Comments";
 import type { CollectionNeighbours } from "./queries";
 import { GUEST_PROMPT_ID } from "./guest";
-import { otherWorks } from "./read-next";
+import { otherWorks, uniqueNeighbours } from "./read-next";
 import { textLang } from "./WorkText";
 
 /**
@@ -74,13 +74,14 @@ async function ReadNext({
 }) {
   const t = await getTranslations({ locale, namespace: "Reading" });
   const forms = await getTranslations({ locale, namespace: "Work" });
-  // A work the series already offers is not offered twice.
+  // Each work is offered once (owner, 2026-12-17): a neighbour that an earlier series or
+  // collection already offers is left out of the later ones, which keep their own link to the
+  // whole collection; the other works never repeat a neighbour.
+  const neighbours = uniqueNeighbours(collections);
   const offered = new Set(exclude);
-  for (const collection of collections) {
-    for (const neighbour of [collection.next, collection.previous]) {
-      const listed = neighbour && catalogue?.works.find((w) => w.slug === neighbour.slug);
-      if (listed) offered.add(listed.id);
-    }
+  for (const neighbour of neighbours.flatMap((entry) => [entry.next, entry.previous])) {
+    const listed = neighbour && catalogue?.works.find((w) => w.slug === neighbour.slug);
+    if (listed) offered.add(listed.id);
   }
   const others = catalogue ? otherWorks(catalogue.works, { id: work.id, form }, offered) : [];
   if (collections.length === 0 && others.length === 0) return null;
@@ -90,7 +91,7 @@ async function ReadNext({
       <h2 id="read-next-heading" className="smallcaps read-next-heading">
         {t("readNext")}
       </h2>
-      {collections.map((collection) => (
+      {neighbours.map((collection) => (
         <nav
           key={collection.slug}
           aria-label={t("collectionNav", { title: collection.title })}
@@ -99,7 +100,8 @@ async function ReadNext({
         >
           {collection.next ? (
             <Link href={`/works/${collection.next.slug}`} className="read-next-primary">
-              <span className="smallcaps">{t("nextIn", { title: collection.title })}</span>
+              {/* The collection's name keeps the author's letter case (owner, 2026-12-17). */}
+              <span className="read-next-label">{t("nextIn", { title: collection.title })}</span>
               <span className="read-next-title" lang={textLang(collection.next.lang)}>
                 {collection.next.title}
               </span>

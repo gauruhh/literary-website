@@ -9,9 +9,10 @@ import { quote, signInWithCode, sql } from "./support";
  * here (CI-only local stack).
  * - A standalone work ends: text, closing mark, Read next, reactions, comments, explore and
  *   search, in that order (owner, 2026-12-17).
- * - Read next: the next work in the series first, then up to two other works of the same form;
- *   never the work itself, a draft, a work in Trash or one not yet released; a protected work
- *   only with its catalogue fields; never "unread".
+ * - Read next: the next work in each series or collection first (in the collection's own order,
+ *   each work offered once, the names in the author's letter case), then up to two other works
+ *   of the same form; never the work itself, a draft, a work in Trash or one not yet released;
+ *   a protected work only with its catalogue fields; never "unread".
  * - Chapters carry navigation only; D5 (migration 18): once the author marks the work
  *   complete, the ending follows the final chapter instead of the work's page.
  * - Day-month-year dates in Nepali; the guest prompt appears only when a visitor tries to
@@ -44,6 +45,12 @@ const story: Fixture = {
   title: `Placeholder chaptered story ${run}`,
 };
 const series = { slug: `e2e-read-series-${run}`, title: `Placeholder reading series ${run}` };
+// A collection (not a series) in its own order, with hidden works between the listed ones: it
+// shares A's next work and B's previous work with the series. Its slug sorts first.
+const collection = {
+  slug: `e2e-read-collection-${run}`,
+  title: `Placeholder reading Collection ${run}`,
+};
 const CHAPTERS = ["one", "two", "three"] as const;
 
 function insertWork(
@@ -126,6 +133,14 @@ test("set up: placeholder poems in a series, a protected poem, hidden poems and 
      select c.id, w.id, w.position from c,
        (values (${quote(poems.a.id)}::uuid, 1), (${quote(poems.b.id)}::uuid, 2)) as w(id, position)`,
   );
+  sql(
+    `with c as (insert into public.collections (kind, status, slug, lang, title, published_at)
+                values ('collection', 'published', ${quote(collection.slug)}, 'en', ${quote(collection.title)}, now()) returning id)
+     insert into public.collection_items (collection_id, work_id, position)
+     select c.id, w.id, w.position from c,
+       (values (${quote(poems.a.id)}::uuid, 1), (${quote(poems.draft.id)}::uuid, 2), (${quote(poems.b.id)}::uuid, 3),
+               (${quote(poems.trash.id)}::uuid, 4), (${quote(poems.c.id)}::uuid, 5), (${quote(poems.later.id)}::uuid, 6)) as w(id, position)`,
+  );
   insertWork("story", story, at(10));
   for (const [index, name] of CHAPTERS.entries()) {
     const title = `Placeholder chapter ${name} ${run}`;
@@ -157,18 +172,26 @@ test("a poem ends with the closing mark, Read next, reactions, comments, then ex
   );
   await expect(page.getByTestId("end-mark")).toHaveCount(1);
 
-  // Read next: the series' next work first, then other poems.
+  // Read next: the next work in the series and the collection first, then other poems. B is
+  // next in both, so it is offered once (under the collection, whose slug sorts first), and
+  // each keeps its link to all its works.
   const readNext = page.getByTestId("read-next");
   const nav = readNext.getByTestId("collection-nav");
-  await expect(nav.getByRole("link", { name: /^Next in/ })).toHaveAttribute(
-    "href",
-    `/en/works/${poems.b.slug}`,
-  );
+  await expect(nav).toHaveCount(2);
+  const next = nav.getByRole("link", { name: /^Next in/ });
+  await expect(next).toHaveCount(1);
+  await expect(next).toHaveAttribute("href", `/en/works/${poems.b.slug}`);
+  await expect(readNext.locator(`a[href="/en/works/${poems.b.slug}"]`)).toHaveCount(1);
   await expect(nav.getByRole("link", { name: /^Previous/ })).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: `All works in ${series.title}` })).toHaveAttribute(
-    "href",
-    `/en/collections/${series.slug}`,
-  );
+  for (const listed of [series, collection]) {
+    await expect(nav.getByRole("link", { name: `All works in ${listed.title}` })).toHaveAttribute(
+      "href",
+      `/en/collections/${listed.slug}`,
+    );
+  }
+  // The collection's name as the author wrote it, never in capitals (innerText applies CSS).
+  const label = next.locator(".read-next-label");
+  expect(await label.innerText()).toBe(`Next in ${collection.title}`);
   await inOrder(page, ["[data-testid=collection-nav]", "[data-testid=read-next-others]"]);
   const others = readNext.getByTestId("read-next-work");
   expect(await others.count()).toBeGreaterThan(0);
@@ -187,6 +210,9 @@ test("a poem ends with the closing mark, Read next, reactions, comments, then ex
       ),
     ).toBe("poem:published:true:true");
   }
+  // Reactions, then the field to write, then the comments (owner, 2026-12-17).
+  await inOrder(page, ["#reactions-heading", ".comment-start", ".comment-list"]);
+
   // Nothing here knows what a reader has read.
   expect(await page.locator("main").innerText()).not.toMatch(/unread|not read/i);
 
@@ -198,19 +224,39 @@ test("a poem ends with the closing mark, Read next, reactions, comments, then ex
 test("Read next: the series' previous work, and a protected poem with its catalogue fields only", async ({
   browser,
 }) => {
+  // B: the series ends here; in the collection's own order the draft before B and the trashed
+  // poem after it are skipped, so C is next. A is previous in both and offered once.
   const second = await visitorPage(browser, `/en/works/${poems.b.slug}`);
   const nav = second.page.getByTestId("collection-nav");
-  await expect(nav.getByRole("link", { name: /^Next in/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Next in/ })).toHaveAttribute(
+    "href",
+    `/en/works/${poems.c.slug}`,
+  );
+  await expect(nav.getByRole("link", { name: /^Previous/ })).toHaveCount(1);
   await expect(nav.getByRole("link", { name: /^Previous/ })).toHaveAttribute(
     "href",
     `/en/works/${poems.a.slug}`,
   );
+  const secondLinks = await second.page
+    .getByTestId("read-next")
+    .locator("a[href^='/en/works/']")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  expect(new Set(secondLinks).size, "no work is offered twice").toBe(secondLinks.length);
+  expect(secondLinks).not.toContain(`/en/works/${poems.b.slug}`);
   await second.close();
 
-  // C is in no series; the poems published just before it come first (the trashed one is
-  // never listed), so the protected poem is the first suggestion.
-  const { page, close } = await visitorPage(browser, `/en/works/${poems.c.slug}`);
-  await expect(page.getByTestId("collection-nav")).toHaveCount(0);
+  // C ends the collection (the poem after it is not yet released); the poems published just
+  // before it come first (the trashed one is never listed), so the protected poem is the first
+  // suggestion.
+  const path = `/en/works/${poems.c.slug}`;
+  const { page, close } = await visitorPage(browser, path);
+  const cNav = page.getByTestId("collection-nav");
+  await expect(cNav).toHaveCount(1);
+  await expect(cNav.getByRole("link", { name: /^Next in/ })).toHaveCount(0);
+  await expect(cNav.getByRole("link", { name: /^Previous/ })).toHaveAttribute(
+    "href",
+    `/en/works/${poems.b.slug}`,
+  );
   const first = page.getByTestId("read-next-work").first();
   await expect(first.getByRole("link")).toHaveText(poems.locked.title);
   await expect(first.getByRole("link")).toHaveAttribute("href", `/en/works/${poems.locked.slug}`);
@@ -218,6 +264,13 @@ test("Read next: the series' previous work, and a protected poem with its catalo
   await expect(first.locator("img")).toHaveCount(0);
   await expect(first).not.toContainText("min read");
   await expect(first).not.toContainText("Placeholder text of");
+  // Nor anywhere in the page's HTML and data: no text, no reading time of the protected poem.
+  const html = await (await page.request.get(path)).text();
+  expect(html).toContain(poems.locked.title);
+  expect(html).not.toContain(`Placeholder text of ${poems.locked.title}`);
+  for (const hidden of [poems.draft, poems.trash, poems.later]) {
+    expect(html).not.toContain(hidden.slug);
+  }
   await close();
 });
 
@@ -289,6 +342,13 @@ test("chapters carry navigation only; the ending stays on the work's page while 
   for (const chapter of ["two", "three"]) {
     const { page, close } = await visitorPage(browser, `/en/works/${story.slug}/${chapter}`);
     await expect(page.getByRole("navigation", { name: "Chapters of this work" })).toBeVisible();
+    // Read next starts with the next chapter, in the chapter's own navigation.
+    const following = page.locator("nav.chapter-nav a[rel=next]");
+    if (chapter === "two") {
+      await expect(following).toHaveAttribute("href", `/en/works/${story.slug}/three`);
+    } else {
+      await expect(following).toHaveCount(0);
+    }
     await expect(page.getByTestId("end-mark")).toHaveCount(1);
     await expect(page.getByTestId("end-mark")).not.toContainText("The story ends here.");
     await expectNoEnding(page);

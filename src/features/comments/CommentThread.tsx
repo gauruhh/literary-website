@@ -155,32 +155,13 @@ export function CommentThread({
     addOwn,
   };
 
+  // The writing controls come before the comments (owner, 2026-12-17).
   return (
     <div data-testid="comments" data-ready={mine ? "" : undefined} className="comment-thread">
-      {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
-      <ol className="comment-list">
-        {topLevel.map((comment) => (
-          <li key={comment.id} className="comment-item">
-            <Comment ctx={ctx} comment={comment} isReply={false} />
-            {replies(comment.id).length > 0 ? (
-              <ol className="comment-replies">
-                {replies(comment.id).map((reply) => (
-                  <li key={reply.id}>
-                    <Comment ctx={ctx} comment={reply} isReply />
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-      <p role="status" className="min-h-6 text-sm font-medium" data-testid="comment-status">
-        {error ? <span className="text-danger">{labels.errors[error]}</span> : notice}
-      </p>
       {!enabled ? (
         <p className="text-ink-muted">{labels.closed}</p>
       ) : canWrite ? (
-        <section aria-label={labels.write}>
+        <section aria-label={labels.write} data-testid="comment-compose">
           <CommentForm
             labels={labels}
             heading={labels.write}
@@ -207,7 +188,30 @@ export function CommentThread({
         >
           {labels.write}
         </button>
-      ) : null}
+      ) : (
+        // While the reader's state loads: the field's space, so the list does not move.
+        <div className="comment-start-placeholder" aria-hidden="true" />
+      )}
+      <p role="status" className="min-h-6 text-sm font-medium" data-testid="comment-status">
+        {error ? <span className="text-danger">{labels.errors[error]}</span> : notice}
+      </p>
+      {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
+      <ol className="comment-list">
+        {topLevel.map((comment) => (
+          <li key={comment.id} className="comment-item">
+            <Comment ctx={ctx} comment={comment} isReply={false} />
+            {replies(comment.id).length > 0 ? (
+              <ol className="comment-replies">
+                {replies(comment.id).map((reply) => (
+                  <li key={reply.id}>
+                    <Comment ctx={ctx} comment={reply} isReply />
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
