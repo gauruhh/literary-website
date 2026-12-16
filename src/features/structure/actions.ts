@@ -7,6 +7,7 @@ import { cacheTags } from "@/lib/cache-tags";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { slugSchema, titleSchema } from "@/features/works/schema";
 import type { ActionState } from "@/features/publishing/actions";
+import { completionChoiceSchema } from "@/features/completion/completion";
 
 /*
  * Structure of a work (Phase 3 M5, plan 2.4): parts, which part a chapter belongs to, part and
@@ -193,6 +194,37 @@ export async function setReadingDirection(
   updateTag(cacheTags.workSlug(slug));
   refresh();
   return { done: "Reading direction saved." };
+}
+
+/* ── Work: completion status (Phase 7 P7-5, D5; migration 18) ─────────────────────────── */
+
+/**
+ * Marks a story, manga or illustrated work ongoing or complete, or clears the status. Never
+ * set automatically (Q5). Before migration 18 is applied the database has no such function,
+ * and the change is refused without touching anything.
+ */
+export async function setWorkCompletion(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (!(await admin())) return { error: SESSION_EXPIRED };
+  const input = z
+    .object({ workId: id, state: completionChoiceSchema })
+    .safeParse({ workId: text(formData, "workId"), state: text(formData, "state") });
+  if (!input.success) return { error: FAILED };
+  const supabase = await createSupabaseServerClient();
+  const { data: slug, error } = await supabase.rpc("set_work_completion", {
+    p_work_id: input.data.workId,
+    p_state: input.data.state,
+  });
+  if (error?.code === "P0002") return { error: "This work no longer exists." };
+  if (error?.code === "PGRST202") {
+    return { error: "The completion status is available once migration 18 is applied." };
+  }
+  if (error || !slug) return { error: explain(error?.code) };
+  // The status shows on the work's pages and, through the catalogue, on its cards.
+  updateTag(cacheTags.work(input.data.workId));
+  updateTag(cacheTags.workSlug(slug));
+  updateTag(cacheTags.catalogue);
+  refresh();
+  return { done: "Completion status saved." };
 }
 
 /* ── Chapters: part and cover ───────────────────────────────────────────────────────── */

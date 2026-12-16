@@ -1,6 +1,7 @@
 import "server-only";
 import { listMedia } from "@/features/media/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { parseCompletion, type Completion } from "@/features/completion/completion";
 
 export type PartRow = { id: string; title: string; slug: string; coverId: string | null };
 export type CoverOption = { id: string; label: string };
@@ -32,6 +33,24 @@ export async function readingDirection(workId: string): Promise<"ltr" | "rtl"> {
     .maybeSingle();
   if (error) throw new Error("Could not load the reading direction");
   return data?.reading_direction === "rtl" ? "rtl" : "ltr";
+}
+
+/**
+ * D5: a story, manga or illustrated work's completion status (admin, RLS: aal2). `available`
+ * is false until the owner applies migration 18 (the column does not exist before it), so the
+ * editor works the same before and after the migration.
+ */
+export async function workCompletion(
+  workId: string,
+): Promise<{ available: boolean; state: Completion | null }> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("works")
+    .select("completion")
+    .eq("id", workId)
+    .maybeSingle();
+  if (error) return { available: false, state: null };
+  return { available: true, state: parseCompletion(data?.completion) };
 }
 
 /** Images that may be a cover here: this work's own images and shared images (database rule). */
