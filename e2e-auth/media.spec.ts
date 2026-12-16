@@ -23,6 +23,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /**
  * Phase 3 M5 checkpoint 2 against the LOCAL stack: the upload pipeline (validation, derived
@@ -705,6 +706,8 @@ test.describe("with the admin session", () => {
     expect(result.cls, "CLS").toBeLessThanOrEqual(V1_LIMITS.cls);
     expect(result.lcpMs, "LCP").toBeLessThanOrEqual(V1_LIMITS.lcpMs);
     expect(result.fontKb, "fonts").toBeLessThanOrEqual(fontLimitKb(`/en/works/${work.slug}`));
+    // Phase 7 P7-0 (design-review workflow only): a work with a cover and the PDF reader.
+    await captureBaseline(browser, "pdf-work", `/en/works/${work.slug}`);
     // JS is reported, not asserted, here: the viewer fetches pdf.js on demand to show the PDF,
     // which is this page's content. Text pages assert that none of it loads (publishing.spec).
     await visitorContext.close();

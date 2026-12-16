@@ -1,0 +1,152 @@
+import { mkdirSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { photoLike } from "../tests/support/media-fixtures";
+import { LANGS, THEMES, VIEWS } from "../src/app/specimen/_specimen/content";
+import { BASELINE, baselineOnly, captureBaseline, shootUrl } from "./design-baseline";
+import { env, quote, signInWithCode, sql } from "./support";
+
+/**
+ * Phase 7 design review (design-review.yml only; skipped everywhere else). Runs last, after the
+ * other specs have published their fabricated placeholder works.
+ *   P7-0: search, not-found, sign-in, the reader account, an image-only work and the admin area
+ *         of the current site.
+ *   P7-1: every specimen page (DESIGN_SPECIMENS=1 builds only), both languages and themes.
+ * Fabricated content and a generated placeholder image only; local stack only.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+const run = Date.now();
+const ADMIN = "test-results/design-review-admin.json";
+const imageOnly = { slug: `e2e-image-only-${run}`, title: "Placeholder image-only work", id: "" };
+
+test("P7-0: search, not found and the reader sign-in pages", async ({ browser }) => {
+  baselineOnly();
+  await captureBaseline(browser, "search-results", "/ne/search?q=placeholder");
+  await captureBaseline(browser, "search-no-results", "/ne/search?q=zzqxnothing");
+  await captureBaseline(browser, "not-found", "/ne/works/no-such-placeholder-work");
+  await captureBaseline(browser, "sign-in", "/ne/account/sign-in");
+  await captureBaseline(browser, "sign-up", "/ne/account/sign-up");
+});
+
+test("P7-0: the reader account (signed in as the test reader)", async ({ browser }) => {
+  baselineOnly();
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto("/en/account/sign-in");
+  const form = page.locator("form[data-ready]");
+  await form.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
+  await form.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
+  await form.locator('button[type="submit"]').click();
+  // The account may have been deleted by the C2 journey; then there is nothing to capture.
+  const signedIn = await page
+    .waitForURL(/\/en\/account(?:\?|$)/, { timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  test.skip(!signedIn, "The test reader account is not available in this run.");
+  const storageState = await context.storageState();
+  await context.close();
+  await captureBaseline(browser, "account", "/ne/account", { storageState });
+});
+
+async function save(page: Page) {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator("[data-testid=save-status]:visible")).toHaveText(/^Saved at /);
+}
+
+test("P7-0: an image-only work, and the admin area", async ({ page, context, browser }) => {
+  baselineOnly();
+  test.setTimeout(600_000);
+  page.on("dialog", (dialog) => void dialog.accept());
+  await signInWithCode(page);
+
+  // An image-only work (FR-07): a placeholder image with alt text, no text.
+  await page.goto("/admin/works/new");
+  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
+  await page.getByLabel("Form").selectOption("essay");
+  await page.getByLabel("Language of the text").selectOption("en");
+  await page.getByLabel("Title", { exact: true }).fill(imageOnly.title);
+  await page.getByLabel("Web address").fill(imageOnly.slug);
+  await page.getByRole("button", { name: "Create and open the editor" }).click();
+  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
+  imageOnly.id = new URL(page.url()).pathname.split("/").pop()!;
+
+  const file = `placeholder-image-only-${run}.jpg`;
+  await page.goto("/admin/media");
+  const upload = page.getByTestId("media-upload-form");
+  await expect(upload.getByRole("button", { name: "Upload" })).toBeEnabled();
+  await upload
+    .getByLabel("Belongs to")
+    .selectOption({ label: `${imageOnly.title} (${imageOnly.slug})` });
+  await upload
+    .getByLabel("Files")
+    .setInputFiles([
+      { name: file, mimeType: "image/jpeg", buffer: await photoLike(1600, 1000, "jpeg") },
+    ]);
+  await upload.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByTestId("upload-list").locator("li").first()).toHaveAttribute(
+    "data-phase",
+    "done",
+    { timeout: 120_000 },
+  );
+
+  await page.goto(`/admin/works/${imageOnly.id}`);
+  await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
+  await page.locator(".literary-editor-content:visible").click();
+  await page.getByRole("button", { name: "Image", exact: true }).click();
+  const panel = page.getByTestId("figure-panel");
+  await panel.getByRole("radio", { name: new RegExp(file) }).check();
+  await panel.getByLabel(/^Alternative text/).fill("Placeholder image: a generated test pattern.");
+  await panel.getByRole("button", { name: "Insert image" }).click();
+  await save(page);
+  await page.goto(`/admin/works/${imageOnly.id}/preview`);
+  await page.getByRole("button", { name: "Publish this version" }).click();
+  await expect(page).toHaveURL(/\?published=1$/);
+  expect(sql(`select status from public.works where id = ${quote(imageOnly.id)}`)).toBe(
+    "published",
+  );
+
+  await captureBaseline(browser, "image-only-work", `/en/works/${imageOnly.slug}`, {
+    measure: true,
+  });
+  await captureBaseline(browser, "writings-with-image-only", "/en/writings");
+  await captureBaseline(browser, "home-final", "/en");
+
+  // The admin area (English only), both themes.
+  mkdirSync("test-results", { recursive: true });
+  await context.storageState({ path: ADMIN });
+  for (const [name, path] of [
+    ["admin-dashboard", "/admin"],
+    ["admin-works", "/admin/works"],
+    ["admin-new-work", "/admin/works/new"],
+    ["admin-editor", `/admin/works/${imageOnly.id}`],
+    ["admin-media", "/admin/media"],
+    ["admin-collections", "/admin/collections"],
+    ["admin-comments", "/admin/comments"],
+    ["admin-analytics", "/admin/analytics"],
+    ["admin-trash", "/admin/trash"],
+  ] as const) {
+    await captureBaseline(browser, name, path, { storageState: ADMIN });
+  }
+});
+
+test("P7-1: every specimen page, both languages and themes", async ({ browser }) => {
+  test.skip(
+    !BASELINE || process.env.DESIGN_SPECIMENS !== "1",
+    "Specimens exist only in DESIGN_SPECIMENS=1 builds (design-review.yml).",
+  );
+  test.setTimeout(3_600_000);
+  for (const view of VIEWS) {
+    for (const lang of LANGS) {
+      for (const theme of THEMES) {
+        await shootUrl(browser, {
+          kind: "specimen",
+          name: view,
+          url: `/specimen/${lang}/${theme}/${view}`,
+          locale: lang,
+          theme,
+        });
+      }
+    }
+  }
+});

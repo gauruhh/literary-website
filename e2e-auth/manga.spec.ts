@@ -16,6 +16,7 @@ import {
 } from "../tests/support/manga-fixtures";
 import { buildPdf } from "../tests/support/media-fixtures";
 import { publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /**
  * Phase 3 M5 checkpoint 3 against the LOCAL stack: the HTML/SVG manga importer. Inert parsing
@@ -803,6 +804,11 @@ test.describe("with the admin session", () => {
       .analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 
+    // Phase 7 P7-0 (design-review workflow only): the manga reader, landing and catalogue.
+    await captureBaseline(browser, "manga-chapter", `/en/works/${work.slug}/four`);
+    await captureBaseline(browser, "manga-work", `/en/works/${work.slug}`);
+    await captureBaseline(browser, "manga-catalogue", "/en/manga");
+
     // Phase 4 AC: a manga chapter within the V1 limits for LCP and CLS (mobile, Slow 4G, 4x
     // CPU). JS (the reader) and fonts (the work's own approved fonts, D6) are this page's
     // content: reported, as on the PDF page.
@@ -1123,6 +1129,9 @@ test.describe("with the admin session", () => {
       .include("[data-testid=manga-reader]")
       .analyze();
     expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // Phase 7 P7-0 (design-review workflow only): image and PDF pages in the manga reader.
+    await captureBaseline(browser, "manga-image-pdf-pages", `/en/works/${work.slug}/five`);
 
     // Unpublishing revokes the image and PDF files on the next request.
     await page.goto(chapterUrl);

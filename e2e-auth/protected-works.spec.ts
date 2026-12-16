@@ -9,6 +9,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /*
  * Phase 5 C7: protected works, end to end against the LOCAL stack. The administrator publishes
@@ -186,6 +187,12 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
   await expect(reader.getByTestId("protected-locked")).toBeVisible();
   await expect(reader.locator("body")).not.toContainText(work.text);
   await axe(reader);
+  // Phase 7 P7-0 (design-review workflow only): the landing for visitors, the key form for a
+  // signed-in reader (before the key is entered: no text of the work is on either page).
+  await captureBaseline(browser, "protected-landing", `/en/works/${work.slug}`);
+  await captureBaseline(browser, "protected-key-form", new URL(reader.url()).pathname, {
+    storageState: await readerContext.storageState(),
+  });
 
   await enterKey(reader, KEY.toLowerCase());
   await expect(reader.getByTestId("key-message")).not.toBeEmpty();
