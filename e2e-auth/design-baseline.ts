@@ -26,6 +26,8 @@ type StorageState = BrowserContextOptions["storageState"];
 type Theme = "light" | "dark";
 
 export type ShotRecord = {
+  /** Fixed capture order when captures run side by side (the report sorts by it). */
+  seq?: number;
   kind: "baseline" | "specimen";
   name: string;
   url: string;
@@ -39,9 +41,19 @@ export type ShotRecord = {
   error?: string;
 };
 
-function record(entry: ShotRecord | { kind: "measure"; name: string; line: string }) {
+function record(
+  entry:
+    | ShotRecord
+    | { kind: "measure"; name: string; line: string }
+    | { kind: "expect"; name: string; count: number },
+) {
   mkdirSync(ROOT, { recursive: true });
   appendFileSync(REPORT, `${JSON.stringify(entry)}\n`);
+}
+
+/** The number of page states a capture set must contain (checked by the report). */
+export function recordExpected(name: "baseline" | "specimen", count: number) {
+  record({ kind: "expect", name, count });
 }
 
 /** Loads lazy content, waits for streamed listings and fonts. */
@@ -71,6 +83,8 @@ export async function shootUrl(
     theme: Theme;
     storageState?: StorageState;
     widths?: readonly number[];
+    /** Position in a fixed capture order, for captures that run side by side. */
+    seq?: number;
   },
 ) {
   const { kind, name, url, locale, theme } = options;
@@ -82,6 +96,7 @@ export async function shootUrl(
   });
   const page = await context.newPage();
   const entry: ShotRecord = {
+    ...(options.seq === undefined ? {} : { seq: options.seq }),
     kind,
     name,
     url,

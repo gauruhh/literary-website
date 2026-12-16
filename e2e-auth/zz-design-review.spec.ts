@@ -2,7 +2,13 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { photoLike } from "../tests/support/media-fixtures";
 import { LANGS, THEMES, VIEWS } from "../src/app/specimen/_specimen/content";
-import { BASELINE, baselineOnly, captureBaseline, shootUrl } from "./design-baseline";
+import {
+  BASELINE,
+  baselineOnly,
+  captureBaseline,
+  recordExpected,
+  shootUrl,
+} from "./design-baseline";
 import { env, quote, signInWithCode, sql } from "./support";
 
 /**
@@ -137,17 +143,30 @@ test("P7-1: every specimen page, both languages and themes", async ({ browser })
     "Specimens exist only in DESIGN_SPECIMENS=1 builds (design-review.yml).",
   );
   test.setTimeout(3_600_000);
-  for (const view of VIEWS) {
-    for (const lang of LANGS) {
-      for (const theme of THEMES) {
+  // Every page in every language and theme, in a fixed order. Each capture opens its own
+  // isolated browser context (shootUrl), so captures running side by side share no state; the
+  // sequence number lets the report restore this order, and the expected count lets it prove
+  // that nothing was left out.
+  const jobs = VIEWS.flatMap((view) =>
+    LANGS.flatMap((lang) => THEMES.map((theme) => ({ view, lang, theme }))),
+  );
+  recordExpected("specimen", jobs.length);
+  const workers = Math.max(1, Math.min(4, Number(process.env.DESIGN_SPECIMEN_WORKERS ?? 1) || 1));
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      while (next < jobs.length) {
+        const seq = next++;
+        const { view, lang, theme } = jobs[seq]!;
         await shootUrl(browser, {
           kind: "specimen",
           name: view,
           url: `/specimen/${lang}/${theme}/${view}`,
           locale: lang,
           theme,
+          seq,
         });
       }
-    }
-  }
+    }),
+  );
 });

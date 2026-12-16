@@ -8,10 +8,30 @@ name: Design review
 # also take screenshots in both languages and themes at 390, 820, 1440 and 3440 px, record axe
 # and overflow findings, and the specimens are captured last. Findings are recorded, not
 # asserted. Runs on design/** branches and on demand.
+#
+# Efficiency (owner, 2026-12-16), without reducing coverage:
+# - Push runs skip only pushes that change nothing but documentation (paths-ignore: docs/** and
+#   Markdown). Every other input that can affect appearance (source, styles, fonts, messages,
+#   public assets, scripts, fixtures, tests, configuration, lockfiles, workflows) still triggers
+#   the full run. A push that mixes documentation and code runs in full.
+# - A manual "specimens-only" scope reruns only the P7-1 specimen captures, for intermediate
+#   design iterations. It is labelled in the summary as NOT valid for acceptance: acceptance
+#   checkpoints always use the full scope. CI and Admin auth are unaffected by both settings.
+# - Specimens are captured in parallel browser contexts (DESIGN_SPECIMEN_WORKERS), each page in
+#   its own isolated context, with an ordered and completeness-checked report.
 on:
   push:
     branches: ["design/**"]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "full (acceptance) or specimens-only (intermediate design iterations)"
+        type: choice
+        options: [full, specimens-only]
+        default: full
 
 permissions:
   contents: read
@@ -32,6 +52,9 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3200
       DESIGN_SPECIMENS: "1"
       DESIGN_BASELINE: "1"
+      DESIGN_SPECIMEN_WORKERS: "2"
+      # Push runs are always full; only a manual run can choose specimens-only.
+      DESIGN_REVIEW_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'full' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -99,7 +122,13 @@ jobs:
       - name: Chromium suite with the P7-0 and P7-1 captures
         id: suite
         continue-on-error: true
-        run: npx playwright test -c playwright.auth.config.ts --project chromium
+        run: |
+          if [ "$DESIGN_REVIEW_SCOPE" = "specimens-only" ]; then
+            echo "::warning::Specimens-only run: no P7-0 baseline and no Chromium suite. Not valid for acceptance."
+            npx playwright test -c playwright.auth.config.ts --project chromium               e2e-auth/zz-design-review.spec.ts --grep "P7-1:"
+          else
+            npx playwright test -c playwright.auth.config.ts --project chromium
+          fi
 
       - name: Report and gallery
         if: always()
