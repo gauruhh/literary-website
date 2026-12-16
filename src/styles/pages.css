@@ -195,6 +195,30 @@
     }
   }
 
+  /* ── Recently published (/latest): every listed work as tiles, in a wrapping grid ─────── */
+
+  .tile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1rem;
+    margin-block-start: 1.5rem;
+  }
+  .tile-grid > li {
+    min-inline-size: 0;
+  }
+  @media (min-width: 48rem) {
+    .tile-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem 1.5rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .tile-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2.5rem clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    }
+  }
+
   /* ── Home: the author's favourites (D3) ─────────────────────────────────────────────── */
 
   .favourites {

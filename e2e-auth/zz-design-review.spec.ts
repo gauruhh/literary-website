@@ -133,6 +133,9 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
   await captureBaseline(browser, "collections-index", "/ne/collections");
   await captureBaseline(browser, "search-start", "/en/search");
   await captureBaseline(browser, "search-filtered", "/ne/search?q=placeholder&show=poetry");
+  // P7-4 acceptance: Recently published, all forms and one form.
+  await captureBaseline(browser, "latest", "/ne/latest");
+  await captureBaseline(browser, "latest-filtered", "/en/latest?show=manga");
 
   // The admin area (English only), both themes.
   mkdirSync("test-results", { recursive: true });

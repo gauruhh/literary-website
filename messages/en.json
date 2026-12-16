@@ -354,5 +354,14 @@
     "title": "Collections & Series",
     "intro": "Collections and series of works, by form.",
     "empty": "No collections or series have been published yet."
+  },
+  "Latest": {
+    "title": "Recently published",
+    "intro": "Every published work, newest first.",
+    "filter": "Filter by form",
+    "all": "All",
+    "empty": "Nothing has been published yet.",
+    "emptyForm": "Nothing has been published in this form yet.",
+    "showAll": "Show all works"
   }
 }

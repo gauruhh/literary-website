@@ -409,3 +409,15 @@
 | 294 | `CollectionsIndex.title` | Collections & Series | सङ्ग्रह र शृङ्खला |  |
 | 295 | `CollectionsIndex.intro` | Collections and series of works, by form. | विधा अनुसार राखिएका सङ्ग्रह र शृङ्खला। |  |
 | 296 | `CollectionsIndex.empty` | No collections or series have been published yet. | अहिलेसम्म कुनै सङ्ग्रह वा शृङ्खला प्रकाशित भएको छैन। |  |
+
+## Latest
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 297 | `Latest.title` | Recently published | भर्खरै प्रकाशित |  |
+| 298 | `Latest.intro` | Every published work, newest first. | सबै प्रकाशित रचना, नयाँदेखि पुरानोसम्म। |  |
+| 299 | `Latest.filter` | Filter by form | विधा अनुसार छान्नुहोस् |  |
+| 300 | `Latest.all` | All | सबै |  |
+| 301 | `Latest.empty` | Nothing has been published yet. | अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+| 302 | `Latest.emptyForm` | Nothing has been published in this form yet. | यो विधामा अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+| 303 | `Latest.showAll` | Show all works | सबै रचना देखाउनुहोस् |  |

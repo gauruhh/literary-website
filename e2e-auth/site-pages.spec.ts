@@ -17,6 +17,8 @@ import { quote, signInWithCode, sql } from "./support";
  *   in the sitemap in both languages.
  * - Search filters: show and language narrow the results; unknown values read as "all";
  *   axe is clean with filters applied.
+ * - Recently published: the home page's "View all" leads to it; every listed work, newest
+ *   first; the form filter; a protected work shows only its catalogue fields; in the sitemap.
  */
 
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1920];
@@ -29,6 +31,8 @@ const PAGES = [
   "/en/manga",
   "/ne/collections",
   "/en/collections",
+  "/ne/latest",
+  "/en/latest?show=manga",
   "/en/search",
   "/ne/search?q=placeholder&show=poetry",
 ];
@@ -251,4 +255,77 @@ test("search filters narrow the results; unknown values read as all; axe is clea
   await page.goto("/en/search?show=poetry");
   await expect(page.getByTestId("search-start")).toBeVisible();
   await expect(page.getByTestId("search-count")).toHaveCount(0);
+});
+
+test("recently published: from the home page, newest first, filtered, protected works locked", async ({
+  page,
+  request,
+}) => {
+  // The home page's "View all" leads here, not to search.
+  await page.goto("/en");
+  const viewAll = page.getByTestId("home-recent").getByRole("link", { name: "View all" });
+  await expect(viewAll).toHaveAttribute("href", "/en/latest");
+  await viewAll.click();
+  await expect(page).toHaveURL(/\/en\/latest$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Recently published" })).toBeVisible();
+  await expect(
+    page.getByTestId("latest-filter").getByRole("link", { name: "All" }),
+  ).toHaveAttribute("aria-current", "true");
+
+  // Every listed work (more than the home page's four), newest first.
+  const tiles = page.getByTestId("latest-works").getByTestId("work-tile");
+  const slugs = async () =>
+    (
+      await tiles
+        .locator("a.card-link")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")))
+    ).map((href) => href!.split("/works/")[1]!);
+  const all = await slugs();
+  expect(all.length).toBeGreaterThan(4);
+  expect(new Set(all).size).toBe(all.length);
+  const dates = sql(
+    `select string_agg(to_char(published_at, 'YYYY-MM-DD"T"HH24:MI:SS.US'), ',' order by array_position(array[${all
+      .map((slug) => quote(slug))
+      .join(
+        ",",
+      )}]::text[], slug)) from public.works where slug in (${all.map((slug) => quote(slug)).join(",")})`,
+  ).split(",");
+  expect(dates).toHaveLength(all.length);
+  expect([...dates].sort().reverse()).toEqual(dates);
+  for (const tile of await tiles.all()) {
+    expect(await tile.locator("img, .work-tile-type").count()).toBeGreaterThan(0);
+  }
+
+  // A protected work: its catalogue fields and the lock only (C7).
+  const locked = tiles.filter({ has: page.getByTestId("protected-badge") });
+  expect(await locked.count()).toBeGreaterThan(0);
+  for (const tile of await locked.all()) {
+    await expect(tile.locator("img")).toHaveCount(0);
+    await expect(tile).not.toContainText(/min read/);
+  }
+  expect(await page.content()).not.toContain("Placeholder body zqlocked");
+
+  // The form filter keeps the order and shows one form only; axe is clean, in both languages.
+  await page.getByTestId("latest-filter").getByRole("link", { name: "Poetry" }).click();
+  await expect(page).toHaveURL(/\/en\/latest\?show=poetry$/);
+  const poems = await slugs();
+  expect(poems.length).toBeGreaterThan(0);
+  expect(all.filter((slug) => poems.includes(slug))).toEqual(poems);
+  for (const kicker of await tiles.locator(".card-kicker").allTextContents()) {
+    expect(kicker).toMatch(/^Poetry/);
+  }
+  expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations).toEqual([]);
+  await page.goto("/ne/latest");
+  await expect(page.getByRole("heading", { level: 1, name: "भर्खरै प्रकाशित" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations).toEqual([]);
+
+  // Unknown values read as "all"; a filtered view points to the page itself; in the sitemap.
+  const unknown = await page.goto("/en/latest?show=collections");
+  expect(unknown?.status()).toBe(200);
+  expect(await slugs()).toEqual(all);
+  await page.goto("/en/latest?show=manga");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en\/latest$/);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("/ne/latest</loc>");
+  expect(sitemap).toMatch(/hreflang="en" href="[^"]*\/en\/latest"/);
 });

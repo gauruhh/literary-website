@@ -713,6 +713,54 @@ test.describe("with the admin session", () => {
     await visitorContext.close();
   });
 
+  test("cards show the cover through the media route only, and lose it when unpublished (P7-4)", async ({
+    page,
+    browser,
+  }) => {
+    // The cover set above, on the Recently published tiles (all forms, and the work's form).
+    const forms: Record<string, string> = {
+      poem: "poetry",
+      story: "stories",
+      manga: "manga",
+      illustrated: "manga",
+    };
+    const form =
+      forms[sql(`select kind from public.works where id = ${quote(work.id)}`)] ?? "writings";
+    const served = state.photo.variants.map((variant) => `/media/${variant.id}`);
+    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await visitorContext.newPage();
+    const tile = visitor
+      .getByTestId("work-tile")
+      .filter({ has: visitor.locator(`a[href$="/works/${work.slug}"]`) });
+    for (const path of ["/en/latest", `/ne/latest?show=${form}`]) {
+      await visitor.goto(path);
+      const img = tile.locator("img");
+      await expect(img).toHaveCount(1);
+      expect(served).toContain(await img.getAttribute("src"));
+      for (const candidate of (await img.getAttribute("srcset"))!.split(", ")) {
+        expect(served).toContain(candidate.split(" ")[0]);
+      }
+      await img.scrollIntoViewIfNeeded(); // tiles load their covers lazily
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+        .toBeGreaterThan(0);
+      // The original is never named, on any page that lists the work.
+      expect(await visitor.content()).not.toContain(state.photo.id);
+    }
+    expect((await anonymous(`/media/${state.photo.id}`)).status).toBe(404);
+
+    // Unpublished: the card is gone at once and every copy it showed is refused.
+    await setPublished(page, false);
+    await visitor.goto("/en/latest");
+    await expect(visitor.getByTestId("latest")).toBeVisible();
+    await expect(tile).toHaveCount(0);
+    for (const src of served) expect((await anonymous(src)).status, src).toBe(404);
+    await setPublished(page, true);
+    await visitor.goto("/en/latest");
+    await expect(tile.locator("img")).toHaveCount(1);
+    await visitorContext.close();
+  });
+
   test("PDF downloads (FR-11): off by default, enforced by the media route, audited", async ({
     page,
     browser,

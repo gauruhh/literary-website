@@ -40,7 +40,7 @@ export async function HomeCatalogue() {
           <SectionHead
             id="recent"
             action={
-              <Link href="/search" className="text-link">
+              <Link href="/latest" className="text-link">
                 {t("viewAll")}
                 <Icon name="right" className="site-icon" />
               </Link>

@@ -203,6 +203,7 @@ test.describe("responsive layout (FR-20)", () => {
     "/ne/writings",
     "/en/manga",
     "/ne/collections",
+    "/en/latest",
   ]) {
     test(`${path} has no horizontal overflow`, async ({ page }) => {
       await page.goto(path);
