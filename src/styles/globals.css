@@ -462,12 +462,19 @@
       float: right;
       clear: right;
       inline-size: 15rem;
-      margin-inline-end: -18rem;
+      /* The note floats inside a paragraph, which keeps the prose measure (40rem) inside the
+         46rem reading column: it moves out by that difference too, so it sits in the margin,
+         clear of the column. */
+      margin-inline-end: calc(-18rem - (var(--width-reading) - var(--prose-measure)));
       margin-block: 0.25rem;
       font-size: 0.85rem;
       line-height: 1.5;
       color: var(--ink-muted);
       white-space: normal;
+    }
+    /* Verse, figures and other full-column blocks already reach the column edge. */
+    .literary-text > :is(.doc-verse, .doc-figure, .doc-dedication) .doc-sidenote {
+      margin-inline-end: -18rem;
     }
   }
 
