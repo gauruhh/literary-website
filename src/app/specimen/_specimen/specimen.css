@@ -1913,3 +1913,116 @@
   outline: 2px solid var(--focus, currentColor);
   outline-offset: 2px;
 }
+
+/* ── P7-1 refinements: reference gaps closed after the first review ─────────────────────── */
+
+/* Writing page: "From [collection]" under the byline, "Part of a collection" at the end. */
+.sp-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.35rem;
+}
+.sp-part-of {
+  margin-block-start: 1.5rem;
+}
+.sp-part-of-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  text-decoration: none;
+}
+.sp-part-of-link:hover .sp-part-of-title {
+  text-decoration: underline;
+}
+.sp-part-of-title {
+  display: block;
+  font-size: 1.25rem;
+}
+
+/* Sign-up: the password rules as a list, linked to the field. */
+.sp-rules {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+  list-style: none;
+}
+.sp-rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sp-rules li::before {
+  content: "";
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.sp-rules:lang(ne) {
+  font-size: 0.9375rem;
+}
+
+/* Account: the reader's card above the sections, icons in the section list. */
+.sp-account-side {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+.sp-account-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+.sp-account-card strong,
+.sp-account-card .sp-meta {
+  display: block;
+}
+.sp-account-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.sp-profile-picture {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+/* Signed-in header: the avatar replaces the account icon. */
+.sp-avatar-sm {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  font-size: 0.875rem;
+}
+
+/* Not found: a small icon and number, as in the reference. */
+.sp-not-found-icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--muted);
+}
+.sp-not-found > .sp-meta {
+  margin-block: 0.25rem 0.5rem;
+}
+
+@media (max-width: 47.99rem) {
+  .sp-account {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .sp-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

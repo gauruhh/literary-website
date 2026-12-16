@@ -13,6 +13,7 @@ import {
   byForm,
   num,
   strings,
+  type Collection,
   type Form,
   type View,
   type Work,
@@ -88,7 +89,17 @@ const proseDoc = (paragraphs: string[], note = false): LiteraryDoc => ({
 
 const work = (slug: string): Work => WORKS.find((w) => w.slug === slug)!;
 
-function WorkHeader({ w, ctx, translation }: { w: Work; ctx: Ctx; translation?: ReactNode }) {
+function WorkHeader({
+  w,
+  ctx,
+  translation,
+  collection,
+}: {
+  w: Work;
+  ctx: Ctx;
+  translation?: ReactNode;
+  collection?: Collection;
+}) {
   const t = strings(ctx.lang);
   return (
     <header className="sp-work-head">
@@ -105,6 +116,15 @@ function WorkHeader({ w, ctx, translation }: { w: Work; ctx: Ctx; translation?: 
       <p className="sp-meta">
         {w.date[ctx.lang]} · {workMeta(w, ctx, false)}
       </p>
+      {collection ? (
+        <p className="sp-meta sp-from">
+          <Icon name="book" />
+          {t.fromCollection}{" "}
+          <a href={href(ctx, "collection")} lang={collection.lang}>
+            {collection.title}
+          </a>
+        </p>
+      ) : null}
       {translation}
       <span className="sp-rule-short" />
     </header>
@@ -490,10 +510,11 @@ function Figure({ ctx, caption = true }: { ctx: Ctx; caption?: boolean }) {
 
 function Writing({ ctx }: { ctx: Ctx }) {
   const w = work("placeholder-writing-one");
+  const notes = COLLECTIONS.find((c) => c.form === "writings")!;
   return (
     <>
       <article className="sp-reading">
-        <WorkHeader w={w} ctx={ctx} />
+        <WorkHeader w={w} ctx={ctx} collection={notes} />
         <div className="sp-text">
           <LiteraryText
             doc={proseDoc(PROSE_EN.slice(0, 2), true)}
@@ -513,7 +534,14 @@ function Writing({ ctx }: { ctx: Ctx }) {
           <LiteraryText doc={proseDoc(PROSE_NE)} lang="ne" labels={labels(ctx)} idPrefix="c-" />
         </div>
       </article>
-      <Ending ctx={ctx} form="writings" current={w.slug} guestPrompt series={false} />
+      <Ending
+        ctx={ctx}
+        form="writings"
+        current={w.slug}
+        guestPrompt
+        series={false}
+        partOf={notes}
+      />
     </>
   );
 }
@@ -788,7 +816,7 @@ function Protected({ ctx }: { ctx: Ctx }) {
           {t.signInToUnlock}
         </a>
         <p className="sp-meta">
-          {t.newHere} <a href={href(ctx, "sign-in")}>{t.createAccount}</a>
+          {t.newHere} <a href={href(ctx, "sign-up")}>{t.createAccount}</a>
         </p>
       </div>
       <p className="sp-elsewhere">
@@ -838,7 +866,72 @@ function SignIn({ ctx }: { ctx: Ctx }) {
         </button>
         <hr />
         <p className="sp-meta">
-          {t.newHere} <a href={href(ctx, "sign-in")}>{t.createAccount}</a>
+          {t.newHere} <a href={href(ctx, "sign-up")}>{t.createAccount}</a>
+        </p>
+        <p className="sp-meta">
+          <a href={href(ctx, "home")}>{t.continueGuest}</a>
+        </p>
+      </form>
+    </section>
+  );
+}
+
+function SignUp({ ctx }: { ctx: Ctx }) {
+  const t = strings(ctx.lang);
+  return (
+    <section className="sp-wide sp-auth">
+      <div className="sp-auth-intro">
+        <p className="sp-display-2">
+          {t.authIntro}
+          <br />
+          <em>{t.authIntro2}</em>
+        </p>
+        <p className="sp-meta">{t.publicReading}</p>
+      </div>
+      <form className="sp-auth-form" action={href(ctx, "account")}>
+        <h1 className="sp-display-2">{t.signUpTitle}</h1>
+        <p className="sp-meta">{t.signUpText}</p>
+        <label>
+          <span>{t.displayName}</span>
+          <input
+            type="text"
+            name="displayName"
+            autoComplete="nickname"
+            aria-describedby="su-name"
+          />
+        </label>
+        <p id="su-name" className="sp-meta">
+          {t.displayNameHint}
+        </p>
+        <label>
+          <span>{t.email}</span>
+          <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
+        </label>
+        <label>
+          <span>{t.password}</span>
+          <span className="sp-password">
+            <input
+              type="password"
+              name="password"
+              autoComplete="new-password"
+              aria-describedby="su-rules"
+            />
+            <button type="button" className="sp-tool" aria-label={t.show}>
+              <Icon name="eye" />
+            </button>
+          </span>
+        </label>
+        <ul id="su-rules" className="sp-rules">
+          {t.passwordRules.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+        <button type="submit" className="sp-button sp-button-block">
+          {t.signUpTitle} <Icon name="right" />
+        </button>
+        <hr />
+        <p className="sp-meta">
+          {t.haveAccount} <a href={href(ctx, "sign-in")}>{t.signIn}</a>
         </p>
         <p className="sp-meta">
           <a href={href(ctx, "home")}>{t.continueGuest}</a>
@@ -850,34 +943,60 @@ function SignIn({ ctx }: { ctx: Ctx }) {
 
 function Account({ ctx }: { ctx: Ctx }) {
   const t = strings(ctx.lang);
-  const sections = [t.profile, t.preferences, t.protectedWorks, t.security, t.privacy];
+  const sections = [
+    [t.profile, "user"],
+    [t.preferences, "list"],
+    [t.protectedWorks, "lock"],
+    [t.security, "eye"],
+    [t.privacy, "info"],
+  ] as const;
+  const name = ctx.lang === "ne" ? "नमुना पाठक" : "Placeholder reader";
   return (
     <section className="sp-wide sp-account">
-      <nav className="sp-account-nav" aria-label={t.account}>
-        <ul>
-          {sections.map((s, i) => (
-            <li key={s}>
-              <a href={href(ctx, "account")} aria-current={i === 0 ? "page" : undefined}>
-                {s}
+      <div className="sp-account-side">
+        <div className="sp-account-card">
+          <span className="sp-avatar" aria-hidden="true">
+            R
+          </span>
+          <span>
+            <strong>{name}</strong>
+            <span className="sp-meta">{t.personalAccount}</span>
+          </span>
+        </div>
+        <nav className="sp-account-nav" aria-label={t.account}>
+          <ul>
+            {sections.map(([s, icon], i) => (
+              <li key={s}>
+                <a href={href(ctx, "account")} aria-current={i === 0 ? "page" : undefined}>
+                  <Icon name={icon} />
+                  {s}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={href(ctx, "home")}>
+                <Icon name="left" />
+                {t.signOut}
               </a>
             </li>
-          ))}
-        </ul>
-      </nav>
+          </ul>
+        </nav>
+      </div>
       <div className="sp-account-main">
         <h1 className="sp-display-2">{t.profile}</h1>
         <div className="sp-profile">
-          <span className="sp-avatar sp-avatar-lg" aria-hidden="true">
-            R
-          </span>
+          <div className="sp-profile-picture">
+            <span className="sp-avatar sp-avatar-lg" aria-hidden="true">
+              R
+            </span>
+            <button type="button" className="sp-button sp-button-quiet">
+              {t.changePicture}
+            </button>
+          </div>
           <form className="sp-auth-form sp-plain-form">
             <label>
               <span>{t.displayName}</span>
-              <input
-                type="text"
-                name="name"
-                defaultValue={ctx.lang === "ne" ? "नमुना पाठक" : "Placeholder reader"}
-              />
+              <input type="text" name="name" defaultValue={name} />
             </label>
             <label>
               <span>{t.email}</span>
@@ -897,7 +1016,8 @@ function NotFound({ ctx }: { ctx: Ctx }) {
   const t = strings(ctx.lang);
   return (
     <section className="sp-reading sp-not-found">
-      <p className="sp-hero-title" aria-hidden="true">
+      <Icon name="book" className="sp-not-found-icon" />
+      <p className="sp-meta" aria-hidden="true">
         {num(404, ctx.lang)}
       </p>
       <h1 className="sp-display-2">{t.notFound}</h1>
@@ -1164,6 +1284,8 @@ export function SpecimenView({ view, ctx }: { view: View; ctx: Ctx }) {
       return <Protected ctx={ctx} />;
     case "sign-in":
       return <SignIn ctx={ctx} />;
+    case "sign-up":
+      return <SignUp ctx={ctx} />;
     case "account":
       return <Account ctx={ctx} />;
     case "not-found":

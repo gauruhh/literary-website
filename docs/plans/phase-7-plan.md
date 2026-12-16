@@ -301,8 +301,13 @@ completion, and D8 and D9 if approved as routes (no migration, but new routes).
      - `summary.md` lists axe findings, overflow, font bytes and lab timings.
   2. **Locally (optional; about 1 GB of RAM while running):**
      - stop the usual dev server first, as only one may run;
-     - in PowerShell: `$env:DESIGN_SPECIMENS = "1"; npm run dev`;
-     - open `http://localhost:3000/specimen` for the index of every page, language and theme;
+     - in **one** PowerShell window (the variable applies only to that window):
+       `$env:DESIGN_SPECIMENS = "1"` and then `npm.cmd run dev`;
+     - open `http://localhost:3000/specimen` (no language prefix) for the index of every page,
+       language and theme;
+     - `/ne/specimen` is always 404. If the browser still lands there, it remembered a redirect
+       from a server started without the flag: use a private window or a hard reload
+       (Ctrl+Shift+R);
      - the header's theme and language buttons switch between specimen pages;
      - resize the window, or use the browser's device toolbar, for mobile and tablet;
      - stop with Ctrl+C, then close PowerShell or run `Remove-Item Env:DESIGN_SPECIMENS`.

@@ -163,8 +163,21 @@ export function Header({ ctx, view, active }: { ctx: Ctx; view: View; active?: F
           >
             <Icon name={ctx.theme === "light" ? "moon" : "sun"} />
           </a>
-          <a className="sp-tool" href={href(ctx, "account")} aria-label={t.account}>
-            <Icon name="user" />
+          <a
+            className="sp-tool"
+            href={href(ctx, "account")}
+            aria-label={t.account}
+            aria-current={view === "account" ? "page" : undefined}
+          >
+            {view === "account" ? (
+              // Signed-in state (the reference's avatar placement): the reader's picture, here a
+              // placeholder initial, replaces the account icon.
+              <span className="sp-avatar sp-avatar-sm" aria-hidden="true">
+                R
+              </span>
+            ) : (
+              <Icon name="user" />
+            )}
           </a>
         </div>
       </div>
@@ -502,12 +515,14 @@ export function Ending({
   current,
   guestPrompt = false,
   series = true,
+  partOf,
 }: {
   ctx: Ctx;
   form: Form;
   current: string;
   guestPrompt?: boolean;
   series?: boolean;
+  partOf?: Collection;
 }) {
   const t = strings(ctx.lang);
   const others = WORKS.filter((w) => w.form === form && w.slug !== current && !w.imageOnly).slice(
@@ -605,6 +620,23 @@ export function Ending({
               </a>
             </div>
           </nav>
+        ) : null}
+        {partOf ? (
+          <aside className="sp-part-of" aria-labelledby="sp-part-of-h">
+            <p id="sp-part-of-h" className="sp-kicker">
+              {t.partOf}
+            </p>
+            <a href={href(ctx, "collection")} className="sp-part-of-link">
+              <Icon name="book" />
+              <span>
+                <span className="sp-part-of-title" lang={partOf.lang}>
+                  {partOf.title}
+                </span>
+                <span className="sp-meta">{t.viewCollection}</span>
+              </span>
+              <Icon name="arrow" className="sp-arrow" />
+            </a>
+          </aside>
         ) : null}
       </div>
       {others.length > 0 ? (

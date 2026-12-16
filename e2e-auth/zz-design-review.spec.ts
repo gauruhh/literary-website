@@ -35,12 +35,13 @@ test("P7-0: the reader account (signed in as the test reader)", async ({ browser
   const page = await context.newPage();
   await page.goto("/en/account/sign-in");
   const form = page.locator("form[data-ready]");
+  await expect(form).toBeVisible();
   await form.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
   await form.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
   await form.locator('button[type="submit"]').click();
-  // The account may have been deleted by the C2 journey; then there is nothing to capture.
+  // The reader's saved interface language decides /ne or /en (as in analytics.spec.ts).
   const signedIn = await page
-    .waitForURL(/\/en\/account(?:\?|$)/, { timeout: 15_000 })
+    .waitForURL(/\/(ne|en)\/account(?:\?|$)/, { timeout: 15_000 })
     .then(() => true)
     .catch(() => false);
   test.skip(!signedIn, "The test reader account is not available in this run.");
