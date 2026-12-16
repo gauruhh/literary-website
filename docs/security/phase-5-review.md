@@ -188,7 +188,11 @@ remain open and are release gates.
      - Batch A renders nothing on that page. It does load the shared stylesheet, which now
        includes the reading-page styles.
      - No trace was kept (the retry passed). Cause not established.
-     - Treated as a **new Firefox defect, open**, until the next runs show whether it repeats.
+     - Tracked separately as **finding 11** (below), at the owner's request.
+   - **Docs push 7127edd (same code as 9b30b95):** CI 49893761965 had no flaky test (341
+     passed). Admin auth 49893762079: Chromium and WebKit 188 passed, 8 skipped; Firefox
+     crashed at `reader-account.spec.ts:87` again (18 passed, 1 failed, 3 skipped, **8 did not
+     run**), so the crash moved back from C2 to the first account page on unchanged code.
    - **Root cause: not established.** Why the first account page was struck three times in a
      row is not known.
      P7-4 changes nothing on the account pages except the shared stylesheet and the footer's
@@ -212,6 +216,15 @@ remain open and are release gates.
     not the chapter: a comment attached by a direct API request to an unpublished chapter of a
     readable work would be visible. The application never sets `section_id`; it needs the
     chapter's UUID and reveals no chapter content. Carried to the Phase 8 security review.
+11. **Firefox crash in the admin sign-in accessibility scan (new 2026-12-17, open, pending
+    diagnosis).** Separate from finding 7 (owner, 2026-12-17).
+    - **Seen once:** CI 49885743603 on 9b30b95, unauthenticated E2E job, `e2e/admin.spec.ts:122`.
+      The crash came in `frame.evaluate` (axe's analysis) after the sign-in form was ready:
+      "Page crashed". The configured retry passed, so the job showed it as flaky.
+    - **Not seen:** in the 15 CI runs before it, nor in CI 49893761965 on 7127edd (same code).
+    - **Evidence:** the job log only; no trace was kept (the retry passed), no browser output.
+    - **Status:** cause not established; it is not classed as resolved because a retry
+      passed. The diagnosis is in the P7-5 Batch A correction report.
 
 ## 3. Open items (not passed)
 

@@ -360,6 +360,29 @@ any literary content:
   Required checks green except Firefox (finding 7 at C2, and a new flaky Firefox crash in
   the E2E job). A cosmetic fix (fed3994) waits for the next push. Batches B and C wait for the
   owner's approval.
+- **Owner's Batch A review (2026-12-17): Batch A pending final acceptance; limited corrections
+  authorised.** Decisions:
+  - **D5 placement confirmed:** a complete chaptered work has its ending, Read next, reactions
+    and comments on the final chapter; ongoing or not set keeps them on the work's page;
+    intermediate chapters carry navigation only; standalone works keep their ending; never
+    two engagement sections for one work; behaviour before the migration unchanged.
+  - **Comments:** the guest field and the readers' form go above the comments. Order:
+    literary ending, closing mark, Read next, reactions, write a comment, the comments. The
+    guest prompt stays interaction-based.
+  - **Dates:** "16 Dec 2026" and "१६ डिसेम्बर २०२६" on every reader-facing surface.
+  - **Read next:** each work offered once when it is in several series or collections (each
+    keeps its link to all its works); series and collection names keep the author's letter
+    case, never capitals.
+  - **Screenshots:** the existing design-review-batch upload (about 4 MB, kept 2 days, same
+    300 MB check) is approved for the corrected pages; no other upload. Evidence is saved in
+    the Batch A review folder on the owner's laptop.
+  - **Baseline:** between 3dc40d4 and the accepted 49a96db only the Author Studio editor
+    changed (`src/features/editor/LiteraryEditor.tsx`; verified with `git diff --stat`), so
+    the existing "before" screenshots stand.
+  - **Performance:** exact bytes measured in GitHub Actions (or one local build at a time),
+    never by raising a limit.
+  - **Firefox:** finding 7 stays open; the admin sign-in scan crash is tracked separately
+    (`docs/security/phase-5-review.md`, finding 11).
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

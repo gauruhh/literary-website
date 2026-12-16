@@ -70,3 +70,56 @@
 6. Regenerate the types from the project and compare them with the committed
    `database.types.ts`. They are expected to match, because CI's Database workflow diffs them
    against the local stack.
+
+## Owner's questions (2026-12-17): what the sections above do not cover
+
+The migration file is unchanged (SHA-256 above).
+
+1. **Why 17 must come first (adds to N1).** Migration 18 redefines `audit_work_settings()` and
+   recreates the `works_settings_audit` trigger with migration 17's keys plus `completion`.
+   `featured_rank` exists since migration 3, so 18 alone would apply without error. The danger
+   is the order afterwards: applying 17 **after** 18 would redefine the function and trigger
+   without `completion`, and status changes would stop being audited, silently. In order
+   (17, then 18) both sets of keys are kept; pgTAP 180 checks this on the CI stack.
+2. **Complete → ongoing or not set.** Nothing is stored on the chapters. The status is read
+   from the catalogue when a page is rendered, and the save action expires the catalogue and
+   the work's pages. So the ending returns to the work's page, the final chapter carries
+   navigation only again, and the label changes or disappears. Each change is one audit row
+   (old and new value, the administrator); saving the same value adds none.
+3. **A new chapter on a complete work.**
+   - The status never changes by itself (Q5); it stays "complete" until the author changes it.
+   - "Final" means the last **published** chapter (the chapter list is read with the public
+     client, so drafts are not in it).
+   - Publishing a new chapter therefore makes it the final chapter, with the ending, and the
+     previous final chapter shows navigation only. A draft chapter changes nothing.
+   - If the work is in fact continuing, the author sets "Ongoing".
+4. **Reactions and comments when the ending moves.**
+   - Both belong to the work (`work_id`), never to a page or chapter. The application never
+     writes `section_id` (finding 10).
+   - Moving the ending moves where they are shown, not the data: the same counts and the same
+     comments appear on the final chapter or on the work's page.
+   - Nothing is copied, merged or deleted, and moderation states are unchanged. There is
+     never a second engagement section for one work.
+5. **Before 17, between 17 and 18, after 18** (the Batch A code):
+
+   | State | Catalogue | Reading pages | Admin control |
+   |---|---|---|---|
+   | Before 17 (the dev project today) | No `completion` | Today's placement, no label | A note: available once migration 18 is applied |
+   | Between 17 and 18 | Still no `completion` | Same | Same; the action maps the missing function (`PGRST202`) to the same note |
+   | After 18 | `completion` returned | As decided (D5 placement) | The select works |
+
+   - **After 18:** tested end to end on the CI stack, where both are applied.
+   - **Before 18:** covered by unit tests (`catalogue.test.ts`: no column means not set). It is
+     not exercised end to end, because CI always applies every migration and the dev project
+     may not be used for page checks.
+6. **Recovery.**
+   - **To withdraw D5 after applying,** in reverse order (file header):
+     1. drop the two `set_work_completion` functions;
+     2. recreate `catalogue_works` from migration 14 (migration 17 does not change it);
+     3. restore `audit_work_settings()` and the trigger from migration 17;
+     4. drop `works.completion`.
+   - **What is lost:** the recorded statuses. Their audit rows stay.
+   - **Code:** no change needed; the pages fall back to "not set" automatically.
+   - **Backups:** take the pre-migration Backup first (Backup 49803667549 only if the dev
+     project has not changed since), and a post-migration Backup after.
+   - **Unaffected:** reactions, comments, works and chapters, in every case.
