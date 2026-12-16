@@ -236,7 +236,36 @@ The **Impact** column says what a page needs:
 | O17 | `fetchpriority` for a leading figure | LCP of image-only works | None | Lab LCP before and after |
 | O18 | Figure spacing on the text rhythm; captions kept with images in print | Consistency | None | Screenshots |
 
-## 10. Decisions for the owner (open)
+## 9a. Owner's artistic decisions (2026-12-16)
+
+The owner **approved the established literary design direction, subject to final technical
+verification.** Formal P7-0/P7-1 acceptance and P7-2 authorisation remain pending.
+
+| # | Decision |
+|---|---|
+| D1 | **Gelasio** for English. **Noto Serif Devanagari** is kept for Nepali |
+| D2 | **Open.** The temporary branding (placeholder ring, "Untitled") stays until the owner supplies the original artwork and the final name |
+| D3, D5, D9, D10 | **Desired features**, to be assessed and planned (`phase-7-feature-proposals.md`). No migration and no production feature is authorised |
+| D4 | The five reaction emoji are kept: ❤️ 💔 🤔 ✨ 🥹 |
+| D6 | Original artwork is unchanged in both themes |
+| D7 | The email-correction experience is approved, subject to the existing authentication safeguards: the anti-enumeration message and rate limits stay unchanged |
+| D8 | **Desired**, but the informational content and new routes need approval. No invented legal text and no dead links: the items stay unlinked until then |
+| D11 | Subject to the final bilingual wording review |
+| D12 | **Option B:** English prose 21 px on desktop and 18 px on phones; prose measure 40 rem on desktop. The Nepali optical-size adjustment is kept (22 px desktop, 19 px phones) |
+| Scales | The **compact browsing scale** is approved. **Work titles** start at 44 px on desktop and 30 px on phones. Verse keeps its wider column, authored whitespace, line breaks and Unicode text exactly |
+| Colour | Signature scarlet **#FF0018** and the accessible interface variants (#C8001A light, #FF5A66 dark; scarlet never for body-size text on paper) are approved |
+| Structure | The approved navigation, the four literary category icons and the Option C footer are kept |
+
+**Minor refinements at professional discretion.** These are applied inside the relevant
+implementation milestones, not in another specimen iteration, and never change the direction or
+any literary content:
+- fewer redundant tracked-capital labels;
+- less repetitive dotted metadata;
+- the scarlet vertical bar mainly for the home favourites;
+- a visually quieter translation line that keeps its accessible name and meaning;
+- consistent typography, spacing and alignment on desktop and phones.
+
+## 10. Decisions for the owner (as presented; see 9a for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:
 **CSS** (styling only), **logic** (app behaviour, no database change), **feature** (new data,
@@ -358,11 +387,11 @@ current results are reviewed, so the screenshot workflow is not re-run for each 
 
 | Milestone | Content |
 |---|---|
-| P7-0 ✓, P7-1 ✓ | This checkpoint |
-| P7-2 Foundations | Tokens, fonts (D1), icons, O1–O9 |
+| P7-0 ✓, P7-1 ✓ | This checkpoint (direction approved 2026-12-16; formal acceptance pending final verification) |
+| P7-2 Foundations | Tokens, the two type scales (D12), fonts (D1), icons, O1–O9 |
 | P7-3 Shared chrome | Header, footer (D2, D8), buttons, cards, empty states (O11) |
-| P7-4 Catalogues and home | Latest-work rule, catalogues, collections, search filters (D10), home (D3) |
-| P7-5 Reading | Poem, story, chapter, essay, figures (O14, O17, O18), translation line (O15), endings (D4, D5), continue reading, print (O12) |
+| P7-4 Catalogues and home | Latest-work rule, catalogues, collection cards, home. The D9 index and the D10 filters only if separately authorised (no migration); D3 favourites only after its migration is approved and applied by the owner |
+| P7-5 Reading | Poem, story, chapter, essay, figures (O14, O17, O18), translation line (O15), endings (D4). The D5 completion label and "The story ends here." only after its migration; until then, today's ending placement |
 | P7-6 Manga, PDF, protected | Chrome only; reader functions untouched |
 | P7-7 Accounts and authentication | Sign-in, sign-up (D7), account, avatar placement |
 | P7-8 Acceptance | Full design-review run against P7-0; DESIGN.md "Approved"; owner's artistic approval |
