@@ -354,6 +354,12 @@ any literary content:
     manga landing"; the owner's rule keeps today's placement (the work page). Until the owner
     decides, Batch A keeps today's placement for anything not marked complete, so no reactions
     or comments become unreachable.
+- **P7-5 Batch A done for review (2026-12-17):** PR #18 (draft, `design/p7-5-reading`), code
+  9b30b95; report `docs/status/2026-12-17-phase-7-p7-5-batch-a-report.md`. Migration 18 (D5)
+  prepared, pgTAP 180, security review `docs/security/migration-18-review.md`; not applied.
+  Required checks green except Firefox (finding 7 at C2, and a new flaky Firefox crash in
+  the E2E job). A cosmetic fix (fed3994) waits for the next push. Batches B and C wait for the
+  owner's approval.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

@@ -176,6 +176,19 @@ remain open and are release gates.
    - **Sixth and seventh runs (Admin auth 49826840799 on 929747a, 49833575479 on 49a96db, with
      the editor fix):** both crashed at C2 (`:527`), 26 passed, 1 failed, 3 skipped. So far,
      four of seven P7-4 runs crashed at `:87` and three at C2.
+   - **P7-5 Batch A (Admin auth 49885743461 on 9b30b95, 2026-12-17):** crashed at C2 again
+     ("Page crashed" at `reader-account.spec.ts:582`, in the test at `:553`; the line numbers
+     moved because the guest-prompt checks were added earlier in the file). 26 passed, 1 failed,
+     3 skipped: the same totals as the P7-4 runs. The changed reaction and comment journeys,
+     which now open the guest popover, passed in Firefox. Not passed, not skipped.
+   - **New in the same push (CI 49885743603, unauthenticated E2E job):** Firefox "Page
+     crashed" during the accessibility scan of the admin sign-in page
+     (`e2e/admin.spec.ts:122`). The configured CI retry passed, so the job reports it as
+     **flaky**. None of the previous 15 CI runs had a flaky Firefox test.
+     - Batch A renders nothing on that page. It does load the shared stylesheet, which now
+       includes the reading-page styles.
+     - No trace was kept (the retry passed). Cause not established.
+     - Treated as a **new Firefox defect, open**, until the next runs show whether it repeats.
    - **Root cause: not established.** Why the first account page was struck three times in a
      row is not known.
      P7-4 changes nothing on the account pages except the shared stylesheet and the footer's
