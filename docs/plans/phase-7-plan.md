@@ -320,6 +320,40 @@ any literary content:
       (P7-4 report, section 6.3).
   - **Carried to P7-7:** the mirror-image band at the end of a chaptered work's editor, where
     the toolbar stuck at the top meets the status bar.
+- **P7-4 accepted (owner, 2026-12-17)** on code 49a96db and report f2654e7. Firefox finding 7
+  stays open, not passed; migration 17 stays unapplied (Backup 49803667549 may serve as its
+  pre-migration Backup only if nothing changes on the dev project first).
+- **P7-5 and selected reader-facing items authorised (owner, 2026-12-17).** Goal: readers start
+  quickly, stay in the text and always know what to read next. Author Studio redesign is
+  excluded, except the small D5 control. Three batches; each stops for the owner's review.
+
+  | Batch | Items |
+  |---|---|
+  | A: reading pages | 1. Title opening, quiet reading area, small closing mark (verse untouched). 2. Read Next after the ending, before reactions and comments: next chapter, next work in the series or collection, up to two others of the same form; never drafts, unpublished or Trash; protected works catalogue-only; never "unread". 3. Intermediate chapters: navigation only. 4. D4 reactions: ❤️ loved, 💔 heartbreaking, 🤔 thought-provoking, ✨ beautiful, 🥹 emotional, with counts and accessible names; ids and data unchanged. 5. Compact comments; the guest prompt only when a guest tries to react or comment. 6. Translation links, distinct from the site language switch. 7. Day-month-year Nepali dates on every reader page. 8. D5 completion (ongoing, complete, not set): migration, pgTAP and security review prepared separately, with a minimal admin control; not applied; until applied, today's ending placement and no label; pages work before and after |
+  | B: browsing pages | 9. Poetry list openings (one or two authored lines; never protected text). 10. Series and collection pages: cover, the author's description, numbered order, Start reading. 11. Cards: real covers; no title shown twice. 12. Phone search filters: one sideways-scrolling row per group, keyboard and screen-reader usable, a visible hint |
+  | C: manga, PDF, About | 13. Manga and PDF: page first, compact controls, every function kept; disclosures on narrow screens; a PDF cover never pushes the reader far down. 14. About at `/ne/about` and `/en/about`: labelled placeholders only, noindex and out of the sitemap |
+
+  **Scope comparison (specimens, D1–D12, `docs/design` including
+  `Open_Decisions_2026-12-17.md`):**
+  - **Agrees with the newest owner decisions:** the ending order (text, closing mark, Read Next,
+    reactions, comments, Explore and Search) intentionally replaces the specimens' order, which
+    put reactions and comments before "Continue reading". D4 is the reaction emoji only; the
+    closing mark is separate. The Batch B and C items are all listed there.
+  - **D12 kept:** work titles stay 44 px desktop and 30 px phones; prose stays 21/18 px (Nepali
+    22/19) on a 40 rem measure. The "more generous title opening" is spacing, order and the
+    accent rule, not larger type.
+  - **Today's placement (before D5 is applied):** reactions and comments are on the work page;
+    chapter pages already have reading navigation only, so item 3 needs no move.
+  - **D8:** the About route (Batch C) is a labelled placeholder, noindex and out of the sitemap;
+    the footer item stays unlinked until the owner's text exists.
+  - **Read Next** reuses the cached catalogue and the existing collection neighbours; no
+    reading-history tracking and no "unread" claims (master reference).
+  - **No dependency is needed** for any item.
+  - **Decision for the owner (not built):** after D5 is applied, where engagement goes on an
+    *ongoing* or *not set* chaptered work. The master reference says "no engagement on the
+    manga landing"; the owner's rule keeps today's placement (the work page). Until the owner
+    decides, Batch A keeps today's placement for anything not marked complete, so no reactions
+    or comments become unreachable.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
