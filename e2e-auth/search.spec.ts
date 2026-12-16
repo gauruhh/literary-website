@@ -370,7 +370,8 @@ test("the header links to search; accessible in both languages and themes; reflo
   await expect(link).toHaveAttribute("aria-current", "page");
   const box = (await link.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(320);
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  // 44 px (2.75rem); Firefox reports sub-pixel sizes such as 43.999996.
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
 });
 
 test("search pages are not cached or indexed, and are not in the sitemap", async () => {

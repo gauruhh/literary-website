@@ -305,7 +305,8 @@ test("narrow screens: the account link is in the header and nothing overflows", 
   await expect(account).toHaveAccessibleName("Account");
   const box = (await account.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(320);
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  // 44 px (2.75rem); Firefox reports sub-pixel sizes such as 43.999996.
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
   await account.click();
   await expect(page).toHaveURL(/\/en\/account\/sign-in$/);
 });
