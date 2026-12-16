@@ -280,6 +280,9 @@ test("recently published: from the home page, newest first, filtered, protected 
         .locator("a.card-link")
         .evaluateAll((links) => links.map((link) => link.getAttribute("href")))
     ).map((href) => href!.split("/works/")[1]!);
+  // After a client navigation the list streams in (a Suspense boundary): wait for it to arrive
+  // before reading it.
+  await expect(tiles.first()).toBeVisible();
   const all = await slugs();
   expect(all.length).toBeGreaterThan(4);
   expect(new Set(all).size).toBe(all.length);
@@ -308,6 +311,13 @@ test("recently published: from the home page, newest first, filtered, protected 
   // The form filter keeps the order and shows one form only; axe is clean, in both languages.
   await page.getByTestId("latest-filter").getByRole("link", { name: "Poetry" }).click();
   await expect(page).toHaveURL(/\/en\/latest\?show=poetry$/);
+  // Wait until the streamed, filtered list has replaced the previous one.
+  await expect
+    .poll(async () => {
+      const kickers = await tiles.locator(".card-kicker").allTextContents();
+      return kickers.length > 0 && kickers.every((kicker) => /^Poetry/.test(kicker));
+    })
+    .toBe(true);
   const poems = await slugs();
   expect(poems.length).toBeGreaterThan(0);
   expect(all.filter((slug) => poems.includes(slug))).toEqual(poems);
