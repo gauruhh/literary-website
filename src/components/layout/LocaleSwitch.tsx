@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
-/** The compact marks of the approved header; each link's name is the language's full name. */
+/** The compact marks of the approved header; each link's name adds the full language name. */
 const SHORT: Record<(typeof routing.locales)[number], string> = { ne: "ने", en: "EN" };
 
 /**
@@ -31,7 +31,8 @@ export function LocaleSwitch({ labels }: { labels: { label: string; ne: string; 
             locale={locale}
             lang={locale}
             hrefLang={locale}
-            aria-label={labels[locale]}
+            // Label in name (WCAG 2.5.3): the visible mark first, so "EN" can be spoken to it.
+            aria-label={`${SHORT[locale]} (${labels[locale]})`}
             aria-current={locale === current ? "true" : undefined}
           >
             {SHORT[locale]}
