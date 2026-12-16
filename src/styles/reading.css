@@ -61,8 +61,15 @@
     font-size: 0.875rem;
     color: var(--muted);
   }
+  /* Each fact is one flex item, so its separator keeps its spacing (a flex item drops the
+     leading space of its text). */
+  .reading-fact {
+    display: inline-flex;
+    gap: 0.45rem;
+    margin-inline-end: 0.45rem;
+  }
   .reading-status {
-    margin-inline-start: 0.75rem;
+    margin-inline-start: 0.3rem;
     padding: 0.05rem 0.55rem;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;

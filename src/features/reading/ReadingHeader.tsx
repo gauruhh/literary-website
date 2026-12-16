@@ -104,8 +104,10 @@ export async function ReadingHeader({
       {line.length > 0 || completion ? (
         <p className="reading-meta" data-testid="reading-meta">
           {line.map((part, index) => (
-            <span key={index}>
-              {index > 0 ? <span aria-hidden="true"> · </span> : null}
+            <span key={index} className="reading-fact">
+              {index > 0 ? <span aria-hidden="true">·</span> : null}
+              {/* A space for the text and screen readers; the flex layout ignores it. */}
+              {index > 0 ? " " : null}
               {part}
             </span>
           ))}
