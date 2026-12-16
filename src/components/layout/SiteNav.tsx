@@ -1,5 +1,7 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
+import { close, menu } from "@/components/ui/icon-paths";
 import { useLocale } from "next-intl";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -60,7 +62,7 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`smallcaps block px-2 py-2 text-[1.05rem] no-underline transition-colors ${
+                  className={`smallcaps block px-1.5 py-2 text-[1.05rem] no-underline transition-colors lg:px-2 ${
                     active
                       ? "text-ink underline decoration-sepia decoration-2 underline-offset-8"
                       : "text-ink-muted hover:text-ink"
@@ -85,20 +87,7 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
           data-ready={hydrated ? "" : undefined}
           className="smallcaps inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink sm:gap-2 sm:px-3 [&::-webkit-details-marker]:hidden"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            {open ? (
-              <path d="M5 5l10 10M15 5 5 15" strokeLinecap="round" />
-            ) : (
-              <path d="M3 6h14M3 10h14M3 14h9" strokeLinecap="round" />
-            )}
-          </svg>
+          <Glyph d={open ? close : menu} className="size-5" />
           {/* Constant label; the open state is conveyed natively by <details>. */}
           <span>{t("menu")}</span>
         </summary>
