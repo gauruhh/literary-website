@@ -1,6 +1,8 @@
 # Phase 7 P7-4: home, catalogues, Collections & Series, search and favourites (report)
 
-Date: 2026-12-16.
+Date: 2026-12-16; updated 2026-12-17 for the owner's final acceptance preparation (the
+Recently published page, the migration 17 security review, the backup and storage check, and
+the Firefox record).
 - **Branch:** `design/p7-4-pages`, draft PR #17, stacked on #16 (P7-3, accepted). Not merged.
 - **Authorisation:** P7-4, granted by the owner on 2026-12-16 with the P7-3 acceptance. P7-5
   waits for its own authorisation.
@@ -14,6 +16,7 @@ Date: 2026-12-16.
 |---|---|
 | **Home** | Compact masthead (temporary name and tagline, accent rule). **Recently published**: the four newest listed works of any form as tiles with cover art or a typographic cover, form, title, reading time and a day-month-year date. On phones it is a swipe row with the next card partly visible and previous/next buttons (hidden when the row does not scroll; reduced motion respected); no page overflow. **The author's favourites** (D3): up to three works in the author's order, scarlet accent, shown only when the author has chosen some (no substitution). **Browse by form**: feather, book-open, pen-line and panels icons with both languages. **Collections & Series**: cards in their cover tones, linking to the new index. The old bookshelf is gone. Option C footer |
 | **Poetry, Stories, Writings, Manga** | Icon, heading and the other language's name; introduction; accent rule. **One latest-published feature** (art on the start or end side, none for poetry; manga portrait). Poetry's feature shows the opening as authored (up to four lines, white space and line breaks kept). Then the form's listing: numbered index rows (poetry), books (stories), entries with a two-line opening (writings), an artwork-led cover grid (manga, two columns on phones; one or two covers never fill the phone width). Then the form's collections. Empty forms say so and offer the other forms. No reactions or comments on cards |
+| **Recently published** (`/latest`, added 2026-12-17) | The home page's "View all" leads here (it led to search). Every listed work across the forms, newest first, as the shared tiles with real covers or typographic covers. A filter row (All, Poetry, Stories, Writings, Manga: links with `?show=`, allow-listed; unknown values read as All). Empty states for nothing published and for an empty form (with "Show all works"). Two columns on phones, three from 768 px, four from 1024 px. In the sitemap (both languages, hreflang); filtered views point their canonical address to the page. Search stays a separate page |
 | **Collections & Series** (`/collections`, D9) | New, in both languages. Grouped by form; groups and collections without a listed work are hidden; kind indicator, two-line description, work count; each card links to its detail page. In the sitemap (both languages, hreflang), the home page and the footer |
 | **Search** (D10) | "Find something to read." heading; field with icon, clear link and Search button; **Show** chips (All, Poetry, Stories, Writings, Manga, Collections) and **language** chips (Any, Nepali, English); search tips. Without a query: recently published works (filtered) and browse by form. With one: a plain count, a filter summary, readable result rows, and a friendly no-results state. Relevance order kept |
 | **Author Studio** | Dashboard panel **Home favourites**: add a published work, move it up or down, remove it; at most three |
@@ -25,7 +28,7 @@ Date: 2026-12-16.
 - **Protected works:** only their catalogue fields and the lock. No artwork, no reading time,
   no opening text, on every card and in search (C7).
 
-### 1.1 Decisions made during implementation (small, reversible)
+### 1.1 Decisions made during implementation (accepted by the owner, 2026-12-17)
 
 - **D10, two parameters instead of three.** The proposal named `form`, `lang` and `type` but
   showed two controls. The page has the two chip rows of the specimen, so it uses two validated
@@ -38,6 +41,11 @@ Date: 2026-12-16.
 - **Real cover images without a migration.** Cards reuse the existing per-work media lookup
   (`work_served_media`, migrations 12 and 14) through the cached `getWorkMedia` and the
   RLS-checked `/media/[id]` route (section 3).
+- **Recently published (2026-12-17):**
+  - its filter uses the same `show` parameter as search, without Collections;
+  - it lists every listed work on one page (the catalogue read is capped at 500, as everywhere
+    else). Paging can follow if the catalogue grows; covers load lazily;
+  - the icon is the existing outline list icon. No new artwork.
 
 ## 2. Verification
 
@@ -52,6 +60,34 @@ Final runs on 234b5d0, the head of the branch:
 | Admin auth, Chromium and WebKit | 49797045582 | ✅ 179 passed, 8 skipped. Includes the favourites panel, the site pages, search, publishing and the reader journeys |
 | Admin auth, Firefox | 49797045582 | ❌ **Firefox finding 7**, at a new point (section 6.1). 18 passed, 1 failed, 3 skipped. Not skipped, not reported as passed |
 | Design review (full scope) | 49797029876 | ✅ 157 passed. Artifact `design-review`, kept 14 days |
+
+**Final runs on 3dc40d4** (2026-12-17, with the Recently published page, the cover tests and the
+retention commit):
+
+| Workflow | Run | Result |
+|---|---|---|
+| CI | 49807741774 | ✅ Typecheck, lint, format and unit tests; end-to-end and accessibility: 341 passed (313 before; the additions are the new page's axe, overflow and site checks), 51 skipped (the same documented skips) |
+| Database | 49807741844 | ✅ 17 files, 974 tests; types identical |
+| Admin auth, Chromium and WebKit | 49807741907 | ✅ 181 passed (179 before, plus the Recently published test and the card-cover access test), 8 skipped |
+| Admin auth, Firefox | 49807741907 | ❌ **Firefox finding 7**, at `reader-account.spec.ts:87` again (18 passed, 1 failed, 3 skipped). Not skipped, not reported as passed (section 6.1) |
+| Design review (full scope) | 49807727036 | ✅ 159 passed. Specimens 0 findings, coverage 92 of 92; baseline unchanged (the same 2 known axe and 6 known overflow states). The new `latest` and `latest-filtered` states: 8 of 8 captured with status 200, no axe finding and no overflow at 390, 820, 1440 or 3440 px. Home JS 157 KB, fonts 198 KB, LCP 868–896 ms, CLS ≤ 0.009 |
+
+**Design-review screenshots:**
+- They were uploaded: the headroom step counted 175 MB in use plus 109 MB new, 286 MB in total,
+  under the 300 MB limit.
+- The artifact (`design-review`, 83 MB) expires on 2026-12-18. I saved it in the evidence folder
+  as `P7-4 acceptance candidate 3dc40d4.zip`, before acceptance, so it cannot expire before your
+  decision:
+  - SHA-256 `953e639d23911f74de5052ad84749cfd72c34b410b70a854602d4df73044de1d`, equal to
+    GitHub's digest;
+  - the archive tests without error and holds 1016 images.
+- **Comparison:** the shared tiles, a 2/3/4-column grid, the chip row and the compact heading
+  with the list icon, in both languages and themes. The filtered manga view at 390 px shows one
+  bounded tile. The locked tile shows "Protected" and no reading time.
+- **Two subjective notes for P7-7 polish:** both are existing tile behaviour and not new.
+  - on phones, a wrapped meta line can begin with its "·" separator;
+  - long single-token placeholder titles are clipped inside their decorative typographic cover;
+    the full title is shown below it.
 
 **Earlier runs on this branch** (all superseded; nothing was skipped or retried to hide a result):
 - **938c53f** (pages without favourites): the design review passed.
@@ -196,7 +232,22 @@ None was weakened.
 **Evidence:**
 - pgTAP 100 and 120 (unchanged, passing): the lookup refuses drafts, scheduled works, Trash and
   protected works, and returns no original.
-- `site-pages.spec.ts`: a protected favourite shows no `img`.
+- `site-pages.spec.ts`: a protected favourite shows no `img`; on Recently published, every
+  locked tile has no `img` and no reading time, and no protected text is in the page.
+- **Added 2026-12-17:**
+  - `covers.test.ts` (unit): a card uses only the served copies, as `/media/<id>` addresses. A
+    protected work's cover is never looked up at all. Without a cover, or on any failure, the
+    card falls back to the typographic cover.
+  - `media.spec.ts`, "cards show the cover through the media route only…" (end to end, with a
+    fabricated cover):
+    - the work's tile on Recently published (all forms, and its own form) shows one image;
+      `src` and every `srcset` entry are served copies, and the image loads;
+    - the original's id is in no page, and `/media/<original>` is refused (404);
+    - after **unpublishing**, the tile is gone at once and **every copy it showed is
+      refused** (404);
+    - after publishing again, the tile and its cover return.
+  - The existing media tests still cover revocation by unpublishing on the work page and the
+    PDF route, and no original ever served to visitors.
 
 ## 4. Migration 17 (D3 favourites): proposal and security evidence
 
@@ -220,7 +271,10 @@ None was weakened.
   listed works only).
 
 **Existing data:** a read-only count on the dev project found no ranked work,
-so the new constraint cannot fail there. No existing row changes.
+so the new constraint cannot fail there. No existing row changes. Re-checked read-only on
+2026-12-17: no ranked work and no duplicate rank; none of the new names exists yet; the five
+helpers it calls are present; `featured_rank` is `smallint`; `authenticated` cannot update the
+column; the last applied migration is 16.
 
 **pgTAP 170:**
 
@@ -234,6 +288,38 @@ so the new constraint cannot fail there. No existing row changes.
 CI database run 49782134207: 17 files, 974 tests, all passing. The generated types are
 identical to the committed `database.types.ts`.
 
+### 4.1 Security review (2026-12-17)
+
+**File:** SHA-256 `bbb7f23b2e8e65459c063c6f103849fdc864fb612505813f2dc5bbb1ebc399ca`.
+Unchanged since commit cd78c99, and tested in CI at that content.
+
+| Requirement | Verdict | Where it is enforced, and the evidence |
+|---|---|---|
+| Administrator with MFA | **Met** | `private.require_admin_aal2()` runs first, both in the invoker wrapper and again in the definer function. pgTAP: `anon`, a reader with aal2, and the administrator at aal1 are each refused (42501); nothing is set |
+| At most three | **Met** | Checked before any lock or change ("At most three favourites.", 22023). pgTAP: four refused, ranks unchanged |
+| Atomic, concurrency-safe ordering | **Met by construction** | One function call is one transaction. A transaction advisory lock serialises calls; the chosen and current rows are locked `for update` in id order (no deadlock between calls); ranks are written by ordinality. A deferred exclusion constraint makes two equal ranks impossible at commit. pgTAP: the reorder moves ranks between works in one statement; a forced duplicate fails (23P01). Not tested with two simultaneous sessions (pgTAP runs in one); the lock and the constraint are the guarantee |
+| Clearing with an empty array | **Met** | `'{}'` passes every check and clears all ranks. pgTAP: returns 0, none left |
+| Invalid input changes nothing | **Met** | All checks raise before the first `update`, and an exception rolls back the whole call. pgTAP: ten refusals (four, duplicate, null, missing list, nested list, draft, scheduled, Trash, not yet released, unknown with a valid one), then `set_eq`: no rank changed |
+| Direct column update stays prohibited | **Met** | The migration grants no column privilege. pgTAP: `authenticated` and `anon` have no `update` on `featured_rank`; a direct update as the aal2 administrator is refused (42501). Confirmed read-only on the dev project |
+| Audit logging | **Met, one gap noted** | `featured_rank` joins the `work.settings_changed` trigger: one row per changed work, old and new values only, the administrator as actor (pgTAP checks the rows exactly; the end-to-end panel test counts 8). Gap: a rank cleared by unpublishing or Trash is not a separate audit row (a BEFORE trigger's change does not fire the column's AFTER trigger); the unpublish or Trash itself is audited |
+| Removal on unpublication and Trash | **Met** | `works_featured_rank_clear` (before update of status, deleted_at) nulls the rank in the same row update, whatever path makes the change. pgTAP: `unpublish_work` and `trash_work` clear it; the catalogue then lists no favourite. End to end: Trash through SQL clears it |
+| Cache invalidation | **Met** | The favourites actions call `updateTag(catalogue)` and `refresh()` after a successful change. Unpublish and Trash already expire the catalogue and the work's tags. End to end: the home page follows add, reorder and remove |
+| Compatibility with existing data | **Met** | Read-only on 2026-12-17: no ranked work, no clash of names, helpers present. Forward-only; recovery steps are in the file's header |
+| Function privileges and schema guards | **Met** | `revoke all … from public, anon, authenticated`, then `execute` to `authenticated` and `service_role` only. The public function is SECURITY INVOKER; the definer is in `private` with `search_path = ''`. pgTAP 010 (schema guards): the only definer in `public` is still the auth hook, and `set_featured_works` is not on the `anon` allow-list; pgTAP 170: `anon` cannot execute either function |
+
+**Other observations (no change needed):**
+- `private.set_featured_works_apply` is executable by `authenticated`, but `private` is not
+  exposed through the API, and it checks aal2 itself.
+- Error messages name the rule only, never a work or an id.
+- A protected work may be a favourite (Q4); readers see only its catalogue fields
+  (`site-pages.spec.ts`).
+
+**Database test evidence:**
+- CI Database 49782134207 (cd78c99, the migration's commit) and every later Database run on
+  this branch: 17 files, 974 tests, all passing; the generated types are identical to the
+  committed file.
+- Database 49807741844 on 3dc40d4: the same, passing.
+
 **Until migration 17 is applied:**
 - the home page shows no favourites section (every rank is null);
 - the panel lists the published works, but saving is refused with the generic "could not be
@@ -242,7 +328,8 @@ identical to the committed `database.types.ts`.
 
 **Requirements before the hosted migration (owner only):**
 1. Review the SQL above.
-2. Take a pre-migration Backup with originals, and verify it.
+2. Take a pre-migration Backup with originals, and verify it. Backup 49803667549 may serve,
+   if nothing changes before you apply (section 4.2).
 3. Apply migration 17.
 4. Run a read-only verification. Claude can do it on request with the read-only MCP:
    - the function, constraint and triggers exist;
@@ -251,6 +338,56 @@ identical to the committed `database.types.ts`.
 5. Take a post-migration Backup.
 6. Optionally, a live check of the panel: choose a placeholder work, see it on the home page,
    then remove it.
+
+### 4.2 Backup and storage (verified read-only, 2026-12-17)
+
+**Backup run 49803667549:**
+- Workflow `Backup` on `develop`, started by hand 2026-12-16 13:06 UTC, succeeded.
+- **Database:** 4 files, sealed and checked; artifact 175,324 bytes, kept until 2027-01-15.
+- **Originals:** 51 media records (11 originals, 40 derived), "all present and matching";
+  52 files sealed; artifact 422,702 bytes, kept until 2026-12-31.
+- The storage guard read 321 MB in use against the 400 MB cap.
+- Only names, sizes, digests and summary lines were read; no backup content was opened or
+  downloaded.
+
+**Has anything changed since?** Read-only, nothing has changed on the dev project since the
+Backup was taken (13:06:47 UTC). The newest change in every content and account table
+(works, drafts, sections, collections, media, storage objects, audit log, profiles, accounts)
+is from 2026-12-14. No comments or reactions are newer, and the last applied migration is 16.
+**Backup 49803667549 can serve as the pre-migration Backup**, provided nothing is published,
+uploaded or edited before you apply migration 17. Otherwise a new one is needed.
+
+**The refused backup and the storage:**
+- Run 49762036924 (2026-12-16 09:16 UTC) failed because of the storage cap.
+- **Backups kept:** 51 unexpired backup artifacts (33 database, 18 originals): the 49 you kept,
+  plus the two made by run 49803667549.
+- **Evidence saved** in `C:\Users\deepa\Projects\Phase 7 design evidence` (outside the
+  repository; not moved or changed): the three accepted sets (ae2a67b, f6f20f7, f67f0cc), and
+  now `P7-4 review 234b5d0.zip`:
+  - SHA-256 `b4bbc942e5c38ef19e1146f40acec4d9278c34ebbad5f31cde20579546c7915c`, equal to
+    GitHub's digest;
+  - the archive tests without error;
+  - all 984 images in it decode.
+- **Deleted after that check, exactly two artifacts:** 17003470264 (234b5d0, now saved) and
+  16998790869 (efa2008, superseded). Both now answer 404; nothing else was deleted.
+- **Storage now:** about 174 MB of unexpired artifacts.
+- **Retention commit e8f3dc9** (`ci/artifact-retention`), reviewed and added to this branch as
+  a fast-forward:
+  - screenshots are kept 2 days, and only uploaded while all artifacts stay under 300 MB;
+  - the findings (`summary.md`, `report.jsonl`) are always uploaded, for 14 days;
+  - the end-to-end report on failure follows the same rule;
+  - the headroom script never fails a job or changes a test result, and if storage cannot be
+    read it skips the upload with a warning;
+  - the workflows gain only `actions: read`;
+  - no workflow downloads these artifacts;
+  - the 400 MB backup cap is unchanged.
+
+**Local packages:**
+- The dev server is stopped (its five processes), and `npm ci` completed.
+- `package-lock.json` is unchanged (same checksum before and after), and `sharp` loads
+  (0.35.6, libvips 8.18.8).
+- `.next/dev` was left as it is. Its stale route types name the dev-only specimen route, so
+  local `npm run typecheck` reports two errors there only; CI builds from a clean checkout.
 
 ## 5. Changed files and commits
 
@@ -263,14 +400,18 @@ identical to the committed `database.types.ts`.
 | 7f89560 | Browse only collections with a listed work |
 | 0bc7683 | Compact form list gap |
 | 8ac6de7, efa2008, 234b5d0 | Test corrections |
-| (this report) | Report and status |
+| 146ef9a | Report and status |
+| e8f3dc9 | CI retention (your commit from `ci/artifact-retention`, reviewed, fast-forward) |
+| 105b160 | Recently published page, cover tests |
+| 3dc40d4 | Finding 7 record |
+| (this update) | Report, plan and status |
 
 **Files (65 changed):**
 
 | Area | Files |
 |---|---|
-| Pages | `src/app/[locale]/{page,search/page,collections/page}.tsx`, `src/app/sitemap.ts` |
-| Features | `src/features/home/HomeCatalogue.tsx`; `src/features/catalogue/{FormPage,CollectionsIndex,CatalogueNotice}.tsx` and `{catalogue,covers,queries}.ts`; `src/features/search/{SearchPage.tsx,filters.ts,results.ts}` |
+| Pages | `src/app/[locale]/{page,search/page,collections/page,latest/page}.tsx`, `src/app/sitemap.ts` |
+| Features | `src/features/home/HomeCatalogue.tsx`; `src/features/catalogue/{FormPage,CollectionsIndex,CatalogueNotice,LatestPage}.tsx` and `{catalogue,covers,queries,latest}.ts`; `src/features/search/{SearchPage.tsx,filters.ts,results.ts}` |
 | Components | `src/components/literary/{BookCard,BrowseForms,CollectionBar,Emph,EntryCard,FeatureWork,IndexRow,RowControls,SectionHead}.tsx` (new); `PublicationMeta.tsx` and `CardArtwork.tsx` (changed); `src/components/layout/SiteFooter.tsx` |
 | Removed | `CollectionShelf`, `FormLabel`, `MangaCard`, `PanelArt`, `PublicationCard`, `PublicationIndex`, `SectionHeading`, `VerseSpecimen`, `FormDoorways` |
 | Author Studio | `src/app/admin/page.tsx`; `src/features/publishing/{FavouritesPanel.tsx,actions.ts,forms.tsx,queries.ts,audit-labels.ts}` |
@@ -278,59 +419,44 @@ identical to the committed `database.types.ts`.
 | Shared code | `src/lib/i18n/dates.ts`, `src/lib/content/types.ts` |
 | Styles | `src/styles/pages.css` (new), `globals.css` |
 | Messages | `messages/{en,ne}.json`, `docs/i18n/ne-ui-review.md` |
-| Tests | unit tests next to the code; `e2e-auth/{favourites,site-pages}.spec.ts` (new); `e2e-auth/{publishing,search,zz-design-review}.spec.ts`; `e2e/{foundation,accessibility}.spec.ts`; `tests/unit/messages.test.ts` |
-| Documents | `docs/plans/phase-7-plan.md`, `CLAUDE.md` |
+| Tests | unit tests next to the code (new: `latest.test.ts`, `covers.test.ts`); `e2e-auth/{favourites,site-pages}.spec.ts` (new); `e2e-auth/{publishing,search,media,zz-design-review}.spec.ts`; `e2e/{foundation,accessibility}.spec.ts`; `tests/unit/messages.test.ts` |
+| CI | `.github/workflows/{ci,design-review}.yml`, `scripts/ci/artifact-headroom.sh`, `docs/runbooks/backup-restore.md` (e8f3dc9) |
+| Documents | `docs/plans/phase-7-plan.md`, `docs/security/phase-5-review.md` (finding 7), `CLAUDE.md` |
 
 **New Nepali strings for the wording review** (`docs/i18n/ne-ui-review.md`):
-- `Home.*`, `FormPage.*`, `CollectionsIndex.*`, `Footer.collections`;
+- `Home.*`, `FormPage.*`, `CollectionsIndex.*`, `Latest.*` (7 strings), `Footer.collections`;
 - the new `Search.*` keys (heading, field, filters, tips, states).
 
 ## 6. Remaining defects and gates
 
-### 6.1 Firefox finding 7, at a new point (your decision)
+### 6.1 Firefox finding 7 (owner decision 2026-12-17: option 1, provisional)
 
-**What happens:**
-- On P7-4, Firefox crashes ("Page crashed") during the axe scan of the first account page,
-  `/ne/account/sign-in` (`reader-account.spec.ts:87`).
-- This happened in three of three runs (cd78c99, efa2008, 234b5d0). A fourth attempt could not
-  start its containers.
-- At P7-3 the same test passed, and the crash came later, at line 527.
-- The spec runs in serial mode, so its **eight later Firefox tests did not run** on P7-4. Their
-  Chromium and WebKit runs pass.
-
-**Evidence that it is finding 7, not a new mechanism:**
-- **Same markers as finding 7's record** (`docs/security/phase-5-review.md`): the password
-  manager active on a page with password fields (`FormHandlerChild`, `LoginRecipes`), and
-  "Script terminated by timeout".
-- **Same background errors:** the Juggler errors are also present in the P7-3 runs.
-- **The record already says the crash point moves:** work-page axe scans crashed three times,
-  the account language redirect four times.
-- **Local probe:** Firefox 1572, the same build as CI, ran axe three times on a content-free page
-  with the same header, footer and stylesheet, and did not crash.
-
-**Not proven:**
-- why P7-4 moves the crash to this point;
-- whether a reader's released Firefox is affected. The manual released-Firefox check is
-  already a pre-launch gate.
-
-P7-4 changes nothing on the account pages except the shared stylesheet and the footer's
-Collections link.
-
-**Options (recommendation first):**
-1. **Record it under finding 7** and keep it open and visible. Investigate in Phase 8 with the
-   released-Firefox manual check. No further CI spend now.
-2. Spend about three Firefox-only runs now to bisect: the footer link, then `pages.css`. This
-   only locates the trigger; finding 7 itself stays open either way.
-
-Firefox stays an independent job, never skipped, never reported as passed.
+**Recorded under finding 7** in `docs/security/phase-5-review.md`, section 2, with the run
+numbers:
+- **Three runs in a row** (cd78c99, efa2008, 234b5d0): the crash came during the axe scan of the
+  first account page, `/ne/account/sign-in` (`reader-account.spec.ts:87`), instead of at C2
+  (`:527`) as at P7-3. The spec runs in serial mode, so **its eight later Firefox tests did not
+  run** in those runs. They pass in Chromium and WebKit.
+- **Fourth run, same code (146ef9a, documents only):** `:87` passed and the crash came back to
+  C2 (26 passed, 1 failed, 3 skipped, as at P7-3). The crash point moves between runs of the
+  same code, as finding 7's record already describes.
+- **Fifth run (3dc40d4):** at `:87` again. In all, four of five P7-4 runs crashed at `:87` and
+  one at C2.
+- **The same markers:** the password manager active on a page with password fields, "Script
+  terminated by timeout", and the compositor and Juggler errors also seen at P7-3.
+- **Local check:** the same Firefox build on the laptop ran axe on the shared header, footer and
+  stylesheet three times without a crash.
+- **Root cause: not established.** It is not claimed. Investigation is deferred to Phase 8,
+  together with the manual released-Firefox check, which stays a pre-launch gate.
+- **Firefox CI** stays enabled as its own job; its failures are reported as they are.
 
 ### 6.2 Other items
 
-- **Intermittent:** axe `target-size` on the Author Studio editor, in the efa2008 design review
-  only. In the 3 other P7-4 executions it passed, and none of the 25 previous Admin auth runs or
-  the earlier design reviews had it. No P7-4 style reaches Author Studio markup: every rule in
-  `pages.css` is scoped to its own classes, and no class name collides. If it recurs, it goes to
-  P7-7, the Author Studio milestone.
+- **Recorded for P7-7** (plan, owner's 2026-12-17 entry): axe `target-size` on the Author Studio
+  editor, intermittent. It appeared in the efa2008 design review only. In the 3 other P7-4
+  executions it passed, and none of the 25 previous Admin auth runs or the earlier design
+  reviews had it. No P7-4 style reaches Author Studio markup: every rule in `pages.css` is scoped
+  to its own classes, and no class name collides.
 - **P7-5 (reading pages):** D5 completion status.
 - **P7-7:** the Author Studio pages at 320–390 px.
 - **Collection detail page:** refinements belong to a later milestone (as authorised).
@@ -340,10 +466,9 @@ Firefox stays an independent job, never skipped, never reported as passed.
 
 ## 7. Readiness for P7-5
 
-**Ready for P7-5 (reading pages)**, subject to two of your decisions:
-- the Firefox option in section 6.1;
-- whether to apply migration 17 now or later. Until it is applied, the pages degrade to no
-  favourites.
+**Ready for P7-5 (reading pages)** once you accept P7-4. One decision remains: whether to
+apply migration 17 now or later (sections 4.1 and 4.2). Until it is applied, the home page
+shows no favourites and the panel cannot save. Firefox is decided (section 6.1).
 
 **P7-5 can reuse:**
 - the tokens;

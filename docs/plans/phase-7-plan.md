@@ -298,6 +298,21 @@ any literary content:
 
   The header, Option C footer, shared cards and foundations are preserved; Nepali stays the
   default. D5 stays in P7-5. Not P7-5, no merge, no deployment without further authorisation.
+- **P7-4 final acceptance preparation (owner, 2026-12-17):**
+  - Firefox: option 1 accepted provisionally. The P7-4 observations are recorded under finding 7;
+    the root cause is not claimed; further investigation in Phase 8 with the released-Firefox
+    manual check; Firefox CI stays enabled.
+  - **Recently published page** (`/ne/latest`, `/en/latest`), the home page's "View all": every
+    listed work, newest first; filters All, Poetry, Stories, Writings, Manga; shared tiles and
+    real covers; protected works show only their catalogue fields; metadata and sitemap; no
+    migration, no dependency; search stays separate.
+  - Accepted decisions: search's two filter rows; empty collections hidden from browsing (still
+    found by search); covers through the access-checked media lookup.
+  - Migration 17: security review only; not applied.
+  - CI retention (e8f3dc9): design screenshots are kept 2 days and skipped above 300 MB of
+    artifacts; accepted evidence is saved outside the repository.
+  - **Carried to P7-7:** an intermittent axe `target-size` finding on the Author Studio editor,
+    seen once (design review on efa2008) and not in other runs.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
