@@ -2176,6 +2176,13 @@
 .sp-tools {
   gap: 0.5rem;
 }
+/* The narrowest phones (320 px) keep the tighter spacing so the header never scrolls sideways. */
+@media (max-width: 22.49rem) {
+  .sp-tools {
+    gap: 0.125rem;
+    margin-inline-start: 0.5rem;
+  }
+}
 @media (min-width: 64rem) {
   .sp-tools {
     gap: 1.25rem;
@@ -2196,6 +2203,7 @@
 /* C8: no doubled rule and no empty band between the comments and "Continue reading". */
 .sp-comment-list li:last-child {
   border-block-end: 0;
+  padding-block-end: 0;
 }
 .sp-comments {
   padding-block-end: 0.5rem;
