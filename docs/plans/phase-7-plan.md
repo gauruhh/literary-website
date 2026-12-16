@@ -274,6 +274,17 @@ any literary content:
 - **No further exploratory design round.** The design pack, the specimens and the recorded owner
   decisions are the authoritative visual foundation.
 - **P7-2 authorised.** P7-3 onwards needs the next authorisation.
+- **P7-2 accepted (owner, 2026-12-16)** on code f6f20f7 and report 4107a18. **P7-3 authorised**:
+  - desktop header: mark; Poetry, Stories, Writings, Manga; Search; ने/EN; theme; account or
+    the signed-in reader's avatar;
+  - mobile header: mark, then Search, menu, language, theme and account as icons;
+  - Option C footer: mark, tagline, Explore links, copyright. No dead links and no invented
+    legal pages (D8); Collections after D9;
+  - shared cards: work, cover/artwork and collection cards; form indicators; short dates;
+    reading time; protected-work locks.
+
+  No new dependency, migration or paid service. Firefox finding 7, the manga sandbox finding,
+  the documented skips and every pre-launch gate stay open.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
