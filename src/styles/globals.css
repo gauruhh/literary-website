@@ -305,10 +305,12 @@
      interface sans in tracked capitals, slightly reduced. P7-3 onwards uses them sparingly. */
   .smallcaps {
     font-family: var(--font-sans);
-    font-size: 0.85em;
+    /* Capitals at the size of the small capitals they replace (about 0.7 of the text), so
+       labels keep their earlier widths: the header fits from 320 px (foundation.spec.ts). */
+    font-size: 0.72em;
     font-variant-caps: normal;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
   }
   .smallcaps:lang(ne) {
     font-variant-caps: normal;
