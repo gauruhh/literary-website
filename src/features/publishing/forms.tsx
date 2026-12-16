@@ -351,3 +351,54 @@ export function AddEntryForm({
     </form>
   );
 }
+
+/** Adds a published work to the home favourites (D3); at most three, checked again by the server. */
+export function AddFavouriteForm({
+  action,
+  candidates,
+  full,
+}: {
+  action: Action;
+  candidates: { id: string; label: string }[];
+  full: boolean;
+}) {
+  const [state, formAction, pending] = useActionState(action, {});
+  const hydrated = useHydrated();
+  if (full) {
+    return (
+      <p className="text-sm text-ink-muted" data-testid="favourites-full">
+        Three favourites are chosen. Remove one to choose another.
+      </p>
+    );
+  }
+  if (candidates.length === 0) {
+    return <p className="text-sm text-ink-muted">No other published work to choose.</p>;
+  }
+  return (
+    <form
+      action={formAction}
+      className="flex flex-wrap items-end gap-2"
+      data-testid="add-favourite"
+    >
+      <label className="block text-sm">
+        <span className="font-medium">Add a favourite</span>
+        <select name="workId" className={adminStyles.field} defaultValue="">
+          <option value="" disabled>
+            Choose a published work…
+          </option>
+          {candidates.map((work) => (
+            <option key={work.id} value={work.id}>
+              {work.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className={adminStyles.secondary} disabled={pending || !hydrated}>
+        {pending ? "Adding…" : "Add"}
+      </button>
+      <div className="basis-full">
+        <Outcome state={state} />
+      </div>
+    </form>
+  );
+}

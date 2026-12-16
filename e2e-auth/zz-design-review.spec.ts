@@ -117,6 +117,16 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
     measure: true,
   });
   await captureBaseline(browser, "writings-with-image-only", "/en/writings");
+  // D3: two favourites chosen through the dashboard panel, so the home page shows the section
+  // (the CI database is discarded after this last spec).
+  await page.goto("/admin");
+  const favourites = page.getByTestId("favourites-panel");
+  for (const choice of [imageOnly.id, { index: 1 }] as const) {
+    const form = favourites.getByTestId("add-favourite");
+    await form.getByLabel("Add a favourite").selectOption(choice);
+    await form.getByRole("button", { name: "Add" }).click();
+    await expect(favourites.getByTestId("favourite")).toHaveCount(choice === imageOnly.id ? 1 : 2);
+  }
   await captureBaseline(browser, "home-final", "/en");
   // P7-4: the Collections & Series index (D9) and search's empty and filtered states (D10).
   await captureBaseline(browser, "collections-index", "/ne/collections");

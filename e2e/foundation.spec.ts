@@ -190,7 +190,7 @@ test.describe("literary content", () => {
   // The poetry page's placeholder typesetting specimen was development material and is not in
   // the approved catalogue design (P7-4). Verse fidelity is tested where readers meet verse,
   // with published placeholder works in all three browsers: e2e-auth/verse-paste.spec.ts
-  // (white-space pre-wrap, indentation, line breaks) and e2e-auth/catalogue-pages.spec.ts
+  // (white-space pre-wrap, indentation, line breaks) and e2e-auth/site-pages.spec.ts
   // (the poetry feature's opening lines).
 });
 
