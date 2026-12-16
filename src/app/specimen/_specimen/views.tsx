@@ -64,20 +64,23 @@ const verseDoc = (text: string): LiteraryDoc => ({
   content: [{ type: "verse", content: [{ type: "text", text }] }],
 });
 
+const EMPHASIS = "emphasised phrase";
+
 const proseDoc = (paragraphs: string[], note = false): LiteraryDoc => ({
   type: "doc",
   content: paragraphs.map((p, i) => ({
     type: "paragraph" as const,
     content:
-      note && i === 1
+      note && i === 1 && p.includes(EMPHASIS)
         ? [
-            { type: "text" as const, text: p.slice(0, 60) },
+            // The placeholder's own words, italicised where they occur: nothing added or lost.
+            { type: "text" as const, text: p.slice(0, p.indexOf(EMPHASIS)) },
             {
               type: "text" as const,
-              text: "emphasised phrase",
+              text: EMPHASIS,
               marks: [{ type: "italic" as const }],
             },
-            { type: "text" as const, text: p.slice(60) },
+            { type: "text" as const, text: p.slice(p.indexOf(EMPHASIS) + EMPHASIS.length) },
             {
               type: "footnote" as const,
               attrs: { note: "A placeholder note, to test the notes list." },
@@ -900,7 +903,7 @@ function SignUp({ ctx }: { ctx: Ctx }) {
             aria-describedby="su-name"
           />
         </label>
-        <p id="su-name" className="sp-meta">
+        <p id="su-name" className="sp-meta sp-field-hint">
           {t.displayNameHint}
         </p>
         <label>

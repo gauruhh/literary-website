@@ -1974,6 +1974,10 @@
 /* Account: the reader's card above the sections, icons in the section list. */
 .sp-account-side {
   display: grid;
+  /* One shrinkable column: on phones the section list scrolls inside it instead of widening
+     the page. */
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   align-content: start;
   gap: 1rem;
 }
@@ -2025,4 +2029,10 @@
   .sp-profile {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Field hints sit under their field, aligned with it (the form's other notes stay centred). */
+.sp-auth-form .sp-field-hint {
+  margin-block-start: -0.5rem;
+  text-align: start;
 }
