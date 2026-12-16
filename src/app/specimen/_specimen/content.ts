@@ -20,12 +20,14 @@ export const VIEWS = [
   "stories",
   "story",
   "chapter",
+  "chapter-final",
   "writings",
   "writing",
   "image-only",
   "collection",
   "manga",
   "manga-work",
+  "manga-final",
   "search",
   "search-empty",
   "protected",
@@ -33,6 +35,7 @@ export const VIEWS = [
   "sign-up",
   "account",
   "not-found",
+  "typography",
   "system",
 ] as const;
 export type View = (typeof VIEWS)[number];
@@ -409,6 +412,12 @@ const ui = {
     signOut: "साइन आउट",
     personalAccount: "पाठक खाता",
     changePicture: "तस्बिर बदल्नुहोस्",
+    storyComplete: "कथा यहीँ पूरा हुन्छ।",
+    mangaComplete: "चित्रकथा यहीँ पूरा हुन्छ।",
+    finalChapter: "नमुना अन्तिम अध्याय",
+    mangaPageLabel: "नमुना चित्रकथा पृष्ठ (placeholder)",
+    completeNote:
+      "प्रस्ताव मात्र: पूरा भएको रचनाको अन्तिम अध्यायपछि प्रतिक्रिया र टिप्पणी देखिन्छन्। रचना पूरा भएको जानकारी राख्न छुट्टै स्वीकृत सुविधा (D5) चाहिन्छ।",
   },
   en: {
     skip: "Skip to content",
@@ -550,6 +559,12 @@ const ui = {
     signOut: "Sign out",
     personalAccount: "Reader account",
     changePicture: "Change picture",
+    storyComplete: "The story ends here.",
+    mangaComplete: "The manga ends here.",
+    finalChapter: "Placeholder final chapter",
+    mangaPageLabel: "Placeholder manga page",
+    completeNote:
+      "Proposal only: a completed work's reactions and comments follow its final chapter. Knowing that a work is complete needs a separately approved feature (D5).",
   },
 };
 

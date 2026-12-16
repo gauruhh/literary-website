@@ -185,6 +185,7 @@ function Home({ ctx }: { ctx: Ctx }) {
           {forms.map((f) => (
             <li key={f}>
               <a href={href(ctx, formView(f))} className="sp-card-link">
+                <Icon name={FORM_ICON[f]} className="sp-browse-icon" />
                 <span className="sp-browse-name">{t.forms[f]}</span>
                 <span className="sp-browse-other" lang={ctx.lang === "ne" ? "en" : "ne"}>
                   {t.formsOther[f]}
@@ -426,10 +427,10 @@ function StoryLanding({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function Chapter({ ctx }: { ctx: Ctx }) {
+function Chapter({ ctx, final = false }: { ctx: Ctx; final?: boolean }) {
   const t = strings(ctx.lang);
   const w = work("placeholder-story-one");
-  const current = CHAPTERS[1]!;
+  const current = final ? CHAPTERS[CHAPTERS.length - 1]! : CHAPTERS[1]!;
   const list = (
     <ol>
       {CHAPTERS.map((c) => (
@@ -444,7 +445,7 @@ function Chapter({ ctx }: { ctx: Ctx }) {
       ))}
     </ol>
   );
-  return (
+  const layout = (
     <div className="sp-wide sp-chapter-layout">
       <nav className="sp-chapters" aria-labelledby="h-contents">
         <Kicker>{t.contents}</Kicker>
@@ -471,27 +472,46 @@ function Chapter({ ctx }: { ctx: Ctx }) {
         </h1>
         <p className="sp-meta">{t.minRead(num(3, ctx.lang))}</p>
         <span className="sp-rule-short" />
-        <div className="sp-text">
+        <div className="sp-text sp-text-prose">
           <LiteraryText doc={proseDoc(PROSE_EN)} lang="en" labels={labels(ctx)} />
         </div>
         <p className="sp-end-mark sp-end-mark-plain" aria-hidden="true">
           <span />
         </p>
-        <nav className="sp-chapter-nav" aria-label={t.nextChapter}>
-          <a className="sp-text-link" href={href(ctx, "story")}>
-            <Icon name="left" />
-            {t.backToStory}
-          </a>
-          <a className="sp-next" href={href(ctx, "chapter")}>
-            <span className="sp-kicker">{t.nextChapter}</span>
-            <span className="sp-next-title" lang="en">
-              {CHAPTERS[2]!.title.en}
-            </span>
-            <Icon name="right" />
-          </a>
-        </nav>
+        {final ? (
+          <p className="sp-complete">
+            <Icon name="book" />
+            {t.storyComplete}
+          </p>
+        ) : (
+          <nav className="sp-chapter-nav" aria-label={t.nextChapter}>
+            <a className="sp-text-link" href={href(ctx, "story")}>
+              <Icon name="left" />
+              {t.backToStory}
+            </a>
+            <a className="sp-next" href={href(ctx, "chapter")}>
+              <span className="sp-kicker">{t.nextChapter}</span>
+              <span className="sp-next-title" lang="en">
+                {CHAPTERS[2]!.title.en}
+              </span>
+              <Icon name="right" />
+            </a>
+          </nav>
+        )}
       </article>
     </div>
+  );
+  if (!final) return layout;
+  // A completed chaptered work: its ending (reactions, comments, continue reading) follows the
+  // final chapter, as agreed. Whether a work is complete needs decision D5.
+  return (
+    <>
+      {layout}
+      <Ending ctx={ctx} form="stories" current={w.slug} series={false} />
+      <div className="sp-reading">
+        <SpecimenNote>{t.completeNote}</SpecimenNote>
+      </div>
+    </>
   );
 }
 
@@ -518,7 +538,7 @@ function Writing({ ctx }: { ctx: Ctx }) {
     <>
       <article className="sp-reading">
         <WorkHeader w={w} ctx={ctx} collection={notes} />
-        <div className="sp-text">
+        <div className="sp-text sp-text-prose">
           <LiteraryText
             doc={proseDoc(PROSE_EN.slice(0, 2), true)}
             lang="en"
@@ -533,7 +553,7 @@ function Writing({ ctx }: { ctx: Ctx }) {
             idPrefix="b-"
           />
         </div>
-        <div className="sp-text">
+        <div className="sp-text sp-text-prose">
           <LiteraryText doc={proseDoc(PROSE_NE)} lang="ne" labels={labels(ctx)} idPrefix="c-" />
         </div>
       </article>
@@ -618,6 +638,34 @@ function CollectionPage({ ctx }: { ctx: Ctx }) {
           ))}
         </div>
       </section>
+    </>
+  );
+}
+
+function MangaFinal({ ctx }: { ctx: Ctx }) {
+  const t = strings(ctx.lang);
+  const w = WORKS.find((x) => x.form === "manga")!;
+  return (
+    <>
+      <article className="sp-reading">
+        <a className="sp-back" href={href(ctx, "manga-work")} lang={w.lang}>
+          <Icon name="left" />
+          {w.title}
+        </a>
+        <Kicker>{t.chapterOf(num(2, ctx.lang), num(2, ctx.lang))}</Kicker>
+        <h1 className="sp-work-title">{t.finalChapter}</h1>
+        <div className="sp-manga-frame">
+          <Artwork art="panels" label={t.mangaPageLabel} portrait />
+        </div>
+        <p className="sp-complete">
+          <Icon name="panels" />
+          {t.mangaComplete}
+        </p>
+      </article>
+      <Ending ctx={ctx} form="manga" current={w.slug} series={false} />
+      <div className="sp-reading">
+        <SpecimenNote>{t.completeNote}</SpecimenNote>
+      </div>
     </>
   );
 }
@@ -875,6 +923,99 @@ function SignIn({ ctx }: { ctx: Ctx }) {
           <a href={href(ctx, "home")}>{t.continueGuest}</a>
         </p>
       </form>
+    </section>
+  );
+}
+
+function Typography({ ctx }: { ctx: Ctx }) {
+  const options = [
+    [
+      "sp-type-a",
+      "A · first run",
+      "Phone 17 px · desktop 19 px on a 46 rem line (about 85 characters)",
+    ],
+    [
+      "sp-type-b",
+      "B · proposed",
+      "Phone 18 px · desktop 21 px on a 40 rem line (about 60 characters)",
+    ],
+    [
+      "sp-type-c",
+      "C · closest to the reference",
+      "Phone 19 px · desktop 22 px on a 37 rem line (about 55 characters)",
+    ],
+  ] as const;
+  return (
+    <section className="sp-wide">
+      <h1 className="sp-display-1">Typography: open choices</h1>
+      <p className="sp-meta">
+        The same fabricated text in each option. Resize the window (or compare the 390 px and 1440
+        px screenshots): phone and desktop values are set independently.
+      </p>
+      <h2 className="sp-display-2" style={{ marginBlockStart: "2rem" }}>
+        Reading text (prose)
+      </h2>
+      {options.map(([cls, name, detail]) => (
+        <section key={cls} className={`sp-type-option ${cls}`} aria-label={name}>
+          <h3>{name}</h3>
+          <p className="sp-meta">{detail}</p>
+          <div className="sp-text sp-text-prose">
+            <LiteraryText
+              doc={proseDoc(PROSE_EN.slice(0, 2))}
+              lang="en"
+              labels={labels(ctx)}
+              idPrefix={`${cls}-en-`}
+            />
+          </div>
+          <div className="sp-text sp-text-prose">
+            <LiteraryText
+              doc={proseDoc(PROSE_NE.slice(0, 1))}
+              lang="ne"
+              labels={labels(ctx)}
+              idPrefix={`${cls}-ne-`}
+            />
+          </div>
+        </section>
+      ))}
+      <section className="sp-type-option sp-type-b" aria-label="Verse at option B">
+        <h3>Verse at option B</h3>
+        <p className="sp-meta">
+          Verse keeps the full reading column: authored lines and spacing are unchanged; only a line
+          longer than the screen wraps, with a hanging indent.
+        </p>
+        <div className="sp-text">
+          <LiteraryText doc={verseDoc(POEM_NE)} lang="ne" labels={labels(ctx)} idPrefix="v-ne-" />
+        </div>
+      </section>
+      <h2 className="sp-display-2" style={{ marginBlockStart: "3rem" }}>
+        Browsing scale
+      </h2>
+      <p className="sp-meta">
+        First-run sizes against the compact scale now on every specimen page (desktop values; phones
+        use smaller, separate values).
+      </p>
+      <div className="sp-scale-row">
+        <div className="sp-scale-sample" aria-label="First run">
+          <p className="sp-kicker">First run</p>
+          <p className="sp-hero-title" style={{ fontSize: "6.5rem" }}>
+            Untitled.
+          </p>
+          <p className="sp-section-sample" style={{ fontSize: "2.25rem" }}>
+            Recently published
+          </p>
+          <p className="sp-tile-title" style={{ fontSize: "1.6rem" }}>
+            Placeholder essay with a figure
+          </p>
+        </div>
+        <div className="sp-scale-sample" aria-label="Compact (current specimens)">
+          <p className="sp-kicker">Compact (current specimens)</p>
+          <p className="sp-hero-title">Untitled.</p>
+          <p className="sp-section-sample" style={{ fontSize: "var(--fs-section)" }}>
+            Recently published
+          </p>
+          <p className="sp-tile-title">Placeholder essay with a figure</p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -1247,6 +1388,8 @@ export const ACTIVE: Partial<Record<View, Form | "search">> = {
   stories: "stories",
   story: "stories",
   chapter: "stories",
+  "chapter-final": "stories",
+  "manga-final": "manga",
   writings: "writings",
   writing: "writings",
   "image-only": "writings",
@@ -1289,6 +1432,12 @@ export function SpecimenView({ view, ctx }: { view: View; ctx: Ctx }) {
       return <SignIn ctx={ctx} />;
     case "sign-up":
       return <SignUp ctx={ctx} />;
+    case "chapter-final":
+      return <Chapter ctx={ctx} final />;
+    case "manga-final":
+      return <MangaFinal ctx={ctx} />;
+    case "typography":
+      return <Typography ctx={ctx} />;
     case "account":
       return <Account ctx={ctx} />;
     case "not-found":

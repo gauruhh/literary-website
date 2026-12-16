@@ -255,6 +255,7 @@ route or migration, which needs its own plan and approval).
 | D9 | Collections index ("Explore all collections") | **Omit the link** · approve an index route | **Feature:** a new listing route that reuses the collection queries, plus sitemap and cache tags |
 | D10 | Search form filters | **Approve as logic within the existing engine** · keep `q` only | **Logic:** a validated `form` parameter (zod), filtering the same metadata index, plus Unicode and ranking tests. No logging, no history, no body text |
 | D11 | Interface wording, both languages | The specimen's English and Nepali strings go to the Nepali wording review (gate) | The strings move into `messages/{en,ne}.json` during implementation; `scripts/ne-review.mjs` regenerates the review file |
+| D12 | Reading typography (owner's direction 2026-12-16: compact browsing, comfortable reading, independent desktop and mobile scales) | **B: prose 21 px on a 40 rem line (desktop), 18 px on phones** · A: 19 px on 46 rem (first run) · C: 22 px on 37 rem (closest to the reference). Work titles on reading pages: 44 px desktop (recommended) or the reference's 60 px | CSS tokens only (`--fs-prose`, `--prose-measure`, `--fs-work-title`), each with a phone and a desktop value. Verse always keeps the full column and its authored lines. Shown side by side on the `typography` specimen |
 
 **What is not needed for any recommended option:** a new dependency, paid service, account or
 architecture change. Three of the non-recommended options need a migration: D3 favourites, D5

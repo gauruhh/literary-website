@@ -31,7 +31,21 @@
   --gutter: clamp(1rem, 0.4rem + 3vw, 4.5rem);
   --wide-max: 120rem;
   --reading-max: 46rem;
-  --space-section: clamp(2.75rem, 2rem + 2.5vw, 5rem);
+  /* Two type scales (owner, P7-1 review): a COMPACT browsing scale for navigation, home,
+     catalogues, cards and footer, and a COMFORTABLE reading scale for literary text. Each has
+     its own phone and desktop values (no fluid scaling across both), set below. */
+  --fs-hero: 2.5rem;
+  --fs-hero-tagline: 1.0625rem;
+  --fs-display-1: 1.75rem;
+  --fs-display-2: 1.375rem;
+  --fs-section: 1.375rem;
+  --fs-tile: 1.125rem;
+  --fs-browse: 1.25rem;
+  --space-section: 2.5rem;
+  --fs-work-title: 1.875rem;
+  --fs-prose: 1.125rem;
+  --fs-prose-ne: 1.1875rem;
+  --prose-measure: 100%;
 
   color-scheme: light;
   background: var(--paper);
@@ -138,6 +152,24 @@
   inline-size: min(100% - 2 * var(--gutter), var(--wide-max));
   margin-inline: auto;
 }
+@media (min-width: 64rem) {
+  .sp-root {
+    --fs-hero: 4.25rem;
+    --fs-hero-tagline: 1.25rem;
+    --fs-display-1: 2.5rem;
+    --fs-display-2: 1.625rem;
+    --fs-section: 1.75rem;
+    --fs-tile: 1.25rem;
+    --fs-browse: 1.5rem;
+    --space-section: 3.5rem;
+    --fs-work-title: 2.75rem;
+    --fs-prose: 1.3125rem;
+    --fs-prose-ne: 1.375rem;
+    /* About 60 characters of Gelasio at 21 px: a shorter line for sustained prose. Verse keeps
+       the full reading column, so authored lines never wrap because of this. */
+    --prose-measure: 40rem;
+  }
+}
 .sp-reading {
   inline-size: min(100% - 2 * var(--gutter), var(--reading-max));
   margin-inline: auto;
@@ -195,13 +227,13 @@
   font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
 }
 .sp-display-1 {
-  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
+  font-size: var(--fs-display-1);
 }
 .sp-display-2 {
-  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
+  font-size: var(--fs-display-2);
 }
 .sp-work-title {
-  font-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+  font-size: var(--fs-work-title);
   margin-block: 0.35rem 0.5rem;
 }
 .sp-rule-short {
@@ -508,7 +540,7 @@
   border-block-end: 1px solid var(--rule);
 }
 .sp-section-head h2 {
-  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  font-size: var(--fs-section);
 }
 .sp-section-head-small h2 {
   font-family: var(--sans);
@@ -529,14 +561,14 @@
   letter-spacing: 0;
 }
 .sp-hero-title {
-  font-size: clamp(3rem, 1.6rem + 6vw, 6.5rem);
+  font-size: var(--fs-hero);
   line-height: 1.05;
   margin-block: 0.75rem 0.5rem;
 }
 .sp-hero-tagline {
   font-style: italic;
   color: var(--muted);
-  font-size: clamp(1.125rem, 1rem + 0.8vw, 1.75rem);
+  font-size: var(--fs-hero-tagline);
 }
 
 .sp-tiles {
@@ -572,7 +604,7 @@
   font-style: normal;
 }
 .sp-tile-title {
-  font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.6rem);
+  font-size: var(--fs-tile);
   margin-block: 0.25rem;
 }
 
@@ -648,11 +680,11 @@
   display: grid;
 }
 .sp-browse-name {
-  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);
+  font-size: var(--fs-browse);
 }
 .sp-browse-other {
   color: var(--muted);
-  font-size: 1.125rem;
+  font-size: 1rem;
 }
 .sp-browse-compact {
   margin-block-start: 1.5rem;
@@ -952,12 +984,12 @@
 .sp-text .literary-text {
   white-space: break-spaces;
   tab-size: 4;
-  font-size: clamp(1.125rem, 1.05rem + 0.25vw, 1.1875rem);
+  font-size: var(--fs-prose);
   line-height: 1.7;
   hyphens: none;
 }
 .sp-text .literary-text:lang(ne) {
-  font-size: clamp(1.1875rem, 1.1rem + 0.3vw, 1.25rem);
+  font-size: var(--fs-prose-ne);
   line-height: 1.8;
 }
 .sp-text .literary-text > * + * {
@@ -2035,4 +2067,103 @@
 .sp-auth-form .sp-field-hint {
   margin-block-start: -0.5rem;
   text-align: start;
+}
+
+/* ── Reading and browsing scales: prose measure, browse icons, endings, comparison page ─── */
+
+.sp-text-prose {
+  max-inline-size: var(--prose-measure);
+}
+.sp-browse a {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: center;
+}
+.sp-browse-icon {
+  grid-row: span 2;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--muted);
+}
+.sp-complete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-block-start: 1.5rem;
+  font-family: var(--sans);
+  color: var(--muted);
+}
+.sp-manga-frame {
+  display: grid;
+  place-items: center;
+  margin-block-start: 1.5rem;
+  background: var(--surface);
+}
+.sp-manga-frame .sp-art {
+  inline-size: min(100%, 32rem);
+  block-size: auto;
+}
+.sp-type-option {
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-type-option h3 {
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.sp-type-option .sp-meta {
+  margin-block-end: 1rem;
+}
+/* Reading options: phone values first, desktop values from 64rem. */
+.sp-type-a {
+  --fs-prose: 1.0625rem;
+  --fs-prose-ne: 1.125rem;
+  --prose-measure: 100%;
+}
+.sp-type-b {
+  --fs-prose: 1.125rem;
+  --fs-prose-ne: 1.1875rem;
+  --prose-measure: 100%;
+}
+.sp-type-c {
+  --fs-prose: 1.1875rem;
+  --fs-prose-ne: 1.25rem;
+  --prose-measure: 100%;
+}
+@media (min-width: 64rem) {
+  .sp-type-a {
+    --fs-prose: 1.1875rem;
+    --fs-prose-ne: 1.25rem;
+    --prose-measure: 46rem;
+  }
+  .sp-type-b {
+    --fs-prose: 1.3125rem;
+    --fs-prose-ne: 1.375rem;
+    --prose-measure: 40rem;
+  }
+  .sp-type-c {
+    --fs-prose: 1.375rem;
+    --fs-prose-ne: 1.4375rem;
+    --prose-measure: 37rem;
+  }
+}
+.sp-scale-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem;
+  margin-block-start: 1rem;
+}
+.sp-scale-sample {
+  padding: 1.25rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.sp-scale-sample .sp-hero-title,
+.sp-scale-sample .sp-section-sample,
+.sp-scale-sample .sp-tile-title {
+  margin: 0;
+  line-height: 1.1;
 }
