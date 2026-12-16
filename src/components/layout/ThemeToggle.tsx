@@ -1,6 +1,7 @@
 "use client";
 
-import { Icon } from "@/components/ui/Icon";
+import { Glyph } from "@/components/ui/Glyph";
+import { moon, sun } from "@/components/ui/icon-paths";
 import { useEffect, useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "./ThemeScript";
 
@@ -85,8 +86,8 @@ export function ThemeToggle({
       className="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink"
     >
       {/* Sun is shown in dark mode (action: go light); moon in light mode. CSS decides. */}
-      <Icon name="moon" className="size-5 dark:hidden" />
-      <Icon name="sun" className="hidden size-5 dark:block" />
+      <Glyph d={moon} className="size-5 dark:hidden" />
+      <Glyph d={sun} className="hidden size-5 dark:block" />
     </button>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { Icon } from "@/components/ui/Icon";
+import { Glyph } from "@/components/ui/Glyph";
+import { close, menu } from "@/components/ui/icon-paths";
 import { useLocale } from "next-intl";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -86,7 +87,7 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
           data-ready={hydrated ? "" : undefined}
           className="smallcaps inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink sm:gap-2 sm:px-3 [&::-webkit-details-marker]:hidden"
         >
-          <Icon name={open ? "close" : "menu"} className="size-5" />
+          <Glyph d={open ? close : menu} className="size-5" />
           {/* Constant label; the open state is conveyed natively by <details>. */}
           <span>{t("menu")}</span>
         </summary>

@@ -218,9 +218,8 @@
     font-kerning: normal;
     font-variant-ligatures: common-ligatures;
     font-optical-sizing: auto;
-    /* Never a fake italic or bold, in either script (Devanagari has no italic). Small capitals
-       may still be synthesised for the .smallcaps labels. */
-    font-synthesis: small-caps;
+    /* Never a fake italic, bold or small capital, in either script (Devanagari has no italic). */
+    font-synthesis: none;
     text-rendering: optimizeLegibility;
     min-height: 100dvh;
   }
@@ -301,10 +300,15 @@
 /* ── Literary components ────────────────────────────────────────────────────────────────── */
 @layer components {
   /* Small capitals used for form labels, folios and running heads. */
+  /* Small labels (form names, kickers, running heads): Gelasio has no true small capitals, and
+     synthesised ones space unevenly, so labels are set as the approved kickers are: the
+     interface sans in tracked capitals, slightly reduced. P7-3 onwards uses them sparingly. */
   .smallcaps {
-    font-variant-caps: all-small-caps;
-    letter-spacing: 0.08em;
-    font-feature-settings: "c2sc", "smcp";
+    font-family: var(--font-sans);
+    font-size: 0.85em;
+    font-variant-caps: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
   }
   .smallcaps:lang(ne) {
     font-variant-caps: normal;

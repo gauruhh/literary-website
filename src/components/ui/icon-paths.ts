@@ -1,0 +1,29 @@
+/**
+ * Path data of the outline icon set (24 × 24 grid). Named exports, so a client component that
+ * imports one icon ships only that path; server components use <Icon name>.
+ */
+export const search = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9L20 20";
+export const moon = "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z";
+export const sun =
+  "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-13v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4";
+export const mail = "M3.5 6.5h17v11h-17Zm0 0 8.5 6.5 8.5-6.5";
+export const user = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5";
+export const menu = "M4 8h16M8 13h12M4 18h16";
+export const close = "m6 6 12 12M18 6 6 18";
+export const arrow = "M7 17 17 7m-8 0h8v8";
+export const right = "M5 12h14m-5-5 5 5-5 5";
+export const left = "M19 12H5m5-5-5 5 5 5";
+export const feather = "M5 19 15 9m4-4c-6 0-10 3-12 9l-1 5 5-1c6-2 9-6 9-12l-1-1ZM9 15h5";
+export const book =
+  "M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0V6Zm18 0c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0V6Z";
+export const pen = "M4 20h7M15 5l4 4L9 19H5v-4L15 5Z";
+export const panels = "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z";
+export const lock = "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 15v2";
+export const comment = "M4 5h16v11H9l-5 4V5Z";
+export const shelf = "M5 4v16M9 4v16M13 5l4 15M3 20h18";
+export const globe =
+  "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z";
+export const info = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v6m0-9v.5";
+export const list = "M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5";
+export const eye =
+  "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
