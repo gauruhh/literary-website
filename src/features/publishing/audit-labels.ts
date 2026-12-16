@@ -26,7 +26,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "part.updated": "Part changed",
   "part.deleted": "Part deleted",
   "part.moved": "Part moved",
-  "work.settings_changed": "Work cover, PDF or reading direction changed",
+  "work.settings_changed": "Work cover, PDF, reading direction or home favourite changed",
   "section.details_changed": "Chapter part or cover changed",
   "collection.settings_changed": "Collection cover changed",
   "media.created": "File recorded",

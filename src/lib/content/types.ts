@@ -40,6 +40,8 @@ export type CollectionSummary = {
   form: LiteraryForm;
   lang: ContentLang;
   title: string;
+  /** The owner-written description, as published (shown as a two-line excerpt, D9 Q10). */
+  description?: string;
   workCount: number;
   tone: CollectionTone;
   href?: string;

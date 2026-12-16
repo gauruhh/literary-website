@@ -285,6 +285,75 @@ any literary content:
 
   No new dependency, migration or paid service. Firefox finding 7, the manga sandbox finding,
   the documented skips and every pre-launch gate stay open.
+- **P7-3 accepted (owner, 2026-12-16)** on code f67f0cc and report 6ebba96. **P7-4
+  authorised**:
+  - home: introduction, the four newest works, the author's favourites (D3), browse by form,
+    collection cards linking to a new Collections & Series index;
+  - catalogues: compact heading, one latest-published feature, responsive listings, the form's
+    collections, useful empty states; manga stays artwork-led;
+  - the Collections & Series index (D9) and the search page with filters (D10);
+  - real cover images on cards, by the minimum secure change;
+  - D3 favourites: migration prepared and tested; the hosted migration needs separate approval,
+    reviewed SQL, security verification and a verified Backup.
+
+  The header, Option C footer, shared cards and foundations are preserved; Nepali stays the
+  default. D5 stays in P7-5. Not P7-5, no merge, no deployment without further authorisation.
+- **P7-4 final acceptance preparation (owner, 2026-12-17):**
+  - Firefox: option 1 accepted provisionally. The P7-4 observations are recorded under finding 7;
+    the root cause is not claimed; further investigation in Phase 8 with the released-Firefox
+    manual check; Firefox CI stays enabled.
+  - **Recently published page** (`/ne/latest`, `/en/latest`), the home page's "View all": every
+    listed work, newest first; filters All, Poetry, Stories, Writings, Manga; shared tiles and
+    real covers; protected works show only their catalogue fields; metadata and sitemap; no
+    migration, no dependency; search stays separate.
+  - Accepted decisions: search's two filter rows; empty collections hidden from browsing (still
+    found by search); covers through the access-checked media lookup.
+  - Migration 17: security review only; not applied.
+  - CI retention (e8f3dc9): design screenshots are kept 2 days and skipped above 300 MB of
+    artifacts; accepted evidence is saved outside the repository.
+  - **Author Studio editor `target-size` (corrected 2026-12-17):** first seen in the efa2008
+    design review and carried to P7-7. It then failed Admin auth 49814449302 (Chromium,
+    `editor.spec.ts:100`), so the owner authorised one small fix:
+    - Save was covered by the sticky toolbar when the scroll position restored after a reload
+      put the toolbar in the window's bottom ~65 px band;
+    - fixed by giving the status bar its own sticky box below the toolbar, with a focused check
+      (P7-4 report, section 6.3).
+  - **Carried to P7-7:** the mirror-image band at the end of a chaptered work's editor, where
+    the toolbar stuck at the top meets the status bar.
+- **P7-4 accepted (owner, 2026-12-17)** on code 49a96db and report f2654e7. Firefox finding 7
+  stays open, not passed; migration 17 stays unapplied (Backup 49803667549 may serve as its
+  pre-migration Backup only if nothing changes on the dev project first).
+- **P7-5 and selected reader-facing items authorised (owner, 2026-12-17).** Goal: readers start
+  quickly, stay in the text and always know what to read next. Author Studio redesign is
+  excluded, except the small D5 control. Three batches; each stops for the owner's review.
+
+  | Batch | Items |
+  |---|---|
+  | A: reading pages | 1. Title opening, quiet reading area, small closing mark (verse untouched). 2. Read Next after the ending, before reactions and comments: next chapter, next work in the series or collection, up to two others of the same form; never drafts, unpublished or Trash; protected works catalogue-only; never "unread". 3. Intermediate chapters: navigation only. 4. D4 reactions: ❤️ loved, 💔 heartbreaking, 🤔 thought-provoking, ✨ beautiful, 🥹 emotional, with counts and accessible names; ids and data unchanged. 5. Compact comments; the guest prompt only when a guest tries to react or comment. 6. Translation links, distinct from the site language switch. 7. Day-month-year Nepali dates on every reader page. 8. D5 completion (ongoing, complete, not set): migration, pgTAP and security review prepared separately, with a minimal admin control; not applied; until applied, today's ending placement and no label; pages work before and after |
+  | B: browsing pages | 9. Poetry list openings (one or two authored lines; never protected text). 10. Series and collection pages: cover, the author's description, numbered order, Start reading. 11. Cards: real covers; no title shown twice. 12. Phone search filters: one sideways-scrolling row per group, keyboard and screen-reader usable, a visible hint |
+  | C: manga, PDF, About | 13. Manga and PDF: page first, compact controls, every function kept; disclosures on narrow screens; a PDF cover never pushes the reader far down. 14. About at `/ne/about` and `/en/about`: labelled placeholders only, noindex and out of the sitemap |
+
+  **Scope comparison (specimens, D1–D12, `docs/design` including
+  `Open_Decisions_2026-12-17.md`):**
+  - **Agrees with the newest owner decisions:** the ending order (text, closing mark, Read Next,
+    reactions, comments, Explore and Search) intentionally replaces the specimens' order, which
+    put reactions and comments before "Continue reading". D4 is the reaction emoji only; the
+    closing mark is separate. The Batch B and C items are all listed there.
+  - **D12 kept:** work titles stay 44 px desktop and 30 px phones; prose stays 21/18 px (Nepali
+    22/19) on a 40 rem measure. The "more generous title opening" is spacing, order and the
+    accent rule, not larger type.
+  - **Today's placement (before D5 is applied):** reactions and comments are on the work page;
+    chapter pages already have reading navigation only, so item 3 needs no move.
+  - **D8:** the About route (Batch C) is a labelled placeholder, noindex and out of the sitemap;
+    the footer item stays unlinked until the owner's text exists.
+  - **Read Next** reuses the cached catalogue and the existing collection neighbours; no
+    reading-history tracking and no "unread" claims (master reference).
+  - **No dependency is needed** for any item.
+  - **Decision for the owner (not built):** after D5 is applied, where engagement goes on an
+    *ongoing* or *not set* chaptered work. The master reference says "no engagement on the
+    manga landing"; the owner's rule keeps today's placement (the work page). Until the owner
+    decides, Batch A keeps today's placement for anything not marked complete, so no reactions
+    or comments become unreachable.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

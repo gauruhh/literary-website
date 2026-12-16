@@ -640,74 +640,79 @@ export function LiteraryEditor({
           panel={panel}
           onPanel={setPanel}
         />
-        {editor && panel === "link" ? (
-          <LinkPanel editor={editor} onClose={() => setPanel(null)} />
-        ) : null}
-        {editor && panel === "footnote" ? (
-          <FootnotePanel editor={editor} onClose={() => setPanel(null)} />
-        ) : null}
-        {editor && panel === "image" ? (
-          <FigurePanel
-            editor={editor}
-            images={images}
-            lang={lang}
-            textLang={textLang}
-            onClose={() => setPanel(null)}
-          />
-        ) : null}
+        {/* Everything below the toolbar, in its own box: the status bar sticks to the bottom of
+            this box only, so it can never rise over the sticky toolbar and cover Save or the
+            toolbar's buttons (WCAG 2.5.8; Admin auth 49814449302). */}
+        <div className="space-y-4">
+          {editor && panel === "link" ? (
+            <LinkPanel editor={editor} onClose={() => setPanel(null)} />
+          ) : null}
+          {editor && panel === "footnote" ? (
+            <FootnotePanel editor={editor} onClose={() => setPanel(null)} />
+          ) : null}
+          {editor && panel === "image" ? (
+            <FigurePanel
+              editor={editor}
+              images={images}
+              lang={lang}
+              textLang={textLang}
+              onClose={() => setPanel(null)}
+            />
+          ) : null}
 
-        <label className="block">
-          <span className="sr-only">Title</span>
-          <input
-            id={titleId}
-            className="block w-full border-0 border-b border-parchment bg-transparent pb-2 font-display text-3xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sepia-text"
-            value={title}
-            lang={textLang}
-            maxLength={300}
-            aria-label="Title"
-            readOnly={!editable}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
+          <label className="block">
+            <span className="sr-only">Title</span>
+            <input
+              id={titleId}
+              className="block w-full border-0 border-b border-parchment bg-transparent pb-2 font-display text-3xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sepia-text"
+              value={title}
+              lang={textLang}
+              maxLength={300}
+              aria-label="Title"
+              readOnly={!editable}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
 
-        <div className="mx-auto max-w-[42rem] text-lg">
-          <EditorContent editor={editor} />
+          <div className="mx-auto max-w-[42rem] text-lg">
+            <EditorContent editor={editor} />
+          </div>
+          {pasteRequest ? (
+            <PasteFormattingDialog
+              risks={pasteRequest.risks}
+              lines={pasteRequest.lines}
+              error={pasteError}
+              onChoose={choosePaste}
+            />
+          ) : null}
+
+          {historyOpen ? (
+            <HistoryPanel
+              workId={workId}
+              sectionId={sectionId}
+              textLang={textLang}
+              refreshKey={historyRefresh}
+              restoreBlockedReason={restoreBlockedReason}
+              onRestore={restoreFromHistory}
+              onClose={() => setHistoryOpen(false)}
+            />
+          ) : null}
+
+          <StatusBar
+            statusId={statusId}
+            words={words}
+            state={saveState}
+            recoveryNote={recovery.status === "unavailable" ? recovery.reason : null}
+            canSave={Boolean(editor) && editable && saveState.kind !== "conflict"}
+            onSave={() => controllerRef.current?.saveNow()}
+            onRetry={() => controllerRef.current?.retry()}
+            historyOpen={historyOpen}
+            onToggleHistory={() => {
+              setHistoryOpen((value) => !value);
+              setHistoryRefresh((value) => value + 1);
+            }}
+          />
         </div>
-        {pasteRequest ? (
-          <PasteFormattingDialog
-            risks={pasteRequest.risks}
-            lines={pasteRequest.lines}
-            error={pasteError}
-            onChoose={choosePaste}
-          />
-        ) : null}
-
-        {historyOpen ? (
-          <HistoryPanel
-            workId={workId}
-            sectionId={sectionId}
-            textLang={textLang}
-            refreshKey={historyRefresh}
-            restoreBlockedReason={restoreBlockedReason}
-            onRestore={restoreFromHistory}
-            onClose={() => setHistoryOpen(false)}
-          />
-        ) : null}
-
-        <StatusBar
-          statusId={statusId}
-          words={words}
-          state={saveState}
-          recoveryNote={recovery.status === "unavailable" ? recovery.reason : null}
-          canSave={Boolean(editor) && editable && saveState.kind !== "conflict"}
-          onSave={() => controllerRef.current?.saveNow()}
-          onRetry={() => controllerRef.current?.retry()}
-          historyOpen={historyOpen}
-          onToggleHistory={() => {
-            setHistoryOpen((value) => !value);
-            setHistoryRefresh((value) => value + 1);
-          }}
-        />
       </div>
     </div>
   );

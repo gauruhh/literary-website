@@ -117,7 +117,25 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
     measure: true,
   });
   await captureBaseline(browser, "writings-with-image-only", "/en/writings");
+  // D3: two favourites chosen through the dashboard panel, so the home page shows the section
+  // (the CI database is discarded after this last spec).
+  sql(`update public.works set featured_rank = null where featured_rank is not null`);
+  await page.goto("/admin");
+  const favourites = page.getByTestId("favourites-panel");
+  for (const choice of [imageOnly.id, { index: 1 }] as const) {
+    const form = favourites.getByTestId("add-favourite");
+    await form.getByLabel("Add a favourite").selectOption(choice);
+    await form.getByRole("button", { name: "Add" }).click();
+    await expect(favourites.getByTestId("favourite")).toHaveCount(choice === imageOnly.id ? 1 : 2);
+  }
   await captureBaseline(browser, "home-final", "/en");
+  // P7-4: the Collections & Series index (D9) and search's empty and filtered states (D10).
+  await captureBaseline(browser, "collections-index", "/ne/collections");
+  await captureBaseline(browser, "search-start", "/en/search");
+  await captureBaseline(browser, "search-filtered", "/ne/search?q=placeholder&show=poetry");
+  // P7-4 acceptance: Recently published, all forms and one form.
+  await captureBaseline(browser, "latest", "/ne/latest");
+  await captureBaseline(browser, "latest-filtered", "/en/latest?show=manga");
 
   // The admin area (English only), both themes.
   mkdirSync("test-results", { recursive: true });

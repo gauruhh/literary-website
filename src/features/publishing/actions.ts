@@ -605,3 +605,103 @@ export async function moveCollectionEntry(
       : `The entry is already ${input.data.direction < 0 ? "first" : "last"}.`,
   };
 }
+
+/* ── Home favourites (D3, migration 17) ──────────────────────────────────────────────── */
+
+/** At most three, the database's own limit (public.set_featured_works). */
+const MAX_FAVOURITES = 3;
+
+/** The database's explanations for refusing a selection, shown as written. */
+const FAVOURITE_REFUSALS = new Set([
+  "At most three favourites.",
+  "A work can be a favourite only once.",
+  "A favourite is missing.",
+  "Only published works can be favourites.",
+]);
+
+async function currentFavourites(supabase: Supabase): Promise<string[] | null> {
+  const { data, error } = await supabase
+    .from("works")
+    .select("id")
+    .not("featured_rank", "is", null)
+    .order("featured_rank", { ascending: true });
+  return error ? null : data.map((row) => row.id);
+}
+
+/** Saves the whole ordered selection in one database call; the home page is expired. */
+async function saveFavourites(
+  supabase: Supabase,
+  ids: string[],
+  done: string,
+): Promise<ActionState> {
+  const { error } = await supabase.rpc("set_featured_works", { p_work_ids: ids });
+  if (error) {
+    return {
+      error:
+        error.code === "22023" && FAVOURITE_REFUSALS.has(error.message)
+          ? `${error.message} Nothing was changed.`
+          : explain(error.code, "That work no longer exists."),
+    };
+  }
+  updateTag(cacheTags.catalogue);
+  refresh();
+  return { done };
+}
+
+export async function addFavourite(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const input = id.safeParse(field(formData, "workId"));
+  if (!input.success) return { error: "Choose a work to add." };
+  const supabase = await createSupabaseServerClient();
+  const ids = await currentFavourites(supabase);
+  if (!ids) return { error: "The change could not be made. Nothing was changed; try again." };
+  if (ids.includes(input.data)) return { error: "That work is already a favourite." };
+  if (ids.length >= MAX_FAVOURITES) {
+    return { error: "There are already three favourites: remove one first." };
+  }
+  return saveFavourites(supabase, [...ids, input.data], "Added at the end.");
+}
+
+export async function removeFavourite(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const input = id.safeParse(field(formData, "workId"));
+  if (!input.success) return { error: "The request could not be read." };
+  const supabase = await createSupabaseServerClient();
+  const ids = await currentFavourites(supabase);
+  if (!ids) return { error: "The change could not be made. Nothing was changed; try again." };
+  if (!ids.includes(input.data)) return { error: "That work is no longer a favourite." };
+  return saveFavourites(
+    supabase,
+    ids.filter((workId) => workId !== input.data),
+    "Removed from the favourites (the work itself is unchanged).",
+  );
+}
+
+export async function moveFavourite(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (!(await adminOrNull())) return { error: SESSION_EXPIRED };
+  const input = z.object({ workId: id, direction }).safeParse({
+    workId: field(formData, "workId"),
+    direction: field(formData, "direction"),
+  });
+  if (!input.success) return { error: "The request could not be read." };
+  const supabase = await createSupabaseServerClient();
+  const ids = await currentFavourites(supabase);
+  if (!ids) return { error: "The change could not be made. Nothing was changed; try again." };
+  const from = ids.indexOf(input.data.workId);
+  if (from < 0) return { error: "That work is no longer a favourite." };
+  const to = from + input.data.direction;
+  if (to < 0 || to >= ids.length) {
+    return {
+      moved: false,
+      done: `The favourite is already ${input.data.direction < 0 ? "first" : "last"}.`,
+    };
+  }
+  const next = [...ids];
+  [next[from], next[to]] = [next[to]!, next[from]!];
+  const result = await saveFavourites(
+    supabase,
+    next,
+    input.data.direction < 0 ? "Moved up." : "Moved down.",
+  );
+  return result.error ? result : { ...result, moved: true };
+}

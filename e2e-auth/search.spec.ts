@@ -338,7 +338,11 @@ test("the header links to search; accessible in both languages and themes; reflo
   await page.goto("/en");
   await page.getByTestId("search-link").click();
   await expect(page).toHaveURL(/\/en\/search$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeVisible();
+  // P7-4: the approved heading; the page title stays "Search".
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Find something to read." }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/^Search/);
   await expect(page.getByRole("search")).toBeVisible();
 
   for (const theme of ["light", "dark"] as const) {

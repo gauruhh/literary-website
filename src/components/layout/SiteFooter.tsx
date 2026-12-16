@@ -7,8 +7,9 @@ import { NAV_ITEMS } from "./nav-items";
 
 /**
  * The approved footer (Option C, Phase 7 P7-3): the mark, the name and the tagline, the Explore
- * links and the copyright line, centred on the surface. Only pages that exist are linked: a
- * Collections index comes with D9; About, Contact, Privacy and Terms wait for D8.
+ * links (the four forms and the Collections & Series index, D9) and the copyright line, centred
+ * on the surface. Only pages that exist are linked: About, Contact, Privacy and Terms wait for
+ * D8.
  */
 export function SiteFooter() {
   const locale = useLocale();
@@ -40,6 +41,9 @@ export function SiteFooter() {
                   <Link href={item.href}>{nav(item.key)}</Link>
                 </li>
               ))}
+              <li>
+                <Link href="/collections">{t("collections")}</Link>
+              </li>
             </ul>
           </nav>
           <p className="site-footer-copy">

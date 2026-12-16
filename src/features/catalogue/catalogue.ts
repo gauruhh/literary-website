@@ -38,13 +38,15 @@ export type CatalogueCollectionRow = {
   kind: "collection" | "series";
   lang: string;
   title: string;
+  /** The owner-written, published description (also searchable, FR-22). */
+  description?: string | null;
   collection_items: { works: { kind: string; title: string | null } | null }[];
 };
 
 export type Catalogue = {
   /** Newest first. */
   works: PublicationSummary[];
-  /** The homepage's "Selected" works, in display order. */
+  /** The author's favourites (D3: ranked by the author), in display order; empty if none. */
   selected: PublicationSummary[];
   collections: CollectionSummary[];
 };
@@ -105,6 +107,15 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
 
 const TONES: readonly CollectionTone[] = ["ink", "sepia", "parchment", "night"];
 
+/**
+ * Collections to browse (home, the Collections & Series index, the form pages): only those
+ * with at least one listed work, so none is filed under a form it has no work in and no card
+ * leads to an empty page. Search still finds every published collection (FR-22).
+ */
+export function browsableCollections<T extends { workCount: number }>(collections: T[]): T[] {
+  return collections.filter((collection) => collection.workCount > 0);
+}
+
 export function toCollection(row: CatalogueCollectionRow, index: number): CollectionSummary {
   const works = row.collection_items
     .map((item) => item.works)
@@ -120,6 +131,7 @@ export function toCollection(row: CatalogueCollectionRow, index: number): Collec
     form,
     lang: cardLang(row.lang),
     title: row.title,
+    ...(row.description?.trim() ? { description: row.description } : {}),
     workCount: works.length,
     tone: TONES[index % TONES.length]!,
     href: `/collections/${row.slug}`,
@@ -128,16 +140,17 @@ export function toCollection(row: CatalogueCollectionRow, index: number): Collec
 }
 
 /**
- * "Selected": works the author ranked (featured_rank), in rank order. Until ranking exists in
- * the admin, or when nothing is ranked, the three most recent works (`works` is newest first).
+ * The author's favourites (D3, owner decisions Q1 and Q2, 2026-12-16): the works the author
+ * ranked (featured_rank), in rank order, at most three. Nothing ranked means no favourites:
+ * the home page hides the section and never fills it with other works.
  */
 export function selectedWorks(
   works: readonly PublicationSummary[],
   ranks: ReadonlyMap<string, number>,
   count = 3,
 ): PublicationSummary[] {
-  const ranked = works
+  return works
     .filter((work) => ranks.has(work.id))
-    .sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
-  return (ranked.length > 0 ? ranked : works).slice(0, count);
+    .sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!)
+    .slice(0, count);
 }

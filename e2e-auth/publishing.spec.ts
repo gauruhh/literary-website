@@ -191,7 +191,11 @@ test.describe("with the admin session", () => {
     }
     {
       const { visitor, close } = await publicPage(page, "/en");
-      const row = visitor.getByTestId("index-row").filter({ hasText: story.title });
+      // P7-4: "Recently published" shows the newest works as tiles.
+      const row = visitor
+        .getByTestId("home-recent")
+        .getByTestId("work-tile")
+        .filter({ hasText: story.title });
       await expect(row.getByRole("link", { name: story.title })).toHaveAttribute(
         "href",
         `/en/works/${story.slug}`,

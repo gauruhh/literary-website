@@ -730,6 +730,9 @@ isOneToOne: false
 "set_chapter_details":
 { Args: { "p_cover_media_id": string,"p_part_id": string,"p_section_id": string,"p_work_id": string }; Returns: undefined
                            },
+"set_featured_works":
+{ Args: { "p_work_ids": (string)[] }; Returns: number
+                           },
 "set_work_access_level":
 { Args: { "p_acknowledge_copies"?: boolean,"p_key"?: string,"p_level": Database["public"]['Enums']["access_level"],"p_work_id": string }; Returns: undefined
                            },

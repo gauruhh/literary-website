@@ -187,21 +187,24 @@ test.describe("literary content", () => {
     await expect(page.getByRole("note")).toContainText("placeholder");
   });
 
-  test("verse keeps authored indentation and line breaks", async ({ page }) => {
-    await page.goto("/en/poetry");
-    const specimen = page.getByTestId("verse-specimen");
-    const lines = specimen.locator('[lang="en"] .verse-line');
-    await expect(lines.nth(1)).toHaveText("    consectetur adipiscing elit,", {
-      useInnerText: false,
-    });
-    const whiteSpace = await lines.nth(1).evaluate((el) => getComputedStyle(el).whiteSpace);
-    expect(whiteSpace).toBe("pre-wrap");
-    await expect(specimen.locator('[lang="ne"] .verse-line').first()).toHaveText("नमुना पङ्क्ति एक।");
-  });
+  // The poetry page's placeholder typesetting specimen was development material and is not in
+  // the approved catalogue design (P7-4). Verse fidelity is tested where readers meet verse,
+  // with published placeholder works in all three browsers: e2e-auth/verse-paste.spec.ts
+  // (white-space pre-wrap, indentation, line breaks) and e2e-auth/site-pages.spec.ts
+  // (the poetry feature's opening lines).
 });
 
 test.describe("responsive layout (FR-20)", () => {
-  for (const path of ["/ne", "/en", "/ne/poetry", "/en/stories", "/ne/writings", "/en/manga"]) {
+  for (const path of [
+    "/ne",
+    "/en",
+    "/ne/poetry",
+    "/en/stories",
+    "/ne/writings",
+    "/en/manga",
+    "/ne/collections",
+    "/en/latest",
+  ]) {
     test(`${path} has no horizontal overflow`, async ({ page }) => {
       await page.goto(path);
       const overflow = await page.evaluate(

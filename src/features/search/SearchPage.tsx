@@ -1,44 +1,68 @@
 import { getTranslations } from "next-intl/server";
-import { CollectionCard } from "@/components/literary/CollectionCard";
-import { MangaCard } from "@/components/literary/MangaCard";
-import { PublicationCard } from "@/components/literary/PublicationCard";
-import { SectionHeading } from "@/components/literary/SectionHeading";
-import { NAV_ITEMS } from "@/components/layout/nav-items";
+import type { ReactNode } from "react";
+import { BrowseForms } from "@/components/literary/BrowseForms";
+import { Emph } from "@/components/literary/Emph";
+import { PublicationMeta } from "@/components/literary/PublicationMeta";
+import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
+import type { CollectionSummary, PublicationSummary } from "@/lib/content/types";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { getCatalogue } from "@/features/catalogue/queries";
+import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
+import {
+  filterCatalogue,
+  LANG_VALUES,
+  SHOW_VALUES,
+  searchHref,
+  type SearchFilters,
+} from "./filters";
 import { SEARCH_LIMITS, parseQuery } from "./match";
 import { getSearchIndex } from "./queries";
 import { runSearch, type SearchResults } from "./results";
-import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 type Locale = "ne" | "en";
 
+/** Works shown in the empty-query state (newest first, within the filters). */
+const RECENT = 6;
+
 /**
- * FR-22: the search page's content. A plain GET form (works without JavaScript; the query stays
- * in the address, so results can be bookmarked and Back works) and the results, rendered on the
- * server. The query is shown only as text, never as markup, and is not logged or stored.
+ * FR-22 search, redesigned in Phase 7 P7-4 from the approved search specimens, with the D10
+ * filters. A plain GET form (works without JavaScript; the query stays in the address, so
+ * results can be bookmarked and Back works); the filters are links that keep the query. The
+ * query is shown only as text, never as markup, and is not logged or stored. Results are
+ * ordered by relevance (Q12) and show only catalogue fields (S1–S9: never a protected work's
+ * text, in results, excerpts, counts or caches).
  */
-export async function SearchView({ locale, query }: { locale: Locale; query: string }) {
+export async function SearchView({
+  locale,
+  query,
+  filters,
+}: {
+  locale: Locale;
+  query: string;
+  filters: SearchFilters;
+}) {
   const t = await getTranslations({ locale, namespace: "Search" });
+  const nav = await getTranslations({ locale, namespace: "Nav" });
+  const showLabel = (value: (typeof SHOW_VALUES)[number]) =>
+    value === "all" ? t("all") : value === "collections" ? t("collectionsFilter") : nav(value);
+  const langLabel = (value: (typeof LANG_VALUES)[number]) =>
+    value === "all" ? t("anyLanguage") : value === "ne" ? t("langNe") : t("langEn");
 
   return (
-    <div className="layout-wide" data-testid="search">
+    <div className="page" data-testid="search">
       {/* Counted as a page kind only: the query is never sent (plan section 6). */}
-      <AnalyticsBeacon kind="search" locale={locale === "en" ? "en" : "ne"} />
-      <header className="border-b border-ink pt-12 pb-10 sm:pt-16">
-        <h1 className="text-[clamp(2.75rem,1.8rem+4vw,5rem)] leading-none text-ink">
-          {t("title")}
+      <AnalyticsBeacon kind="search" locale={locale} />
+      <section className="layout-reading search-head" aria-labelledby="search-title">
+        <h1 id="search-title" className="search-title">
+          <Emph text={t("findTitle")} />
         </h1>
-        <p className="mt-4 max-w-xl text-lg text-ink-muted">{t("intro")}</p>
-        <form
-          role="search"
-          method="get"
-          action={`/${locale}/search`}
-          className="mt-8 flex max-w-2xl flex-wrap items-end gap-3"
-        >
-          <div className="min-w-0 flex-1 basis-64">
-            <label htmlFor="search-q" className="block font-medium text-ink">
+        <p className="page-intro">{t("findIntro")}</p>
+        <span aria-hidden="true" className="rule-accent" />
+        <form role="search" method="get" action={`/${locale}/search`} className="search-form">
+          <div className="search-field">
+            <Icon name="search" className="site-icon search-field-icon" />
+            <label htmlFor="search-q" className="sr-only">
               {t("label")}
             </label>
             <input
@@ -46,134 +70,293 @@ export async function SearchView({ locale, query }: { locale: Locale; query: str
               name="q"
               type="search"
               defaultValue={query}
+              placeholder={t("placeholder")}
               maxLength={SEARCH_LIMITS.rawMax}
               autoComplete="off"
               enterKeyHint="search"
               aria-describedby="search-help"
-              className="mt-1 block min-h-11 w-full rounded border border-ink-muted bg-paper px-3 py-2 text-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
             />
+            {query ? (
+              <Link
+                href={searchHref("", filters)}
+                className="search-clear"
+                data-testid="search-clear"
+              >
+                <Icon name="close" className="site-icon" />
+                <span className="sr-only">{t("clear")}</span>
+              </Link>
+            ) : null}
           </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded bg-ink px-5 text-paper hover:opacity-90"
-          >
+          {/* The current filters go with a new query; defaults are left out of the address. */}
+          {filters.show !== "all" ? <input type="hidden" name="show" value={filters.show} /> : null}
+          {filters.lang !== "all" ? <input type="hidden" name="lang" value={filters.lang} /> : null}
+          <button type="submit" className="button search-submit">
             {t("submit")}
           </button>
         </form>
-        <p id="search-help" className="mt-3 max-w-2xl text-sm text-ink-muted">
-          {t("help")}
-        </p>
-      </header>
+        <ul className="chips" aria-label={t("show")} data-testid="search-show">
+          {SHOW_VALUES.map((value) => (
+            <li key={value}>
+              <Link
+                href={searchHref(query, { ...filters, show: value })}
+                aria-current={value === filters.show ? "true" : undefined}
+              >
+                {showLabel(value)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ul className="chips chips-quiet" aria-label={t("language")} data-testid="search-lang">
+          {LANG_VALUES.map((value) => (
+            <li key={value}>
+              <Link
+                href={searchHref(query, { ...filters, lang: value })}
+                aria-current={value === filters.lang ? "true" : undefined}
+                lang={value === "all" ? undefined : value}
+              >
+                {langLabel(value)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <details className="search-tips">
+          <summary>
+            <Icon name="info" className="site-icon" />
+            {t("tips")}
+          </summary>
+          <p id="search-help">{t("help")}</p>
+        </details>
+      </section>
 
-      <SearchOutcome locale={locale} query={query} />
+      <SearchOutcome locale={locale} query={query} filters={filters} />
     </div>
   );
 }
 
-async function SearchOutcome({ locale, query }: { locale: Locale; query: string }) {
+async function SearchOutcome({
+  locale,
+  query,
+  filters,
+}: {
+  locale: Locale;
+  query: string;
+  filters: SearchFilters;
+}) {
   const t = await getTranslations({ locale, namespace: "Search" });
   const parsed = parseQuery(query);
-  if (!query.trim()) return <Notice>{t("empty")}</Notice>;
-  if (parsed.tooShort) return <Notice>{t("tooShort")}</Notice>;
+  const filtered = filters.show !== "all" || filters.lang !== "all";
+  const summary = filtered ? (
+    <p className="card-meta search-summary" data-testid="search-filter-summary">
+      {t("filtered", { show: filters.show, lang: filters.lang })}
+    </p>
+  ) : null;
 
-  let results: SearchResults;
+  if (query.trim() && parsed.tooShort) {
+    return (
+      <div className="layout-reading">
+        <p className="empty-state">{t("tooShort")}</p>
+      </div>
+    );
+  }
+
+  let catalogue: Awaited<ReturnType<typeof getCatalogue>>;
+  let results: SearchResults | null = null;
   try {
-    const [index, catalogue] = await Promise.all([getSearchIndex(), getCatalogue()]);
-    results = runSearch(index, catalogue, parsed);
+    const [full, index] = await Promise.all([
+      getCatalogue(),
+      query.trim() ? getSearchIndex() : Promise.resolve(null),
+    ]);
+    catalogue = full;
+    if (index) results = runSearch(index, full, parsed, filters);
   } catch {
     return <CatalogueNotice state="unavailable" />;
   }
+
+  // No query yet: browse by form, and the newest works (or collections) within the filters.
+  if (!results) {
+    const within = filterCatalogue(catalogue, filters);
+    const recentWorks = within.works.slice(0, RECENT);
+    const recentCollections = filters.show === "collections" ? within.collections : [];
+    return (
+      <div className="layout-reading search-outcome" data-testid="search-start">
+        {summary}
+        {recentWorks.length > 0 || recentCollections.length > 0 ? (
+          <section aria-labelledby="search-recent">
+            <div className="section-head section-head-small">
+              <h2 id="search-recent">{t("recent")}</h2>
+            </div>
+            <ul className="result-list" data-testid="search-recent">
+              {recentWorks.map((work) => (
+                <WorkResult key={work.id} work={work} locale={locale} />
+              ))}
+              {recentCollections.map((collection) => (
+                <CollectionResult key={collection.id} collection={collection} />
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <p className="empty-state">{t("nothingYet")}</p>
+        )}
+        <section aria-labelledby="search-browse">
+          <div className="section-head section-head-small">
+            <h2 id="search-browse">{t("browse")}</h2>
+          </div>
+          <BrowseForms compact />
+        </section>
+      </div>
+    );
+  }
+
   const count = results.worksTotal + results.collectionsTotal;
-
   return (
-    <div className="mt-10">
-      <p role="status" className="text-lg font-medium text-ink" data-testid="search-count">
-        {t("results", { count, query: query.trim() })}
-      </p>
-      {parsed.shortened && <p className="mt-2 text-sm text-ink-muted">{t("shortened")}</p>}
-      {parsed.termsDropped && (
-        <p className="mt-2 text-sm text-ink-muted">
-          {t("termsDropped", { max: SEARCH_LIMITS.maxTerms })}
+    <div className="layout-reading search-outcome">
+      <div>
+        <p role="status" className="search-count" data-testid="search-count">
+          {t("results", { count, query: query.trim() })}
         </p>
-      )}
+        {summary}
+        {parsed.shortened && <p className="card-meta">{t("shortened")}</p>}
+        {parsed.termsDropped && (
+          <p className="card-meta">{t("termsDropped", { max: SEARCH_LIMITS.maxTerms })}</p>
+        )}
+      </div>
 
-      {count === 0 && <BrowseLinks locale={locale} />}
+      {count === 0 ? (
+        <div className="search-none" data-testid="search-none">
+          <p className="search-none-title">{t("noneTitle")}</p>
+          <p className="card-meta">{t("noneHint")}</p>
+          <BrowseForms compact />
+        </div>
+      ) : null}
 
-      {results.worksTotal > 0 && (
-        <section aria-labelledby="search-works" className="mt-12">
-          <SectionHeading id="search-works">{t("works")}</SectionHeading>
-          <Shown shown={results.works.length} total={results.worksTotal} locale={locale} />
-          <ul className="grid gap-x-14 md:grid-cols-2 xl:grid-cols-3" data-testid="search-works">
+      {results.worksTotal > 0 ? (
+        <ResultGroup
+          id="search-works-title"
+          title={t("works")}
+          shown={results.works.length}
+          total={results.worksTotal}
+          locale={locale}
+        >
+          <ul className="result-list" data-testid="search-works">
             {results.works.map((work) => (
-              <li key={work.id} className="border-t border-parchment py-10">
-                {work.lang !== locale && (
-                  <p className="smallcaps mb-2 text-sm text-sepia-text">
-                    {t("inLanguage", { lang: work.lang })}
-                  </p>
-                )}
-                {work.form === "manga" ? (
-                  <MangaCard work={work} />
-                ) : (
-                  <PublicationCard work={work} variant="feature" />
-                )}
-              </li>
+              <WorkResult key={work.id} work={work} locale={locale} />
             ))}
           </ul>
-        </section>
-      )}
+        </ResultGroup>
+      ) : null}
 
-      {results.collectionsTotal > 0 && (
-        <section aria-labelledby="search-collections" className="mt-12">
-          <SectionHeading id="search-collections">{t("collections")}</SectionHeading>
-          <Shown
-            shown={results.collections.length}
-            total={results.collectionsTotal}
-            locale={locale}
-          />
-          <ul
-            className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-            data-testid="search-collections"
-          >
-            {results.collections.map((collection, index) => (
-              <li key={collection.id}>
-                <CollectionCard collection={collection} index={index} />
-              </li>
+      {results.collectionsTotal > 0 ? (
+        <ResultGroup
+          id="search-collections-title"
+          title={t("collections")}
+          shown={results.collections.length}
+          total={results.collectionsTotal}
+          locale={locale}
+        >
+          <ul className="result-list" data-testid="search-collections">
+            {results.collections.map((collection) => (
+              <CollectionResult key={collection.id} collection={collection} />
             ))}
           </ul>
-        </section>
-      )}
+        </ResultGroup>
+      ) : null}
     </div>
   );
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="mt-10 text-lg text-ink-muted">{children}</p>;
-}
-
-async function Shown({ shown, total, locale }: { shown: number; total: number; locale: Locale }) {
-  if (shown >= total) return null;
+async function ResultGroup({
+  id,
+  title,
+  shown,
+  total,
+  locale,
+  children,
+}: {
+  id: string;
+  title: string;
+  shown: number;
+  total: number;
+  locale: Locale;
+  children: ReactNode;
+}) {
   const t = await getTranslations({ locale, namespace: "Search" });
-  return <p className="mb-4 text-sm text-ink-muted">{t("showing", { shown, total })}</p>;
-}
-
-async function BrowseLinks({ locale }: { locale: Locale }) {
-  const t = await getTranslations({ locale, namespace: "Search" });
-  const nav = await getTranslations({ locale, namespace: "Nav" });
   return (
-    <div className="mt-6">
-      <p className="text-ink-muted">{t("none")}</p>
-      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-        {NAV_ITEMS.map((item) => (
-          <li key={item.key}>
-            <Link
-              href={item.href}
-              className="inline-flex min-h-6 items-center text-lg underline underline-offset-4"
-            >
-              {nav(item.key)}
+    <section aria-labelledby={id}>
+      <div className="section-head section-head-small">
+        <h2 id={id}>{title}</h2>
+      </div>
+      {shown < total ? <p className="card-meta">{t("showing", { shown, total })}</p> : null}
+      {children}
+    </section>
+  );
+}
+
+/** A work as a result row: form icon, form (and its language if not the page's), title,
+ *  its opening or the owner's description in two lines, metadata (C7 fields only), arrow. */
+async function WorkResult({ work, locale }: { work: PublicationSummary; locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: "Search" });
+  const w = await getTranslations({ locale, namespace: "Work" });
+  const opening = work.opening.join(" ");
+  return (
+    <li className="card result-row">
+      <span aria-hidden="true" className="result-icon">
+        <Icon name={FORM_ICON[work.form]} className="site-icon" />
+      </span>
+      <div className="min-w-0">
+        <p className="card-kicker">
+          {w(`form.${work.form}`)}
+          {work.lang !== locale ? <span> · {t("inLanguage", { lang: work.lang })}</span> : null}
+        </p>
+        <h3 lang={work.lang} className="card-title">
+          {work.href ? (
+            <Link href={work.href} className="card-link">
+              {work.title}
             </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+          ) : (
+            work.title
+          )}
+        </h3>
+        {opening ? (
+          <p lang={work.lang} className="result-desc clamp-2">
+            {opening}
+          </p>
+        ) : null}
+        <PublicationMeta work={work} />
+      </div>
+      <Icon name="arrow" className="card-arrow" />
+    </li>
+  );
+}
+
+async function CollectionResult({ collection }: { collection: CollectionSummary }) {
+  const c = await getTranslations("Collection");
+  const nav = await getTranslations("Nav");
+  return (
+    <li className="card result-row">
+      <span aria-hidden="true" className="result-icon">
+        <Icon name="shelf" className="site-icon" />
+      </span>
+      <div className="min-w-0">
+        <p className="card-kicker">
+          {nav(collection.form)} · {c(collection.kind)}
+        </p>
+        <h3 lang={collection.lang} className="card-title">
+          {collection.href ? (
+            <Link href={collection.href} className="card-link">
+              {collection.title}
+            </Link>
+          ) : (
+            collection.title
+          )}
+        </h3>
+        {collection.description ? (
+          <p lang={collection.lang} className="result-desc clamp-2">
+            {collection.description}
+          </p>
+        ) : null}
+        <p className="card-meta">{c("works", { count: collection.workCount })}</p>
+      </div>
+      <Icon name="arrow" className="card-arrow" />
+    </li>
   );
 }
