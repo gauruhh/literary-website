@@ -1,5 +1,6 @@
 import { docFigures, docToPlainText, parseLiteraryDoc } from "@/lib/content/doc/model";
 import { countWords } from "@/lib/content/reading-time";
+import { parseCompletion } from "@/features/completion/completion";
 import type {
   CollectionSummary,
   CollectionTone,
@@ -30,6 +31,8 @@ export type CatalogueWorkRow = {
   chapter_count: number | null;
   /** C7: a protected work is listed with its approved catalogue fields only. */
   access_level?: "public" | "protected";
+  /** D5: absent until migration 18 is applied; then null, "ongoing" or "complete". */
+  completion?: unknown;
 };
 
 export type CatalogueCollectionRow = {
@@ -79,6 +82,7 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
   if (!row.title || !row.published_at) return null;
   const form = formOf(row.kind);
   const lang = cardLang(row.lang);
+  const completion = parseCompletion(row.completion);
   const chapterCount = row.chapter_count ?? 0;
   const parsed = parseLiteraryDoc(row.published_doc);
   // Reading time only where the whole work is this document (no chapters, not pictures).
@@ -102,6 +106,7 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
     href: `/works/${row.slug}`,
     isPlaceholder: false,
     ...(row.access_level === "protected" ? { isProtected: true } : {}),
+    ...(completion ? { completion } : {}),
   };
 }
 

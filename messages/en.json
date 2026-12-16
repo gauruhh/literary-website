@@ -163,7 +163,30 @@
     "alsoIn": "Also in {lang}:",
     "translatedFrom": "Translated from {lang}:",
     "langNe": "Nepali",
-    "langEn": "English"
+    "langEn": "English",
+    "readNext": "Read next",
+    "nextIn": "Next in {title}",
+    "previousIn": "Previous in {title}:",
+    "moreForm": {
+      "poetry": "More poetry",
+      "stories": "More stories",
+      "writings": "More writings",
+      "manga": "More manga"
+    },
+    "allForm": {
+      "poetry": "All poetry",
+      "stories": "All stories",
+      "writings": "All writings",
+      "manga": "All manga"
+    },
+    "searchAll": "Search all works",
+    "ending": "End of the work",
+    "storyEnds": "The story ends here.",
+    "completion": {
+      "ongoing": "Ongoing",
+      "complete": "Complete"
+    },
+    "translationLabel": "Translation"
   },
   "MangaReader": {
     "region": "Manga reader",
@@ -295,6 +318,13 @@
       "notAllowed": "This cannot be done here: comments may be closed, or the comment is no longer public.",
       "failed": "That did not work. Try again in a moment."
     }
+  },
+  "Guest": {
+    "title": "Join to react and comment",
+    "text": "Reading stays open to everyone. A free reader account lets you react and comment.",
+    "createAccount": "Create an account",
+    "signIn": "Sign in",
+    "cancel": "Not now"
   },
   "Protected": {
     "notice": "This work is protected. Readers who have its key can read it after signing in.",

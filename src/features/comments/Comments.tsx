@@ -1,4 +1,8 @@
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
+import { Icon } from "@/components/ui/Icon";
+import { toLocaleDigits } from "@/lib/i18n/digits";
+import { shortDate } from "@/lib/i18n/dates";
+import { GUEST_PROMPT_ID } from "@/features/reading/guest";
 import { getReadableWorkComments, getWorkComments } from "./queries";
 import type { CommentLabels, ThreadComment } from "./CommentThread";
 import { CommentsIsland } from "./CommentsIsland";
@@ -16,21 +20,19 @@ const ERRORS = [
 /**
  * The comments of a published work (Phase 5 C4): cached public comments (dates formatted here,
  * on the server, so the island never formats them differently) and the reader's island.
+ * Compact since P7-5: one heading line with the count, tighter entries.
  */
 export async function Comments({
   workId,
-  slug,
   locale,
   perRequest = false,
 }: {
   workId: string;
-  slug: string;
   locale: "ne" | "en";
   /** C7: a protected work's comments, read with the reader's session and never cached. */
   perRequest?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Comments" });
-  const format = await getFormatter({ locale });
   // A failed read hides the comments; the work itself still shows.
   const data = await (perRequest ? getReadableWorkComments(workId) : getWorkComments(workId)).catch(
     () => null,
@@ -61,66 +63,57 @@ export async function Comments({
       string
     >,
   };
-  const next = encodeURIComponent(
-    perRequest ? `/${locale}/account/read/${slug}` : `/${locale}/works/${slug}`,
-  );
-  const signInHref = `/${locale}/account/sign-in?next=${next}`;
   const comments: ThreadComment[] = data.comments.map((comment) => ({
     id: comment.id,
     parentId: comment.parentId,
     author: comment.author,
     body: comment.body,
-    date: format.dateTime(new Date(comment.createdAt), { dateStyle: "medium" }),
+    // Day, month and year in both languages (P7-5, as on every reader page).
+    date: shortDate(comment.createdAt, locale),
     edited: comment.editedAt !== null,
   }));
   return (
-    <section aria-labelledby="comments-heading" className="border-t border-parchment py-10">
-      <h2 id="comments-heading" className="text-2xl">
+    <section aria-labelledby="comments-heading" className="comments">
+      <h2 id="comments-heading" className="comments-heading">
+        <Icon name="comment" className="site-icon" />
         {t("title")}
+        {comments.length > 0 ? (
+          <span className="comments-count" data-testid="comments-count">
+            {toLocaleDigits(comments.length, locale)}
+          </span>
+        ) : null}
       </h2>
-      <div className="mt-6">
-        <CommentsIsland
-          workId={workId}
-          enabled={data.enabled}
-          comments={comments}
-          signInHref={signInHref}
-          labels={labels}
-        >
-          <StaticThread
-            comments={comments}
-            enabled={data.enabled}
-            signInHref={signInHref}
-            labels={labels}
-          />
-        </CommentsIsland>
-      </div>
+      <CommentsIsland workId={workId} enabled={data.enabled} comments={comments} labels={labels}>
+        <StaticThread comments={comments} enabled={data.enabled} labels={labels} />
+      </CommentsIsland>
     </section>
   );
 }
 
-/** What visitors get: the public comments as text, and a way to sign in; no script of its own. */
+/**
+ * What visitors get: the public comments as text; trying to write opens the guest prompt (a
+ * native popover, no script of its own).
+ */
 function StaticThread({
   comments,
   enabled,
-  signInHref,
   labels,
 }: {
   comments: ThreadComment[];
   enabled: boolean;
-  signInHref: string;
   labels: CommentLabels;
 }) {
   const ids = new Set(comments.map((comment) => comment.id));
   const topLevel = comments.filter((comment) => !comment.parentId || !ids.has(comment.parentId));
   const item = (comment: ThreadComment) => (
-    <article className="space-y-2" data-testid="comment" aria-labelledby={`comment-${comment.id}`}>
-      <header className="flex flex-wrap items-baseline gap-x-3 text-sm">
-        <span id={`comment-${comment.id}`} className="font-medium">
+    <article className="comment" data-testid="comment" aria-labelledby={`comment-${comment.id}`}>
+      <header className="comment-by">
+        <span id={`comment-${comment.id}`} className="comment-author">
           {comment.author}
         </span>
-        <span className="text-ink-muted">{comment.date}</span>
+        <span className="comment-date">{comment.date}</span>
         {comment.edited ? (
-          <span className="text-ink-muted" data-testid="comment-edited">
+          <span className="comment-date" data-testid="comment-edited">
             {labels.edited}
           </span>
         ) : null}
@@ -135,16 +128,16 @@ function StaticThread({
     </article>
   );
   return (
-    <div data-testid="comments" data-ready="" className="space-y-8">
+    <div data-testid="comments" data-ready="" className="comment-thread">
       {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
-      <ol className="space-y-8">
+      <ol className="comment-list">
         {topLevel.map((comment) => {
           const replies = comments.filter((reply) => reply.parentId === comment.id);
           return (
-            <li key={comment.id} className="space-y-6">
+            <li key={comment.id} className="comment-item">
               {item(comment)}
               {replies.length > 0 ? (
-                <ol className="space-y-6 border-l border-parchment pl-5">
+                <ol className="comment-replies">
                   {replies.map((reply) => (
                     <li key={reply.id}>{item(reply)}</li>
                   ))}
@@ -157,11 +150,14 @@ function StaticThread({
       {!enabled ? (
         <p className="text-ink-muted">{labels.closed}</p>
       ) : (
-        <p>
-          <a href={signInHref} className="inline-flex min-h-6 items-center underline">
-            {labels.signIn}
-          </a>
-        </p>
+        <button
+          type="button"
+          className="comment-start"
+          popoverTarget={GUEST_PROMPT_ID}
+          aria-haspopup="dialog"
+        >
+          {labels.write}
+        </button>
       )}
     </div>
   );

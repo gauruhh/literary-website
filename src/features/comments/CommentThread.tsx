@@ -11,6 +11,7 @@ import {
   type MyComments,
 } from "./actions";
 import { COMMENT_MAX, commentLang, type CommentError } from "./schema";
+import { GUEST_PROMPT_ID } from "@/features/reading/guest";
 
 /*
  * Comments island (Phase 5 C4). The public comments arrive with the cached page (text only,
@@ -73,13 +74,11 @@ export function CommentThread({
   workId,
   enabled,
   comments,
-  signInHref,
   labels,
 }: {
   workId: string;
   enabled: boolean;
   comments: ThreadComment[];
-  signInHref: string;
   labels: CommentLabels;
 }) {
   const [mine, setMine] = useState<Mine | null>(null);
@@ -157,14 +156,14 @@ export function CommentThread({
   };
 
   return (
-    <div data-testid="comments" data-ready={mine ? "" : undefined} className="space-y-8">
+    <div data-testid="comments" data-ready={mine ? "" : undefined} className="comment-thread">
       {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
-      <ol className="space-y-8">
+      <ol className="comment-list">
         {topLevel.map((comment) => (
-          <li key={comment.id} className="space-y-6">
+          <li key={comment.id} className="comment-item">
             <Comment ctx={ctx} comment={comment} isReply={false} />
             {replies(comment.id).length > 0 ? (
-              <ol className="space-y-6 border-l border-parchment pl-5">
+              <ol className="comment-replies">
                 {replies(comment.id).map((reply) => (
                   <li key={reply.id}>
                     <Comment ctx={ctx} comment={reply} isReply />
@@ -200,11 +199,14 @@ export function CommentThread({
           />
         </section>
       ) : mine && !mine.signedIn ? (
-        <p>
-          <a href={signInHref} className="inline-flex min-h-6 items-center underline">
-            {labels.signIn}
-          </a>
-        </p>
+        <button
+          type="button"
+          className="comment-start"
+          popoverTarget={GUEST_PROMPT_ID}
+          aria-haspopup="dialog"
+        >
+          {labels.write}
+        </button>
       ) : null}
     </div>
   );
@@ -239,18 +241,18 @@ function Comment({
   const own = mine?.own.has(comment.id) ?? false;
   return (
     <article
-      className="space-y-2"
+      className="comment"
       data-testid="comment"
       data-own={own ? "" : undefined}
       aria-labelledby={`comment-${comment.id}`}
     >
-      <header className="flex flex-wrap items-baseline gap-x-3 text-sm">
-        <span id={`comment-${comment.id}`} className="font-medium">
+      <header className="comment-by">
+        <span id={`comment-${comment.id}`} className="comment-author">
           {comment.author}
         </span>
-        <span className="text-ink-muted">{comment.date}</span>
+        <span className="comment-date">{comment.date}</span>
         {comment.edited ? (
-          <span className="text-ink-muted" data-testid="comment-edited">
+          <span className="comment-date" data-testid="comment-edited">
             {labels.edited}
           </span>
         ) : null}

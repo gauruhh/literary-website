@@ -1,0 +1,351 @@
+import AxeBuilder from "@axe-core/playwright";
+import { mkdirSync } from "node:fs";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { BASELINE, ROOT, captureBaseline } from "./design-baseline";
+import { quote, signInWithCode, sql } from "./support";
+
+/**
+ * Phase 7 P7-5 Batch A: the reading pages' ending, with fabricated placeholder works created
+ * here (CI-only local stack).
+ * - A standalone work ends: text, closing mark, Read next, reactions, comments, explore and
+ *   search, in that order (owner, 2026-12-17).
+ * - Read next: the next work in the series first, then up to two other works of the same form;
+ *   never the work itself, a draft, a work in Trash or one not yet released; a protected work
+ *   only with its catalogue fields; never "unread".
+ * - Chapters carry navigation only; D5 (migration 18): once the author marks the work
+ *   complete, the ending follows the final chapter instead of the work's page.
+ * - Day-month-year dates in Nepali; the guest prompt appears only when a visitor tries to
+ *   react or comment.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+const run = Date.now();
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const doc = (text: string) =>
+  JSON.stringify({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+  });
+
+type Fixture = { id: string; slug: string; title: string };
+const poems: Record<"a" | "b" | "c" | "locked" | "draft" | "trash" | "later", Fixture> = {
+  a: { id: "", slug: `e2e-read-a-${run}`, title: `Placeholder reading poem A ${run}` },
+  b: { id: "", slug: `e2e-read-b-${run}`, title: `Placeholder reading poem B ${run}` },
+  c: { id: "", slug: `e2e-read-c-${run}`, title: `Placeholder reading poem C ${run}` },
+  locked: { id: "", slug: `e2e-read-locked-${run}`, title: `Placeholder locked poem ${run}` },
+  draft: { id: "", slug: `e2e-read-draft-${run}`, title: `Placeholder draft poem ${run}` },
+  trash: { id: "", slug: `e2e-read-trash-${run}`, title: `Placeholder trashed poem ${run}` },
+  later: { id: "", slug: `e2e-read-later-${run}`, title: `Placeholder later poem ${run}` },
+};
+const story: Fixture = {
+  id: "",
+  slug: `e2e-read-story-${run}`,
+  title: `Placeholder chaptered story ${run}`,
+};
+const series = { slug: `e2e-read-series-${run}`, title: `Placeholder reading series ${run}` };
+const CHAPTERS = ["one", "two", "three"] as const;
+
+function insertWork(
+  kind: string,
+  work: Fixture,
+  publishedAt: string,
+  options: {
+    status?: "published" | "draft";
+    deleted?: boolean;
+    access?: "public" | "protected";
+  } = {},
+) {
+  const published = (options.status ?? "published") === "published";
+  const body = doc(`Placeholder text of ${work.title} (fabricated).`);
+  work.id = sql(
+    `with w as (insert into public.works (kind, status, slug, lang, title, published_doc, published_version, published_at, deleted_at, access_level)
+                values (${quote(kind)}, ${published ? "'published'" : "'draft'"}, ${quote(work.slug)}, 'en', ${quote(work.title)},
+                        ${published ? `${quote(body)}::jsonb` : "null"}, ${published ? "1" : "null"},
+                        ${published ? `${quote(publishedAt)}::timestamptz` : "null"},
+                        ${options.deleted ? "now()" : "null"}, ${quote(options.access ?? "public")}) returning id),
+          d as (insert into public.work_drafts (work_id, title, doc) select id, ${quote(work.title)}, ${quote(body)}::jsonb from w)
+     select id from w`,
+  );
+}
+
+/** The given parts are all on the page, in this order. */
+async function inOrder(page: Page, selectors: string[]) {
+  const positions = await page.evaluate((list) => {
+    const all = Array.from(document.querySelectorAll("*"));
+    return list.map((selector) => all.indexOf(document.querySelector(selector)!));
+  }, selectors);
+  for (const [index, position] of positions.entries()) {
+    expect(position, `${selectors[index]} is on the page`).toBeGreaterThanOrEqual(0);
+  }
+  expect(positions, selectors.join(" < ")).toEqual([...positions].sort((a, b) => a - b));
+}
+
+async function visitorPage(browser: Browser, path: string) {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto(path);
+  return { page, close: () => context.close() };
+}
+
+async function setCompletion(page: Page, state: "unset" | "ongoing" | "complete") {
+  await page.goto(`/admin/works/${story.id}`);
+  const form = page.locator("[data-testid=completion]");
+  await expect(form.getByRole("button", { name: "Save completion status" })).toBeEnabled();
+  await form.getByLabel("Completion status").selectOption(state);
+  await form.getByRole("button", { name: "Save completion status" }).click();
+  await expect(form.getByRole("status")).toHaveText("Completion status saved.");
+}
+
+const ENDING = [
+  "[data-testid=end-mark]",
+  "[data-testid=read-next]",
+  "#reactions-heading",
+  "#comments-heading",
+  "[data-testid=explore-links]",
+];
+
+test("set up: placeholder poems in a series, a protected poem, hidden poems and a chaptered story", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  // Newest first: A, B, C, then (C's older neighbours) the trashed and the protected poem.
+  const base = Date.now() - 2_000;
+  const at = (ms: number) => new Date(base - ms).toISOString();
+  insertWork("poem", poems.a, at(0));
+  insertWork("poem", poems.b, at(1));
+  insertWork("poem", poems.c, at(2));
+  insertWork("poem", poems.trash, at(3), { deleted: true });
+  insertWork("poem", poems.locked, at(4), { access: "protected" });
+  insertWork("poem", poems.draft, at(0), { status: "draft" });
+  insertWork("poem", poems.later, new Date(Date.now() + 86_400_000).toISOString());
+  sql(
+    `with c as (insert into public.collections (kind, status, slug, lang, title, published_at)
+                values ('series', 'published', ${quote(series.slug)}, 'en', ${quote(series.title)}, now()) returning id)
+     insert into public.collection_items (collection_id, work_id, position)
+     select c.id, w.id, w.position from c,
+       (values (${quote(poems.a.id)}::uuid, 1), (${quote(poems.b.id)}::uuid, 2)) as w(id, position)`,
+  );
+  insertWork("story", story, at(10));
+  for (const [index, name] of CHAPTERS.entries()) {
+    const title = `Placeholder chapter ${name} ${run}`;
+    const body = doc(`Placeholder text of chapter ${name} (fabricated).`);
+    sql(
+      `with s as (insert into public.work_sections (work_id, position, slug, status, title, published_doc, published_at)
+                  values (${quote(story.id)}, ${index + 1}, ${quote(name)}, 'published', ${quote(title)}, ${quote(body)}::jsonb, now())
+                  returning id)
+       insert into public.work_section_drafts (section_id, title, doc) select id, ${quote(title)}, ${quote(body)}::jsonb from s`,
+    );
+  }
+  // The administrator saves the story's (not set) status: this also expires the cached
+  // catalogue, so Read next lists the works created above.
+  await signInWithCode(page);
+  await setCompletion(page, "unset");
+});
+
+test("a poem ends with the closing mark, Read next, reactions, comments, then explore and search", async ({
+  browser,
+}) => {
+  const { page, close } = await visitorPage(browser, `/en/works/${poems.a.slug}`);
+  await inOrder(page, ENDING);
+  // The title opening: the way back, the facts with a day-month-year date.
+  await expect(
+    page.locator(".reading-head").getByRole("link", { name: "All poetry" }),
+  ).toHaveAttribute("href", "/en/poetry");
+  await expect(page.getByTestId("reading-meta")).toHaveText(
+    /^Published \d{1,2} [A-Z][a-z]{2} \d{4}/,
+  );
+  await expect(page.getByTestId("end-mark")).toHaveCount(1);
+
+  // Read next: the series' next work first, then other poems.
+  const readNext = page.getByTestId("read-next");
+  const nav = readNext.getByTestId("collection-nav");
+  await expect(nav.getByRole("link", { name: /^Next in/ })).toHaveAttribute(
+    "href",
+    `/en/works/${poems.b.slug}`,
+  );
+  await expect(nav.getByRole("link", { name: /^Previous/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: `All works in ${series.title}` })).toHaveAttribute(
+    "href",
+    `/en/collections/${series.slug}`,
+  );
+  await inOrder(page, ["[data-testid=collection-nav]", "[data-testid=read-next-others]"]);
+  const others = readNext.getByTestId("read-next-work");
+  expect(await others.count()).toBeGreaterThan(0);
+  expect(await others.count()).toBeLessThanOrEqual(2);
+  const hrefs = await others
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  for (const hidden of [poems.a, poems.b, poems.draft, poems.trash, poems.later]) {
+    expect(hrefs).not.toContain(`/en/works/${hidden.slug}`);
+  }
+  for (const href of hrefs) {
+    const slug = href!.split("/").pop()!;
+    expect(
+      sql(
+        `select kind || ':' || status || ':' || (deleted_at is null) || ':' || (published_at <= now()) from public.works where slug = ${quote(slug)}`,
+      ),
+    ).toBe("poem:published:true:true");
+  }
+  // Nothing here knows what a reader has read.
+  expect(await page.locator("main").innerText()).not.toMatch(/unread|not read/i);
+
+  const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(axe.violations).toEqual([]);
+  await close();
+});
+
+test("Read next: the series' previous work, and a protected poem with its catalogue fields only", async ({
+  browser,
+}) => {
+  const second = await visitorPage(browser, `/en/works/${poems.b.slug}`);
+  const nav = second.page.getByTestId("collection-nav");
+  await expect(nav.getByRole("link", { name: /^Next in/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Previous/ })).toHaveAttribute(
+    "href",
+    `/en/works/${poems.a.slug}`,
+  );
+  await second.close();
+
+  // C is in no series; the poems published just before it come first (the trashed one is
+  // never listed), so the protected poem is the first suggestion.
+  const { page, close } = await visitorPage(browser, `/en/works/${poems.c.slug}`);
+  await expect(page.getByTestId("collection-nav")).toHaveCount(0);
+  const first = page.getByTestId("read-next-work").first();
+  await expect(first.getByRole("link")).toHaveText(poems.locked.title);
+  await expect(first.getByRole("link")).toHaveAttribute("href", `/en/works/${poems.locked.slug}`);
+  await expect(first.getByTestId("protected-badge")).toBeVisible();
+  await expect(first.locator("img")).toHaveCount(0);
+  await expect(first).not.toContainText("min read");
+  await expect(first).not.toContainText("Placeholder text of");
+  await close();
+});
+
+test("Nepali: a day-month-year date in Nepali digits; axe is clean", async ({ browser }) => {
+  const { page, close } = await visitorPage(browser, `/ne/works/${poems.a.slug}`);
+  const meta = page.getByTestId("reading-meta");
+  await expect(meta).toHaveText(
+    /^प्रकाशित [०-९]{1,2} (जनवरी|फेब्रुअरी|मार्च|अप्रिल|मे|जुन|जुलाई|अगस्ट|सेप्टेम्बर|अक्टोबर|नोभेम्बर|डिसेम्बर) [०-९]{4}/,
+  );
+  expect(await meta.innerText()).not.toMatch(/[0-9]/);
+  await inOrder(page, ENDING);
+  const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(axe.violations).toEqual([]);
+  await close();
+});
+
+test("the guest prompt opens only when a visitor tries to react or comment", async ({
+  browser,
+}) => {
+  for (const locale of ["en", "ne"] as const) {
+    const path = `/${locale}/works/${poems.a.slug}`;
+    const { page, close } = await visitorPage(browser, path);
+    const prompt = page.getByTestId("guest-prompt");
+    await expect(prompt).toBeHidden();
+    const loved = page.locator('[data-testid="reactions"][data-ready] button[data-kind="loved"]');
+    await expect(loved.locator(".reaction-emoji")).toHaveText("❤️");
+    await loved.focus();
+    await page.keyboard.press("Enter");
+    await expect(prompt).toBeVisible();
+    await expect(
+      prompt.locator(`a[href="/${locale}/account/sign-in?next=${encodeURIComponent(path)}"]`),
+    ).toBeVisible();
+    const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(axe.violations).toEqual([]);
+    if (BASELINE) {
+      // Evidence for the owner's review (design-review.yml only).
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+        const file = `${ROOT}/baseline/reading-guest-prompt/${locale}-light-${width}.jpg`;
+        mkdirSync(`${ROOT}/baseline/reading-guest-prompt`, { recursive: true });
+        await page.screenshot({ path: file, type: "jpeg", quality: 82 });
+      }
+    }
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    await page.locator(".comment-start").click();
+    await expect(prompt).toBeVisible();
+    await prompt.locator(".guest-prompt-cancel").click();
+    await expect(prompt).toBeHidden();
+    await close();
+  }
+  await captureBaseline(browser, "reading-poem-series", `/ne/works/${poems.a.slug}`);
+});
+
+async function expectNoEnding(page: Page) {
+  for (const part of ["read-next", "reactions", "comments", "explore-links", "guest-prompt"]) {
+    await expect(page.getByTestId(part), part).toHaveCount(0);
+  }
+}
+
+test("chapters carry navigation only; the ending stays on the work's page while not complete", async ({
+  browser,
+}) => {
+  const landing = await visitorPage(browser, `/en/works/${story.slug}`);
+  await expect(landing.page.getByTestId("completion-label")).toHaveCount(0);
+  await expect(landing.page.getByTestId("reactions")).toHaveCount(1);
+  await expect(landing.page.getByTestId("comments")).toHaveCount(1);
+  await landing.close();
+  for (const chapter of ["two", "three"]) {
+    const { page, close } = await visitorPage(browser, `/en/works/${story.slug}/${chapter}`);
+    await expect(page.getByRole("navigation", { name: "Chapters of this work" })).toBeVisible();
+    await expect(page.getByTestId("end-mark")).toHaveCount(1);
+    await expect(page.getByTestId("end-mark")).not.toContainText("The story ends here.");
+    await expectNoEnding(page);
+    await close();
+  }
+});
+
+test("D5: a complete work's ending follows its final chapter; ongoing keeps it on the work's page", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await signInWithCode(page);
+  await setCompletion(page, "complete");
+
+  const landing = await visitorPage(browser, `/en/works/${story.slug}`);
+  await expect(landing.page.getByTestId("completion-label")).toHaveText("Complete");
+  await expect(landing.page.getByTestId("chapters").getByRole("link")).toHaveCount(3);
+  await expectNoEnding(landing.page);
+  await landing.close();
+
+  const final = await visitorPage(browser, `/en/works/${story.slug}/three`);
+  await expect(final.page.getByTestId("end-mark")).toContainText("The story ends here.");
+  await inOrder(final.page, [
+    "[data-testid=end-mark]",
+    "nav.chapter-nav",
+    "#reactions-heading",
+    "#comments-heading",
+    "[data-testid=explore-links]",
+  ]);
+  await expect(final.page.getByTestId("guest-prompt")).toHaveCount(1);
+  const axe = await new AxeBuilder({ page: final.page }).withTags(AXE_TAGS).analyze();
+  expect(axe.violations).toEqual([]);
+  await final.close();
+  await captureBaseline(browser, "reading-final-chapter", `/ne/works/${story.slug}/three`);
+
+  const middle = await visitorPage(browser, `/en/works/${story.slug}/two`);
+  await expectNoEnding(middle.page);
+  await middle.close();
+
+  const nepali = await visitorPage(browser, `/ne/works/${story.slug}`);
+  await expect(nepali.page.getByTestId("completion-label")).toHaveText("पूरा");
+  await nepali.close();
+
+  await setCompletion(page, "ongoing");
+  const ongoing = await visitorPage(browser, `/en/works/${story.slug}`);
+  await expect(ongoing.page.getByTestId("completion-label")).toHaveText("Ongoing");
+  await expect(ongoing.page.getByTestId("reactions")).toHaveCount(1);
+  await ongoing.close();
+  const notFinal = await visitorPage(browser, `/en/works/${story.slug}/three`);
+  await expectNoEnding(notFinal.page);
+  await notFinal.close();
+
+  // Not set again: no label, today's placement.
+  await setCompletion(page, "unset");
+  const cleared = await visitorPage(browser, `/en/works/${story.slug}`);
+  await expect(cleared.page.getByTestId("completion-label")).toHaveCount(0);
+  await expect(cleared.page.getByTestId("reactions")).toHaveCount(1);
+  await cleared.close();
+});

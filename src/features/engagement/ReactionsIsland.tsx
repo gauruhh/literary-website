@@ -18,7 +18,6 @@ export function ReactionsIsland({
   workId: string;
   counts: ReactionCounts;
   locale: string;
-  signInHref: string;
   labels: ReactionLabels;
 }) {
   const session = useSessionHint();
