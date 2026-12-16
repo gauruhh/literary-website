@@ -27,7 +27,7 @@ const TITLES = [
   "Placeholder favourite two",
   "नमुना रोजाइ तीन (placeholder)",
   "Placeholder favourite four",
-];
+] as const;
 const ids: string[] = [];
 
 test.describe.configure({ mode: "serial" });
