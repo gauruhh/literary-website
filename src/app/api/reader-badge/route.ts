@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { initialOf } from "@/features/reader-auth/initial";
+import { viewerFromClaims } from "@/lib/auth/claims";
+import { hasSupabaseEnv } from "@/lib/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/**
+ * The signed-in reader's header badge (Phase 7 P7-3): their own avatar URL (public bucket) and
+ * the first letter of their display name, nothing else. The header is the same cached HTML for
+ * everyone, so the account link asks for this in the browser, and only when a session cookie
+ * exists. Read with the reader's own session under RLS; private and never cached. Visitors and
+ * administrators get 204 (the outline icon stays).
+ */
+const PRIVATE_HEADERS = {
+  "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
+export async function GET() {
+  const none = () => new NextResponse(null, { status: 204, headers: PRIVATE_HEADERS });
+  if (!hasSupabaseEnv()) return none();
+
+  const supabase = await createSupabaseServerClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const viewer = claims ? viewerFromClaims(claims.claims) : null;
+  if (!viewer || viewer.isAdmin) return none();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, avatar_path")
+    .eq("id", viewer.userId)
+    .maybeSingle();
+  if (!profile) return none();
+  const avatarUrl = profile.avatar_path
+    ? supabase.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl
+    : null;
+  return NextResponse.json(
+    { initial: initialOf(profile.display_name), avatarUrl },
+    { headers: PRIVATE_HEADERS },
+  );
+}

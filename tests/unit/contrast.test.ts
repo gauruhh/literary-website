@@ -70,6 +70,9 @@ const PAIRS: [string, string, number][] = [
   ["ink", "rule", 4.5], // text on a rule-coloured spine
   ["on-night", "night", 4.5], // manga covers, night spine
   ["danger", "paper", 4.5], // form errors
+  ["cover-ink-light", "cover-1", 4.5], // titles on typographic covers (P7-3)
+  ["cover-ink-light", "cover-2", 4.5],
+  ["cover-ink-dark", "cover-3", 4.5],
   // Earlier names, now aliases: the components that still use them stay accessible.
   ["ink-muted", "paper", 4.5],
   ["ink-muted", "surface", 4.5],

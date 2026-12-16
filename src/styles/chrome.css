@@ -1,0 +1,514 @@
+/* ── Site chrome and shared cards (Phase 7 P7-3) ─────────────────────────────────────────────
+   The approved specimens' header, footer and cards (src/app/specimen/_specimen/specimen.css),
+   moved onto the site's tokens (globals.css). Classes only: account pages run under a strict
+   nonce CSP that refuses inline styles. Cover colours are artwork, the same in both themes. */
+
+@layer components {
+  /* ── Identity placeholder: the logo and signature location (owner to supply the artwork) ── */
+  .site-mark {
+    display: inline-flex;
+    color: var(--signature);
+  }
+  .site-mark svg {
+    inline-size: 2.125rem;
+    block-size: 2.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-dasharray: 4 3;
+  }
+  .site-mark-lg svg {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────────────────────────────── */
+  .site-header {
+    position: relative;
+    border-block-end: 1px solid var(--rule);
+  }
+  .site-header-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 3.5rem;
+  }
+  .site-logo {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-inline-size: var(--target);
+    min-block-size: var(--target);
+    text-decoration: none;
+  }
+  .site-nav {
+    display: none;
+  }
+  .site-nav ul {
+    display: flex;
+    gap: clamp(1.25rem, 0.5rem + 1.6vw, 3rem);
+  }
+  .site-nav a {
+    display: inline-block;
+    padding-block: 0.6rem;
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    color: var(--ink);
+    text-decoration: none;
+    border-block-end: 2px solid transparent;
+  }
+  .site-nav a:hover {
+    border-block-end-color: var(--rule-strong);
+  }
+  /* The current page: the scarlet rule (a non-text indicator, 3:1), plus aria-current. */
+  .site-nav a[aria-current="page"],
+  .site-tool-search[aria-current="page"] {
+    border-block-end-color: var(--signature);
+  }
+  .site-tools {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-inline-start: auto;
+  }
+  .site-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-inline-size: var(--target);
+    min-block-size: var(--target);
+    padding: 0;
+    border: 0;
+    border-block: 2px solid transparent;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .site-tool:hover {
+    color: var(--signature-text);
+  }
+  .site-icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+  /* The search link's word is for wide screens; below them it stays the link's accessible name. */
+  .site-tool-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Compact language switch: ने / EN, two plain links (they work without JavaScript). */
+  .site-lang {
+    display: flex;
+    align-items: center;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .site-lang a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--target-min);
+    min-block-size: var(--target);
+    padding-inline: 0.125rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .site-lang a:hover {
+    color: var(--ink);
+  }
+  .site-lang a[aria-current] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--signature);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  .site-lang-sep {
+    color: var(--rule-strong);
+  }
+
+  /* The signed-in reader's picture (or initial) in place of the account icon. */
+  .site-avatar {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 50%;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1;
+    object-fit: cover;
+    overflow: hidden;
+  }
+
+  /* Phones and tablets: the Contents menu (a native <details>: works without JavaScript). */
+  .site-menu > summary {
+    list-style: none;
+  }
+  .site-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .site-menu-panel {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    z-index: 40;
+    padding: 0.5rem var(--gutter) 1rem;
+    background: var(--paper);
+    border-block-end: 1px solid var(--rule);
+    box-shadow: 0 12px 24px -18px rgb(0 0 0 / 0.35);
+  }
+  .site-menu-panel a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 3rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--ink);
+    text-decoration: none;
+    border-block-end: 1px solid var(--rule);
+  }
+  .site-menu-panel a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-color: var(--signature);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  .site-menu-panel .site-icon {
+    color: var(--signature);
+  }
+
+  /* From 360 px the tools get even spacing; below it the five 44 px targets need the room. */
+  @media (min-width: 22.5rem) {
+    .site-tools {
+      gap: 0.25rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .site-header-row {
+      min-block-size: 4.5rem;
+      gap: 1rem;
+    }
+    .site-mark svg {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+    }
+    .site-nav {
+      display: block;
+      margin-inline-start: auto;
+    }
+    .site-tools {
+      gap: 1.25rem;
+      margin-inline-start: clamp(1rem, 0.5rem + 2vw, 3rem);
+    }
+    .site-tool-text {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+    .site-menu {
+      display: none;
+    }
+  }
+
+  /* ── Footer (Option C) ──────────────────────────────────────────────────────────────────── */
+  .site-footer {
+    margin-block-start: var(--space-section);
+    background: var(--surface);
+    border-block-start: 1px solid var(--rule);
+    text-align: center;
+  }
+  .site-footer-inner {
+    padding-block: 2.5rem 2rem;
+  }
+  .site-footer-content {
+    display: grid;
+    justify-items: center;
+    max-inline-size: 40rem;
+    margin-inline: auto;
+  }
+  .site-footer-name {
+    margin-block-start: 0.25rem;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--signature-text);
+  }
+  .site-footer-name:lang(en) {
+    font-style: italic;
+  }
+  /* The tagline in true italic (Gelasio); Devanagari stays upright (no artificial italic). */
+  .site-footer-tagline {
+    font-family: var(--font-display);
+    color: var(--muted);
+  }
+  .site-footer-tagline:lang(en) {
+    font-style: italic;
+  }
+  .site-footer-rule {
+    inline-size: 100%;
+    margin-block: 1.25rem 1rem;
+    border: 0;
+    border-block-start: 1px solid var(--rule);
+  }
+  .site-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1rem;
+    margin-block-start: 0.25rem;
+    font-family: var(--font-sans);
+  }
+  .site-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+    padding-inline: 0.25rem;
+    font-size: 0.9375rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .site-footer-links a:hover,
+  .site-footer-links a:focus-visible {
+    text-decoration: underline;
+  }
+  .site-footer-copy {
+    margin-block-start: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .site-footer-copy:lang(ne) {
+    font-size: 0.9375rem;
+  }
+  @media (min-width: 64rem) {
+    .site-footer-links a {
+      font-size: 1rem;
+    }
+  }
+
+  /* ── Shared card parts ──────────────────────────────────────────────────────────────────── */
+
+  /* Kicker: the label style (interface sans, tracked capitals; Nepali near text size). */
+  .card-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card-kicker:lang(ne) {
+    font-size: 0.875rem;
+    letter-spacing: 0;
+  }
+  .card-kicker .site-icon {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    color: var(--signature);
+  }
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .card-meta:lang(ne) {
+    font-size: 0.9375rem;
+  }
+  .card-meta-sep {
+    color: var(--rule-strong);
+  }
+  .card-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ink);
+  }
+  .card-lock .site-icon {
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+  }
+  .card-arrow {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--signature);
+  }
+
+  /* The whole card is one link target: the title link stretches over it. */
+  .card {
+    position: relative;
+  }
+  .card-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .card-link:focus-visible {
+    outline: none;
+  }
+  .card-link:focus-visible::after {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .card-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--signature);
+  }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: var(--fs-tile);
+    line-height: 1.25;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+
+  /* Artwork: shown whole (contain), never cropped and never recoloured by the theme. */
+  .card-art {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .card-art img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  /* A book-like typographic cover for works and collections without artwork. */
+  .type-cover {
+    --cover: var(--cover-1);
+    --cover-ink: var(--cover-ink-light);
+    display: grid;
+    aspect-ratio: 3 / 4;
+    min-inline-size: 0;
+    padding: 0.6rem;
+    overflow: hidden;
+    border-radius: 2px 4px 4px 2px;
+    background: var(--cover);
+    color: var(--cover-ink);
+    box-shadow:
+      inset 0.4rem 0 0 rgb(0 0 0 / 0.18),
+      0 1px 2px rgb(0 0 0 / 0.15);
+  }
+  .type-cover-2 {
+    --cover: var(--cover-2);
+  }
+  .type-cover-3 {
+    --cover: var(--cover-3);
+    --cover-ink: var(--cover-ink-dark);
+  }
+  .type-cover-frame {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    padding: 0.5rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--cover-ink) 45%, transparent);
+    text-align: center;
+  }
+  .type-cover-sm .type-cover-frame {
+    padding: 0.25rem;
+  }
+  .type-cover-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  .type-cover-title:lang(en) {
+    font-style: italic;
+  }
+  .type-cover-rule {
+    inline-size: 2rem;
+    block-size: 1px;
+    background: currentColor;
+    opacity: 0.6;
+  }
+
+  /* Tile: artwork or typographic panel, form, title, metadata (home, catalogues: P7-4). */
+  .work-tile-art {
+    aspect-ratio: 16 / 10;
+    margin-block-end: 1rem;
+  }
+  .work-tile-type {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+    line-height: 1.2;
+    text-align: center;
+    color: var(--muted);
+    overflow-wrap: break-word;
+  }
+  .work-tile-type:lang(en) {
+    font-style: italic;
+  }
+  .work-tile-type::after {
+    content: "";
+    inline-size: 2rem;
+    block-size: 2px;
+    background: var(--signature);
+  }
+  .work-tile .card-title {
+    margin-block: 0.25rem;
+  }
+
+  /* Cover card: a portrait cover (manga, illustrated works), then title and metadata. */
+  .cover-card-art {
+    aspect-ratio: 5 / 7;
+    margin-block-end: 0.75rem;
+  }
+  .cover-card-art .type-cover {
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: auto;
+  }
+  .cover-card .card-title {
+    font-size: 1.25rem;
+    margin-block: 0.2rem;
+  }
+
+  /* Collection and series card: a small cover, kind and form, title, count, arrow. */
+  .collection-card {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+    padding-block: 0.75rem;
+  }
+  .collection-card .card-title {
+    font-size: 1.375rem;
+    margin-block: 0.2rem;
+  }
+}

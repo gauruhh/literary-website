@@ -8,5 +8,7 @@ import type { AppLocale } from "@/i18n/routing";
 export const siteConfig = {
   name: { ne: "शीर्षक बाँकी", en: "Untitled" } satisfies Record<AppLocale, string>,
   nameIsPlaceholder: true,
+  /** The footer's copyright year (the approved specimen). */
+  copyrightYear: 2026,
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;

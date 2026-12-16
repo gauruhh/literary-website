@@ -190,6 +190,17 @@ test("sign out, wrong password, sign in; reading pages carry nothing personal", 
   expect(html).not.toContain(reader.email);
   expect(html).not.toContain(reader.name);
 
+  // P7-3: the header shows the reader's initial in place of the account icon, filled in by the
+  // browser from a private, uncached request (the page itself stays the same for everyone).
+  const badge = await page.request.get("/api/reader-badge");
+  expect(badge.status()).toBe(200);
+  expect(badge.headers()["cache-control"]).toContain("no-store");
+  expect(await badge.json()).toEqual({ initial: "P", avatarUrl: null });
+  const account = page.getByTestId("account-link");
+  await expect(account).toHaveAttribute("data-signed-in", "");
+  await expect(account).toContainText("P");
+  await expect(account).toHaveAccessibleName("खाता");
+
   // Signed-in readers are not administrators.
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
@@ -198,6 +209,9 @@ test("sign out, wrong password, sign in; reading pages carry nothing personal", 
   await page.getByRole("button", { name: "साइन आउट" }).click();
   await expect(page).toHaveURL(/\/ne$/);
   expect(await accessTokenFromCookies(page.context())).toBeNull();
+  // Signed out: the outline icon again, and no badge for a visitor.
+  await expect(page.getByTestId("account-link")).not.toHaveAttribute("data-signed-in");
+  expect((await page.request.get("/api/reader-badge")).status()).toBe(204);
   await page.goto("/ne/account");
   await expect(page).toHaveURL(/\/ne\/account\/sign-in$/);
 });
@@ -263,7 +277,7 @@ test("administrators cannot use the reader sign-in; a forged email link is refus
   }
 });
 
-test("narrow screens: the account link is in the Contents menu and nothing overflows", async ({
+test("narrow screens: the account link is in the header and nothing overflows", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
@@ -284,10 +298,15 @@ test("narrow screens: the account link is in the Contents menu and nothing overf
     });
     expect(overflow, `${path} overflows at 320 px`).toEqual([]);
   }
+  // P7-3: the account icon stays in the header on phones, inside the window, a 44 px target.
   await page.goto("/en");
-  await expect(page.getByTestId("account-link")).toBeHidden();
-  await page.locator("summary").filter({ hasText: "Contents" }).click();
-  await page.getByTestId("menu-account-link").click();
+  const account = page.getByTestId("account-link");
+  await expect(account).toBeVisible();
+  await expect(account).toHaveAccessibleName("Account");
+  const box = (await account.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  await account.click();
   await expect(page).toHaveURL(/\/en\/account\/sign-in$/);
 });
 

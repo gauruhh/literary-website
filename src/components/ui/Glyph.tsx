@@ -16,7 +16,7 @@ export function Glyph({
   return (
     <svg
       viewBox="0 0 24 24"
-      className={`inline-block shrink-0 ${className}`}
+      className={`shrink-0 ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.5}

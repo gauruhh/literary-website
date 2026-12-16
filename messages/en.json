@@ -72,7 +72,14 @@
     "langEn": "English",
     "comingSoon": "Reading pages open in a later phase.",
     "number": "No.",
-    "protected": "Protected"
+    "protected": "Protected",
+    "images": "{count, plural, one {# image} other {# images}}",
+    "form": {
+      "poetry": "Poetry",
+      "stories": "Story",
+      "writings": "Writing",
+      "manga": "Manga"
+    }
   },
   "Collection": {
     "collection": "Collection",
@@ -93,9 +100,9 @@
     "note": "Placeholder lines showing how verse is set: indentation and line breaks are preserved exactly as authored, and long lines wrap with a hanging indent."
   },
   "Footer": {
-    "colophon": "Colophon",
-    "typeset": "Set in Gelasio and Noto Serif Devanagari.",
-    "preview": "Development preview. The site and its wording are not final."
+    "tagline": "An independent literary space.",
+    "explore": "Explore",
+    "rights": "All rights reserved."
   },
   "NotFound": {
     "title": "This page is not in the catalogue",
