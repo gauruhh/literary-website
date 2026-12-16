@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # storage headroom: read the size of existing artifacts
 
 # A newer push to the same branch or PR cancels the older, now pointless run.
 concurrency:
@@ -95,8 +96,16 @@ jobs:
         run: node scripts/check-media-trace.mjs
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
+      # A failing run once produced a 270 MB report: upload it only while backups keep their
+      # headroom. The failures themselves are always in the job log.
+      - name: Storage headroom for the report
+        id: headroom
         if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/artifact-headroom.sh playwright-report
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.headroom.outputs.upload == 'true'
         with:
           name: playwright-report
           path: playwright-report

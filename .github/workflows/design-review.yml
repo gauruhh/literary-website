@@ -35,6 +35,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # storage headroom: read the size of existing artifacts
 
 concurrency:
   group: design-review-${{ github.ref }}
@@ -134,13 +135,31 @@ jobs:
         if: always()
         run: node scripts/design-review-report.mjs
 
+      # Retention (owner, 2026-12-17): screenshots are kept 2 days, and only while backups keep
+      # their headroom. Accepted evidence is downloaded and verified before it expires
+      # (docs/runbooks/backup-restore.md, section 3). The findings are always uploaded.
       - uses: actions/upload-artifact@v7
         if: always()
+        with:
+          name: design-review-findings
+          path: |
+            test-results/design-review/summary.md
+            test-results/design-review/report.jsonl
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Storage headroom for the screenshots
+        id: headroom
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/artifact-headroom.sh test-results/design-review
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.headroom.outputs.upload == 'true'
         with:
           name: design-review
           path: test-results/design-review
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 2
 
       - name: Suite outcome (failures are reported, never hidden)
         if: steps.suite.outcome == 'failure'

@@ -38,13 +38,26 @@ The private key never touches GitHub, so a GitHub compromise cannot read old bac
 
 | Limit | Allowance | Our use |
 |---|---|---|
-| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. CI reports kept 3 days. Leaves ≈ 100 MB per weekly originals copy |
+| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. CI reports and design screenshots kept 2 days; the large ones are skipped above 300 MB in total. Leaves ≈ 100 MB for backups |
 | Actions minutes | 2,000 min/month for private repos (≈ $12 credit); unlimited for public | ≈ 340 billable min in the first two (setup-heavy) days; backups add ≈ 60 min/month |
 | Charges | None without a payment method; with one, only above the allowance unless a budget stops usage | See section 4, step 1 |
 
 When originals approach **≈ 100 MB** (about 200 HTML manga parts, or 20–40 image pages), the
 guard will start refusing them: that is the signal to decide on R2 or B2 (each free up to
 10 GB, but a new account) or to rely more on local copies.
+
+**CI reports must leave room for backups (owner, 2026-12-17).** The scheduled backup of
+2026-12-16 (run 49762036924) was refused: Phase 7 screenshots, then kept 14 days, had taken the
+storage to about 1.8 GB. Since then:
+- design-review screenshots are kept **2 days**; the findings (`summary.md`, `report.jsonl`,
+  under 0.1 MB) 14 days;
+- `scripts/ci/artifact-headroom.sh` skips the screenshots and the public E2E report when all
+  artifacts together would pass **300 MB**. It prints a warning and never changes a test result;
+  every test still runs;
+- **accepted evidence is saved before it expires:** download the `design-review` artifact of the
+  accepted run, compare its SHA-256 with the digest GitHub shows, open the gallery, and keep the
+  zip outside the repository;
+- the 400 MB backup limit is unchanged.
 
 ## 4. One-time setup (owner)
 
