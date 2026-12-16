@@ -29,7 +29,7 @@ export default function HomePage() {
         </div>
         <h1
           id="masthead"
-          className="py-6 text-center text-[clamp(3.25rem,1.2rem+9vw,8.75rem)] leading-[0.95] tracking-[-0.02em] text-ink sm:py-10"
+          className="py-6 text-center text-hero leading-[1.05] tracking-[-0.01em] text-ink sm:py-8"
         >
           {siteConfig.name[locale]}
         </h1>

@@ -1,28 +1,23 @@
-import { Lora, Noto_Serif_Devanagari, Playfair_Display } from "next/font/google";
+import { Gelasio, Noto_Serif_Devanagari } from "next/font/google";
 
 /**
  * Self-hosted at build time by next/font (no runtime requests to Google).
- * Variable fonts keep each family to a single file per subset; metric-adjusted fallbacks
- * keep CLS near zero (DESIGN.md §3).
- */
-export const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  display: "swap",
-});
-
-/**
- * Body text: `optional`, not `swap` (Phase 4 R6). Its metric-matched fallback is
- * local("Times New Roman"), which Linux and Android do not have; there, English prose painted
- * in the system serif re-wrapped when Lora arrived and pushed everything below it down (essay
- * CLS 0.13 at Slow 4G; Admin auth 48472089712: the paragraph grew 28 → 56 px at 1.14 s).
- * Lora is preloaded, so it is used whenever it arrives in time, and cached for the next page;
- * on a slow first visit that page keeps the fallback instead of re-flowing under the reader.
+ *
+ * Phase 7 (D1, owner 2026-12-16): Gelasio for English text and display, with its true italic
+ * (no synthesised slant), and Noto Serif Devanagari for Nepali. Gelasio is drawn to Georgia's
+ * metrics; the metric-adjusted fallback keeps layout shift near zero.
+ *
+ * `optional`, not `swap` (Phase 4 R6, kept): the fallback is metric-matched to
+ * local("Times New Roman"), which Linux and Android do not have; there, English text painted in
+ * the system serif re-wrapped when the web font arrived (essay CLS 0.13 at Slow 4G). The font is
+ * preloaded, used whenever it arrives in time and cached for the next page; on a slow first
+ * visit that page keeps the fallback instead of re-flowing under the reader.
  * Devanagari keeps `swap` (Nepali typography unchanged).
  */
-export const lora = Lora({
+export const gelasio = Gelasio({
   subsets: ["latin"],
-  variable: "--font-lora",
+  style: ["normal", "italic"],
+  variable: "--font-gelasio",
   display: "optional",
 });
 
@@ -32,6 +27,4 @@ export const notoSerifDevanagari = Noto_Serif_Devanagari({
   display: "swap",
 });
 
-export const fontVariables = [playfair.variable, lora.variable, notoSerifDevanagari.variable].join(
-  " ",
-);
+export const fontVariables = [gelasio.variable, notoSerifDevanagari.variable].join(" ");

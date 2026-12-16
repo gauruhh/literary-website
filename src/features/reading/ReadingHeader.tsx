@@ -45,10 +45,7 @@ export async function ReadingHeader({
         {reading("inLanguage", { lang: languageName })}
       </p>
       {above ? <div className="mt-3 text-ink-muted">{above}</div> : null}
-      <h1
-        lang={textLang(lang)}
-        className="mt-3 text-[clamp(2.25rem,1.6rem+3vw,4rem)] leading-tight text-ink"
-      >
+      <h1 lang={textLang(lang)} className="mt-3 text-work-title leading-tight text-ink">
         {title}
       </h1>
       {subtitle ? (
