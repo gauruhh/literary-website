@@ -1,40 +1,50 @@
 import { useLocale, useTranslations } from "next-intl";
 import { siteConfig } from "@/config/site";
 import { Link } from "@/i18n/navigation";
-import { Ornament } from "@/components/literary/Ornament";
+import { toLocaleDigits } from "@/lib/i18n/digits";
+import { BrandMark } from "./BrandMark";
 import { NAV_ITEMS } from "./nav-items";
 
+/**
+ * The approved footer (Option C, Phase 7 P7-3): the mark, the name and the tagline, the Explore
+ * links and the copyright line, centred on the surface. Only pages that exist are linked: a
+ * Collections index comes with D9; About, Contact, Privacy and Terms wait for D8.
+ */
 export function SiteFooter() {
   const locale = useLocale();
   const t = useTranslations("Footer");
   const nav = useTranslations("Nav");
+  const meta = useTranslations("Meta");
+  const name = siteConfig.name[locale];
 
   return (
-    <footer className="mt-24 border-t border-parchment">
-      <div className="layout-full pt-10 pb-14">
-        <Ornament className="mx-auto mb-10 text-sepia" />
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr]">
-          <div>
-            <p className="font-display text-2xl text-ink">{siteConfig.name[locale]}</p>
-            <p className="mt-3 max-w-prose text-ink-muted">{t("preview")}</p>
-          </div>
-          <div className="grid gap-8 sm:grid-cols-2">
-            <nav aria-label={nav("footer")}>
-              <ul className="space-y-1">
-                {NAV_ITEMS.map((item) => (
-                  <li key={item.key}>
-                    <Link href={item.href} className="text-ink-muted no-underline hover:text-ink">
-                      {nav(item.key)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <div>
-              <h2 className="smallcaps font-body text-base text-sepia-text">{t("colophon")}</h2>
-              <p className="mt-1 text-sm text-ink-muted">{t("typeset")}</p>
-            </div>
-          </div>
+    <footer className="site-footer">
+      <div className="layout-full site-footer-inner">
+        <div className="site-footer-content">
+          <BrandMark large />
+          <p className="site-footer-name" lang={locale === "en" ? "en" : "ne"}>
+            {name}
+            {siteConfig.nameIsPlaceholder && (
+              <span className="sr-only"> ({meta("placeholderName")})</span>
+            )}
+          </p>
+          <p className="site-footer-tagline">{t("tagline")}</p>
+          <hr className="site-footer-rule" />
+          <p aria-hidden="true" className="card-kicker">
+            {t("explore")}
+          </p>
+          <nav aria-label={t("explore")}>
+            <ul className="site-footer-links">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.key}>
+                  <Link href={item.href}>{nav(item.key)}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className="site-footer-copy">
+            © {toLocaleDigits(siteConfig.copyrightYear, locale)} {name}. {t("rights")}
+          </p>
         </div>
       </div>
     </footer>

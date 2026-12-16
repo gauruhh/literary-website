@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./chrome.css";
 
 /* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -28,6 +29,13 @@
   --night: #141414;
   --on-night: #e9e2d4;
   --danger: #9b1c1c; /* form errors */
+  /* Typographic covers of works and collections without artwork (P7-3): artwork colours, the
+     same in both themes, so they are not redefined for dark. */
+  --cover-1: #3f3a33;
+  --cover-2: #7a6650;
+  --cover-3: #cdbca0;
+  --cover-ink-light: #f2ede3;
+  --cover-ink-dark: #2a2620;
 
   /* Aliases of the earlier palette (DESIGN.md before Phase 7). */
   --ink-muted: var(--muted);

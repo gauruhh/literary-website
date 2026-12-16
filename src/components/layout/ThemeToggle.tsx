@@ -1,8 +1,6 @@
 "use client";
 
-import { Glyph } from "@/components/ui/Glyph";
-import { moon, sun } from "@/components/ui/icon-paths";
-import { useEffect, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "./ThemeScript";
 
 type Theme = "light" | "dark";
@@ -31,9 +29,12 @@ function readStoredTheme(): Theme | null {
 
 export function ThemeToggle({
   labels,
+  children,
 }: {
   /** From the server (OI-02): the neutral label and the two actions. */
   labels: { label: string; toLight: string; toDark: string };
+  /** The moon and sun icons, drawn by the server (no icon data in this chunk). */
+  children: ReactNode;
 }) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
@@ -83,11 +84,9 @@ export function ThemeToggle({
       data-testid="theme-toggle"
       // Present once hydrated (the server snapshot is null), i.e. when clicks take effect.
       data-ready={theme === null ? undefined : ""}
-      className="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+      className="site-tool"
     >
-      {/* Sun is shown in dark mode (action: go light); moon in light mode. CSS decides. */}
-      <Glyph d={moon} className="size-5 dark:hidden" />
-      <Glyph d={sun} className="hidden size-5 dark:block" />
+      {children}
     </button>
   );
 }
