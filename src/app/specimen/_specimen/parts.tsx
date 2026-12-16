@@ -4,6 +4,7 @@ import {
   REACTIONS,
   WORKS,
   num,
+  shortDate,
   strings,
   type Art,
   type Collection,
@@ -47,6 +48,7 @@ const ICONS = {
   search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9L20 20",
   moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
   sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-13v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4",
+  mail: "M3.5 6.5h17v11h-17Zm0 0 8.5 6.5 8.5-6.5",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5",
   menu: "M4 8h16M8 13h12M4 18h16",
   arrow: "M7 17 17 7m-8 0h8v8",
@@ -203,7 +205,7 @@ export function Footer({ ctx }: { ctx: Ctx }) {
             </li>
           ))}
           <li>
-            <a href={href(ctx, "collection")}>{t.collections}</a>
+            <a href={href(ctx, "collection")}>{t.collectionsShort}</a>
           </li>
         </ul>
         <ul className="sp-footer-small">
@@ -327,6 +329,18 @@ export function TypeCover({
 
 /* ── Metadata ───────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * Display headings with one italic word, as in the references ("Continue *reading*."). The
+ * word is marked with asterisks in the English strings only: Devanagari has no italic.
+ */
+export function Emph({ text }: { text: string }) {
+  const parts = text.split(/\*([^*]+)\*/);
+  return <>{parts.map((part, i) => (i % 2 === 1 ? <em key={i}>{part}</em> : part))}</>;
+}
+
+/** Plain text of a display heading (for accessible names), without the italic markers. */
+export const plain = (text: string) => text.replace(/\*/g, "");
+
 export function workMeta(w: Work, ctx: Ctx, withDate = true) {
   const t = strings(ctx.lang);
   const parts: string[] = [];
@@ -334,7 +348,7 @@ export function workMeta(w: Work, ctx: Ctx, withDate = true) {
   else if (w.form === "manga" && w.chapters) parts.push(t.chaptersN(num(w.chapters, ctx.lang)));
   else if (w.chapters) parts.push(t.chaptersN(num(w.chapters, ctx.lang)));
   else if (w.minutes) parts.push(t.minRead(num(w.minutes, ctx.lang)));
-  if (withDate) parts.push(w.date[ctx.lang]);
+  if (withDate) parts.push(shortDate(w.date[ctx.lang], ctx.lang));
   return parts.join(" · ");
 }
 
@@ -381,7 +395,18 @@ export function Tile({ w, ctx }: { w: Work; ctx: Ctx }) {
   );
 }
 
-export function IndexRow({ w, ctx, n }: { w: Work; ctx: Ctx; n?: number }) {
+export function IndexRow({
+  w,
+  ctx,
+  n,
+  formOnly = false,
+}: {
+  w: Work;
+  ctx: Ctx;
+  n?: number;
+  formOnly?: boolean;
+}) {
+  const t = strings(ctx.lang);
   return (
     <li className="sp-index-row">
       {n !== undefined ? (
@@ -393,7 +418,7 @@ export function IndexRow({ w, ctx, n }: { w: Work; ctx: Ctx; n?: number }) {
         {w.title}
       </a>
       <span className="sp-meta">
-        {workMeta(w, ctx)}
+        {formOnly ? t.formSingular[w.form] : workMeta(w, ctx)}
         {w.protected ? <LockNote ctx={ctx} /> : null}
       </span>
       <Icon name="arrow" className="sp-arrow" />
@@ -435,14 +460,16 @@ export function CollectionCard({
       <TypeCover title={c.title} lang={c.lang} tone={c.tone} small={!shelf} />
       <div>
         <Kicker>
-          {t.forms[c.form]} ·{" "}
-          {c.kind === "series"
-            ? ctx.lang === "ne"
-              ? "शृङ्खला"
-              : "Series"
-            : ctx.lang === "ne"
-              ? "सङ्ग्रह"
-              : "Collection"}
+          <span className="sp-nowrap">
+            {t.forms[c.form]} ·{" "}
+            {c.kind === "series"
+              ? ctx.lang === "ne"
+                ? "शृङ्खला"
+                : "Series"
+              : ctx.lang === "ne"
+                ? "सङ्ग्रह"
+                : "Collection"}
+          </span>
         </Kicker>
         <h3 lang={c.lang}>
           <a href={href(ctx, "collection")} className="sp-card-link">
@@ -452,6 +479,30 @@ export function CollectionCard({
         <p className="sp-meta">{t.worksN(num(c.count, ctx.lang))}</p>
       </div>
       {shelf ? null : <Icon name="arrow" className="sp-arrow" />}
+    </article>
+  );
+}
+
+/**
+ * The reference's collection card: a full-width block in the collection's cover colour (artwork
+ * colours, the same in both themes), the title inside, the count below and a book outline.
+ */
+export function CollectionBar({ c, ctx }: { c: Collection; ctx: Ctx }) {
+  const t = strings(ctx.lang);
+  const kind = c.kind === "series" ? (ctx.lang === "ne" ? "शृङ्खला" : "Series") : t.collectionsShort;
+  return (
+    <article className={`sp-collection-bar sp-cover-${c.tone}`}>
+      <h3 lang={c.lang}>
+        <a href={href(ctx, "collection")} className="sp-card-link">
+          {c.title}
+          <span className="sp-visually-hidden">
+            {" "}
+            ({t.forms[c.form]}, {kind})
+          </span>
+        </a>
+      </h3>
+      <p>{t.worksN(num(c.count, ctx.lang))}</p>
+      <span className="sp-collection-bar-book" aria-hidden="true" />
     </article>
   );
 }
@@ -516,6 +567,7 @@ export function Ending({
   guestPrompt = false,
   series = true,
   partOf,
+  endMark = true,
 }: {
   ctx: Ctx;
   form: Form;
@@ -523,6 +575,7 @@ export function Ending({
   guestPrompt?: boolean;
   series?: boolean;
   partOf?: Collection;
+  endMark?: boolean;
 }) {
   const t = strings(ctx.lang);
   const others = WORKS.filter((w) => w.form === form && w.slug !== current && !w.imageOnly).slice(
@@ -533,9 +586,12 @@ export function Ending({
   return (
     <>
       <div className="sp-reading sp-ending">
-        <p className="sp-end-mark">
-          <span>{t.end}</span>
-        </p>
+        {endMark ? (
+          // The reference ends a work with the short scarlet rule alone.
+          <p className="sp-end-mark sp-end-mark-plain" aria-hidden="true">
+            <span />
+          </p>
+        ) : null}
         <section className="sp-reactions" aria-labelledby="sp-reactions-h">
           <h2 id="sp-reactions-h" className="sp-kicker">
             {t.reactions}
@@ -610,6 +666,9 @@ export function Ending({
               <a href={href(ctx, "collection")} lang={COLLECTIONS[0]!.lang}>
                 {COLLECTIONS[0]!.title}
               </a>
+              <a className="sp-small-link sp-view-all" href={href(ctx, "collection")}>
+                {t.viewAllInSeries(num(COLLECTIONS[0]!.count, ctx.lang))} <Icon name="right" />
+              </a>
             </div>
             <div>
               <p className="sp-meta">
@@ -642,7 +701,7 @@ export function Ending({
       {others.length > 0 ? (
         <section className="sp-wide sp-continue" aria-labelledby="sp-continue-h">
           <h2 id="sp-continue-h" className="sp-display-2">
-            {t.continueReading}
+            <Emph text={t.continueReading} />
           </h2>
           <p className="sp-intro">{t.continueSub}</p>
           <div className="sp-continue-grid">

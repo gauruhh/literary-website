@@ -334,8 +334,8 @@ const ui = {
     illustrated: "चित्र मात्र",
     writtenIn: { ne: "नेपालीमा लेखिएको", en: "अङ्ग्रेजीमा लेखिएको" },
     back: { poetry: "सबै कविता", stories: "सबै कथा", writings: "सबै लेखन", manga: "सबै चित्रकथा" },
-    reactions: "यसले कस्तो महसुस गरायो?",
-    comments: "प्रतिक्रिया",
+    reactions: "प्रतिक्रिया",
+    comments: "टिप्पणी",
     writeComment: "प्रतिक्रिया लेख्नुहोस्…",
     join: "कुराकानीमा सामेल हुनुहोस्",
     joinText: "प्रतिक्रिया दिन खाता बनाउनुहोस् वा साइन इन गर्नुहोस्।",
@@ -412,6 +412,11 @@ const ui = {
     signOut: "साइन आउट",
     personalAccount: "पाठक खाता",
     changePicture: "तस्बिर बदल्नुहोस्",
+    accountTitle: "तपाईंको खाता",
+    favouritesIntro: "लेखकको आफ्नै शब्दमा एक पङ्क्तिको परिचय (placeholder)।",
+    collectionsShort: "सङ्ग्रह",
+    viewAllInSeries: (n: string) => `सबै ${n} कविता हेर्नुहोस्`,
+    viewAllChapters: "सबै अध्याय हेर्नुहोस्",
     storyComplete: "कथा यहीँ पूरा हुन्छ।",
     mangaComplete: "चित्रकथा यहीँ पूरा हुन्छ।",
     finalChapter: "नमुना अन्तिम अध्याय",
@@ -441,7 +446,7 @@ const ui = {
     account: "Account",
     recent: "Recently published",
     viewAll: "View all",
-    favourites: "Author's favourites",
+    favourites: "[Name]'s *favourites*.",
     favouritesNote: "Proposal only: choosing favourites needs a separately approved feature.",
     browse: "Browse by form",
     collections: "Collections & Series",
@@ -478,7 +483,7 @@ const ui = {
       writings: "All writings",
       manga: "All manga",
     },
-    reactions: "How did it make you feel?",
+    reactions: "Reactions",
     comments: "Comments",
     writeComment: "Write a comment…",
     join: "Join the conversation",
@@ -489,7 +494,7 @@ const ui = {
     fromSeries: "From the same series",
     previous: "Previous",
     next: "Next",
-    continueReading: "Continue reading",
+    continueReading: "Continue *reading*.",
     continueSub: "A little more to discover.",
     searchFor: "Search",
     translation: "This work in another language",
@@ -501,7 +506,7 @@ const ui = {
     allChapters: "All chapters",
     inside: "Inside this collection",
     moreCollections: "More collections",
-    findTitle: "Find something to read.",
+    findTitle: "Find something *to read*.",
     findIntro: "A poem, a story, a thought, a world in pictures.",
     searchLabel: "Search titles, descriptions and collections",
     searchButton: "Search",
@@ -559,6 +564,11 @@ const ui = {
     signOut: "Sign out",
     personalAccount: "Reader account",
     changePicture: "Change picture",
+    accountTitle: "Your *account*.",
+    favouritesIntro: "Placeholder: a one-line introduction in the author's own words.",
+    collectionsShort: "Collections",
+    viewAllInSeries: (n: string) => `View all ${n} poems`,
+    viewAllChapters: "View all chapters",
     storyComplete: "The story ends here.",
     mangaComplete: "The manga ends here.",
     finalChapter: "Placeholder final chapter",
@@ -570,6 +580,12 @@ const ui = {
 
 export type Strings = (typeof ui)["en"];
 export const strings = (lang: Lang): Strings => ui[lang] as Strings;
+
+/** Cards and lists use a short date (reference: "12 Dec"); the work page keeps the full date. */
+export const shortDate = (date: string, lang: Lang) => {
+  const [day, month] = date.split(" ");
+  return lang === "en" ? `${day} ${month!.slice(0, 3)}` : `${day} ${month}`;
+};
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
 /** Interface numbers in the interface's digits (as toLocaleDigits does on the live site). */

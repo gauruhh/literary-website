@@ -21,7 +21,9 @@ import {
 import {
   Artwork,
   BookCard,
+  CollectionBar,
   CollectionCard,
+  Emph,
   Ending,
   FORM_ICON,
   FormHeading,
@@ -167,14 +169,15 @@ function Home({ ctx }: { ctx: Ctx }) {
         <div className="sp-favourites">
           <div className="sp-favourites-intro">
             <Kicker accent>{ctx.lang === "ne" ? "लेखकले छानेका" : "Personally selected"}</Kicker>
-            <h2 id="h-fav" className="sp-display-2">
-              {t.favourites}
+            <h2 id="h-fav" className="sp-display-2 sp-fav-title">
+              <Emph text={t.favourites} />
             </h2>
+            <p className="sp-intro">{t.favouritesIntro}</p>
             <SpecimenNote>{t.favouritesNote}</SpecimenNote>
           </div>
           <ol className="sp-index">
             {favourites.map((w, i) => (
-              <IndexRow key={w.slug} w={w} ctx={ctx} n={i + 1} />
+              <IndexRow key={w.slug} w={w} ctx={ctx} n={i + 1} formOnly />
             ))}
           </ol>
         </div>
@@ -217,9 +220,9 @@ function Collections({ ctx, form }: { ctx: Ctx; form?: Form }) {
           )
         }
       />
-      <div className="sp-shelf">
+      <div className="sp-collection-bars">
         {list.map((c) => (
-          <CollectionCard key={c.slug} c={c} ctx={ctx} shelf />
+          <CollectionBar key={c.slug} c={c} ctx={ctx} />
         ))}
       </div>
     </section>
@@ -458,6 +461,10 @@ function Chapter({ ctx, final = false }: { ctx: Ctx; final?: boolean }) {
             <Icon name="left" />
             {w.title}
           </a>
+          <a className="sp-small-link sp-all-chapters" href={href(ctx, "story")}>
+            <Icon name="list" />
+            {t.allChapters}
+          </a>
         </p>
         <details className="sp-chapters-mobile sp-chapters">
           <summary>
@@ -498,6 +505,11 @@ function Chapter({ ctx, final = false }: { ctx: Ctx; final?: boolean }) {
             </a>
           </nav>
         )}
+        <p className="sp-view-all-chapters">
+          <a className="sp-small-link" href={href(ctx, "story")}>
+            {t.viewAllChapters}
+          </a>
+        </p>
       </article>
     </div>
   );
@@ -507,7 +519,7 @@ function Chapter({ ctx, final = false }: { ctx: Ctx; final?: boolean }) {
   return (
     <>
       {layout}
-      <Ending ctx={ctx} form="stories" current={w.slug} series={false} />
+      <Ending ctx={ctx} form="stories" current={w.slug} series={false} endMark={false} />
       <div className="sp-reading">
         <SpecimenNote>{t.completeNote}</SpecimenNote>
       </div>
@@ -662,7 +674,7 @@ function MangaFinal({ ctx }: { ctx: Ctx }) {
           {t.mangaComplete}
         </p>
       </article>
-      <Ending ctx={ctx} form="manga" current={w.slug} series={false} />
+      <Ending ctx={ctx} form="manga" current={w.slug} series={false} endMark={false} />
       <div className="sp-reading">
         <SpecimenNote>{t.completeNote}</SpecimenNote>
       </div>
@@ -751,7 +763,9 @@ function Search({ ctx, empty }: { ctx: Ctx; empty: boolean }) {
   const forms: Form[] = ["poetry", "stories", "writings", "manga"];
   return (
     <section className="sp-reading sp-search">
-      <h1 className="sp-display-1">{t.findTitle}</h1>
+      <h1 className="sp-display-1">
+        <Emph text={t.findTitle} />
+      </h1>
       <p className="sp-intro">{t.findIntro}</p>
       <span className="sp-rule-short" />
       <form className="sp-search-form" action={href(ctx, "search")} role="search">
@@ -898,11 +912,20 @@ function SignIn({ ctx }: { ctx: Ctx }) {
         <p className="sp-meta">{t.welcomeText}</p>
         <label>
           <span>{t.email}</span>
-          <input type="email" name="email" autoComplete="username" placeholder="you@example.com" />
+          <span className="sp-field">
+            <Icon name="mail" />
+            <input
+              type="email"
+              name="email"
+              autoComplete="username"
+              placeholder="you@example.com"
+            />
+          </span>
         </label>
         <label>
           <span>{t.password}</span>
-          <span className="sp-password">
+          <span className="sp-password sp-field">
+            <Icon name="lock" />
             <input type="password" name="password" autoComplete="current-password" />
             <button type="button" className="sp-tool" aria-label={t.show}>
               <Icon name="eye" />
@@ -920,7 +943,10 @@ function SignIn({ ctx }: { ctx: Ctx }) {
           {t.newHere} <a href={href(ctx, "sign-up")}>{t.createAccount}</a>
         </p>
         <p className="sp-meta">
-          <a href={href(ctx, "home")}>{t.continueGuest}</a>
+          <a className="sp-text-link" href={href(ctx, "home")}>
+            <Icon name="book" />
+            {t.continueGuest}
+          </a>
         </p>
       </form>
     </section>
@@ -1037,23 +1063,30 @@ function SignUp({ ctx }: { ctx: Ctx }) {
         <p className="sp-meta">{t.signUpText}</p>
         <label>
           <span>{t.displayName}</span>
-          <input
-            type="text"
-            name="displayName"
-            autoComplete="nickname"
-            aria-describedby="su-name"
-          />
+          <span className="sp-field">
+            <Icon name="user" />
+            <input
+              type="text"
+              name="displayName"
+              autoComplete="nickname"
+              aria-describedby="su-name"
+            />
+          </span>
         </label>
         <p id="su-name" className="sp-meta sp-field-hint">
           {t.displayNameHint}
         </p>
         <label>
           <span>{t.email}</span>
-          <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
+          <span className="sp-field">
+            <Icon name="mail" />
+            <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
+          </span>
         </label>
         <label>
           <span>{t.password}</span>
-          <span className="sp-password">
+          <span className="sp-password sp-field">
+            <Icon name="lock" />
             <input
               type="password"
               name="password"
@@ -1078,7 +1111,10 @@ function SignUp({ ctx }: { ctx: Ctx }) {
           {t.haveAccount} <a href={href(ctx, "sign-in")}>{t.signIn}</a>
         </p>
         <p className="sp-meta">
-          <a href={href(ctx, "home")}>{t.continueGuest}</a>
+          <a className="sp-text-link" href={href(ctx, "home")}>
+            <Icon name="book" />
+            {t.continueGuest}
+          </a>
         </p>
       </form>
     </section>
@@ -1096,63 +1132,71 @@ function Account({ ctx }: { ctx: Ctx }) {
   ] as const;
   const name = ctx.lang === "ne" ? "नमुना पाठक" : "Placeholder reader";
   return (
-    <section className="sp-wide sp-account">
-      <div className="sp-account-side">
-        <div className="sp-account-card">
-          <span className="sp-avatar" aria-hidden="true">
-            R
-          </span>
-          <span>
-            <strong>{name}</strong>
-            <span className="sp-meta">{t.personalAccount}</span>
-          </span>
-        </div>
-        <nav className="sp-account-nav" aria-label={t.account}>
-          <ul>
-            {sections.map(([s, icon], i) => (
-              <li key={s}>
-                <a href={href(ctx, "account")} aria-current={i === 0 ? "page" : undefined}>
-                  <Icon name={icon} />
-                  {s}
-                </a>
-              </li>
-            ))}
-            <li>
-              <a href={href(ctx, "home")}>
-                <Icon name="left" />
-                {t.signOut}
-              </a>
-            </li>
-          </ul>
-        </nav>
-      </div>
-      <div className="sp-account-main">
-        <h1 className="sp-display-2">{t.profile}</h1>
-        <div className="sp-profile">
-          <div className="sp-profile-picture">
-            <span className="sp-avatar sp-avatar-lg" aria-hidden="true">
+    <>
+      <header className="sp-wide sp-account-head">
+        <h1 className="sp-display-1">
+          <Emph text={t.accountTitle} />
+        </h1>
+        <span className="sp-rule-short" />
+      </header>
+      <section className="sp-wide sp-account">
+        <div className="sp-account-side">
+          <div className="sp-account-card">
+            <span className="sp-avatar" aria-hidden="true">
               R
             </span>
-            <button type="button" className="sp-button sp-button-quiet">
-              {t.changePicture}
-            </button>
+            <span>
+              <strong>{name}</strong>
+              <span className="sp-meta">{t.personalAccount}</span>
+            </span>
           </div>
-          <form className="sp-auth-form sp-plain-form">
-            <label>
-              <span>{t.displayName}</span>
-              <input type="text" name="name" defaultValue={name} />
-            </label>
-            <label>
-              <span>{t.email}</span>
-              <input type="email" name="email" defaultValue="reader@example.com" readOnly />
-            </label>
-            <button type="button" className="sp-button">
-              {t.save}
-            </button>
-          </form>
+          <nav className="sp-account-nav" aria-label={t.account}>
+            <ul>
+              {sections.map(([s, icon], i) => (
+                <li key={s}>
+                  <a href={href(ctx, "account")} aria-current={i === 0 ? "page" : undefined}>
+                    <Icon name={icon} />
+                    {s}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a href={href(ctx, "home")}>
+                  <Icon name="left" />
+                  {t.signOut}
+                </a>
+              </li>
+            </ul>
+          </nav>
         </div>
-      </div>
-    </section>
+        <div className="sp-account-main">
+          <h2 className="sp-display-2">{t.profile}</h2>
+          <div className="sp-profile">
+            <div className="sp-profile-picture">
+              <span className="sp-avatar sp-avatar-lg" aria-hidden="true">
+                R
+              </span>
+              <button type="button" className="sp-button sp-button-quiet">
+                {t.changePicture}
+              </button>
+            </div>
+            <form className="sp-auth-form sp-plain-form">
+              <label>
+                <span>{t.displayName}</span>
+                <input type="text" name="name" defaultValue={name} />
+              </label>
+              <label>
+                <span>{t.email}</span>
+                <input type="email" name="email" defaultValue="reader@example.com" readOnly />
+              </label>
+              <button type="button" className="sp-button">
+                {t.save}
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 

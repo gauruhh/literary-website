@@ -2167,3 +2167,182 @@
   margin: 0;
   line-height: 1.1;
 }
+
+/* ── Final P7-1 refinement batch (defects C2–C8, reference deviations R1–R8) ───────────── */
+.sp-nowrap {
+  white-space: nowrap;
+}
+/* C3: even spacing in the phone header's tool group. */
+.sp-tools {
+  gap: 0.5rem;
+}
+@media (min-width: 64rem) {
+  .sp-tools {
+    gap: 1.25rem;
+  }
+}
+/* C4: the current Search link gets the same underline as the current form link. */
+.sp-tool-search[aria-current="page"] {
+  border-block-end: 2px solid var(--signature);
+}
+/* C5: the comment count sits on the heading's centre line. */
+.sp-comments-head {
+  align-items: center;
+}
+/* C6: helper text is left-aligned with the fields and labels. */
+.sp-auth-form .sp-meta {
+  text-align: start;
+}
+/* C8: no doubled rule and no empty band between the comments and "Continue reading". */
+.sp-comment-list li:last-child {
+  border-block-end: 0;
+}
+.sp-comments {
+  padding-block-end: 0.5rem;
+}
+.sp-ending + .sp-continue {
+  margin-block-start: 1.5rem;
+}
+.sp-end-mark-plain {
+  margin-block-end: 2rem;
+}
+
+/* R1: the favourites heading in two lines with an italic word, and a one-line introduction. */
+.sp-root h1 em,
+.sp-root h2 em {
+  font-style: italic;
+}
+.sp-fav-title {
+  max-inline-size: 12ch;
+}
+.sp-favourites-intro .sp-intro {
+  margin-block: 0.5rem 1.25rem;
+}
+
+/* R2: full-width collection cards in the collection's cover colour (artwork colours, the same
+   in both themes), title inside, count below, a book outline at the end. */
+.sp-collection-bars {
+  display: grid;
+  gap: 1rem;
+}
+.sp-collection-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 2px;
+  /* The covers' colours (#3f3a33, #7a6650, #cdbca0): contrast 9.65, 4.68 and 8.09 to 1. */
+  background: var(--cover, #3f3a33);
+  color: var(--cover-ink, #f2ede3);
+}
+.sp-collection-bar h3 {
+  font-size: var(--fs-tile);
+  font-weight: 400;
+}
+.sp-collection-bar h3 a {
+  color: inherit;
+}
+.sp-collection-bar p {
+  grid-column: 1;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.sp-collection-bar-book {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  inline-size: 2rem;
+  block-size: 2.75rem;
+  border: 1.5px solid currentColor;
+  border-inline-start-width: 4px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+@media (min-width: 64rem) {
+  .sp-collection-bars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .sp-collection-bar {
+    min-block-size: 8rem;
+    padding: 1.5rem 1.75rem;
+  }
+}
+
+/* R5: "View all n poems" under the series name. */
+.sp-series-nav .sp-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-block-start: 0.4rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+
+/* R6: chapter top row ("← story" and "All chapters") and "View all chapters" at the end. */
+.sp-chapter-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.sp-all-chapters,
+.sp-chapter-top .sp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+}
+.sp-view-all-chapters {
+  margin-block-start: 1.5rem;
+  text-align: center;
+  font-family: var(--sans);
+}
+/* On phones the "All chapters" disclosure already sits under the back link. */
+@media (max-width: 63.99rem) {
+  .sp-all-chapters {
+    display: none;
+  }
+}
+
+/* R7: decorative icons inside the sign-in and sign-up fields. */
+.sp-field {
+  position: relative;
+  display: block;
+}
+.sp-field > .sp-icon:first-child {
+  position: absolute;
+  inset-inline-start: 0.85rem;
+  inset-block-start: calc(50% + 0.2rem);
+  translate: 0 -50%;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sp-root .sp-field > input {
+  padding-inline-start: 2.6rem;
+}
+.sp-auth-form .sp-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* R8: plain footer links ("Collections"), smaller on phones; underline on hover and focus.
+   They are a navigation list, not links inside running text, so WCAG 1.4.1 is met. */
+.sp-footer-links a {
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+.sp-footer-links a:hover,
+.sp-footer-links a:focus-visible {
+  text-decoration: underline;
+}
+@media (min-width: 64rem) {
+  .sp-footer-links a {
+    font-size: 1rem;
+  }
+}
