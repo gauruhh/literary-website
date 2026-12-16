@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { createElement as h, type ReactNode } from "react";
+import { type ComponentProps, createElement as h, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
@@ -63,11 +63,15 @@ const art = { src: "/media/placeholder", width: 600, height: 900 };
 
 function render(node: ReactNode, locale: "en" | "ne" = "en") {
   return renderToStaticMarkup(
-    h(
-      NextIntlClientProvider,
-      { locale, messages: locale === "en" ? en : ne, timeZone: "UTC" },
-      node,
-    ),
+    h(NextIntlClientProvider, {
+      locale,
+      // The JSON imports are plain strings; the provider's type is the literal message catalogue.
+      messages: (locale === "en" ? en : ne) as unknown as ComponentProps<
+        typeof NextIntlClientProvider
+      >["messages"],
+      timeZone: "UTC",
+      children: node,
+    }),
   );
 }
 
