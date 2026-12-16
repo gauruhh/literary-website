@@ -149,6 +149,34 @@ remain open and are release gates.
    crashed" appeared in C3 (reactions) instead of C2; Chromium and WebKit passed both. Recorded,
    not investigated further (owner's closure); the manual released-Firefox gate covers it.
 
+   **Phase 7 P7-4 observation (2026-12-16/17, owner decision: option 1, provisional).**
+   - **Where:** on the P7-4 branch, the crash moved from `reader-account.spec.ts:527` (C2, at
+     P7-3) to the first test of the file, `:87`. It comes during the axe scan of the first
+     account page, `/ne/account/sign-in`, in a fresh browser.
+   - **Repeated:** three of three runs (Admin auth 49782134086 on cd78c99, 49790989837 on
+     efa2008, 49797045582 on 234b5d0). A fourth attempt could not start its containers.
+   - **Same markers as above:** the password manager active on a page with password fields
+     (`FormHandlerChild`, `LoginRecipes`), "Script terminated by timeout", and the Juggler
+     errors, which also appear in the P7-3 runs.
+   - **Not new:** the same point was struck once before (2026-12-13, Admin auth 49072475304,
+     section 3).
+   - **Local check:** Firefox 1572 on the laptop ran axe three times on a content-free page
+     with the same header, footer and stylesheet, and did not crash.
+   - **Consequence:** the file runs in serial mode, so **its eight later Firefox tests did not
+     run** in those runs (18 passed, 1 failed, 3 skipped, against 26 passed at P7-3). They pass
+     in Chromium and WebKit.
+   - **Fourth run, same code (Admin auth 49803586231 on 146ef9a, a documents-only commit on
+     top of 234b5d0):** `:87` passed and the crash came back to C2 (`:527`), as at P7-3
+     (26 passed, 1 failed, 3 skipped; the same compositor error). So P7-4 has not fixed the
+     crash at the first account page: it moves between runs of the same code, as recorded
+     above.
+   - **Root cause: not established.** Why the first account page was struck three times in a
+     row is not known.
+     P7-4 changes nothing on the account pages except the shared stylesheet and the footer's
+     Collections link.
+   - **Next:** further investigation is deferred to Phase 8, with the released-Firefox manual
+     check. Firefox CI stays enabled; its failures are reported as they are.
+
 8. **Test coverage overstated in earlier reports (corrected 2026-12-12).** The authenticated
    suite ran only the reader journeys in WebKit and Firefox, so "Chromium and WebKit 121/121"
    meant Chromium 110 plus WebKit 11: **the C7 journeys had run in Chromium only.** The records
