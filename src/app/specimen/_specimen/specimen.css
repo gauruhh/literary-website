@@ -2176,11 +2176,12 @@
 .sp-tools {
   gap: 0.5rem;
 }
-/* The narrowest phones (320 px) keep the tighter spacing so the header never scrolls sideways. */
+/* Below 360 px the header keeps the original phone values (no gap, tools pushed to the end):
+   five 44 px targets, the logo and the paddings use the full 320 px. */
 @media (max-width: 22.49rem) {
   .sp-tools {
-    gap: 0.125rem;
-    margin-inline-start: 0.5rem;
+    gap: 0;
+    margin-inline-start: auto;
   }
 }
 @media (min-width: 64rem) {
