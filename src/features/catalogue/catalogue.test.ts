@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  browsableCollections,
   formOf,
   openingLines,
   selectedWorks,
@@ -134,6 +135,13 @@ describe("catalogue mapping", () => {
       href: "/collections/placeholder-series",
     });
     expect(collection).not.toHaveProperty("description");
+  });
+
+  it("browses only collections with a listed work; search keeps them all", () => {
+    const empty = { id: "e", workCount: 0 };
+    const one = { id: "o", workCount: 1 };
+    expect(browsableCollections([empty, one, empty])).toEqual([one]);
+    expect(browsableCollections([])).toEqual([]);
   });
 
   it("keeps a collection's description exactly as published (D9 two-line excerpt)", () => {

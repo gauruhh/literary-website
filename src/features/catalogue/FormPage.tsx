@@ -12,6 +12,7 @@ import { SectionHead } from "@/components/literary/SectionHead";
 import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import type { LiteraryForm } from "@/lib/content/types";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
+import { browsableCollections } from "./catalogue";
 import { CatalogueNotice } from "./CatalogueNotice";
 import { cardArts } from "./covers";
 import { loadCatalogue } from "./queries";
@@ -63,7 +64,9 @@ async function FormCatalogue({ form }: { form: LiteraryForm }) {
   const locale = await getLocale();
   if (!catalogue) return <CatalogueNotice state="unavailable" />;
   const works = catalogue.works.filter((work) => work.form === form);
-  const collections = catalogue.collections.filter((collection) => collection.form === form);
+  const collections = browsableCollections(catalogue.collections).filter(
+    (collection) => collection.form === form,
+  );
   const [latest, ...rest] = works;
   // Artwork only where the listing shows it: the feature, story books and manga covers.
   const art = await cardArts(form === "poetry" || form === "writings" ? works.slice(0, 1) : works);

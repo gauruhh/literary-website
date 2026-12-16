@@ -164,13 +164,16 @@ test("a protected favourite shows only its catalogue fields and the lock (C7, D3
   }
 });
 
-test("collections index: grouped by form, empty groups hidden, linked and in the sitemap", async ({
+test("collections index: grouped by form, empty groups and collections hidden, linked, in the sitemap", async ({
   page,
   request,
 }) => {
   const published = Number(
     sql(
-      `select count(*) from public.collections where status = 'published' and published_at <= now()`,
+      `select count(*) from public.collections c where c.status = 'published' and c.published_at <= now()
+       and exists (select 1 from public.collection_items i join public.works w on w.id = i.work_id
+                   where i.collection_id = c.id and w.status = 'published' and w.deleted_at is null
+                   and w.published_at <= now())`,
     ),
   );
   await page.goto("/en/collections");

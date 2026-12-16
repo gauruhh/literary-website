@@ -107,6 +107,15 @@ export function toPublication(row: CatalogueWorkRow): PublicationSummary | null 
 
 const TONES: readonly CollectionTone[] = ["ink", "sepia", "parchment", "night"];
 
+/**
+ * Collections to browse (home, the Collections & Series index, the form pages): only those
+ * with at least one listed work, so none is filed under a form it has no work in and no card
+ * leads to an empty page. Search still finds every published collection (FR-22).
+ */
+export function browsableCollections<T extends { workCount: number }>(collections: T[]): T[] {
+  return collections.filter((collection) => collection.workCount > 0);
+}
+
 export function toCollection(row: CatalogueCollectionRow, index: number): CollectionSummary {
   const works = row.collection_items
     .map((item) => item.works)

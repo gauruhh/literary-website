@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/literary/SectionHead";
 import { WorkTile } from "@/components/literary/WorkTile";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
+import { browsableCollections } from "@/features/catalogue/catalogue";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { cardArts } from "@/features/catalogue/covers";
 import { loadCatalogue } from "@/features/catalogue/queries";
@@ -29,6 +30,7 @@ export async function HomeCatalogue() {
   if (!catalogue) return <CatalogueNotice state="unavailable" />;
 
   const recent = catalogue.works.slice(0, RECENT);
+  const collections = browsableCollections(catalogue.collections);
   const art = await cardArts(recent);
 
   return (
@@ -92,7 +94,7 @@ export async function HomeCatalogue() {
         <BrowseForms />
       </section>
 
-      {catalogue.collections.length > 0 ? (
+      {collections.length > 0 ? (
         <section aria-labelledby="collections" className="layout-wide">
           <SectionHead
             id="collections"
@@ -106,7 +108,7 @@ export async function HomeCatalogue() {
             {t("collections")}
           </SectionHead>
           <div className="collection-bars">
-            {catalogue.collections.slice(0, HOME_COLLECTIONS).map((collection) => (
+            {collections.slice(0, HOME_COLLECTIONS).map((collection) => (
               <CollectionBar key={collection.id} collection={collection} />
             ))}
           </div>

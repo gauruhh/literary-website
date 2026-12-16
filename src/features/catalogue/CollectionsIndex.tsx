@@ -6,6 +6,7 @@ import { SectionHead } from "@/components/literary/SectionHead";
 import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import { LITERARY_FORMS } from "@/lib/content/types";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
+import { browsableCollections } from "./catalogue";
 import { CatalogueNotice } from "./CatalogueNotice";
 import { loadCatalogue } from "./queries";
 
@@ -40,7 +41,9 @@ async function CollectionGroups() {
   if (!catalogue) return <CatalogueNotice state="unavailable" />;
   const groups = LITERARY_FORMS.map((form) => ({
     form,
-    collections: catalogue.collections.filter((collection) => collection.form === form),
+    collections: browsableCollections(catalogue.collections).filter(
+      (collection) => collection.form === form,
+    ),
   })).filter((group) => group.collections.length > 0);
 
   if (groups.length === 0) {
