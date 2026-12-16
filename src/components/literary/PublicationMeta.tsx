@@ -1,6 +1,7 @@
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { estimateReadingMinutes } from "@/lib/content/reading-time";
+import { shortDate } from "@/lib/i18n/dates";
 import type { PublicationSummary } from "@/lib/content/types";
 import { PlaceholderBadge } from "./PlaceholderBadge";
 
@@ -18,7 +19,7 @@ type PublicationMetaProps = {
  */
 export function PublicationMeta({ work, showDate = true, className = "" }: PublicationMetaProps) {
   const t = useTranslations("Work");
-  const format = useFormatter();
+  const locale = useLocale();
   const minutes = estimateReadingMinutes(work);
   const imageOnly = !work.wordCount && (work.figureCount ?? 0) > 0;
 
@@ -28,15 +29,9 @@ export function PublicationMeta({ work, showDate = true, className = "" }: Publi
   if (work.form === "manga" && work.pageCount) parts.push(t("pages", { count: work.pageCount }));
   else if (work.chapterCount && work.chapterCount > 1)
     parts.push(t("chapters", { count: work.chapterCount }));
-  if (showDate) {
-    parts.push(
-      format.dateTime(new Date(`${work.publishedOn}T00:00:00Z`), {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-    );
-  }
+  // Day, month, year in both languages (P7-4); an empty part never leaves a separator.
+  const date = showDate ? shortDate(work.publishedOn, locale) : "";
+  if (date) parts.push(date);
 
   return (
     <p className={`card-meta ${className}`}>

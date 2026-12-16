@@ -32,7 +32,9 @@ export async function getCatalogue(): Promise<Catalogue> {
     supabase.rpc("catalogue_works", {}).limit(MAX_WORKS),
     supabase
       .from("collections")
-      .select("id, slug, kind, lang, title, collection_items(work_id, works(kind, title))")
+      .select(
+        "id, slug, kind, lang, title, description, collection_items(work_id, works(kind, title))",
+      )
       .order("published_at", { ascending: false }),
   ]);
   if (works.error || collections.error) throw new Error("Could not load the catalogue");

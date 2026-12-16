@@ -5,8 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import ne from "../../../messages/ne.json";
 import type { CollectionSummary, PublicationSummary } from "@/lib/content/types";
+import { BookCard } from "./BookCard";
+import { CollectionBar } from "./CollectionBar";
 import { CollectionCard } from "./CollectionCard";
 import { CoverCard } from "./CoverCard";
+import { EntryCard } from "./EntryCard";
+import { FeatureWork } from "./FeatureWork";
+import { IndexRow } from "./IndexRow";
 import { WorkTile } from "./WorkTile";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -82,7 +87,7 @@ describe("shared cards (P7-3)", () => {
     expect(html).toContain('class="work-tile-type" lang="en"');
     expect(html).toContain(">Poetry</p>");
     expect(html).toMatch(/<h3 lang="en" class="card-title"><a href="\/works\/placeholder-poem"/);
-    expect(html).toContain("Dec 16, 2026");
+    expect(html).toContain("16 Dec 2026");
     expect(html).toContain("min read");
   });
 
@@ -109,5 +114,80 @@ describe("shared cards (P7-3)", () => {
     expect(html).toContain("कथा · शृङ्खला");
     expect(html).toContain("२ रचना");
     expect(html).toContain('href="/collections/placeholder-series"');
+  });
+});
+
+describe("page cards (P7-4)", () => {
+  /* The author's verse, as authored: the indentation of line two must survive. */
+  const verse: PublicationSummary = {
+    ...poem,
+    id: "w4",
+    title: "Placeholder verse",
+    opening: ["Placeholder line one,", "    indented line two,", "line three.", "four", "five"],
+  };
+
+  it("Nepali card dates read day, month, year (never year first)", () => {
+    const html = render(h(WorkTile, { work: locked }), "ne");
+    expect(html).toContain("१ डिसेम्बर २०२६");
+    expect(html).not.toContain("२०२६ डिसेम्बर");
+  });
+
+  it("feature: verse opening keeps its lines and indentation, four lines at most", () => {
+    const html = render(h(FeatureWork, { work: verse, artSide: "none" }));
+    expect(html).toContain('data-testid="feature-work"');
+    expect(html).toContain("Latest poem");
+    expect(html).toContain('<span class="verse-line">    indented line two,</span>');
+    expect(html).not.toContain("five");
+    expect(html).toMatch(
+      /<a href="\/works\/placeholder-poem" class="button">Read<span class="sr-only">: Placeholder verse<\/span>/,
+    );
+  });
+
+  it("feature: a protected work shows a typographic cover and the lock, never artwork", () => {
+    const html = render(h(FeatureWork, { work: locked, art, artSide: "start" }), "ne");
+    expect(html).not.toContain("<img");
+    expect(html).toContain("type-cover");
+    expect(html).toContain('data-testid="protected-badge"');
+    expect(html).toContain("पछिल्लो चित्रकथा");
+  });
+
+  it("feature and book: served artwork with its sizes; book falls back to a small cover", () => {
+    const withSet = { ...art, srcSet: "/media/a 320w, /media/b 640w" };
+    const feature = render(h(FeatureWork, { work: imageOnly, art: withSet, artSide: "end" }));
+    expect(feature).toContain('srcSet="/media/a 320w, /media/b 640w"');
+    expect(feature).toContain("feature-end");
+    const book = render(h(BookCard, { work: { ...poem, form: "stories" } }));
+    expect(book).toMatch(/class="type-cover +type-cover-sm"/);
+    expect(book).toContain(">Story</p>");
+    expect(render(h(BookCard, { work: locked, art }), "ne")).not.toContain("<img");
+  });
+
+  it("entry: an image-only writing is labelled Illustrated; the opening is clamped, not cut", () => {
+    const html = render(
+      h(EntryCard, { work: { ...imageOnly, opening: ["Placeholder opening."] } }),
+    );
+    expect(html).toContain(">Illustrated</p>");
+    expect(html).toContain('class="entry-desc clamp-2">Placeholder opening.</p>');
+  });
+
+  it("index row: padded number in the interface's digits, form only, lock for protected", () => {
+    const html = render(h(IndexRow, { work: locked, n: 3, locale: "ne", formOnly: true }), "ne");
+    expect(html).toContain(">०३</span>");
+    expect(html).toContain("चित्रकथा");
+    expect(html).toContain('data-testid="protected-badge"');
+    expect(html).not.toContain("डिसेम्बर");
+  });
+
+  it("collection bar: tone, kind and form for screen readers, description only when asked", () => {
+    const described = { ...series, description: "Placeholder description (fabricated)." };
+    const bar = render(h(CollectionBar, { collection: described }), "ne");
+    expect(bar).toContain("collection-bar collection-bar-3");
+    expect(bar).toContain('<span class="sr-only"> (कथा, शृङ्खला)</span>');
+    expect(bar).not.toContain("Placeholder description");
+    const index = render(h(CollectionBar, { collection: described, description: true }), "ne");
+    expect(index).toContain(
+      'class="collection-bar-desc clamp-2">Placeholder description (fabricated).</p>',
+    );
+    expect(index).toContain("२ रचना");
   });
 });

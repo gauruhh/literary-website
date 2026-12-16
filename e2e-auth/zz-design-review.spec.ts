@@ -118,6 +118,10 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
   });
   await captureBaseline(browser, "writings-with-image-only", "/en/writings");
   await captureBaseline(browser, "home-final", "/en");
+  // P7-4: the Collections & Series index (D9) and search's empty and filtered states (D10).
+  await captureBaseline(browser, "collections-index", "/ne/collections");
+  await captureBaseline(browser, "search-start", "/en/search");
+  await captureBaseline(browser, "search-filtered", "/ne/search?q=placeholder&show=poetry");
 
   // The admin area (English only), both themes.
   mkdirSync("test-results", { recursive: true });

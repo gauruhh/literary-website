@@ -11,6 +11,8 @@ const PAGES = [
   "/en/writings",
   "/ne/manga",
   "/en/manga",
+  "/ne/collections",
+  "/en/collections",
   "/ne/search",
   "/en/search",
   "/en/missing",

@@ -1,75 +1,115 @@
-import { getTranslations } from "next-intl/server";
-import { CollectionShelf } from "@/components/literary/CollectionShelf";
-import { PublicationCard } from "@/components/literary/PublicationCard";
-import { PublicationIndex } from "@/components/literary/PublicationIndex";
-import { SectionHeading } from "@/components/literary/SectionHeading";
+import { getLocale, getTranslations } from "next-intl/server";
+import { BrowseForms } from "@/components/literary/BrowseForms";
+import { CollectionBar } from "@/components/literary/CollectionBar";
+import { Emph } from "@/components/literary/Emph";
+import { IndexRow } from "@/components/literary/IndexRow";
+import { RowControls } from "@/components/literary/RowControls";
+import { SectionHead } from "@/components/literary/SectionHead";
+import { WorkTile } from "@/components/literary/WorkTile";
+import { Icon } from "@/components/ui/Icon";
+import { Link } from "@/i18n/navigation";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
+import { cardArts } from "@/features/catalogue/covers";
 import { loadCatalogue } from "@/features/catalogue/queries";
-import { LITERARY_FORMS } from "@/lib/content/types";
-import { FormDoorways } from "./FormDoorways";
 
-const RECENT = 10;
+/** Recently published: the four newest works, whatever their form (owner, P7-4). */
+const RECENT = 4;
+/** Collections & Series on the home page; the index lists them all (D9). */
+const HOME_COLLECTIONS = 3;
 
-/** The homepage below the masthead: read at request time from the cached catalogue. */
+/**
+ * The home page below the introduction (the approved home specimen), read at request time from
+ * the cached catalogue: recently published, the author's favourites (D3: only when the author
+ * has chosen some), browse by form, and collections and series.
+ */
 export async function HomeCatalogue() {
   const catalogue = await loadCatalogue();
   const t = await getTranslations("Home");
+  const locale = await getLocale();
   if (!catalogue) return <CatalogueNotice state="unavailable" />;
 
-  const [lead, ...secondary] = catalogue.selected;
-  const counts = Object.fromEntries(
-    LITERARY_FORMS.map((form) => [form, catalogue.works.filter((w) => w.form === form).length]),
-  ) as Record<(typeof LITERARY_FORMS)[number], number>;
+  const recent = catalogue.works.slice(0, RECENT);
+  const art = await cardArts(recent);
 
   return (
     <>
-      {lead ? (
-        <section aria-labelledby="selected" className="mt-14 sm:mt-20">
-          <SectionHeading id="selected">{t("selected")}</SectionHeading>
-          <div className="grid gap-14 lg:grid-cols-12 lg:gap-0">
-            <div className="min-w-0 lg:col-span-7 lg:pe-12">
-              <PublicationCard work={lead} variant="lead" />
-            </div>
-            {secondary.length > 0 ? (
-              <div className="min-w-0 divide-y divide-parchment lg:col-span-5 lg:border-s lg:border-parchment lg:ps-12">
-                {secondary.map((work) => (
-                  <div key={work.id} className="py-8 first:pt-0 last:pb-0">
-                    <PublicationCard work={work} variant="feature" />
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
+      {recent.length > 0 ? (
+        <section aria-labelledby="recent" className="layout-wide" data-testid="home-recent">
+          <SectionHead
+            id="recent"
+            action={
+              <Link href="/search" className="text-link">
+                {t("viewAll")}
+                <Icon name="right" className="site-icon" />
+              </Link>
+            }
+          >
+            {t("recent")}
+          </SectionHead>
+          <ul id="recent-works" className="tile-row">
+            {recent.map((work) => (
+              <li key={work.id}>
+                <WorkTile work={work} art={art.get(work.id)} />
+              </li>
+            ))}
+          </ul>
+          <RowControls
+            rowId="recent-works"
+            labels={{ previous: t("rowPrevious"), next: t("rowNext") }}
+            icons={{
+              previous: <Icon name="left" className="site-icon" />,
+              next: <Icon name="right" className="site-icon" />,
+            }}
+          />
         </section>
       ) : (
-        <p className="mt-14 text-ink-muted" data-testid="home-empty">
+        <p className="layout-wide empty-state" data-testid="home-empty">
           {t("empty")}
         </p>
       )}
 
-      <div className="mt-20 grid gap-16 lg:grid-cols-12 lg:gap-12">
-        {catalogue.works.length > 0 ? (
-          <section aria-labelledby="recent" className="min-w-0 lg:col-span-7">
-            <SectionHeading id="recent">{t("recent")}</SectionHeading>
-            <PublicationIndex
-              works={catalogue.works.slice(0, RECENT)}
-              caption={t("recentCaption")}
-            />
-          </section>
-        ) : null}
-        <section
-          aria-labelledby="by-form"
-          className={`min-w-0 ${catalogue.works.length > 0 ? "lg:col-span-5" : "lg:col-span-12"}`}
-        >
-          <SectionHeading id="by-form">{t("byForm")}</SectionHeading>
-          <FormDoorways counts={counts} />
+      {catalogue.selected.length > 0 ? (
+        <section aria-labelledby="favourites" className="layout-wide" data-testid="favourites">
+          <div className="favourites">
+            <div>
+              <p className="card-kicker card-kicker-accent">{t("favouritesKicker")}</p>
+              <h2 id="favourites" className="favourites-title">
+                <Emph text={t("favourites")} />
+              </h2>
+              <p className="page-intro">{t("favouritesIntro")}</p>
+            </div>
+            <ol>
+              {catalogue.selected.map((work, index) => (
+                <IndexRow key={work.id} work={work} n={index + 1} locale={locale} formOnly />
+              ))}
+            </ol>
+          </div>
         </section>
-      </div>
+      ) : null}
+
+      <section aria-labelledby="by-form" className="layout-wide">
+        <SectionHead id="by-form">{t("byForm")}</SectionHead>
+        <BrowseForms />
+      </section>
 
       {catalogue.collections.length > 0 ? (
-        <section aria-labelledby="collections" className="mt-20">
-          <SectionHeading id="collections">{t("collections")}</SectionHeading>
-          <CollectionShelf collections={catalogue.collections} label={t("shelfLabel")} />
+        <section aria-labelledby="collections" className="layout-wide">
+          <SectionHead
+            id="collections"
+            action={
+              <Link href="/collections" className="text-link">
+                {t("exploreCollections")}
+                <Icon name="right" className="site-icon" />
+              </Link>
+            }
+          >
+            {t("collections")}
+          </SectionHead>
+          <div className="collection-bars">
+            {catalogue.collections.slice(0, HOME_COLLECTIONS).map((collection) => (
+              <CollectionBar key={collection.id} collection={collection} />
+            ))}
+          </div>
         </section>
       ) : null}
     </>

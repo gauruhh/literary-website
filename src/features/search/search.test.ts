@@ -4,6 +4,7 @@ import type { CollectionSummary, PublicationSummary } from "@/lib/content/types"
 import { buildSearchIndex, WEIGHTS, type SearchWorkRow } from "./entries";
 import { parseQuery, scoreEntry, searchEntries, SEARCH_LIMITS } from "./match";
 import { normalizeForSearch } from "./normalize";
+import { NO_FILTERS, parseFilters, searchHref } from "./filters";
 import { runSearch } from "./results";
 
 /* All titles and descriptions below are fabricated placeholders (hard rule 1). */
@@ -279,6 +280,66 @@ describe("runSearch", () => {
     expect(river.works.map((work) => work.id)).toEqual(["w1"]);
     expect(river.collections.map((item) => item.id)).toEqual(["c1"]);
     expect(river.collectionsTotal).toBe(1);
+  });
+
+  /* D10 filters: applied before scoring, so totals count only what the filters let through. */
+  const filtered: Catalogue = {
+    works: [card("w1"), card("w3", { form: "stories", lang: "ne", isProtected: true })],
+    selected: [],
+    collections: [shelf("c1")],
+  };
+
+  it("filters by form before scoring; counts follow the filters", () => {
+    const stories = runSearch(index, filtered, parseQuery("poem"), {
+      show: "stories",
+      lang: "all",
+    });
+    expect(stories.works.map((work) => work.id)).toEqual(["w3"]);
+    expect(stories.worksTotal).toBe(1);
+    // A form narrows collections to that form too (c1 is poetry).
+    expect(
+      runSearch(index, filtered, parseQuery("river"), { show: "stories", lang: "all" }),
+    ).toMatchObject({ worksTotal: 0, collectionsTotal: 0 });
+    expect(
+      runSearch(index, filtered, parseQuery("river"), { show: "poetry", lang: "all" }).collections,
+    ).toHaveLength(1);
+  });
+
+  it("Collections shows only collections; language narrows both groups", () => {
+    const onlyCollections = runSearch(index, filtered, parseQuery("river"), {
+      show: "collections",
+      lang: "all",
+    });
+    expect(onlyCollections).toMatchObject({ worksTotal: 0, collectionsTotal: 1 });
+    const nepali = runSearch(index, filtered, parseQuery("poem"), { show: "all", lang: "ne" });
+    expect(nepali.works.map((work) => work.id)).toEqual(["w3"]);
+    expect(nepali.collectionsTotal).toBe(0);
+  });
+});
+
+describe("search filters (D10)", () => {
+  it("accepts only allow-listed values; anything else reads as all", () => {
+    expect(parseFilters({ show: "manga", lang: "en" })).toEqual({ show: "manga", lang: "en" });
+    expect(parseFilters({})).toEqual(NO_FILTERS);
+    expect(parseFilters({ show: "drafts", lang: "fr" })).toEqual(NO_FILTERS);
+    expect(parseFilters({ show: "<script>", lang: 1 })).toEqual(NO_FILTERS);
+    expect(parseFilters({ show: "POETRY" })).toEqual(NO_FILTERS);
+  });
+
+  it("uses the first value of a repeated parameter, like q", () => {
+    expect(parseFilters({ show: ["stories", "manga"], lang: ["ne", "en"] })).toEqual({
+      show: "stories",
+      lang: "ne",
+    });
+    expect(parseFilters({ show: ["nope", "manga"] })).toEqual(NO_FILTERS);
+  });
+
+  it("builds addresses without default values, so a plain search stays ?q= only", () => {
+    expect(searchHref("river", NO_FILTERS)).toBe("/search?q=river");
+    expect(searchHref("", NO_FILTERS)).toBe("/search");
+    expect(searchHref("नदी", { show: "poetry", lang: "ne" })).toBe(
+      `/search?q=${encodeURIComponent("नदी")}&show=poetry&lang=ne`,
+    );
   });
 });
 

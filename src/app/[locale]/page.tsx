@@ -12,41 +12,36 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: pageAlternates((await getLocale()) === "en" ? "en" : "ne", "/") };
 }
 
+/**
+ * The home page (Phase 7 P7-4, the approved home specimen): a compact introduction with the
+ * temporary name, then the catalogue sections. The name, logo and signature stay placeholders
+ * until the owner supplies them (D2).
+ */
 export default function HomePage() {
   const locale = useLocale();
   const t = useTranslations("Home");
+  const footer = useTranslations("Footer");
   const meta = useTranslations("Meta");
 
   return (
-    <div>
+    <div className="page">
       <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
-      {/* Masthead: full width (hero) */}
-      <section aria-labelledby="masthead" className="layout-full pt-8 sm:pt-12">
-        <div className="rule-double" />
-        <div className="smallcaps flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2 text-sm text-ink-muted">
-          <span>{t("issue", { number: 0 })}</span>
-          <span className="hidden sm:inline">{t("forms")}</span>
-        </div>
-        <h1
-          id="masthead"
-          className="py-6 text-center text-hero leading-[1.05] tracking-[-0.01em] text-ink sm:py-8"
-        >
+      <section aria-labelledby="masthead" className="layout-full home-hero">
+        <p className="card-kicker">{t("kicker")}</p>
+        <h1 id="masthead" className="home-hero-title">
           {siteConfig.name[locale]}
+          {siteConfig.nameIsPlaceholder && (
+            <span className="sr-only"> ({meta("placeholderName")})</span>
+          )}
         </h1>
-        {siteConfig.nameIsPlaceholder && (
-          <p className="-mt-2 mb-4 text-center text-sm text-ink-muted sm:-mt-5">
-            ({meta("placeholderName")})
-          </p>
-        )}
-        <div className="border-t border-ink" />
+        <p className="home-hero-tagline">{footer("tagline")}</p>
+        <span aria-hidden="true" className="rule-accent" />
       </section>
 
       {/* Published works: read at request time from the cached catalogue (Phase 4 R2). */}
-      <div className="layout-wide">
-        <Suspense fallback={<CatalogueNotice state="loading" />}>
-          <HomeCatalogue />
-        </Suspense>
-      </div>
+      <Suspense fallback={<CatalogueNotice state="loading" />}>
+        <HomeCatalogue />
+      </Suspense>
     </div>
   );
 }

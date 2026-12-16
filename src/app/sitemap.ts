@@ -3,11 +3,11 @@ import { siteConfig } from "@/config/site";
 import { loadCatalogue } from "@/features/catalogue/queries";
 
 /**
- * sitemap.xml (Phase 4 R5): the home and form pages, and every published work and collection,
+ * sitemap.xml (Phase 4 R5): the home, form and Collections & Series (D9) pages, and every published work and collection,
  * each in both languages with hreflang alternates. Read as `anon` through the cached catalogue,
  * so only public addresses can appear; if it cannot be read, the static pages are still listed.
  */
-const FORMS = ["", "/poetry", "/stories", "/writings", "/manga"];
+const FORMS = ["", "/poetry", "/stories", "/writings", "/manga", "/collections"];
 
 function entry(path: string, lastModified?: string): MetadataRoute.Sitemap[number] {
   const at = (locale: string) => new URL(`/${locale}${path}`, siteConfig.url).toString();

@@ -29,15 +29,17 @@
   },
   "Home": {
     "title": "Home",
-    "issue": "Preview issue · No. {number, number}",
-    "forms": "Poetry · Stories · Writings · Manga",
-    "selected": "Selected",
+    "kicker": "A personal library",
     "recent": "Recently published",
-    "recentCaption": "The ten most recent publications",
+    "viewAll": "View all",
+    "rowPrevious": "Previous works",
+    "rowNext": "More works",
+    "favouritesKicker": "Personally selected",
+    "favourites": "The author's *favourites*.",
+    "favouritesIntro": "A one-line introduction in the author's own words (placeholder).",
     "byForm": "Browse by form",
-    "collections": "Collections & series",
-    "shelfLabel": "Collections and series shelf (scroll sideways)",
-    "worksInForm": "{count, plural, =0 {Nothing yet} one {# work} other {# works}}",
+    "collections": "Collections & Series",
+    "exploreCollections": "Explore collections",
     "empty": "Nothing has been published yet."
   },
   "Forms": {
@@ -87,22 +89,33 @@
     "works": "{count, plural, one {# work} other {# works}}"
   },
   "FormPage": {
-    "works": "Works",
-    "collections": "Collections & series",
-    "empty": "Nothing has been published here yet."
+    "latest": {
+      "poetry": "Latest poem",
+      "stories": "Latest story",
+      "writings": "Latest writing",
+      "manga": "Latest work"
+    },
+    "explore": {
+      "poetry": "More poems",
+      "stories": "Explore stories",
+      "writings": "Explore writings",
+      "manga": "Explore manga"
+    },
+    "read": "Read",
+    "illustrated": "Illustrated",
+    "collections": "Collections & Series",
+    "empty": "Nothing has been published here yet.",
+    "emptyBrowse": "Browse another form:"
   },
   "Catalogue": {
     "loading": "Loading the latest publications…",
     "unavailable": "The publications could not be loaded just now. Please try again in a moment."
   },
-  "Specimen": {
-    "title": "Typesetting specimen",
-    "note": "Placeholder lines showing how verse is set: indentation and line breaks are preserved exactly as authored, and long lines wrap with a hanging indent."
-  },
   "Footer": {
     "tagline": "An independent literary space.",
     "explore": "Explore",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "collections": "Collections"
   },
   "NotFound": {
     "title": "This page is not in the catalogue",
@@ -307,7 +320,6 @@
   "Search": {
     "nav": "Search",
     "title": "Search",
-    "intro": "Find works, collections and series by their title, subtitle or description, or by form and language.",
     "label": "Search the works",
     "submit": "Search",
     "help": "Every word you type must appear; put words in quotation marks to find them together. Nepali spelling variants (such as ब and व, or short and long vowels) and English word endings are not matched to each other. The text of the works is not searched.",
@@ -315,11 +327,32 @@
     "works": "Works",
     "collections": "Collections & series",
     "showing": "Showing the first {shown, number} of {total, number}.",
-    "empty": "Type a word from a title, subtitle or description.",
     "tooShort": "Type at least two letters or digits.",
     "shortened": "Your search was long, so only its first part was used.",
     "termsDropped": "Only the first {max, number} words were used.",
-    "none": "Try fewer words or another spelling, or browse by form:",
-    "inLanguage": "{lang, select, en {In English} other {In Nepali}}"
+    "inLanguage": "{lang, select, en {In English} other {In Nepali}}",
+    "findTitle": "Find something *to read*.",
+    "findIntro": "A poem, a story, a thought, a world in pictures.",
+    "placeholder": "Search titles, descriptions and collections",
+    "clear": "Clear the search",
+    "tips": "Search tips",
+    "show": "Show",
+    "language": "Language",
+    "all": "All",
+    "anyLanguage": "Any language",
+    "langNe": "Nepali",
+    "langEn": "English",
+    "collectionsFilter": "Collections",
+    "filtered": "Showing {show, select, all {everything} poetry {poetry} stories {stories} writings {writings} manga {manga} other {collections and series}}{lang, select, ne { in Nepali} en { in English} other {}}.",
+    "recent": "Recently published",
+    "browse": "Browse by form",
+    "noneTitle": "Nothing matches this search.",
+    "noneHint": "Try fewer words or another spelling, or browse by form.",
+    "nothingYet": "Nothing is published here yet."
+  },
+  "CollectionsIndex": {
+    "title": "Collections & Series",
+    "intro": "Collections and series of works, by form.",
+    "empty": "No collections or series have been published yet."
   }
 }

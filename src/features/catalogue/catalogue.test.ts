@@ -82,9 +82,23 @@ describe("catalogue mapping", () => {
     expect(toPublication(row({ published_at: null }))).toBeNull();
   });
 
-  it("selects ranked works in rank order, else the most recent three", () => {
+  it("selects ranked works in rank order, at most three, and nothing when none is ranked (D3)", () => {
     const works = ["a", "b", "c", "d"].map((id) => toPublication(row({ id }))!);
-    expect(selectedWorks(works, new Map()).map((w) => w.id)).toEqual(["a", "b", "c"]);
+    // Q2: no ranked work means no favourites; never the most recent works instead.
+    expect(selectedWorks(works, new Map())).toEqual([]);
+    expect(
+      selectedWorks(
+        works,
+        new Map([
+          ["a", 4],
+          ["b", 3],
+          ["c", 2],
+          ["d", 1],
+        ]),
+      ).map((w) => w.id),
+    ).toEqual(["d", "c", "b"]);
+    // A ranked work that is not listed (unpublished, in Trash) is simply absent.
+    expect(selectedWorks(works.slice(1), new Map([["a", 1]]))).toEqual([]);
     expect(
       selectedWorks(
         works,
@@ -119,6 +133,29 @@ describe("catalogue mapping", () => {
       tone: "sepia",
       href: "/collections/placeholder-series",
     });
+    expect(collection).not.toHaveProperty("description");
+  });
+
+  it("keeps a collection's description exactly as published (D9 two-line excerpt)", () => {
+    const description = ["  Placeholder description line one.", "Line two (fabricated)."].join(
+      String.fromCharCode(10),
+    );
+    const collection = toCollection(
+      {
+        id: "c2",
+        slug: "placeholder-collection",
+        kind: "collection",
+        lang: "ne",
+        title: "Placeholder collection",
+        description,
+        collection_items: [],
+      },
+      0,
+    );
+    expect(collection.description).toBe(description);
+    expect(
+      toCollection({ ...collection, description: "   ", collection_items: [] } as never, 0),
+    ).not.toHaveProperty("description");
   });
 });
 

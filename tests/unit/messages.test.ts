@@ -48,6 +48,8 @@ describe("interface messages (FR-19)", () => {
     query: "x",
     shown: 1,
     max: 8,
+    // Search filters (D10, P7-4).
+    show: "poetry",
   };
 
   it("every message formats without error in its locale", () => {
