@@ -265,7 +265,31 @@ any literary content:
 - a visually quieter translation line that keeps its accessible name and meaning;
 - consistent typography, spacing and alignment on desktop and phones.
 
-## 10. Decisions for the owner (as presented; see 9a for the outcome)
+## 9b. Formal acceptance and authorisation (owner, 2026-12-16)
+
+- **P7-0 and P7-1 formally accepted** on the verified results of ae2a67b (design review
+  49719037762, CI 49719046431, Admin auth 49719046496). The direction, typography, palette,
+  navigation, layouts, the reference-alignment corrections and the CI efficiency changes are
+  accepted.
+- **No further exploratory design round.** The design pack, the specimens and the recorded owner
+  decisions are the authoritative visual foundation.
+- **P7-2 authorised.** P7-3 onwards needs the next authorisation.
+- **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
+  `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
+  milestones. Applying a migration to the hosted database needs separate owner approval,
+  reviewed SQL, security verification and a verified Backup.
+- **Author Studio is restored to the implementation scope (P7-7):**
+  - dashboard, works management, editor, distraction-free writing, media, collections,
+    comments, and the presentation of analytics;
+  - all existing functionality and the draft-safety guarantees are preserved;
+  - reader-facing work keeps priority.
+- **Not affected by this acceptance:**
+  - Firefox finding 7, the intermittent manga sandbox finding and every pre-launch gate stay
+    open;
+  - this is not production release approval;
+  - temporary branding stays until the owner supplies the logo, the signature and the name.
+
+## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:
 **CSS** (styling only), **logic** (app behaviour, no database change), **feature** (new data,
@@ -393,7 +417,7 @@ current results are reviewed, so the screenshot workflow is not re-run for each 
 | P7-4 Catalogues and home | Latest-work rule, catalogues, collection cards, home. The D9 index and the D10 filters only if separately authorised (no migration); D3 favourites only after its migration is approved and applied by the owner |
 | P7-5 Reading | Poem, story, chapter, essay, figures (O14, O17, O18), translation line (O15), endings (D4). The D5 completion label and "The story ends here." only after its migration; until then, today's ending placement |
 | P7-6 Manga, PDF, protected | Chrome only; reader functions untouched |
-| P7-7 Accounts and authentication | Sign-in, sign-up (D7), account, avatar placement |
+| P7-7 Reader accounts and Author Studio | Sign-in, sign-up (D7), account, avatar placement. Author Studio: dashboard (D3 favourites panel), works management, editor and distraction-free writing, media, collections, comments, analytics presentation; all functionality and draft safety preserved |
 | P7-8 Acceptance | Full design-review run against P7-0; DESIGN.md "Approved"; owner's artistic approval |
 | (Later) Author Studio | Only after the reader work is accepted and separately authorised |
 

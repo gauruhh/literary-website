@@ -47,7 +47,28 @@ Status:
 | D9 | Collections & Series index | **No** | `getCatalogue().collections`, the collection card, `/collections/[slug]`, the sitemap | Small | One public page, with the same data as the home page |
 | D10 | Search filters | **No** | The FR-22 index (`kind` and `lang` already in it), zod parsing, the catalogue cards | Small | Two GET parameters, validated against allow-lists |
 
-## 2. The twelve owner questions and recommended answers
+## 2. The twelve owner questions: decided (owner, 2026-12-16)
+
+**D3, D5, D9 and D10 are approved in functional scope with these answers.** Migration files are
+prepared and tested in their milestones. Running a migration on the hosted database needs
+separate owner approval, reviewed SQL, security verification and a verified Backup.
+
+| # | Owner's decision |
+|---|---|
+| Q1 | At most **three** home favourites, chosen and ordered by the author |
+| Q2 | **Hide** the favourites section when no eligible works are selected |
+| Q3 | A **fixed bilingual heading and introduction in `messages/*.json`** for V1; the final wording goes to the owner's review |
+| Q4 | **Protected published works may be favourites.** Only authorised public metadata and the lock are shown; protected content never is |
+| Q5 | **Ongoing, Complete and Not set.** Existing works are never classified as complete automatically |
+| Q6 | Changes take effect **immediately**, with cache invalidation |
+| Q7 | Protected works **may show their completion status**; their chapter counts and content stay hidden |
+| Q8 | **Complete, Ongoing** and the matching story or manga completion wording are accepted; the Nepali wording goes to review |
+| Q9 | The Collections index is **grouped by literary form**; empty groups are hidden |
+| Q10 | Collection descriptions appear as **two-line excerpts** |
+| Q11 | **Form and language filters, and an explicit Collections option**, as in the search reference, reusing the existing search architecture. This **differs from the recommendation**: section 6 gains a `type` parameter (`all`, `works` or `collections`) |
+| Q12 | **Relevance** sorting stays for V1 |
+
+## 2a. The questions as presented, with the recommendations
 
 | # | Question | Recommended answer | Why |
 |---|---|---|---|
@@ -254,7 +275,8 @@ Status:
 **Migration requirements: none.**
 
 **Application:**
-1. **Parameters:** `form` (`poetry | stories | writings | manga`) and `lang` (`ne | en`).
+1. **Parameters:** `form` (`poetry | stories | writings | manga`), `lang` (`ne | en`) and, per the
+   owner's Q11 decision, `type` (`all | works | collections`).
    - Each is parsed with zod against an allow-list.
    - A repeated parameter uses the first value, the same rule as `q`.
    - Anything invalid reads as "all" and never as an error.
