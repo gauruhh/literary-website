@@ -460,7 +460,9 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   await page.goto(path);
   const thread = page.locator('[data-testid="comments"][data-ready]');
   const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
-  // The form comes before the comments (owner, 2026-12-17).
+  // The form comes before the comments (owner, 2026-12-17). Wait for the readers' island: the
+  // visitors' thread it replaces also carries data-ready, without a form.
+  await expect(form).toBeVisible();
   expect(
     await thread.evaluate((element) => {
       const compose = element.querySelector('[data-testid="comment-compose"]');
