@@ -443,8 +443,10 @@ numbers:
 - **Fourth run, same code (146ef9a, documents only):** `:87` passed and the crash came back to
   C2 (26 passed, 1 failed, 3 skipped, as at P7-3). The crash point moves between runs of the
   same code, as finding 7's record already describes.
-- **Fifth run (3dc40d4):** at `:87` again. In all, four of five P7-4 runs crashed at `:87` and
-  one at C2.
+- **Fifth run (3dc40d4):** at `:87` again.
+- **Sixth and seventh runs (929747a and 49a96db, with the editor fix):** at C2 (26 passed,
+  1 failed, 3 skipped).
+- **In all:** four of seven P7-4 runs crashed at `:87` and three at C2.
 - **The same markers:** the password manager active on a page with password fields, "Script
   terminated by timeout", and the compositor and Juggler errors also seen at P7-3.
 - **Local check:** the same Firefox build on the laptop ran axe on the shared header, footer and
@@ -514,6 +516,30 @@ the failure screenshot):
 - At each offset, Save, wherever it is visible, must not intersect the toolbar, the point at
   the centre of Save must be Save itself, and axe `target-size` must be clean.
 - Before the fix, the geometry covers Save at 20, 40 and 60 px.
+
+**Results:**
+- **Run on 929747a** (the fix and its check):
+  - the editor test and its focused check passed in Chromium;
+  - one other test failed: my new Recently published test (`site-pages.spec.ts:284`). It read the
+    tiles once, right after the client navigation from "View all", before the list (a Suspense
+    boundary) had streamed in, and got 0;
+  - the page itself was correct. The test passed on 3dc40d4 by timing.
+- **Correction in 49a96db:** the test now waits for the list, and for the filtered list to
+  replace the previous one. No assertion was removed or relaxed.
+- **Final runs on 49a96db:**
+
+| Workflow | Run | Result |
+|---|---|---|
+| CI | 49833575542 | ✅ Unit: 68 files. End-to-end and accessibility: 341 passed, 51 skipped (the same documented skips) |
+| Database | 49833575600 | ✅ on its second attempt. The first could not start the database container (runner Docker networking: "failed to set up container networking"), before any migration or test ran; no `supabase/` file had changed since Database passed on 929747a. Only that failed job was re-run |
+| Admin auth, Chromium and WebKit | 49833575479 | ✅ 181 passed, 8 skipped, including the editor test with its focused check and the corrected Recently published test |
+| Admin auth, Firefox | 49833575479 | ❌ Firefox finding 7, at C2 (`reader-account.spec.ts:527`). Not skipped, not reported as passed (section 6.1) |
+| Design review | 49833552918 | ✅ 159 passed. Specimens 0 findings, coverage 92 of 92; baseline unchanged (the same 2 known axe and 6 known overflow states) |
+
+**Screenshots not uploaded on 929747a and 49a96db:** the headroom step counted 265 and 268 MB
+in use plus 109 MB new, over the 300 MB limit, and skipped them as designed. The limit was not
+raised. The findings files were uploaded. The saved `P7-4 acceptance candidate 3dc40d4.zip`
+holds the public pages; the editor fix does not change them.
 
 **Residual (not fixed, by design of two sticky bars):**
 - On chaptered works, panels follow the editor, so one mirror-image band exists at the very end

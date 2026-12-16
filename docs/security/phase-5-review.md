@@ -173,6 +173,9 @@ remain open and are release gates.
    - **Fifth run (Admin auth 49807741907 on 3dc40d4, with the Recently published page):** at
      `:87` again (18 passed, 1 failed, 3 skipped; the same markers). In all, four of five P7-4
      runs crashed at `:87` and one at C2.
+   - **Sixth and seventh runs (Admin auth 49826840799 on 929747a, 49833575479 on 49a96db, with
+     the editor fix):** both crashed at C2 (`:527`), 26 passed, 1 failed, 3 skipped. So far,
+     four of seven P7-4 runs crashed at `:87` and three at C2.
    - **Root cause: not established.** Why the first account page was struck three times in a
      row is not known.
      P7-4 changes nothing on the account pages except the shared stylesheet and the footer's
