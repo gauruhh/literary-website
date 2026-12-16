@@ -278,11 +278,11 @@ export const CHAPTERS = [
  * reference. The mapping is a proposal for the owner to verify; ids and data are unchanged.
  */
 export const REACTIONS = [
-  { id: "liked", emoji: "❤️", ne: "मन पर्‍यो", en: "Loved it" },
-  { id: "hurt", emoji: "💔", ne: "मन दुख्यो", en: "It hurt" },
-  { id: "thought", emoji: "🤔", ne: "सोच्न बाध्य बनायो", en: "Made me think" },
+  { id: "loved", emoji: "❤️", ne: "मन पर्‍यो", en: "Loved it" },
+  { id: "heartbreaking", emoji: "💔", ne: "मन दुख्यो", en: "It hurt" },
+  { id: "thought_provoking", emoji: "🤔", ne: "सोच्न बाध्य बनायो", en: "Made me think" },
   { id: "beautiful", emoji: "✨", ne: "सुन्दर", en: "Beautiful" },
-  { id: "moved", emoji: "🥹", ne: "भावुक बनायो", en: "Moved me" },
+  { id: "emotional", emoji: "🥹", ne: "भावुक बनायो", en: "Moved me" },
 ] as const;
 
 const ui = {

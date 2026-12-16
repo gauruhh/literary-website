@@ -162,6 +162,25 @@
   letter-spacing: 0; /* Spacing would break the Devanagari headline. */
   font-size: 0.8125rem;
 }
+/* Devanagari sets visibly smaller than Latin at the same size: small interface text in Nepali is
+   a step larger, so labels stay legible (proposal, P7-1 review). */
+.sp-root
+  :is(
+    .sp-meta,
+    .sp-translation,
+    .sp-reaction,
+    .sp-chips a,
+    .sp-small-link,
+    .sp-footer-small,
+    .sp-footer-copy,
+    .sp-figure figcaption,
+    .sp-index-n
+  ):lang(ne) {
+  font-size: 0.9375rem;
+}
+.sp-kicker:lang(ne) {
+  font-size: 0.875rem;
+}
 .sp-kicker-accent {
   color: var(--signature-text);
 }
@@ -456,7 +475,11 @@
   display: inline-block;
   padding: 0.35rem 0.25rem;
 }
-.sp-footer-links li + li::before,
+/* The explore links are separated by space only (as in the reference), so a wrapped line never
+   starts with a stray dot; the small legal line keeps its dots and does not wrap in practice. */
+.sp-footer-links {
+  gap: 0 1rem;
+}
 .sp-footer-small li + li::before {
   content: "·";
   margin-inline-end: 0.35rem;
@@ -654,7 +677,7 @@
 .sp-collection-card {
   position: relative;
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 1.25rem;
 }
@@ -717,6 +740,15 @@
 }
 .sp-cover-sm .sp-cover-frame {
   padding: 0.25rem;
+}
+/* Small covers on a shelf: the title must fit inside the cover, never spill onto the text. */
+.sp-cover,
+.sp-cover-frame {
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.sp-shelf-item .sp-cover-title {
+  font-size: 1.05rem;
 }
 
 /* ── Catalogue pages ────────────────────────────────────────────────────────────────────── */
@@ -1870,4 +1902,14 @@
     border-inline-end: 1px solid var(--rule);
     padding-inline-end: 0;
   }
+}
+
+/* System sheet: wide tables scroll inside their own region instead of widening the page. */
+.sp-table-wrap {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.sp-table-wrap:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
 }

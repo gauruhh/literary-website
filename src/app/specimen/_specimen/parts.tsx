@@ -152,8 +152,8 @@ export function Header({ ctx, view, active }: { ctx: Ctx; view: View; active?: F
             className="sp-tool sp-lang"
             href={href(ctx, view, { lang: otherLang })}
             hrefLang={otherLang}
-            aria-label={t.language}
           >
+            <span className="sp-visually-hidden">{t.language}: </span>
             <span lang="ne">ने</span>/<span lang="en">EN</span>
           </a>
           <a
@@ -228,8 +228,7 @@ export function Artwork({
     <svg
       className={`sp-art sp-art-${art} ${className}`}
       viewBox={vb}
-      role="img"
-      aria-label={label}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
       preserveAspectRatio="xMidYMid slice"
     >
       <rect className="a0" width={w} height={h} />

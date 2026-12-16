@@ -981,27 +981,29 @@ function System({ ctx }: { ctx: Ctx }) {
           </li>
         ))}
       </ul>
-      <table className="sp-table">
-        <caption>Contrast (light, dark)</caption>
-        <thead>
-          <tr>
-            <th scope="col">Pair</th>
-            <th scope="col">Light</th>
-            <th scope="col">Dark</th>
-            <th scope="col">Use</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CONTRAST.map(([pair, l, dk, use]) => (
-            <tr key={pair}>
-              <th scope="row">{pair}</th>
-              <td>{l}</td>
-              <td>{dk}</td>
-              <td>{use}</td>
+      <div className="sp-table-wrap" role="region" aria-label="Contrast table" tabIndex={0}>
+        <table className="sp-table">
+          <caption>Contrast (light, dark)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Pair</th>
+              <th scope="col">Light</th>
+              <th scope="col">Dark</th>
+              <th scope="col">Use</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {CONTRAST.map(([pair, l, dk, use]) => (
+              <tr key={pair}>
+                <th scope="row">{pair}</th>
+                <td>{l}</td>
+                <td>{dk}</td>
+                <td>{use}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h2 className="sp-display-2">Typography options</h2>
       {TYPE_OPTIONS.map(([cls, name, note]) => (
@@ -1055,24 +1057,26 @@ function System({ ctx }: { ctx: Ctx }) {
       </ul>
 
       <h2 className="sp-display-2">Reactions (existing ids, proposed emoji)</h2>
-      <table className="sp-table">
-        <thead>
-          <tr>
-            <th scope="col">Emoji</th>
-            <th scope="col">Existing label (ne)</th>
-            <th scope="col">English</th>
-          </tr>
-        </thead>
-        <tbody>
-          {REACTIONS.map((r) => (
-            <tr key={r.id}>
-              <td className="sp-emoji">{r.emoji}</td>
-              <td lang="ne">{r.ne}</td>
-              <td>{r.en}</td>
+      <div className="sp-table-wrap" role="region" aria-label="Reactions table" tabIndex={0}>
+        <table className="sp-table">
+          <thead>
+            <tr>
+              <th scope="col">Emoji</th>
+              <th scope="col">Existing label (ne)</th>
+              <th scope="col">English</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {REACTIONS.map((r) => (
+              <tr key={r.id}>
+                <td className="sp-emoji">{r.emoji}</td>
+                <td lang="ne">{r.ne}</td>
+                <td>{r.en}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h2 className="sp-display-2">O14: artwork in dark mode</h2>
       <p>
