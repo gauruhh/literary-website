@@ -102,7 +102,10 @@ retention commit):
   efa2008.
 - **efa2008:** one wrong expectation (a poetry filter may list poetry collections; fixed in
   234b5d0). One intermittent axe `target-size` finding on the Author Studio editor, in the
-  design review only (section 6.2).
+  design review (section 6.3).
+- **8e45bda (documents only):** Admin auth, Chromium failed at `editor.spec.ts:100` on that
+  same `target-size` finding: the stored-text checks before it passed, and one later test did
+  not run. **The fix is in section 6.3.**
 
 ### 2.2 Design review and specimen comparison
 
@@ -452,17 +455,72 @@ numbers:
 
 ### 6.2 Other items
 
-- **Recorded for P7-7** (plan, owner's 2026-12-17 entry): axe `target-size` on the Author Studio
-  editor, intermittent. It appeared in the efa2008 design review only. In the 3 other P7-4
-  executions it passed, and none of the 25 previous Admin auth runs or the earlier design
-  reviews had it. No P7-4 style reaches Author Studio markup: every rule in `pages.css` is scoped
-  to its own classes, and no class name collides.
+- The Author Studio editor's `target-size` finding is no longer carried to P7-7: it was fixed
+  on 2026-12-17 (section 6.3).
 - **P7-5 (reading pages):** D5 completion status.
 - **P7-7:** the Author Studio pages at 320–390 px.
 - **Collection detail page:** refinements belong to a later milestone (as authorised).
 - **No fix:** the fabricated manga chapter's dark-mode contrast is test artwork.
 - **Unchanged:** the manga sandbox finding, the documented test skips and every pre-launch gate.
 - **New hosted step:** migration 17 (section 4).
+
+### 6.3 Author Studio editor: Save could be covered by the toolbar (fixed 2026-12-17)
+
+**Correction.** This report first called the finding seen once, in the design review only, and
+carried it to P7-7. On 2026-12-17 it also failed a required check: Admin auth 49814449302
+(8e45bda), Chromium, `editor.spec.ts:100`. That makes two occurrences on this branch. The owner
+authorised one small fix.
+
+**Evidence** (the run's `admin-auth-report` artifact: the axe result recorded in the trace, and
+the failure screenshot):
+- **The control:** the editor's **Save** button, 63 × 40 px, in the status bar.
+- **The verdict:** "partially obscured". Only 63 × 10.2 px of Save was uncovered, and its clear
+  space was 19.2 px (24 required).
+- **The covering element:** the formatting toolbar's 19th button (Distraction-free, at least
+  36 × 36 px).
+- **The screenshot:** the page scrolled so that the toolbar sits in its place at the bottom of
+  the window, with the status bar's buttons showing just below it.
+
+**Cause:**
+- The toolbar is `sticky top-0 z-10` and the status bar is `sticky bottom-0`, and both had the
+  same containing block, which starts at the toolbar.
+- When the toolbar's own position fell within the bottom ~65 px of the window, the status bar
+  stuck to the window's bottom edge, at the same height as the toolbar, and the toolbar was
+  drawn over it.
+- This is a real, minor defect: in that scroll band a user could not click Save.
+
+**Why it was intermittent:**
+- The axe scan runs right after `page.reload()`, and Chromium restores the previous scroll
+  offset.
+- Where that offset leaves the toolbar depends on how the panels and the editor have laid out
+  by then.
+- Only offsets inside the ~65 px band fail. The scans in the other P7-4 runs and in the earlier
+  Admin auth runs passed, which is consistent with them landing outside the band (their scroll
+  offsets were not recorded).
+- The efa2008 design-review occurrence was the same test and the same rule. Its artifact was
+  deleted as superseded, so the control is not confirmed for that run.
+- It is not caused by P7-4 styles: no P7-4 rule reaches the editor.
+
+**Fix (`src/features/editor/LiteraryEditor.tsx`, 5 lines ignoring indentation):**
+- Everything below the toolbar is wrapped in one `div` (`space-y-4`, as before).
+- The status bar now sticks within that box only, so it can never rise above the box's top,
+  which is below the toolbar. In the old band, the status bar now stays below the window until
+  the writing area appears.
+- No size, colour, z-index, behaviour, saving, recovery, history or content changed.
+
+**Focused check (`editor.spec.ts`, after the unchanged axe assertion):**
+- It scrolls so that the toolbar's top is 5, 20, 40 and 60 px above the window's bottom edge
+  (first checking that this band exists on the page).
+- At each offset, Save, wherever it is visible, must not intersect the toolbar, the point at
+  the centre of Save must be Save itself, and axe `target-size` must be clean.
+- Before the fix, the geometry covers Save at 20, 40 and 60 px.
+
+**Residual (not fixed, by design of two sticky bars):**
+- On chaptered works, panels follow the editor, so one mirror-image band exists at the very end
+  of the editor: the toolbar, stuck at the top, meets the status bar in its own place.
+- No layout of two sticky bars that both span the writing area can rule out both bands.
+- This is noted for P7-7; on a single-text work such as a poem the editor is the last element,
+  so the band cannot be reached.
 
 ## 7. Readiness for P7-5
 

@@ -311,8 +311,15 @@ any literary content:
   - Migration 17: security review only; not applied.
   - CI retention (e8f3dc9): design screenshots are kept 2 days and skipped above 300 MB of
     artifacts; accepted evidence is saved outside the repository.
-  - **Carried to P7-7:** an intermittent axe `target-size` finding on the Author Studio editor,
-    seen once (design review on efa2008) and not in other runs.
+  - **Author Studio editor `target-size` (corrected 2026-12-17):** first seen in the efa2008
+    design review and carried to P7-7. It then failed Admin auth 49814449302 (Chromium,
+    `editor.spec.ts:100`), so the owner authorised one small fix:
+    - Save was covered by the sticky toolbar when the scroll position restored after a reload
+      put the toolbar in the window's bottom ~65 px band;
+    - fixed by giving the status bar its own sticky box below the toolbar, with a focused check
+      (P7-4 report, section 6.3).
+  - **Carried to P7-7:** the mirror-image band at the end of a chaptered work's editor, where
+    the toolbar stuck at the top meets the status bar.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
