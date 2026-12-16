@@ -62,7 +62,7 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`smallcaps block px-2 py-2 text-[1.05rem] no-underline transition-colors ${
+                  className={`smallcaps block px-1.5 py-2 text-[1.05rem] no-underline transition-colors lg:px-2 ${
                     active
                       ? "text-ink underline decoration-sepia decoration-2 underline-offset-8"
                       : "text-ink-muted hover:text-ink"
