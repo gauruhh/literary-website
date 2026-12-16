@@ -214,7 +214,13 @@ test("search filters narrow the results; unknown values read as all; axe is clea
   const works = page.getByTestId("search-works").locator("li .card-kicker");
   // textContent: the kicker is upper-cased by CSS only.
   for (const kicker of await works.allTextContents()) expect(kicker).toMatch(/^Poetry/);
-  await expect(page.getByTestId("search-collections")).toHaveCount(0);
+  // A form filter narrows collections too: any collection shown is a poetry collection.
+  for (const kicker of await page
+    .getByTestId("search-collections")
+    .locator("li .card-kicker")
+    .allTextContents()) {
+    expect(kicker).toMatch(/^Poetry · /);
+  }
   await expect(page.getByTestId("search-filter-summary")).toBeVisible();
 
   const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
