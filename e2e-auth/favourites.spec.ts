@@ -62,11 +62,20 @@ async function add(page: Page, id: string) {
   await expect(rows(page).filter({ hasText: titleOf(id) })).toBeVisible();
 }
 
-async function homeFavourites(page: Page): Promise<string[]> {
+/**
+ * Checks the home page's favourites, in order. The section and its titles stream in after the
+ * page loads, so the checks wait (retrying assertions); "none" waits for the recent works,
+ * which render in the same Suspense boundary, before checking the section is absent.
+ */
+async function expectHomeFavourites(page: Page, titles: string[]) {
   await page.goto("/en");
   const section = page.getByTestId("favourites");
-  if ((await section.count()) === 0) return [];
-  return section.getByRole("heading", { level: 3 }).allInnerTexts();
+  if (titles.length === 0) {
+    await expect(page.getByTestId("home-recent")).toBeVisible();
+    await expect(section).toHaveCount(0);
+    return;
+  }
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(titles);
 }
 
 test("sign in once and create placeholder published works", async ({ page, context }) => {
@@ -81,7 +90,7 @@ test.describe("home favourites", () => {
   test.use({ storageState: STORAGE });
 
   test("with none chosen, the home page has no favourites section", async ({ page }) => {
-    expect(await homeFavourites(page)).toEqual([]);
+    await expectHomeFavourites(page, []);
   });
 
   test("add, reorder and remove on the dashboard; the home page follows", async ({ page }) => {
@@ -96,7 +105,7 @@ test.describe("home favourites", () => {
     // Three chosen: the form gives way to a note; a fourth cannot be added.
     await expect(panel(page).getByTestId("favourites-full")).toBeVisible();
     await expect(panel(page).getByTestId("add-favourite")).toHaveCount(0);
-    expect(await homeFavourites(page)).toEqual([TITLES[0], TITLES[1], TITLES[2]]);
+    await expectHomeFavourites(page, [TITLES[0], TITLES[1], TITLES[2]]);
 
     // Move the third up, by keyboard: one call, saved in the new order.
     await page.goto("/admin");
@@ -105,7 +114,7 @@ test.describe("home favourites", () => {
       .press("Enter");
     await expect(page.getByTestId("favourites-message")).toContainText("moved to position 2");
     await expect.poll(dbOrder).toBe([a, c, b].join(","));
-    expect(await homeFavourites(page)).toEqual([TITLES[0], TITLES[2], TITLES[1]]);
+    await expectHomeFavourites(page, [TITLES[0], TITLES[2], TITLES[1]]);
 
     // Remove the first; the others move up; the form returns.
     await page.goto("/admin");
@@ -115,7 +124,7 @@ test.describe("home favourites", () => {
     await expect(page.getByTestId("favourites-message")).toContainText("Removed");
     await expect.poll(dbOrder).toBe([c, b].join(","));
     await expect(panel(page).getByTestId("add-favourite")).toBeVisible();
-    expect(await homeFavourites(page)).toEqual([TITLES[2], TITLES[1]]);
+    await expectHomeFavourites(page, [TITLES[2], TITLES[1]]);
 
     // Every change is audited, one row per changed work: adding a, b and c (3), the move
     // (c 3→2, b 2→3) and the removal (a 1→none, c 2→1, b 3→2).
@@ -153,6 +162,6 @@ test.describe("home favourites", () => {
       .click();
     await expect(panel(page)).toContainText("No favourites chosen.");
     expect(dbOrder()).toBe("");
-    expect(await homeFavourites(page)).toEqual([]);
+    await expectHomeFavourites(page, []);
   });
 });

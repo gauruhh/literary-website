@@ -285,6 +285,19 @@ any literary content:
 
   No new dependency, migration or paid service. Firefox finding 7, the manga sandbox finding,
   the documented skips and every pre-launch gate stay open.
+- **P7-3 accepted (owner, 2026-12-16)** on code f67f0cc and report 6ebba96. **P7-4
+  authorised**:
+  - home: introduction, the four newest works, the author's favourites (D3), browse by form,
+    collection cards linking to a new Collections & Series index;
+  - catalogues: compact heading, one latest-published feature, responsive listings, the form's
+    collections, useful empty states; manga stays artwork-led;
+  - the Collections & Series index (D9) and the search page with filters (D10);
+  - real cover images on cards, by the minimum secure change;
+  - D3 favourites: migration prepared and tested; the hosted migration needs separate approval,
+    reviewed SQL, security verification and a verified Backup.
+
+  The header, Option C footer, shared cards and foundations are preserved; Nepali stays the
+  default. D5 stays in P7-5. Not P7-5, no merge, no deployment without further authorisation.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

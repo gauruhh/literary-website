@@ -119,6 +119,7 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
   await captureBaseline(browser, "writings-with-image-only", "/en/writings");
   // D3: two favourites chosen through the dashboard panel, so the home page shows the section
   // (the CI database is discarded after this last spec).
+  sql(`update public.works set featured_rank = null where featured_rank is not null`);
   await page.goto("/admin");
   const favourites = page.getByTestId("favourites-panel");
   for (const choice of [imageOnly.id, { index: 1 }] as const) {

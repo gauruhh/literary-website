@@ -122,6 +122,9 @@ test("a protected favourite shows only its catalogue fields and the lock (C7, D3
      select id from w`,
   );
 
+  // Start without favourites (an earlier failed run may have left some); the panel's own
+  // change below expires the cached catalogue.
+  sql(`update public.works set featured_rank = null where featured_rank is not null`);
   // The administrator chooses it as a favourite (this also expires the cached catalogue).
   const admin = await browser.newContext();
   const page = await admin.newPage();
@@ -195,8 +198,9 @@ test("collections index: grouped by form, empty groups and collections hidden, l
   await page.goto("/ne");
   await expect(page.locator('footer a[href="/ne/collections"]')).toBeVisible();
   const sitemap = await (await request.get("/sitemap.xml")).text();
+  // Each page is listed once, at its Nepali address, with both languages as alternates.
   expect(sitemap).toContain("/ne/collections</loc>");
-  expect(sitemap).toContain("/en/collections</loc>");
+  expect(sitemap).toMatch(/hreflang="en" href="[^"]*\/en\/collections"/);
 });
 
 test("search filters narrow the results; unknown values read as all; axe is clean", async ({
@@ -208,7 +212,8 @@ test("search filters narrow the results; unknown values read as all; axe is clea
     page.getByTestId("search-show").getByRole("link", { name: "Poetry" }),
   ).toHaveAttribute("aria-current", "true");
   const works = page.getByTestId("search-works").locator("li .card-kicker");
-  for (const kicker of await works.allInnerTexts()) expect(kicker).toMatch(/^Poetry/);
+  // textContent: the kicker is upper-cased by CSS only.
+  for (const kicker of await works.allTextContents()) expect(kicker).toMatch(/^Poetry/);
   await expect(page.getByTestId("search-collections")).toHaveCount(0);
   await expect(page.getByTestId("search-filter-summary")).toBeVisible();
 
