@@ -466,6 +466,31 @@ any literary content:
     report commit, once older artifacts have expired and storage allows the pictures (after
     2026-12-18 00:36 UTC). Exact JavaScript bytes and before/after pictures in the report, then
     stop for the owner's review.
+  - **Manga reader fixes before the push (owner, 2026-12-17; replaces any earlier manga-fix
+    message), found with imported HTML pages 1,200–1,600 px tall in a 487 px window:**
+    - side arrows reachable along the whole page at every zoom, never covering the artwork;
+      Previous/Next page buttons after the page in reading order, the next chapter on the last
+      page;
+    - every page turn shows the top of the new page with the counter; no jump on opening or
+      when settings change;
+    - Light, Dark and As the device correct whatever the site's theme; the artwork keeps its
+      colours;
+    - zoom scales the whole page evenly without reflow, keeping the place in view: 50%, 75%,
+      100% and the larger steps; the percentage button returns to 100%; the same steps for
+      buttons, keys, pinch, image and PDF pages; centred when smaller, reachable when larger.
+  - **Final reader changes (owner, 2026-12-17):**
+    - **Full screen:** real full screen as it is; where it is missing, refused or has not started
+      within a short time, the reader fills the browser window (page behind not scrolling). The
+      same button and Escape close it; page, zoom, theme, place, focus and screen-reader
+      behaviour kept; never both when real full screen starts late.
+    - **Where a chapter opens:** Previous/Next chapter links and the way on after the last page
+      open a manga chapter at page 1; a finished chapter opens at page 1 from the chapter list;
+      an unfinished one keeps its place (chapter list, Continue reading, refresh); a direct page
+      link still works; text chapters unchanged, no script.
+    - **The owner's artwork:** the cut "J"/"j" letters and the grey band around the page number
+      are taken to be in the original file and stay as they are; no check and no fix.
+    - Left to right stays the default for new and existing works unless the owner sets a work
+      otherwise; saved works unchanged.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
