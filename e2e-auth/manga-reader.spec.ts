@@ -801,8 +801,10 @@ test.describe("full screen and opening chapters", () => {
     expect(await scrollY(page), "opening the scroll layout at page 1").toBe(0);
     // Far down (page 3), then back to one page: the page shown is in view, not the footer.
     await liveReader(page).locator("[data-reader-page]").nth(2).scrollIntoViewIfNeeded();
-    await expect(liveReader(page).getByTestId("page-counter")).toHaveText("Page 3 of 3");
+    // (The scrolling layout has no counter; the page selector follows the page being read.)
+    await expect(liveReader(page).getByLabel("Page", { exact: true })).toHaveValue("2");
     await liveReader(page).getByLabel("Layout").selectOption("single");
+    await expect(liveReader(page).getByTestId("page-counter")).toHaveText("Page 3 of 3");
     const counter = await box(liveReader(page).getByTestId("page-counter"));
     expect(counter.y).toBeGreaterThanOrEqual(0);
     expect(counter.y).toBeLessThan(DESKTOP.height);

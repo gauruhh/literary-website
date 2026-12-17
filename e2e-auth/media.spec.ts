@@ -693,21 +693,23 @@ test.describe("with the admin session", () => {
     const tallCover = `data:image/svg+xml,${encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1200"><rect width="300" height="1200" fill="#888"/></svg>',
     )}`;
-    // Applied again if the page's own rendering puts the real cover back meanwhile.
+    // A fresh copy of the cover element (same classes, same figure), showing the tall shape.
+    await cover.evaluate((img: HTMLImageElement, url: string) => {
+      const copy = img.cloneNode(false) as HTMLImageElement;
+      copy.removeAttribute("srcset");
+      copy.width = 300;
+      copy.height = 1200;
+      copy.dataset.testid = "tall-cover";
+      copy.src = url;
+      img.after(copy);
+    }, tallCover);
+    const tallImage = visitor.getByTestId("tall-cover");
     await expect
       .poll(() =>
-        cover.evaluate((img: HTMLImageElement, url: string) => {
-          if (img.getAttribute("src") !== url) {
-            img.removeAttribute("srcset");
-            img.width = 300;
-            img.height = 1200;
-            img.src = url;
-          }
-          return img.complete ? img.naturalHeight : 0;
-        }, tallCover),
+        tallImage.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalHeight : 0)),
       )
       .toBe(1200);
-    const tall = (await cover.boundingBox())!;
+    const tall = (await tallImage.boundingBox())!;
     expect(tall.height).toBeLessThanOrEqual(192 + 1);
     expect(tall.width / tall.height).toBeCloseTo(0.25, 1);
     await visitor.reload();
