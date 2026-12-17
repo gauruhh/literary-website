@@ -383,6 +383,23 @@ any literary content:
     never by raising a limit.
   - **Firefox:** finding 7 stays open; the admin sign-in scan crash is tracked separately
     (`docs/security/phase-5-review.md`, finding 11).
+- **P7-5 Batch A accepted by the owner (2026-12-17)** (code dd1e92f, report 1d73f69). Firefox
+  findings 7 and 11 stay open, not passed; both are investigated in Phase 8 (option a).
+  Migrations 17 and 18 stay unapplied; the Nepali wording stays pending the owner's review.
+- **Batch B authorised (2026-12-17); Batch C not.** Reuse P7-4 and change only what is
+  missing:
+  1. poetry list: one or two authored lines (the excerpt's, else the first stanza's), exactly
+     as written; never protected text;
+  2. series and collection pages: cover, description, numbered order, Start reading; empty
+     parts hidden;
+  3. cards: real covers, no title shown twice;
+  4. search on phones: one sideways row per filter group, with a hint; the selected filter
+     always in view.
+
+  No script on work or chapter pages; exact bytes compared with Batch A.
+  - **Storage:** artifact 17005754911 (design-review, 3dc40d4) deleted with the owner's
+    approval, after its ID, name, commit and SHA-256 (953e639d…de1d, equal to the evidence
+    zip) were confirmed. No other artifact was deleted.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
