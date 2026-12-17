@@ -357,7 +357,8 @@ test("other single works end in the same order, in both languages", async ({ bro
     const { page, close } = await visitorPage(browser, path);
     await inOrder(page, ENDING);
     await close();
-  }  await captureBaseline(browser, "reading-essay", `/ne/works/${singles.essay.slug}`);
+  }
+  await captureBaseline(browser, "reading-essay", `/ne/works/${singles.essay.slug}`);
 });
 
 test("chapters carry navigation only; the ending stays on the work's page while not complete", async ({
