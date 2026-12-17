@@ -490,6 +490,12 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
     await page.reload();
     await selectedInView(page, "search-show", "Collections");
 
+    // Loaded wide, then narrowed (a phone turned, a window resized): still in view.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.reload();
+    await page.setViewportSize({ width: 320, height: 720 });
+    await selectedInView(page, "search-show", "Collections");
+
     // Back and forward between two filters.
     await page.getByTestId("search-show").getByRole("link", { name: "All", exact: true }).click();
     await expect(page).toHaveURL(/\/en\/search\?lang=en$/);
