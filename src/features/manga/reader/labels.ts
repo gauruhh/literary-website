@@ -26,6 +26,7 @@ export const READER_LABELS = [
   "fullscreen",
   "exitFullscreen",
   "options",
+  "nextChapter",
   "loading",
   "failed",
 ] as const satisfies readonly (keyof ReaderLabels)[];

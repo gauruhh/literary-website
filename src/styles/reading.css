@@ -542,6 +542,45 @@
     }
   }
 
+  /* The pages: only they scroll sideways (a zoomed page), so the arrows beside them stay in
+     view. A page smaller than the area is centred; a larger one can be scrolled to every edge. */
+  .reader-scroller {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .reader-stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: max-content;
+    min-width: 100%;
+  }
+  .reader-stage-column {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  .reader-page {
+    flex: none;
+    max-width: none;
+  }
+  /* Previous and next after the page, in reading order; the next chapter on the last page. */
+  .reader-turns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block-start: 0.5rem;
+  }
+  .reader-turn {
+    text-decoration: none;
+  }
+  .reader-turn-title {
+    display: block;
+    font-weight: 600;
+  }
+
   /* A PDF work's cover: a thumbnail, so the reader starts high on the page. */
   .work-cover-compact {
     inline-size: 6rem;

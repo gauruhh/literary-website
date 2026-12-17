@@ -107,6 +107,15 @@ export async function ChapterView({
             labels={readerLabels}
             locale={locale}
             lang={textLang(work.lang)}
+            nextChapter={
+              chapter.next
+                ? {
+                    href: `${basePath}/${work.slug}/${chapter.next.slug}`,
+                    title: chapter.next.title,
+                    lang: textLang(work.lang),
+                  }
+                : undefined
+            }
           />
         </div>
       ) : chapter.doc ? (

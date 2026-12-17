@@ -1,46 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ImagePageEntry, PdfPageEntry } from "@/lib/manga/model";
 
 /*
  * Image and PDF pages of the manga reader. Both load only from /media/<id>, the
  * publication-aware route (visitors: published chapters only; the administrator: drafts too).
+ *
+ * P7-5 Batch C: a page fills the reader's page box (its 100% width), which the reader scales
+ * with CSS `zoom`. `shownWidth` is the width on screen at the current zoom, in CSS pixels, so
+ * the browser picks a sharp enough image and pdf.js draws at the size actually shown.
  */
-
-/**
- * How a page sits in the one-page and two-page layouts (P7-5 Batch C): it fits the screen's
- * height at 100% zoom, centred, or (in a spread) against the middle. Null: full width (scroll).
- */
-export type PageFit = "center" | "start" | "end";
-
-// The room left for the toolbar and the page counter when a page fits the screen.
-const CHROME = "6rem";
-// A PDF page's shape is known only once drawn; until then, the usual portrait page.
-const PORTRAIT = 1 / Math.SQRT2;
-
-function fitStyle(fit: PageFit | null, ratio: number, zoom: number): CSSProperties | undefined {
-  if (!fit) return undefined;
-  return {
-    maxWidth: `calc((100svh - ${CHROME}) * ${ratio.toFixed(4)} * ${zoom})`,
-    marginLeft: fit === "start" ? 0 : "auto",
-    marginRight: fit === "end" ? 0 : "auto",
-  };
-}
 
 /** An image page: the derived WebP variants, the browser picks the width it needs. */
 export function ImagePage({
   page,
   alt,
-  zoom,
-  spread,
-  fit = null,
+  shownWidth,
 }: {
   page: ImagePageEntry;
   alt: string;
-  zoom: number;
-  spread: boolean;
-  fit?: PageFit | null;
+  /** Width on screen (CSS px) at the current zoom; null until the reader has measured. */
+  shownWidth: number | null;
 }) {
   const largest = page.img[page.img.length - 1]!;
   return (
@@ -48,7 +29,7 @@ export function ImagePage({
     <img
       src={`/media/${largest.id}`}
       srcSet={page.img.map((variant) => `/media/${variant.id} ${variant.w}w`).join(", ")}
-      sizes={`${Math.round(zoom * (spread ? 50 : 100))}vw`}
+      sizes={shownWidth ? `${shownWidth}px` : "100vw"}
       width={page.w}
       height={page.h}
       alt={alt}
@@ -56,7 +37,6 @@ export function ImagePage({
       decoding="async"
       loading="lazy"
       className="block h-auto w-full select-none"
-      style={fitStyle(fit, page.w / page.h, zoom)}
       data-testid="manga-image-page"
     />
   );
@@ -68,15 +48,17 @@ export function PdfPage({
   label,
   loading,
   failed,
-  zoom = 1,
-  fit = null,
+  shownWidth,
+  onSize,
 }: {
   page: PdfPageEntry;
   label: string;
   loading: string;
   failed: string;
-  zoom?: number;
-  fit?: PageFit | null;
+  /** Width on screen (CSS px) at the current zoom; null until the reader has measured. */
+  shownWidth: number | null;
+  /** The page's shape (width / height), once known, so the reader can fit it. */
+  onSize?: (id: string, ratio: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -84,43 +66,39 @@ export function PdfPage({
   const [size, setSize] = useState<{ w: number; h: number } | null>(
     page.w && page.h ? { w: page.w, h: page.h } : null,
   );
+  // One drawing at a time on the canvas (pdf.js refuses two); a newer size replaces an older.
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     const element = box.current;
     const target = canvas.current;
     if (!element || !target) return;
     let live = true;
-    let drawn = 0;
-    const draw = () => {
-      const width = element.clientWidth;
-      if (!width || Math.abs(width - drawn) < 2) return;
-      drawn = width;
-      import("./pdf-render")
-        .then(({ drawPdfPage }) => drawPdfPage(page.pdf, page.n, target, width))
-        .then((size) => {
-          if (!live) return;
-          setSize({ w: size.w, h: size.h });
-          setState("ready");
-        })
-        .catch(() => live && setState("error"));
-    };
-    const observer = new ResizeObserver(draw);
-    observer.observe(element);
-    draw();
+    const width = shownWidth ?? element.clientWidth;
+    if (!width) return;
+    queue.current = queue.current
+      .then(async () => {
+        if (!live) return;
+        const { drawPdfPage } = await import("./pdf-render");
+        const base = await drawPdfPage(page.pdf, page.n, target, width);
+        if (!live) return;
+        setSize({ w: base.w, h: base.h });
+        onSize?.(page.id, base.w / base.h);
+        setState("ready");
+      })
+      .catch(() => {
+        if (live) setState("error");
+      });
     return () => {
       live = false;
-      observer.disconnect();
     };
-  }, [page.pdf, page.n]);
+  }, [page.id, page.pdf, page.n, shownWidth, onSize]);
 
   return (
     <div
       ref={box}
       className="relative w-full"
-      style={{
-        ...(size ? { aspectRatio: `${size.w} / ${size.h}` } : {}),
-        ...fitStyle(fit, size ? size.w / size.h : PORTRAIT, zoom),
-      }}
+      style={size ? { aspectRatio: `${size.w} / ${size.h}` } : { minHeight: "16rem" }}
       data-testid="manga-pdf-page"
       data-state={state}
     >
