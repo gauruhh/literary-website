@@ -324,7 +324,12 @@ test("a signed-in reader: writing box first; their new comment, reply and edit s
   await r1.getByRole("button", { name: "Reply" }).click();
   await r1.getByTestId("comment-form").locator("textarea").fill(body("r1-reply"));
   await r1.getByTestId("comment-form").getByRole("button", { name: "Post" }).click();
-  await expect(thread.getByText(body("r1-reply"))).toBeVisible();
+  // The posted reply's own text (the reply box, inside r1, holds the same words until then).
+  await expect(
+    thread
+      .locator('[data-testid="comment"][data-own] [data-testid="comment-body"]')
+      .filter({ hasText: body("r1-reply") }),
+  ).toBeVisible();
   await expect(more).toHaveAttribute("open", "");
   expect(await threadLabels(page)).toContainEqual(["r1", "r1-reply"]);
 
