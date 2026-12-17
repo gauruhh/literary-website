@@ -268,6 +268,9 @@ export function MangaReader({
   const [fillSpace, setFillSpace] = useState(0);
   const expanded = fullscreen || windowFill;
   const fullscreenWait = useRef<number | null>(null);
+  /** The reader has asked for full screen and not cancelled it since. */
+  const wantFullscreen = useRef(false);
+  const inRealFullscreen = useRef(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
   const [style, setStyle] = useState<StyleFile | null | "error">(null);
@@ -322,12 +325,23 @@ export function MangaReader({
     window.addEventListener("hashchange", onHash);
     const onFullscreen = () => {
       const ours = document.fullscreenElement === root.current;
+      // A request the reader has since cancelled (closed the backup, or tapped again while
+      // waiting) that the browser grants late: left at once, never reopened.
+      if (ours && !wantFullscreen.current) {
+        void document.exitFullscreen?.();
+        return;
+      }
       setFullscreen(ours);
-      // Real full screen that starts late replaces the window-filling backup: never both.
       if (ours) {
+        // Real full screen that starts late replaces the window-filling backup: never both.
+        inRealFullscreen.current = true;
         if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
         fullscreenWait.current = null;
         setWindowFill(false);
+      } else if (inRealFullscreen.current) {
+        // Left real full screen (the button, Escape or the browser): nothing is wanted any more.
+        inRealFullscreen.current = false;
+        wantFullscreen.current = false;
       }
     };
     document.addEventListener("fullscreenchange", onFullscreen);
@@ -462,6 +476,20 @@ export function MangaReader({
     counter.scrollIntoView({ block: "start" });
   }, [first, dir, expanded]);
 
+  // Leaving the scrolling layout from far down a chapter: the page shown is brought into view
+  // (the long list is gone, so the window would otherwise be left below the reader).
+  const previousMode = useRef(mode);
+  useLayoutEffect(() => {
+    const was = previousMode.current;
+    previousMode.current = mode;
+    if (was !== "vertical" || mode === "vertical") return;
+    const counter = root.current?.querySelector<HTMLElement>("[data-testid=page-counter]");
+    const box = counter?.getBoundingClientRect();
+    if (counter && box && (box.top < 0 || box.top > window.innerHeight)) {
+      counter.scrollIntoView({ block: "start" });
+    }
+  }, [mode]);
+
   /* ── Zoom: the same steps everywhere; the point in view stays in view ───────────────── */
   const zoomRef = useRef(zoom);
   useLayoutEffect(() => {
@@ -509,6 +537,7 @@ export function MangaReader({
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "Escape" && windowFill) {
         event.preventDefault();
+        wantFullscreen.current = false;
         setWindowFill(false);
         return;
       }
@@ -592,21 +621,21 @@ export function MangaReader({
   const toggleFullscreen = () => {
     const element = root.current;
     if (!element) return;
-    const waiting = fullscreenWait.current !== null;
-    if (waiting) window.clearTimeout(fullscreenWait.current!);
+    if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
     fullscreenWait.current = null;
-    if (windowFill || waiting) {
+    // Open, opening or waiting for the browser: close it all, and keep it closed (a late answer
+    // to the request is ignored or left at once).
+    if (wantFullscreen.current || windowFill || document.fullscreenElement === element) {
+      wantFullscreen.current = false;
       setWindowFill(false);
+      if (document.fullscreenElement === element) void document.exitFullscreen?.();
       return;
     }
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.();
-      return;
-    }
+    wantFullscreen.current = true;
     const fallBack = () => {
       if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
       fullscreenWait.current = null;
-      if (document.fullscreenElement === element) return;
+      if (!wantFullscreen.current || document.fullscreenElement === element) return;
       setFillSpace(element.getBoundingClientRect().height);
       setWindowFill(true);
     };
@@ -625,12 +654,21 @@ export function MangaReader({
   // While the reader fills the window: the page behind neither scrolls nor takes the focus or
   // the screen reader (inert); leaving returns to the same place.
   const unmounting = useRef(false);
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    // Reset on every mount: React's development Strict Mode mounts twice.
+    unmounting.current = false;
+    const element = root.current;
+    return () => {
+      // Leaving the page (another chapter, Back or Forward; Next keeps the old page hidden):
+      // no full screen of a hidden reader and no backup left behind.
       unmounting.current = true;
-    },
-    [],
-  );
+      wantFullscreen.current = false;
+      if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
+      fullscreenWait.current = null;
+      if (element && document.fullscreenElement === element) void document.exitFullscreen?.();
+      setWindowFill(false);
+    };
+  }, []);
   useLayoutEffect(() => {
     const element = root.current;
     if (!windowFill || !element) return;
@@ -655,12 +693,6 @@ export function MangaReader({
       if (!unmounting.current) window.scrollTo(0, place);
     };
   }, [windowFill]);
-  useEffect(
-    () => () => {
-      if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
-    },
-    [],
-  );
 
   /* ── Vertical mode: load pages near the screen and follow the page being read ──────── */
   useEffect(() => {
@@ -688,11 +720,15 @@ export function MangaReader({
       reading.observe(node);
     });
     // After the pages have their measured widths (and heights).
-    const frame = requestAnimationFrame(() =>
-      document.getElementById(`${scope}-p-${index + 1}`)?.scrollIntoView({ block: "start" }),
-    );
+    // Page 1 is where the reader already is: no jump past the title on opening or switching.
+    const frame =
+      index > 0
+        ? requestAnimationFrame(() =>
+            document.getElementById(`${scope}-p-${index + 1}`)?.scrollIntoView({ block: "start" }),
+          )
+        : 0;
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       near.disconnect();
       reading.disconnect();
     };

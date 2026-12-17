@@ -6,7 +6,8 @@ import type { WorkMedia } from "./queries";
  * decorative (the title is right beside it).
  *
  * `compact` (P7-5 Batch C): on a PDF work the cover is a small thumbnail, so it never pushes the
- * reader far down the page. The picture itself is unchanged: same files, no cropping.
+ * reader far down the page (at most 12rem tall, whatever its shape). The picture itself is
+ * unchanged: same files, same proportions, no cropping.
  */
 export function WorkCover({
   cover,
@@ -32,7 +33,9 @@ export function WorkCover({
         height={largest.h}
         alt={alt}
         decoding="async"
-        className="h-auto w-full max-w-sm rounded border border-parchment"
+        // Compact: at most 12rem tall, so even an unusually tall cover never pushes the reader
+        // far down; the proportions are kept (both sizes auto), nothing is cropped.
+        className={`rounded border border-parchment ${compact ? "h-auto max-h-48 w-auto max-w-full" : "h-auto w-full max-w-sm"}`}
       />
     </figure>
   );

@@ -695,6 +695,120 @@ test.describe("full screen and opening chapters", () => {
     }
   });
 
+  test("full screen: a late answer after closing never reopens; rapid taps; leaving the page", async ({
+    browser,
+  }) => {
+    // The browser answers 1.8 s after the request: after the backup (1 s) has opened.
+    const late = (answer: "grant" | "refuse") => `(() => {
+      const real = Element.prototype.requestFullscreen;
+      Element.prototype.requestFullscreen = function () {
+        const element = this;
+        return new Promise((resolve, reject) => setTimeout(() => {
+          if (${JSON.stringify(answer)} === "grant") real.call(element).then(resolve, reject);
+          else reject(new TypeError("refused late (placeholder test)"));
+        }, 1800));
+      };
+    })();`;
+    const open = async (script: string | null, path = chapterA()) => {
+      const context = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+        viewport: DESKTOP,
+      });
+      if (script) await context.addInitScript({ content: script });
+      const page = await context.newPage();
+      await page.goto(path);
+      const reader = liveReader(page);
+      await ready(reader);
+      return { context, page, reader };
+    };
+    const settled = async (page: Page, reader: Locator, label: string) => {
+      await page.waitForTimeout(1500); // past the browser's late answer
+      await expect
+        .poll(() => page.evaluate(() => document.fullscreenElement), { message: label })
+        .toBeNull();
+      await expect(reader, label).not.toHaveAttribute("data-expanded", /.+/);
+      expect(await page.evaluate(() => document.documentElement.style.overflow), label).toBe("");
+    };
+    for (const [answer, close] of [
+      ["grant", "button"],
+      ["refuse", "Escape"],
+    ] as const) {
+      const label = `late ${answer} after closing with ${close}`;
+      const { context, page, reader } = await open(late(answer));
+      await reader.getByRole("button", { name: "Full screen" }).click();
+      await expect(reader, label).toHaveAttribute("data-expanded", "window");
+      if (close === "button")
+        await reader.getByRole("button", { name: "Exit full screen" }).click();
+      else await page.keyboard.press("Escape");
+      await settled(page, reader, label);
+      await context.close();
+    }
+    // Rapid taps while waiting for the browser: nothing opens afterwards.
+    {
+      const { context, page, reader } = await open(late("grant"));
+      const button = reader.getByRole("button", { name: /Full screen|Exit full screen/ });
+      await button.click();
+      await button.click();
+      await button.click();
+      await button.click();
+      await settled(page, reader, "rapid taps");
+      await context.close();
+    }
+    // Leaving the page while expanded (the way on after the last page), then Back: nothing is
+    // left in full screen, locked or inert, and the reader is back to normal.
+    for (const [kind, script] of [
+      ["real", null],
+      ["window", FULLSCREEN_CASES.refused],
+    ] as const) {
+      const label = `leaving the page from ${kind}`;
+      const { context, page, reader } = await open(script, `${chapterA()}#p-3`);
+      await reader.getByRole("button", { name: "Full screen" }).click();
+      await expect(reader, label).toHaveAttribute(
+        "data-expanded",
+        kind === "real" ? "fullscreen" : "window",
+      );
+      await reader.getByTestId("turn-chapter").click();
+      await expect(page, label).toHaveURL(/\/tall-b#p-1$/);
+      await ready(liveReader(page));
+      await expect
+        .poll(() => page.evaluate(() => document.fullscreenElement), { message: label })
+        .toBeNull();
+      const clean = () =>
+        page.evaluate(() => ({
+          overflow: document.documentElement.style.overflow,
+          inert: document.querySelectorAll("[inert]").length,
+        }));
+      expect(await clean(), label).toEqual({ overflow: "", inert: 0 });
+      await page.goBack();
+      await expect(page, label).toHaveURL(/\/tall-a/);
+      await expect(liveReader(page), label).not.toHaveAttribute("data-expanded", /.+/);
+      expect(await clean(), label).toEqual({ overflow: "", inert: 0 });
+      await context.close();
+    }
+  });
+
+  test("scroll layout: no jump on opening at page 1; leaving it shows the page", async ({
+    browser,
+  }) => {
+    const { context, page, reader } = await visit(browser, `${chapterA()}#p-1`, DESKTOP);
+    await reader.getByLabel("Layout").selectOption("vertical");
+    await expect(reader.locator("[data-reader-page]")).toHaveCount(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.reload();
+    await ready(liveReader(page));
+    await expect(liveReader(page)).toHaveAttribute("data-mode", "vertical");
+    await page.waitForTimeout(300); // past the reader's first frames
+    expect(await scrollY(page), "opening the scroll layout at page 1").toBe(0);
+    // Far down (page 3), then back to one page: the page shown is in view, not the footer.
+    await liveReader(page).locator("[data-reader-page]").nth(2).scrollIntoViewIfNeeded();
+    await expect(liveReader(page).getByTestId("page-counter")).toHaveText("Page 3 of 3");
+    await liveReader(page).getByLabel("Layout").selectOption("single");
+    const counter = await box(liveReader(page).getByTestId("page-counter"));
+    expect(counter.y).toBeGreaterThanOrEqual(0);
+    expect(counter.y).toBeLessThan(DESKTOP.height);
+    await context.close();
+  });
+
   test("chapters: neighbours and finished chapters open at page 1; unfinished keep the place", async ({
     browser,
   }) => {

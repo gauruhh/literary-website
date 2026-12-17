@@ -686,6 +686,24 @@ test.describe("with the admin session", () => {
     await expect(toolbar).toBeVisible();
     expect((await toolbar.boundingBox())!.y).toBeLessThan(844);
     await visitor.setViewportSize({ width: 1280, height: 720 });
+    // An unusually tall cover (1:4, a fabricated stand-in shape drawn in the browser) stays a
+    // thumbnail at most 12rem tall, with its proportions kept and nothing cropped.
+    await visitor.reload();
+    await cover.evaluate((img: HTMLImageElement) => {
+      img.removeAttribute("srcset");
+      img.width = 300;
+      img.height = 1200;
+      img.src = `data:image/svg+xml,${encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1200"><rect width="300" height="1200" fill="#888"/></svg>',
+      )}`;
+    });
+    await expect
+      .poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalHeight))
+      .toBe(1200);
+    const tall = (await cover.boundingBox())!;
+    expect(tall.height).toBeLessThanOrEqual(192 + 1);
+    expect(tall.width / tall.height).toBeCloseTo(0.25, 1);
+    await visitor.reload();
 
     // Neither original is ever named in the page.
     const html = await visitor.content();
