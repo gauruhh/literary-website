@@ -85,6 +85,8 @@ export async function shootUrl(
     widths?: readonly number[];
     /** Position in a fixed capture order, for captures that run side by side. */
     seq?: number;
+    /** A `<details>` to open before the pictures (e.g. "Show all comments"). */
+    open?: string;
   },
 ) {
   const { kind, name, url, locale, theme } = options;
@@ -111,6 +113,12 @@ export async function shootUrl(
   try {
     const response = await page.goto(url, { waitUntil: "load" });
     entry.status = response?.status() ?? null;
+    if (options.open) {
+      await page
+        .locator(options.open)
+        .first()
+        .evaluate((element) => ((element as HTMLDetailsElement).open = true));
+    }
     await settle(page);
     const fonts = await page.evaluate(() =>
       performance
@@ -160,7 +168,7 @@ export async function captureBaseline(
   browser: Browser,
   name: string,
   path: string,
-  options: { storageState?: StorageState; measure?: boolean } = {},
+  options: { storageState?: StorageState; measure?: boolean; open?: string } = {},
 ) {
   if (!BASELINE) return;
   test.info().setTimeout(test.info().timeout + 300_000);
@@ -178,6 +186,7 @@ export async function captureBaseline(
         locale,
         theme,
         ...(options.storageState ? { storageState: options.storageState } : {}),
+        ...(options.open ? { open: options.open } : {}),
       });
     }
   }

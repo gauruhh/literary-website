@@ -44,6 +44,13 @@ const story: Fixture = {
   slug: `e2e-read-story-${run}`,
   title: `Placeholder chaptered story ${run}`,
 };
+// Single works of two other forms, each with a second work of its form, so every page type
+// below has "more of the same form" in its ending.
+const singles: Record<"essay" | "essay2" | "otherStory", Fixture> = {
+  essay: { id: "", slug: `e2e-read-essay-${run}`, title: `Placeholder reading essay ${run}` },
+  essay2: { id: "", slug: `e2e-read-essay2-${run}`, title: `Placeholder second essay ${run}` },
+  otherStory: { id: "", slug: `e2e-read-single-${run}`, title: `Placeholder single story ${run}` },
+};
 const series = { slug: `e2e-read-series-${run}`, title: `Placeholder reading series ${run}` };
 // A collection (not a series) in its own order, with hidden works between the listed ones: it
 // shares A's next work and B's previous work with the series. Its slug sorts first.
@@ -104,13 +111,17 @@ async function setCompletion(page: Page, state: "unset" | "ongoing" | "complete"
   await expect(form.getByRole("status")).toHaveText("Completion status saved.");
 }
 
-const ENDING = [
-  "[data-testid=end-mark]",
-  "[data-testid=read-next]",
+// The ending's order (owner, 2026-12-17, replacing Batch A's): reactions, comments, Read next
+// (the collections' next and previous, then more of the same form), then all of the form and
+// search.
+const AFTER_TEXT = [
   "#reactions-heading",
   "#comments-heading",
+  "[data-testid=read-next]",
+  "[data-testid=read-next-others]",
   "[data-testid=explore-links]",
 ];
+const ENDING = ["[data-testid=end-mark]", ...AFTER_TEXT];
 
 test("set up: placeholder poems in a series, a protected poem, hidden poems and a chaptered story", async ({
   page,
@@ -142,6 +153,9 @@ test("set up: placeholder poems in a series, a protected poem, hidden poems and 
                (${quote(poems.trash.id)}::uuid, 4), (${quote(poems.c.id)}::uuid, 5), (${quote(poems.later.id)}::uuid, 6)) as w(id, position)`,
   );
   insertWork("story", story, at(10));
+  insertWork("essay", singles.essay, at(11));
+  insertWork("essay", singles.essay2, at(12));
+  insertWork("story", singles.otherStory, at(13));
   for (const [index, name] of CHAPTERS.entries()) {
     const title = `Placeholder chapter ${name} ${run}`;
     const body = doc(`Placeholder text of chapter ${name} (fabricated).`);
@@ -158,11 +172,14 @@ test("set up: placeholder poems in a series, a protected poem, hidden poems and 
   await setCompletion(page, "unset");
 });
 
-test("a poem ends with the closing mark, Read next, reactions, comments, then explore and search", async ({
+test("a poem ends with the closing mark, reactions, comments, Read next, then explore and search", async ({
   browser,
 }) => {
   const { page, close } = await visitorPage(browser, `/en/works/${poems.a.slug}`);
   await inOrder(page, ENDING);
+  // Read next keeps its own order: the series' and collection's next and previous works (with
+  // "All works in …"), then more of the same form.
+  await inOrder(page, ["[data-testid=collection-nav]", "[data-testid=read-next-others]"]);
   // The title opening: the way back, the facts with a day-month-year date.
   await expect(
     page.locator(".reading-head").getByRole("link", { name: "All poetry" }),
@@ -331,14 +348,29 @@ async function expectNoEnding(page: Page) {
   }
 }
 
+test("other single works end in the same order, in both languages", async ({ browser }) => {
+  for (const path of [
+    `/en/works/${singles.essay.slug}`,
+    `/ne/works/${singles.essay.slug}`,
+    `/en/works/${singles.otherStory.slug}`,
+  ]) {
+    const { page, close } = await visitorPage(browser, path);
+    await inOrder(page, ENDING);
+    await close();
+  }  await captureBaseline(browser, "reading-essay", `/ne/works/${singles.essay.slug}`);
+});
+
 test("chapters carry navigation only; the ending stays on the work's page while not complete", async ({
   browser,
 }) => {
   const landing = await visitorPage(browser, `/en/works/${story.slug}`);
   await expect(landing.page.getByTestId("completion-label")).toHaveCount(0);
+  // The work's page: the chapter list, then the ending in the new order.
+  await inOrder(landing.page, ["[data-testid=chapters]", ...AFTER_TEXT]);
   await expect(landing.page.getByTestId("reactions")).toHaveCount(1);
   await expect(landing.page.getByTestId("comments")).toHaveCount(1);
   await landing.close();
+  await captureBaseline(browser, "reading-chaptered", `/ne/works/${story.slug}`);
   for (const chapter of ["two", "three"]) {
     const { page, close } = await visitorPage(browser, `/en/works/${story.slug}/${chapter}`);
     await expect(page.getByRole("navigation", { name: "Chapters of this work" })).toBeVisible();
@@ -372,13 +404,8 @@ test("D5: a complete work's ending follows its final chapter; ongoing keeps it o
 
   const final = await visitorPage(browser, `/en/works/${story.slug}/three`);
   await expect(final.page.getByTestId("end-mark")).toContainText("The story ends here.");
-  await inOrder(final.page, [
-    "[data-testid=end-mark]",
-    "nav.chapter-nav",
-    "#reactions-heading",
-    "#comments-heading",
-    "[data-testid=explore-links]",
-  ]);
+  // D5 unchanged: the closing mark and the chapter navigation, then the ending.
+  await inOrder(final.page, ["[data-testid=end-mark]", "nav.chapter-nav", ...AFTER_TEXT]);
   await expect(final.page.getByTestId("guest-prompt")).toHaveCount(1);
   const axe = await new AxeBuilder({ page: final.page }).withTags(AXE_TAGS).analyze();
   expect(axe.violations).toEqual([]);
