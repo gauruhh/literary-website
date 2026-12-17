@@ -92,7 +92,7 @@ jobs:
           DESIGN_BASELINE: "1"
         run: >
           npx playwright test -c playwright.auth.config.ts --project=chromium
-          e2e-auth/admin-auth.spec.ts e2e-auth/autosave.spec.ts e2e-auth/manga.spec.ts
+          e2e-auth/admin-auth.spec.ts e2e-auth/autosave.spec.ts e2e-auth/manga.spec.ts e2e-auth/manga-reader.spec.ts
           e2e-auth/media.spec.ts e2e-auth/protected-works.spec.ts e2e-auth/publishing.spec.ts
           e2e-auth/search.spec.ts e2e-auth/site-pages.spec.ts
       - name: Findings
