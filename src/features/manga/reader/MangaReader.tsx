@@ -266,7 +266,8 @@ export function MangaReader({
     const area = scroller.current;
     if (!area) return;
     const measure = () => {
-      const width = area.clientWidth;
+      // Unrounded, so the measured width is exactly the 100% of the first paint.
+      const width = area.getBoundingClientRect().width;
       const height = window.innerHeight;
       setRoom((current) =>
         current.width === width && current.height === height ? current : { width, height },
@@ -527,18 +528,18 @@ export function MangaReader({
   const baseWidth = (page: ReaderPage): number | null => {
     if (!room.width) return null;
     const column = spread ? Math.max((room.width - SPREAD_GAP) / 2, 0) : room.width;
-    if (mode === "vertical" || isTreePage(page)) return Math.floor(column);
+    if (mode === "vertical" || isTreePage(page)) return column;
     const ratio = isImagePage(page)
       ? page.w / page.h
       : (ratios[page.id] ?? (page.w && page.h ? page.w / page.h : PORTRAIT));
-    return Math.floor(Math.min(column, Math.max((room.height - CHROME_PX) * ratio, 120)));
+    return Math.min(column, Math.max((room.height - CHROME_PX) * ratio, 120));
   };
 
   const renderPage = (i: number, width: number | null): ReactNode => {
     const page = pages[i];
     if (!page) return null;
     const label = fill(labels.counter, { page: digits(i + 1), total: digits(count) });
-    const shown = width === null ? null : Math.round(width * zoom);
+    const shown = width === null ? null : Math.ceil(width * zoom);
     if (isImagePage(page)) {
       const alt =
         (locale === "ne" ? page.alt.ne || page.alt.en : page.alt.en || page.alt.ne) || label;
@@ -586,6 +587,19 @@ export function MangaReader({
     );
   };
 
+  /**
+   * The same width in CSS, for the first paint (server HTML, before the reader has measured):
+   * the page has its final size at once, so nothing shifts when the reader starts (CLS).
+   */
+  const cssWidth = (page: ReaderPage): string => {
+    const column = spread ? `calc(50% - ${SPREAD_GAP / 2}px)` : "100%";
+    if (mode === "vertical" || isTreePage(page)) return column;
+    const ratio = isImagePage(page)
+      ? page.w / page.h
+      : (ratios[page.id] ?? (page.w && page.h ? page.w / page.h : PORTRAIT));
+    return `min(${column}, max(calc((100vh - ${CHROME_PX}px) * ${ratio.toFixed(4)}), 120px))`;
+  };
+
   /** One page in its box: its 100% width, scaled as a whole by the zoom. */
   const pageBox = (i: number, extra?: { id?: string; className?: string }) => {
     const page = pages[i];
@@ -598,7 +612,7 @@ export function MangaReader({
         className={`reader-page ${extra?.className ?? ""}`}
         data-reader-page=""
         data-index={i}
-        style={width === null ? undefined : { width: `${width}px`, zoom }}
+        style={width === null ? { width: cssWidth(page) } : { width: `${width}px`, zoom }}
       >
         {renderPage(i, width)}
       </div>
