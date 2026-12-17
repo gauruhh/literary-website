@@ -50,7 +50,7 @@ export function describeMeasure(path: string, m: PageMeasure): string {
   return (
     `[measure] ${path}: LCP ${m.lcpMs} ms, CLS ${m.cls}, ` +
     `TBT ${m.tbtMs} ms${gap(m.tbtMs, LONG_TERM_TARGETS.tbtMs)}, ` +
-    `JS ${m.jsKb} KB${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
+    `JS ${m.jsKb} KB (${m.jsBytes} B)${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
     `fonts ${m.fontKb} KB in ${m.fontFiles} files${gap(m.fontKb, LONG_TERM_TARGETS.fontKb)}` +
     (m.lazyChunks.length ? `, lazy chunks loaded: ${m.lazyChunks.join(" ")}` : "") +
     ` [fonts: ${m.fontNames.join(" ")}]` +
@@ -64,6 +64,8 @@ export type PageMeasure = {
   /** Long-task time beyond 50 ms each, from First Contentful Paint (Lighthouse's TBT, lab). */
   tbtMs: number;
   jsKb: number;
+  /** The same, exact: compressed bytes of every script of the first load. */
+  jsBytes: number;
   fontKb: number;
   fontFiles: number;
   /** Font file names (hashed), to tell which family or subset a breach comes from. */
@@ -168,6 +170,7 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
       cls: Math.round(store.__cls * 1000) / 1000,
       tbtMs: Math.round(tbt),
       jsKb: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname))),
+      jsBytes: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname)) * 1024),
       fontKb: Math.round(fonts.reduce((t, r) => t + r.encodedBodySize, 0) / 1024),
       fontFiles: fonts.length,
       shifts: (window as unknown as { __shifts: string[] }).__shifts,
