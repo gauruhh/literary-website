@@ -689,16 +689,23 @@ test.describe("with the admin session", () => {
     // An unusually tall cover (1:4, a fabricated stand-in shape drawn in the browser) stays a
     // thumbnail at most 12rem tall, with its proportions kept and nothing cropped.
     await visitor.reload();
-    await cover.evaluate((img: HTMLImageElement) => {
-      img.removeAttribute("srcset");
-      img.width = 300;
-      img.height = 1200;
-      img.src = `data:image/svg+xml,${encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1200"><rect width="300" height="1200" fill="#888"/></svg>',
-      )}`;
-    });
+    await expect(firstPage).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
+    const tallCover = `data:image/svg+xml,${encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1200"><rect width="300" height="1200" fill="#888"/></svg>',
+    )}`;
+    // Applied again if the page's own rendering puts the real cover back meanwhile.
     await expect
-      .poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalHeight))
+      .poll(() =>
+        cover.evaluate((img: HTMLImageElement, url: string) => {
+          if (img.getAttribute("src") !== url) {
+            img.removeAttribute("srcset");
+            img.width = 300;
+            img.height = 1200;
+            img.src = url;
+          }
+          return img.complete ? img.naturalHeight : 0;
+        }, tallCover),
+      )
       .toBe(1200);
     const tall = (await cover.boundingBox())!;
     expect(tall.height).toBeLessThanOrEqual(192 + 1);

@@ -666,6 +666,9 @@ export function MangaReader({
       if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
       fullscreenWait.current = null;
       if (element && document.fullscreenElement === element) void document.exitFullscreen?.();
+      // Hidden pages stop listening for full-screen changes: reset here, not on the event.
+      inRealFullscreen.current = false;
+      setFullscreen(false);
       setWindowFill(false);
     };
   }, []);
