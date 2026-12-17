@@ -400,6 +400,14 @@ any literary content:
   - **Storage:** artifact 17005754911 (design-review, 3dc40d4) deleted with the owner's
     approval, after its ID, name, commit and SHA-256 (953e639d…de1d, equal to the evidence
     zip) were confirmed. No other artifact was deleted.
+- **Owner's Batch B decisions (2026-12-17):**
+  - **Collection covers: option (c).** Collections keep the designed typographic covers for
+    now. Showing an author-chosen collection cover needs a narrow database function and a
+    cover picker in the collection editor (option a). This is recorded as a later idea, not
+    authorised.
+  - **Protected poems in the poetry list:** show the author's public description when one was
+    written; never any of the poem.
+  - Batch B is not accepted yet; Batch C is not authorised.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
