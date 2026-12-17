@@ -299,7 +299,8 @@ test("a signed-in reader: writing box first; their new comment, reply and edit s
   await signIn.locator('input[name="email"]').fill(reader.email);
   await signIn.locator('input[name="password"]').fill(PASSWORD);
   await signIn.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/en\/account$/);
+  // A new account's interface language is Nepali, the site's default.
+  await expect(page).toHaveURL(/\/(ne|en)\/account$/);
 
   await page.goto(`/en/works/${works.reader.slug}`);
   const thread = page.locator('[data-testid="comments"][data-ready]');

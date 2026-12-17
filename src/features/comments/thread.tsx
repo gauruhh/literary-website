@@ -40,7 +40,6 @@ export function ThreadList({
   threads: readonly { comment: ThreadComment; replies: readonly ThreadComment[] }[];
   item: (comment: ThreadComment, isReply: boolean) => ReactNode;
 }) {
-  if (threads.length === 0) return null;
   return (
     <ol className="comment-list" data-testid="comment-list">
       {threads.map(({ comment, replies }) => (
