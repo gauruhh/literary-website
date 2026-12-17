@@ -7,6 +7,7 @@ import { getReadableWorkComments, getWorkComments } from "./queries";
 import type { CommentLabels, ThreadComment } from "./CommentThread";
 import { CommentsIsland } from "./CommentsIsland";
 import { commentLang, type CommentError } from "./schema";
+import { arrangeThreads, ThreadList } from "./thread";
 
 const ERRORS = [
   "signIn",
@@ -20,7 +21,9 @@ const ERRORS = [
 /**
  * The comments of a published work (Phase 5 C4): cached public comments (dates formatted here,
  * on the server, so the island never formats them differently) and the reader's island.
- * Compact since P7-5: one heading line with the count, tighter entries.
+ * Compact since P7-5: one heading line with the count, tighter entries. Newest first since the
+ * owner's change before Batch C (2026-12-17): the newest three threads, then the rest behind a
+ * native "Show all comments" disclosure that works without script.
  */
 export async function Comments({
   workId,
@@ -58,6 +61,7 @@ export async function Comments({
     empty: t("empty"),
     website: t("website"),
     limit: t("limit"),
+    showAll: t("showAll", { count: toLocaleDigits(data.total, locale) }),
     errors: Object.fromEntries(ERRORS.map((key) => [key, t(`errors.${key}`)])) as Record<
       CommentError,
       string
@@ -77,15 +81,20 @@ export async function Comments({
       <h2 id="comments-heading" className="comments-heading">
         <Icon name="comment" className="site-icon" />
         {t("title")}
-        {comments.length > 0 ? (
+        {data.total > 0 ? (
           <span className="comments-count" data-testid="comments-count">
-            {toLocaleDigits(comments.length, locale)}
+            {toLocaleDigits(data.total, locale)}
           </span>
         ) : null}
       </h2>
       <CommentsIsland workId={workId} enabled={data.enabled} comments={comments} labels={labels}>
         <StaticThread comments={comments} enabled={data.enabled} labels={labels} />
       </CommentsIsland>
+      {comments.length < data.total ? (
+        <p className="comments-note" data-testid="comments-older">
+          {t("olderNotShown", { count: toLocaleDigits(comments.length, locale) })}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -104,8 +113,7 @@ function StaticThread({
   enabled: boolean;
   labels: CommentLabels;
 }) {
-  const ids = new Set(comments.map((comment) => comment.id));
-  const topLevel = comments.filter((comment) => !comment.parentId || !ids.has(comment.parentId));
+  const { shown, rest } = arrangeThreads(comments);
   const item = (comment: ThreadComment) => (
     <article className="comment" data-testid="comment" aria-labelledby={`comment-${comment.id}`}>
       <header className="comment-by">
@@ -142,24 +150,14 @@ function StaticThread({
           {labels.write}
         </button>
       )}
-      {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
-      <ol className="comment-list">
-        {topLevel.map((comment) => {
-          const replies = comments.filter((reply) => reply.parentId === comment.id);
-          return (
-            <li key={comment.id} className="comment-item">
-              {item(comment)}
-              {replies.length > 0 ? (
-                <ol className="comment-replies">
-                  {replies.map((reply) => (
-                    <li key={reply.id}>{item(reply)}</li>
-                  ))}
-                </ol>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
+      {shown.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
+      <ThreadList threads={shown} item={item} />
+      {rest.length > 0 ? (
+        <details className="comments-more" data-testid="comments-more">
+          <summary className="comments-more-toggle">{labels.showAll}</summary>
+          <ThreadList threads={rest} item={item} />
+        </details>
+      ) : null}
     </div>
   );
 }

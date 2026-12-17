@@ -13,8 +13,9 @@ import { otherWorks, uniqueNeighbours } from "./read-next";
 import { textLang } from "./WorkText";
 
 /**
- * The ending of a work (Phase 7 P7-5; owner's order, 2026-12-17): Read next, then reactions,
- * then comments, then the ways to explore and search. It follows a standalone work's text, a
+ * The ending of a work (owner's order, 2026-12-17, replacing Batch A's): reactions, comments,
+ * Read next (the next and previous work of each collection and its "All works in …"), more of
+ * the same form, then all of this form and search. It follows a standalone work's text, a
  * chaptered work's page, or (D5) the final chapter of a work the author marked complete.
  * Server-rendered: the guest prompt is a native popover, so visitors download no script.
  */
@@ -41,6 +42,8 @@ export async function WorkEnding({
   const form = formOf(work.kind);
   return (
     <div className="work-ending">
+      <Reactions workId={work.id} locale={locale} perRequest={perRequest} />
+      <Comments workId={work.id} locale={locale} perRequest={perRequest} />
       <ReadNext
         work={work}
         form={form}
@@ -49,8 +52,6 @@ export async function WorkEnding({
         catalogue={catalogue}
         exclude={exclude}
       />
-      <Reactions workId={work.id} locale={locale} perRequest={perRequest} />
-      <Comments workId={work.id} locale={locale} perRequest={perRequest} />
       <ExploreLinks form={form} locale={locale} />
       <GuestPrompt locale={locale} returnPath={returnPath} />
     </div>

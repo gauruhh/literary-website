@@ -411,6 +411,46 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  /* "Show all comments": a native disclosure (works without script); the older threads follow. */
+  .comments-more-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2.75rem;
+    margin-block-start: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .comments-more-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .comments-more-toggle::before {
+    content: "";
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+  }
+  .comments-more[open] > .comments-more-toggle::before {
+    transform: rotate(45deg);
+  }
+  .comments-more-toggle:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .comments-note {
+    margin-block-start: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
 
   .explore-links {
     display: flex;

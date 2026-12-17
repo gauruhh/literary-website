@@ -309,6 +309,8 @@
     "signIn": "Sign in to comment",
     "closed": "Comments are closed for this work.",
     "empty": "No comments yet.",
+    "showAll": "Show all comments ({count})",
+    "olderNotShown": "Only the newest {count} comments are shown here.",
     "website": "Leave this field empty",
     "limit": "Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules.",
     "errors": {

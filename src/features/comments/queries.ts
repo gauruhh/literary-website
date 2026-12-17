@@ -22,9 +22,23 @@ export type PublicComment = {
   editedAt: string | null;
 };
 
-export type WorkComments = { enabled: boolean; comments: PublicComment[] };
+/**
+ * `comments` are newest first. `total` counts every public comment of the work; it is larger
+ * than the comments read only on a work with more than `LIMIT` of them.
+ */
+export type WorkComments = { enabled: boolean; total: number; comments: PublicComment[] };
 
-const LIMIT = 300;
+/**
+ * The newest comments read (owner, 2026-12-17: the newest, not the oldest, so a busy work never
+ * loses its latest comments). A reply is always newer than its comment, so every reply of a
+ * comment in this window is in it too; a comment older than the window whose reply is in it is
+ * read separately, so no reply shown ever loses its comment.
+ */
+export const LIMIT = 300;
+/** Ids per request when reading those comments (keeps the request's address short). */
+const PARENTS_PER_REQUEST = 100;
+const COLUMNS =
+  "id, parent_id, body, created_at, edited_at, profiles!comments_user_id_fkey(display_name)";
 
 export async function getWorkComments(workId: string): Promise<WorkComments> {
   "use cache";
@@ -49,21 +63,44 @@ async function readComments(
     client.from("works").select("comments_enabled").eq("id", workId).maybeSingle(),
     client
       .from("comments")
-      .select(
-        "id, parent_id, body, created_at, edited_at, profiles!comments_user_id_fkey(display_name)",
-      )
+      .select(COLUMNS, { count: "exact" })
       .eq("work_id", workId)
       .eq("status", "approved")
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(LIMIT),
   ]);
   // Production shows only a digest; the code identifies the cause in the server log.
   if (work.error || comments.error) {
     throw new Error(`Could not load the comments (${(work.error ?? comments.error)?.code})`);
   }
+  const loaded = new Set(comments.data.map((row) => row.id));
+  const missing = [
+    ...new Set(
+      comments.data.flatMap((row) =>
+        row.parent_id && !loaded.has(row.parent_id) ? [row.parent_id] : [],
+      ),
+    ),
+  ];
+  const parents = [];
+  for (let start = 0; start < missing.length; start += PARENTS_PER_REQUEST) {
+    // RLS returns a parent only while it is public; a reply to a hidden one stands alone.
+    const result = await client
+      .from("comments")
+      .select(COLUMNS)
+      .eq("work_id", workId)
+      .eq("status", "approved")
+      .in("id", missing.slice(start, start + PARENTS_PER_REQUEST));
+    if (result.error) throw new Error(`Could not load the comments (${result.error.code})`);
+    parents.push(...result.data);
+  }
+  const rows = [...comments.data, ...parents].sort(
+    (a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
+  );
   return {
     enabled: work.data?.comments_enabled === true,
-    comments: comments.data.map((row) => ({
+    total: comments.count ?? rows.length,
+    comments: rows.map((row) => ({
       id: row.id,
       parentId: row.parent_id,
       author: row.profiles?.display_name ?? "",

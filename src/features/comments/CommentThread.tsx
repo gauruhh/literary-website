@@ -12,6 +12,7 @@ import {
 } from "./actions";
 import { COMMENT_MAX, commentLang, type CommentError } from "./schema";
 import { GUEST_PROMPT_ID } from "@/features/reading/guest";
+import { arrangeThreads, ThreadList } from "./thread";
 
 /*
  * Comments island (Phase 5 C4). The public comments arrive with the cached page (text only,
@@ -49,6 +50,8 @@ export type CommentLabels = {
   empty: string;
   website: string;
   limit: string;
+  /** "Show all comments" with the total, already in the page's digits. */
+  showAll: string;
   errors: Record<CommentError, string>;
 };
 
@@ -131,10 +134,10 @@ export function CommentThread({
       current && id ? { ...current, own: new Set(current.own).add(id) } : current,
     );
 
-  const topLevel = comments.filter(
-    (comment) => !comment.parentId || !comments.some((parent) => parent.id === comment.parentId),
-  );
-  const replies = (id: string) => comments.filter((comment) => comment.parentId === id);
+  // Newest first, the newest three shown (owner, 2026-12-17), as in the visitors' thread. The
+  // disclosure is uncontrolled: once a reader opens it, it stays open while their own new
+  // comment, reply or edit arrives with the refreshed page.
+  const { shown, rest } = arrangeThreads(comments);
   const canWrite = enabled && mine?.signedIn === true;
 
   const ctx: ThreadContext = {
@@ -154,6 +157,9 @@ export function CommentThread({
     run,
     addOwn,
   };
+  const item = (comment: ThreadComment, isReply: boolean) => (
+    <Comment ctx={ctx} comment={comment} isReply={isReply} />
+  );
 
   // The writing controls come before the comments (owner, 2026-12-17).
   return (
@@ -195,23 +201,14 @@ export function CommentThread({
       <p role="status" className="min-h-6 text-sm font-medium" data-testid="comment-status">
         {error ? <span className="text-danger">{labels.errors[error]}</span> : notice}
       </p>
-      {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
-      <ol className="comment-list">
-        {topLevel.map((comment) => (
-          <li key={comment.id} className="comment-item">
-            <Comment ctx={ctx} comment={comment} isReply={false} />
-            {replies(comment.id).length > 0 ? (
-              <ol className="comment-replies">
-                {replies(comment.id).map((reply) => (
-                  <li key={reply.id}>
-                    <Comment ctx={ctx} comment={reply} isReply />
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </li>
-        ))}
-      </ol>
+      {shown.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
+      <ThreadList threads={shown} item={item} />
+      {rest.length > 0 ? (
+        <details className="comments-more" data-testid="comments-more">
+          <summary className="comments-more-toggle">{labels.showAll}</summary>
+          <ThreadList threads={rest} item={item} />
+        </details>
+      ) : null}
     </div>
   );
 }
