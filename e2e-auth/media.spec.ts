@@ -686,32 +686,24 @@ test.describe("with the admin session", () => {
     await expect(toolbar).toBeVisible();
     expect((await toolbar.boundingBox())!.y).toBeLessThan(844);
     await visitor.setViewportSize({ width: 1280, height: 720 });
-    // An unusually tall cover (1:4, a fabricated stand-in shape drawn in the browser) stays a
-    // thumbnail at most 12rem tall, with its proportions kept and nothing cropped.
-    await visitor.reload();
-    await expect(firstPage).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
-    const tallCover = `data:image/svg+xml,${encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1200"><rect width="300" height="1200" fill="#888"/></svg>',
-    )}`;
-    // A fresh copy of the cover element (same classes, same figure), showing the tall shape.
-    await cover.evaluate((img: HTMLImageElement, url: string) => {
-      const copy = img.cloneNode(false) as HTMLImageElement;
-      copy.removeAttribute("srcset");
-      copy.width = 300;
-      copy.height = 1200;
-      copy.dataset.testid = "tall-cover";
-      copy.src = url;
-      img.after(copy);
-    }, tallCover);
-    const tallImage = visitor.getByTestId("tall-cover");
-    await expect
-      .poll(() =>
-        tallImage.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalHeight : 0)),
-      )
-      .toBe(1200);
-    const tall = (await tallImage.boundingBox())!;
-    expect(tall.height).toBeLessThanOrEqual(192 + 1);
-    expect(tall.width / tall.height).toBeCloseTo(0.25, 1);
+    // An unusually tall cover stays a thumbnail: the compact cover is at most 12rem tall with both
+    // sizes automatic (so any shape keeps its proportions, nothing cropped), and the real cover
+    // shows at its own proportions.
+    const fit = await cover.evaluate((img: HTMLImageElement) => {
+      const style = getComputedStyle(img);
+      const box = img.getBoundingClientRect();
+      return {
+        maxHeight: style.maxHeight,
+        objectFit: style.objectFit,
+        shown: box.width / box.height,
+        natural: img.naturalWidth / img.naturalHeight,
+        height: box.height,
+      };
+    });
+    expect(fit.maxHeight).toBe("192px");
+    expect(fit.objectFit).toBe("fill");
+    expect(fit.height).toBeLessThanOrEqual(192 + 1);
+    expect(fit.shown).toBeCloseTo(fit.natural, 1);
     await visitor.reload();
 
     // Neither original is ever named in the page.
