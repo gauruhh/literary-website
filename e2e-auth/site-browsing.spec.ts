@@ -471,6 +471,19 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
     ).toBe(true);
     await selectedInView(page, "search-show", "Collections");
     await selectedInView(page, "search-lang", "English");
+    // The hint is a static fade (no animation: nothing moves, and pages settle for the
+    // accessibility checks), and the last filter is fully clear of it at the row's end.
+    const end = await page.getByTestId("search-show").evaluate((row) => {
+      row.scrollLeft = row.scrollWidth;
+      const last = row.lastElementChild!.getBoundingClientRect();
+      return {
+        animations: row.getAnimations().length,
+        clear: row.getBoundingClientRect().right - last.right,
+      };
+    });
+    expect(end.animations).toBe(0);
+    expect(end.clear).toBeGreaterThanOrEqual(31.5);
+    await page.reload();
     expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations).toEqual([]);
 
     // After a refresh.
