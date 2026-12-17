@@ -1,0 +1,118 @@
+name: Diagnostic P7-5 Batch C (temporary)
+
+# Temporary, on diag/** only (never merged): the Batch C suites in Chromium on the local stack
+# before the one PR push. Uploads nothing (artifact storage is full); the findings summary and a
+# few small screenshots go to this job's log as base64. Fabricated placeholder works only.
+on:
+  push:
+    branches: ["diag/p75-batch-c-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      CI: "true"
+      SUPABASE_CLI: supabase@3.5.0
+      E2E_PORT: "3200"
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3200
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Start local Supabase and apply migrations
+        run: npx -y "$SUPABASE_CLI" start
+
+      - name: Export local stack settings
+        run: |
+          npx -y "$SUPABASE_CLI" status -o env > "$RUNNER_TEMP/supabase.env"
+          get() { grep -E "^$1=" "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+          api="$(get API_URL)"; key="$(get PUBLISHABLE_KEY)"; db="$(get DB_URL)"
+          if [ -z "$api" ] || [ -z "$key" ] || [ -z "$db" ]; then
+            echo "::error::Could not read API_URL, PUBLISHABLE_KEY and DB_URL from supabase status"
+            cut -d= -f1 "$RUNNER_TEMP/supabase.env"
+            exit 1
+          fi
+          case "$key" in sb_publishable_*) ;; *) echo "::error::Expected a publishable key"; exit 1 ;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key"
+            echo "E2E_DB_URL=$db"
+          } >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/supabase.env"
+
+      - name: Create test users (public sign-up API, then confirm and grant as postgres)
+        run: |
+          admin_pw="Aa1$(openssl rand -hex 12)"; reader_pw="Aa1$(openssl rand -hex 12)"
+          echo "::add-mask::$admin_pw"; echo "::add-mask::$reader_pw"
+          signup() {
+            curl -sS -f -o /dev/null -X POST "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/signup" \
+              -H "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+              --data "{\"email\":\"$1\",\"password\":\"$2\",\"data\":{\"display_name\":\"$3\"}}"
+          }
+          signup e2e-admin@example.com "$admin_pw" "Test Admin"
+          signup e2e-reader@example.com "$reader_pw" "Test Reader"
+          psql "$E2E_DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          update auth.users set email_confirmed_at = now()
+            where email in ('e2e-admin@example.com', 'e2e-reader@example.com');
+          insert into public.user_roles (user_id, role)
+            select id, 'admin' from auth.users where email = 'e2e-admin@example.com';
+          SQL
+          {
+            echo "E2E_ADMIN_EMAIL=e2e-admin@example.com"
+            echo "E2E_ADMIN_PASSWORD=$admin_pw"
+            echo "E2E_READER_EMAIL=e2e-reader@example.com"
+            echo "E2E_READER_PASSWORD=$reader_pw"
+          } >> "$GITHUB_ENV"
+
+      # Phase 6 analytics: a throwaway HMAC key for this run only (never reused, masked), and
+      # the test-only address header the analytics journey uses to simulate distinct visitors.
+      - name: Analytics test settings
+        run: |
+          key="$(openssl rand -hex 32)"; echo "::add-mask::$key"
+          {
+            echo "ANALYTICS_HASH_KEY=$key"
+            echo "ANALYTICS_CLIENT_IP_HEADER=x-test-client-ip"
+            echo "E2E_SERVER_LOG=$RUNNER_TEMP/next-server.log"
+          } >> "$GITHUB_ENV"
+
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Batch C suites (Chromium, with the design captures)
+        id: suite
+        continue-on-error: true
+        env:
+          DESIGN_BASELINE: "1"
+        run: >
+          npx playwright test -c playwright.auth.config.ts --project chromium
+          e2e-auth/admin-auth.spec.ts e2e-auth/autosave.spec.ts e2e-auth/manga.spec.ts
+          e2e-auth/media.spec.ts e2e-auth/protected-works.spec.ts e2e-auth/publishing.spec.ts
+          e2e-auth/search.spec.ts e2e-auth/site-pages.spec.ts
+      - name: Findings
+        if: always()
+        run: node scripts/design-review-report.mjs && cat test-results/design-review/summary.md
+      - name: Small screenshots to the log (no upload)
+        if: always()
+        run: |
+          cd test-results/design-review/baseline || exit 0
+          export NODE_PATH="$GITHUB_WORKSPACE/node_modules"
+          for shot in manga-chapter/en-light-390 manga-chapter/en-dark-390 manga-chapter/ne-dark-1440 \
+                      manga-image-pdf-pages/en-light-1440 manga-image-pdf-pages/ne-dark-390 \
+                      pdf-work/en-light-390 pdf-work/en-dark-1440 pdf-work/ne-light-820 \
+                      about/ne-light-390 about/en-dark-1440 manga-work/en-light-390; do
+            [ -f "$shot.jpg" ] || { echo "missing $shot"; continue; }
+            node -e 'const s=require("sharp");s(process.argv[1]).resize({width:720,withoutEnlargement:true}).jpeg({quality:55}).toBuffer().then(async b=>{const m=await s(b).metadata();return s(b).extract({left:0,top:0,width:m.width,height:Math.min(m.height,2400)}).toFile("/tmp/small.jpg")})' "$shot.jpg"
+            echo "BEGIN-SHOT $shot $(stat -c %s /tmp/small.jpg)"
+            base64 -w 0 /tmp/small.jpg | fold -w 6000 | sed 's/^/SHOT|/'
+            echo "END-SHOT $shot"
+          done
+      - name: Suite outcome
+        if: steps.suite.outcome == 'failure'
+        run: exit 1
