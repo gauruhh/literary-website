@@ -480,6 +480,18 @@ test.describe("long pages in the public reader", () => {
         `${name}: right edge`,
       ).toBeLessThanOrEqual(2);
       expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0);
+      // The keyboard reaches it too: the focused scroll area pans with the arrow keys.
+      await expect(scroller).toHaveAttribute("tabindex", "0");
+      await expect(scroller).toHaveAccessibleName("Page 1 of 3");
+      await scroller.evaluate((element) => {
+        element.scrollLeft = 0;
+        element.focus();
+      });
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => scroller.evaluate((element) => element.scrollLeft))
+        .toBeGreaterThan(0);
+      await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
       // Evenly scaled, nothing reflowed: text, bubble and page all scale by the zoom.
       for (const [zoom, m] of [
         [0.5, at50],

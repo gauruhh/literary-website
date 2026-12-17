@@ -513,6 +513,15 @@ export function MangaReader({
         return;
       }
       if (isTyping(event.target)) return;
+      // A zoomed page larger than the screen: with its scroll area focused, the arrow keys pan
+      // it (the browser's own scrolling) instead of turning the page.
+      if (
+        event.key.startsWith("Arrow") &&
+        event.target === scroller.current &&
+        zoomRef.current > 1
+      ) {
+        return;
+      }
       const flip = dir === "rtl";
       const keys: Record<string, (() => void) | undefined> = {
         ArrowRight: mode === "vertical" ? undefined : flip ? back : forward,
@@ -822,6 +831,11 @@ export function MangaReader({
     },
   };
 
+  // When a zoomed page is larger than the screen, its scroll area takes the keyboard focus (WCAG
+  // 2.1.1; axe scrollable-region-focusable), named by the page it shows.
+  const pannable =
+    zoom > 1 ? ({ tabIndex: 0, role: "group", "aria-label": counter } as const) : ({} as const);
+
   if (count === 0) return null;
 
   // The page turns after the page, in reading order: the next page is on the right when
@@ -1008,6 +1022,7 @@ export function MangaReader({
             className="reader-scroller"
             style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
             {...gestures}
+            {...pannable}
             data-testid="reader-viewport"
           >
             <ol
@@ -1045,6 +1060,7 @@ export function MangaReader({
                 className="reader-scroller"
                 style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
                 {...gestures}
+                {...pannable}
                 data-testid="reader-viewport"
               >
                 {/* Right to left: the earlier page of a spread is on the right (order only;
