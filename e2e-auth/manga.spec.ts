@@ -716,7 +716,10 @@ test.describe("with the admin session", () => {
     await expect(page).toHaveURL(/#p-2$/);
     await page.keyboard.press("End");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
-    await expect(reader.getByRole("button", { name: "Next page" })).toBeDisabled();
+    await expect(
+      reader.getByTestId("page-frame").getByRole("button", { name: "Next page" }),
+    ).toBeDisabled();
+    await expect(reader.getByTestId("turn-next")).toBeDisabled();
     await page.keyboard.press("Home");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
     // Right to left: the left arrow key and the left control go forward.
@@ -724,7 +727,10 @@ test.describe("with the admin session", () => {
     await unfocus();
     await page.keyboard.press("ArrowLeft");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
-    const forward = (await reader.getByRole("button", { name: "Next page" }).boundingBox())!;
+    const forward = (await reader
+      .getByTestId("page-frame")
+      .getByRole("button", { name: "Next page" })
+      .boundingBox())!;
     const pageBox = (await reader.getByTestId("manga-page").boundingBox())!;
     expect(forward.x + forward.width).toBeLessThanOrEqual(pageBox.x + 1);
     await reader.getByLabel("Reading direction").selectOption("ltr");
@@ -1244,6 +1250,43 @@ test.describe("with the admin session", () => {
     const zoomed = (await publicImage.boundingBox())!;
     expect(Math.abs(zoomed.x + zoomed.width / 2 - middle)).toBeLessThanOrEqual(2);
     await publicReader.getByRole("button", { name: /Actual size/ }).click();
+    // The same steps down to 50%: the whole image scales and stays centred.
+    await publicReader.getByRole("button", { name: "Zoom out" }).click();
+    await publicReader.getByRole("button", { name: "Zoom out" }).click();
+    await expect(publicReader).toHaveAttribute("data-zoom", "0.5");
+    const half = (await publicImage.boundingBox())!;
+    expect(Math.abs(half.width - fitted.width * 0.5)).toBeLessThanOrEqual(2);
+    expect(Math.abs(half.x + half.width / 2 - middle)).toBeLessThanOrEqual(2);
+    await publicReader.getByTestId("zoom-level").click();
+    await expect(publicReader).toHaveAttribute("data-zoom", "1");
+    // A page turn after the page shows the next page's top with the counter.
+    await publicReader.getByTestId("turn-next").click();
+    await expect(publicReader.getByTestId("page-counter")).toHaveText("Page 2 of 4");
+    const counterBox = (await publicReader.getByTestId("page-counter").boundingBox())!;
+    expect(counterBox.y).toBeGreaterThanOrEqual(0);
+    expect(counterBox.y).toBeLessThanOrEqual(view.height / 2);
+    // The PDF page at 200%: twice the size, drawn at the size shown (sharp).
+    await publicReader.getByLabel("Page", { exact: true }).selectOption({ label: "4" });
+    const pdfPage = publicReader.getByTestId("manga-pdf-page");
+    await expect(pdfPage).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+    const pdfAt100 = (await pdfPage.boundingBox())!;
+    for (let i = 0; i < 3; i += 1) {
+      await publicReader.getByRole("button", { name: "Zoom in" }).click();
+    }
+    await expect(publicReader).toHaveAttribute("data-zoom", "2");
+    await expect
+      .poll(async () => Math.round((await pdfPage.boundingBox())!.width))
+      .toBe(Math.round(pdfAt100.width * 2));
+    await expect
+      .poll(() => pdfPage.locator("canvas").evaluate((c: HTMLCanvasElement) => c.width))
+      .toBeGreaterThanOrEqual(Math.floor(pdfAt100.width * 2) - 1);
+    expect(
+      await reading.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await publicReader.getByTestId("zoom-level").click();
+    await publicReader.getByLabel("Page", { exact: true }).selectOption({ label: "1" });
     // Two pages (from 64rem): they meet in the middle, whichever way the work reads.
     await publicReader.getByLabel("Layout").selectOption("spread");
     await expect(publicReader).toHaveAttribute("data-mode", "spread");
