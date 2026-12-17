@@ -408,6 +408,31 @@ any literary content:
   - **Protected poems in the poetry list:** show the author's public description when one was
     written; never any of the poem.
   - Batch B is not accepted yet; Batch C is not authorised.
+- **P7-5 Batch B accepted by the owner (2026-12-17)** (code 51884bf, tests c95ae02, report
+  bb1c959). Firefox findings 7 and 11 stay open for Phase 8; migrations 17 and 18 stay
+  unapplied.
+- **One small change before Batch C (owner, 2026-12-17):**
+  1. **New ending order** (replaces Batch A's), on poems and other single works, the main page
+     of chaptered stories and a completed story's final chapter:
+     1. the text or chapter list, with the closing mark where it exists now;
+     2. reactions;
+     3. comments;
+     4. Read next (next and previous, and "All works in …");
+     5. more of the same form;
+     6. all of this form, and Search all works.
+
+     The chapter placement (D5) and chapter navigation are unchanged.
+  2. **Comments:**
+     - the writing box first, then the comments, newest first;
+     - the newest 3 with their replies, and the rest behind "Show all comments" with the
+       total, hidden at 3 or fewer;
+     - replies under their comment, oldest first;
+     - native HTML where possible;
+     - a reader's own new comment, reply or edit shown at once;
+     - load the newest comments, not the oldest 300, without losing a visible reply's parent.
+  3. **Limits:** work pages keep their JavaScript limit (about 532 B left); if it does not fit,
+     stop and give options. No migration, dependency, or moderation, sign-in or
+     protected-work change.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
