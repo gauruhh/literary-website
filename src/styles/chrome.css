@@ -438,15 +438,6 @@
   .type-cover-sm .type-cover-frame {
     padding: 0.25rem;
   }
-  .type-cover-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-    line-height: 1.15;
-    overflow-wrap: break-word;
-  }
-  .type-cover-title:lang(en) {
-    font-style: italic;
-  }
   .type-cover-rule {
     inline-size: 2rem;
     block-size: 1px;
@@ -464,15 +455,13 @@
     justify-items: center;
     gap: 0.75rem;
     padding: 1rem;
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
-    line-height: 1.2;
-    text-align: center;
     color: var(--muted);
-    overflow-wrap: break-word;
   }
-  .work-tile-type:lang(en) {
-    font-style: italic;
+  .work-tile-icon,
+  .type-cover-icon {
+    inline-size: 2rem;
+    block-size: 2rem;
+    opacity: 0.85;
   }
   .work-tile-type::after {
     content: "";

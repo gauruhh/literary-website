@@ -70,12 +70,35 @@ export const cardLang = (lang: string): ContentLang => (lang === "en" ? "en" : "
 
 /** The first block of the published text, as authored, split at its own line breaks. */
 export function openingLines(doc: unknown, excerpt: string | null): string[] {
-  if (excerpt && excerpt.trim()) return excerpt.split("\n");
+  if (excerpt && excerpt.trim()) return excerpt.split(/\r?\n/);
   const parsed = parseLiteraryDoc(doc);
   if (!parsed.ok) return [];
   // Captions are not the opening of a work (FR-07): images are skipped.
-  const first = docToPlainText(parsed.doc, { captions: false }).split("\n\n")[0] ?? "";
-  return first ? first.split("\n") : [];
+  return firstStanza(docToPlainText(parsed.doc, { captions: false }).split("\n"));
+}
+
+const blank = (line: string) => line.trim() === "";
+
+/**
+ * The first stanza: blank lines before it are skipped, and it ends at the next blank line (a
+ * line of only spaces counts as blank). The lines themselves are returned exactly as authored,
+ * indentation included.
+ */
+export function firstStanza(lines: readonly string[]): string[] {
+  const start = lines.findIndex((line) => !blank(line));
+  if (start < 0) return [];
+  const end = lines.findIndex((line, index) => index > start && blank(line));
+  return lines.slice(start, end < 0 ? undefined : end);
+}
+
+/**
+ * A poem's preview in the poetry list (P7-5 Batch B, owner 2026-12-17): the first one or two
+ * lines of the owner's excerpt or, without one, of the first stanza. A one-line stanza gives
+ * one line; nothing is joined, trimmed or added. A protected work's catalogue entry carries no
+ * text of the work (C7), so its preview can only come from the owner's public description.
+ */
+export function poemPreview(work: { form: LiteraryForm; opening: readonly string[] }): string[] {
+  return work.form === "poetry" ? firstStanza(work.opening).slice(0, 2) : [];
 }
 
 export function toPublication(row: CatalogueWorkRow): PublicationSummary | null {

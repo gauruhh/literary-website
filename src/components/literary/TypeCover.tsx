@@ -1,4 +1,5 @@
-import type { CollectionTone, ContentLang } from "@/lib/content/types";
+import { FORM_ICON, Icon } from "@/components/ui/Icon";
+import type { CollectionTone, LiteraryForm } from "@/lib/content/types";
 
 export type CoverTone = 1 | 2 | 3;
 
@@ -12,16 +13,15 @@ export const COVER_TONE: Record<CollectionTone, CoverTone> = {
 
 /**
  * A book-like typographic cover for a work or collection without artwork (the approved
- * specimens). Decorative: the card's title link names it. Small covers show no title.
+ * specimens). Decorative: the card's own title names it, so the cover never repeats the title
+ * (owner, 2026-12-17); a large cover carries the form's icon instead.
  */
 export function TypeCover({
-  title,
-  lang,
+  form,
   tone = 1,
   small = false,
 }: {
-  title: string;
-  lang: ContentLang;
+  form?: LiteraryForm;
   tone?: CoverTone;
   small?: boolean;
 }) {
@@ -31,11 +31,7 @@ export function TypeCover({
       className={`type-cover ${tone === 1 ? "" : `type-cover-${tone}`} ${small ? "type-cover-sm" : ""}`}
     >
       <span className="type-cover-frame">
-        {!small && (
-          <span className="type-cover-title" lang={lang}>
-            {title}
-          </span>
-        )}
+        {!small && form ? <Icon name={FORM_ICON[form]} className="type-cover-icon" /> : null}
         <span className="type-cover-rule" />
       </span>
     </span>

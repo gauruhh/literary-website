@@ -6,6 +6,7 @@ import { CardArtwork, type CardArt } from "./CardArtwork";
 import { PublicationMeta } from "./PublicationMeta";
 import { TypeCover } from "./TypeCover";
 import { VerseBlock } from "./VerseBlock";
+import { firstStanza } from "@/features/catalogue/catalogue";
 
 /**
  * The latest work of a form, as one dedicated feature (the approved catalogue specimens):
@@ -35,7 +36,7 @@ export function FeatureWork({
           {artwork ? (
             <CardArtwork art={artwork} sizes="(min-width: 48rem) 40vw, 16rem" />
           ) : (
-            <TypeCover title={work.title} lang={work.lang} tone={2} />
+            <TypeCover form={work.form} tone={2} />
           )}
         </div>
       ) : null}
@@ -47,7 +48,7 @@ export function FeatureWork({
         {work.form === "poetry" && !work.isProtected && work.opening.length > 0 ? (
           <VerseBlock
             lang={work.lang}
-            stanzas={[work.opening.slice(0, 4)]}
+            stanzas={[firstStanza(work.opening).slice(0, 4)]}
             className="feature-desc"
           />
         ) : work.opening.length > 0 ? (

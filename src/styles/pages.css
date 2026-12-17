@@ -276,6 +276,14 @@
   .index-row .card-meta {
     grid-column: 2;
   }
+  /* A poem's first lines (P7-5 Batch B): verse as authored, under the title, quieter. */
+  .index-preview {
+    grid-column: 2;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
   .index-row .card-arrow {
     grid-column: 3;
     grid-row: 1;
@@ -293,6 +301,54 @@
     }
     .index-row .card-arrow {
       grid-column: 4;
+    }
+  }
+
+  /* ── Collection or series page (P7-5 Batch B: the approved specimen's opening) ──────── */
+
+  .collection-landing {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 2.5rem 2rem;
+    border-block-end: 1px solid var(--rule-strong);
+  }
+  .collection-cover {
+    inline-size: min(55%, 12rem);
+  }
+  .collection-cover img {
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 22rem;
+    object-fit: contain;
+  }
+  .collection-info {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+  .collection-title {
+    font-size: var(--fs-work-title);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  .collection-desc {
+    max-inline-size: 38rem;
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+  .collection-works {
+    padding-block: 1.5rem 3rem;
+  }
+  @media (min-width: 48rem) {
+    .collection-landing {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: 2.5rem;
+      padding-block-start: 3.5rem;
+    }
+    .collection-cover {
+      inline-size: 100%;
     }
   }
 
@@ -751,6 +807,61 @@
   .chips-quiet {
     margin-block-start: 0.5rem;
   }
+  /*
+   * Search filters (P7-5 Batch B): each group is one row that scrolls sideways when it does not
+   * fit (only the row, never the page). The hint that there is more: the cut-off chip, and a
+   * fade at the edge where more chips wait. Without scroll-driven animations the fade stays at
+   * the end, over the row's end padding, where it hides nothing.
+   */
+  .filter-row {
+    --fade-start: 0rem;
+    --fade-end: 2rem;
+    flex-wrap: nowrap;
+    padding: 0.25rem 2rem 0.25rem 0.125rem;
+    margin-inline-start: -0.125rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 2rem;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--fade-start),
+      black calc(100% - var(--fade-end)),
+      transparent
+    );
+  }
+  .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-row li {
+    flex: none;
+  }
+  .filter-row a {
+    white-space: nowrap;
+  }
+  @supports (animation-timeline: scroll()) {
+    .filter-row {
+      animation: filter-row-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  @keyframes filter-row-fade {
+    0% {
+      --fade-start: 0rem;
+      --fade-end: 2rem;
+    }
+    8% {
+      --fade-start: 2rem;
+    }
+    92% {
+      --fade-end: 2rem;
+    }
+    100% {
+      --fade-start: 2rem;
+      --fade-end: 0rem;
+    }
+  }
   .chips-quiet a {
     background: transparent;
     border: 1px solid var(--rule-strong);
@@ -836,4 +947,16 @@
     font-size: 1.5rem;
     color: var(--ink);
   }
+}
+
+/* The search filter rows' fade (P7-5 Batch B) animates these. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0rem;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 2rem;
 }

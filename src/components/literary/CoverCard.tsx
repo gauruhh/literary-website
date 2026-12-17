@@ -28,7 +28,7 @@ export function CoverCard({
         {artwork ? (
           <CardArtwork art={artwork} />
         ) : (
-          <TypeCover title={work.title} lang={work.lang} tone={work.lang === "ne" ? 2 : 1} />
+          <TypeCover form={work.form} tone={work.lang === "ne" ? 2 : 1} />
         )}
       </div>
       <Heading lang={work.lang} className="card-title">

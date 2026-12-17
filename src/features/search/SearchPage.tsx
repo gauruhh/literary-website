@@ -17,6 +17,7 @@ import {
   type SearchFilters,
 } from "./filters";
 import { SEARCH_LIMITS, parseQuery } from "./match";
+import { KeepFilterInView } from "./KeepFilterInView";
 import { getSearchIndex } from "./queries";
 import { runSearch, type SearchResults } from "./results";
 
@@ -94,7 +95,13 @@ export async function SearchView({
             {t("submit")}
           </button>
         </form>
-        <ul className="chips" aria-label={t("show")} data-testid="search-show">
+        {/* Phones: each group is one row that scrolls sideways (P7-5 Batch B). */}
+        <ul
+          className="chips filter-row"
+          aria-label={t("show")}
+          data-testid="search-show"
+          data-filter-row
+        >
           {SHOW_VALUES.map((value) => (
             <li key={value}>
               <Link
@@ -106,7 +113,12 @@ export async function SearchView({
             </li>
           ))}
         </ul>
-        <ul className="chips chips-quiet" aria-label={t("language")} data-testid="search-lang">
+        <ul
+          className="chips chips-quiet filter-row"
+          aria-label={t("language")}
+          data-testid="search-lang"
+          data-filter-row
+        >
           {LANG_VALUES.map((value) => (
             <li key={value}>
               <Link
@@ -119,6 +131,7 @@ export async function SearchView({
             </li>
           ))}
         </ul>
+        <KeepFilterInView current={`${filters.show} ${filters.lang}`} />
         <details className="search-tips">
           <summary>
             <Icon name="info" className="site-icon" />

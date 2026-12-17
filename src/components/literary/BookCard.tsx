@@ -19,7 +19,7 @@ export function BookCard({ work, art }: { work: PublicationSummary; art?: CardAr
           <CardArtwork art={artwork} sizes="4.5rem" />
         </div>
       ) : (
-        <TypeCover title={work.title} lang={work.lang} tone={work.lang === "ne" ? 2 : 1} small />
+        <TypeCover tone={work.lang === "ne" ? 2 : 1} small />
       )}
       <div className="min-w-0">
         <FormIndicator form={work.form} />

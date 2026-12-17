@@ -209,7 +209,18 @@ export type PublishedCollection = {
   lang: ReadingLang;
   title: string;
   description: string | null;
-  works: { slug: string; title: string; kind: string; lang: ReadingLang }[];
+  /** The collection's own cover (an original's id), when the author set one. */
+  coverId: string | null;
+  /**
+   * Every listed entry in the author's order, by work id. Published works only (RLS shows an
+   * entry only when its work is published, protected or not); a protected work's row is not
+   * readable here (C7), so its embed is empty and `work` is null: the page fills it from the
+   * catalogue's allow-listed fields.
+   */
+  entries: {
+    id: string;
+    work: { slug: string; title: string; kind: string; lang: ReadingLang } | null;
+  }[];
 };
 
 export async function getPublishedCollection(slug: string): Promise<PublishedCollection | null> {
@@ -221,7 +232,7 @@ export async function getPublishedCollection(slug: string): Promise<PublishedCol
   const { data, error } = await createSupabasePublicClient()
     .from("collections")
     .select(
-      "id, slug, kind, lang, title, description, collection_items(position, works(id, slug, title, kind, lang))",
+      "id, slug, kind, lang, title, description, cover_media_id, collection_items(position, work_id, works(id, slug, title, kind, lang))",
     )
     .eq("slug", slug)
     .order("position", { referencedTable: "collection_items", ascending: true })
@@ -230,13 +241,18 @@ export async function getPublishedCollection(slug: string): Promise<PublishedCol
   if (!data) return null;
   cacheTag(cacheTags.collection(data.id));
 
-  const works: PublishedCollection["works"] = [];
+  const entries: PublishedCollection["entries"] = [];
   for (const item of data.collection_items) {
+    cacheTag(cacheTags.work(item.work_id));
     const work = item.works;
-    // RLS hides entries whose work isn't public; the embedded work is checked again here.
-    if (!work || !work.title) continue;
-    cacheTag(cacheTags.work(work.id));
-    works.push({ slug: work.slug, title: work.title, kind: work.kind, lang: work.lang });
+    entries.push({
+      id: item.work_id,
+      // RLS hides a protected work's row; the embedded work is checked again here.
+      work:
+        work && work.title
+          ? { slug: work.slug, title: work.title, kind: work.kind, lang: work.lang }
+          : null,
+    });
   }
   return {
     id: data.id,
@@ -245,8 +261,46 @@ export async function getPublishedCollection(slug: string): Promise<PublishedCol
     lang: data.lang,
     title: data.title,
     description: data.description,
-    works,
+    coverId: data.cover_media_id,
+    entries,
   };
+}
+
+/**
+ * The served copies of a public collection's cover (P7-5 Batch B), smallest first. No
+ * migration: the media policy (migration 16, `is_media_public`) already lets anyone read the
+ * derived copies of a public collection's cover, and `/media/<id>` checks that again on every
+ * request. Only derived WebP copies; never the original, paths or file names. A failure throws
+ * (never cached) and the page shows the typographic cover.
+ */
+export async function getCollectionCover(
+  collectionId: string,
+  coverId: string,
+): Promise<WorkMedia["cover"]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.catalogue);
+  cacheTag(cacheTags.collection(collectionId));
+  const { data, error } = await createSupabasePublicClient()
+    .from("media")
+    .select("id, width, height, alt_text_ne, alt_text_en")
+    .eq("original_id", coverId)
+    .eq("role", "variant")
+    .eq("kind", "image")
+    .order("width", { ascending: true });
+  if (error) throw new Error("Could not load the collection's cover");
+  return (data ?? []).flatMap((row) =>
+    row.width && row.height
+      ? [
+          {
+            id: row.id,
+            w: row.width,
+            h: row.height,
+            alt: { ne: row.alt_text_ne ?? "", en: row.alt_text_en ?? "" },
+          },
+        ]
+      : [],
+  );
 }
 
 export type CollectionNeighbours = {
