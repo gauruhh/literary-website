@@ -315,12 +315,6 @@
   .collection-cover {
     inline-size: min(55%, 12rem);
   }
-  .collection-cover img {
-    inline-size: 100%;
-    block-size: auto;
-    max-block-size: 22rem;
-    object-fit: contain;
-  }
   .collection-info {
     display: grid;
     align-content: center;

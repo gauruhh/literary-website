@@ -3,7 +3,6 @@ import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
-import { CardArtwork } from "@/components/literary/CardArtwork";
 import { IndexRow } from "@/components/literary/IndexRow";
 import { SectionHead } from "@/components/literary/SectionHead";
 import { COVER_TONE, TypeCover } from "@/components/literary/TypeCover";
@@ -13,18 +12,22 @@ import {
   collectionLook,
   startReadingHref,
 } from "@/features/catalogue/collection-page";
-import { cardArtFrom } from "@/features/catalogue/covers";
 import { getCatalogue } from "@/features/catalogue/queries";
-import { getCollectionCover, getPublishedCollection } from "@/features/reading/queries";
+import { getPublishedCollection } from "@/features/reading/queries";
 import { textLang } from "@/features/reading/WorkText";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /*
- * Public page of a collection or series (Phase 3 M4; opening from P7-5 Batch B): the cover
- * (the author's, else a typographic one), the author's description when there is one, the
+ * Public page of a collection or series (Phase 3 M4; opening from P7-5 Batch B): a typographic
+ * cover in the collection's tone, the author's description when there is one, the
  * number of works, Start reading, and the works in the author's order. An entry appears only
  * when both the collection and the work are published (RLS); a protected work shows only its
  * catalogue fields and the lock (C7). Server-rendered: no script beyond the analytics beacon.
+ *
+ * The author's own collection cover is not shown: visitors cannot look up a cover's served
+ * copies without a new database function (the media table's original_id is not readable by
+ * visitors, migration 7), and Author Studio cannot set one yet. Options are with the owner
+ * (P7-5 Batch B report).
  */
 export const instant = false;
 
@@ -63,9 +66,6 @@ export default async function CollectionPage({ params }: Props) {
   const entries = collectionEntries(collection.entries, catalogue);
   const start = startReadingHref(entries);
   const { tone } = collectionLook(collection.id, catalogue);
-  const cover = collection.coverId
-    ? cardArtFrom(await getCollectionCover(collection.id, collection.coverId).catch(() => []))
-    : undefined;
   const lang = textLang(collection.lang);
 
   return (
@@ -73,11 +73,7 @@ export default async function CollectionPage({ params }: Props) {
       <AnalyticsBeacon kind="collection" locale={locale} collection={collection.id} />
       <header className="collection-landing">
         <div className="collection-cover" data-testid="collection-cover">
-          {cover ? (
-            <CardArtwork art={cover} sizes="(min-width: 48rem) 16rem, 50vw" />
-          ) : (
-            <TypeCover tone={COVER_TONE[tone]} />
-          )}
+          <TypeCover tone={COVER_TONE[tone]} />
         </div>
         <div className="collection-info">
           <p className="card-kicker">{kinds(collection.kind)}</p>
