@@ -190,6 +190,10 @@ test("set up: placeholder poems with openings, protected poems and collections",
     lang: "en",
   });
   insertCollection(plain, "collection", [poems.mixed, poems.long], { lang: "ne" });
+  // A card with a cover: the same shared placeholder image as one poem's cover.
+  sql(
+    `update public.works set cover_media_id = ${quote(shared)}::uuid where id = ${quote(poems.indent.id)}`,
+  );
   insertCollection(empty, "collection", [poems.draft]);
   insertCollection(lockedOnly, "collection", [poems.locked]);
 
@@ -398,10 +402,18 @@ test("cards: no title shown twice, with or without a cover; links named by the t
       await expect(card.locator(".card-title").getByRole("link")).toHaveAccessibleName(title);
     }
   }
-  // Both kinds are present: a card with its cover (media.spec) and one without.
+  // Both kinds: a poem with a cover (set up above) and one without, each titled once.
   await page.goto("/en/latest");
-  await expect(page.getByTestId("work-tile").locator("img").first()).toBeAttached();
-  await expect(page.getByTestId("work-tile").locator(".work-tile-type").first()).toBeAttached();
+  const withCover = page.getByTestId("work-tile").filter({ hasText: poems.indent.title });
+  const without = page.getByTestId("work-tile").filter({ hasText: poems.oneLine.title });
+  await expect(withCover.locator("img")).toHaveAttribute("src", /^\/media\/[0-9a-f-]{36}$/);
+  await expect(withCover.locator("img")).toHaveAttribute("alt", "");
+  await expect(without.locator("img")).toHaveCount(0);
+  await expect(without.locator(".work-tile-icon")).toHaveCount(1);
+  for (const tile of [withCover, without]) {
+    const title = (await tile.locator(".card-title").innerText()).trim();
+    expect((await tile.innerText()).split(title).length - 1).toBe(1);
+  }
 });
 
 /** The selected filter of a row is fully in view, inside its row and on screen. */
