@@ -533,10 +533,9 @@
   .reader-options[data-open="true"] {
     display: flex;
   }
+  /* From 48rem the toggle is hidden (md:hidden, which outranks this layer) and every setting
+     is inline. */
   @media (min-width: 48rem) {
-    .reader-options-toggle {
-      display: none;
-    }
     .reader-options,
     .reader-options[data-open="true"] {
       display: contents;

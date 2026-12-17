@@ -838,7 +838,8 @@ test.describe("with the admin session", () => {
     // P7-5 Batch C, phone: the page selector and "Reading options" in one row; the other
     // settings open below it (keyboard too) and every function still works; touch swipes.
     await reading.setViewportSize({ width: 390, height: 844 });
-    await reading.goto(`/en/works/${work.slug}/four`);
+    // This visitor read page 3 above; the reader would rightly reopen there.
+    await reading.goto(`/en/works/${work.slug}/four#p-1`);
     const phone = reading.getByTestId("manga-reader");
     await expect(phone.getByTestId("manga-page")).toContainText("Placeholder page 1");
     const toggle = phone.getByRole("button", { name: "Reading options" });

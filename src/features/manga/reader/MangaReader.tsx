@@ -495,7 +495,7 @@ export function MangaReader({
         </div>
         <button
           type="button"
-          className={`reader-options-toggle ${button}`}
+          className={`reader-options-toggle ${button} md:hidden`}
           aria-expanded={optionsOpen}
           aria-controls={`${uid}-options`}
           onClick={() => setOptionsOpen((open) => !open)}
