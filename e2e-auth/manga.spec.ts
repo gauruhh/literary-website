@@ -831,10 +831,16 @@ test.describe("with the admin session", () => {
         sql(`select status from public.work_sections where id = ${quote(chapters.four!)}`),
       )
       .toBe("draft");
+    // A new visitor (its own connections): the earlier visitor's pooled connection has been
+    // idle since the measurement, and Node closes an idle connection after 6 s (5 s keep-alive
+    // plus 1 s buffer). Reusing it at that moment reset it (Admin auth 49960576415, idle
+    // 5,993.8 ms). The check itself is unchanged: every page file must answer 404.
+    const after = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     for (const id of [...trees, d.doc.style]) {
-      expect(await visitorStatus(id)).toBe(404);
+      expect((await after.request.get(`/media/${id}`)).status()).toBe(404);
       expect(await direct(id)).toBeGreaterThanOrEqual(400);
     }
+    await after.close();
     await reading.goto(`/en/works/${work.slug}/four`);
     await expect(reading.getByTestId("manga-reader")).toHaveCount(0);
     // The administrator still previews the draft.
