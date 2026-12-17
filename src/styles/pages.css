@@ -89,6 +89,14 @@
     inline-size: 1.15rem;
     block-size: 1.15rem;
   }
+  /* About (P7-5 Batch C): a placeholder is marked as one until the owner's text exists. */
+  .about-placeholder {
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--rule);
+    border-radius: 0.5rem;
+    color: var(--muted);
+    font-style: normal;
+  }
   .empty-state {
     padding-block: 1rem;
     color: var(--muted);

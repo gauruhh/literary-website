@@ -191,6 +191,7 @@
   },
   "MangaReader": {
     "region": "Manga reader",
+    "regionPdf": "PDF reader",
     "previous": "Previous page",
     "next": "Next page",
     "counter": "Page {page} of {total}",
@@ -212,6 +213,7 @@
     "zoomReset": "Actual size",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
+    "options": "Reading options",
     "loading": "Loading the page…",
     "failed": "This page could not be shown."
   },
@@ -396,5 +398,13 @@
     "empty": "Nothing has been published yet.",
     "emptyForm": "Nothing has been published in this form yet.",
     "showAll": "Show all works"
+  },
+  "About": {
+    "title": "About",
+    "notice": "This page is a placeholder. The author's own text will replace it.",
+    "authorHeading": "The author",
+    "authorPlaceholder": "[Placeholder: the author's introduction will appear here.]",
+    "siteHeading": "This site",
+    "sitePlaceholder": "[Placeholder: a note about this site will appear here.]"
   }
 }
