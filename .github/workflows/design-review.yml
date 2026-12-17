@@ -153,7 +153,7 @@ jobs:
       - name: Select the review batch's screenshots
         if: always()
         env:
-          BATCH_SHOTS: poem story chapter essay figure-and-translation translation-partner reading-poem-series reading-final-chapter reading-guest-prompt
+          BATCH_SHOTS: browse-poetry-previews browse-collection-cover browse-collection-plain browse-collection-empty browse-search-selected series poetry stories manga-catalogue latest home-final search-filtered search-no-results empty-search
         run: |
           for name in $BATCH_SHOTS; do
             for file in test-results/design-review/baseline/"$name"/*-390.jpg test-results/design-review/baseline/"$name"/*-1440.jpg; do
