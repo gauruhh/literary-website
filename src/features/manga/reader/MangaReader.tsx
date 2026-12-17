@@ -264,6 +264,8 @@ export function MangaReader({
   const [fullscreen, setFullscreen] = useState(false);
   /** The backup for full screen: the reader fills the browser window. */
   const [windowFill, setWindowFill] = useState(false);
+  /** The reader's height when it began to fill the window: its place in the page is kept. */
+  const [fillSpace, setFillSpace] = useState(0);
   const expanded = fullscreen || windowFill;
   const fullscreenWait = useRef<number | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -595,7 +597,9 @@ export function MangaReader({
     const fallBack = () => {
       if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
       fullscreenWait.current = null;
-      if (document.fullscreenElement !== element) setWindowFill(true);
+      if (document.fullscreenElement === element) return;
+      setFillSpace(element.getBoundingClientRect().height);
+      setWindowFill(true);
     };
     if (typeof element.requestFullscreen !== "function" || document.fullscreenEnabled === false) {
       fallBack();
@@ -863,209 +867,216 @@ export function MangaReader({
     );
 
   return (
-    <section
-      ref={root}
-      aria-label={labels.region}
-      className={`manga-reader space-y-3 bg-paper text-ink ${fullscreen ? "overflow-auto p-4" : ""} ${windowFill ? "reader-window" : ""}`}
-      data-testid="manga-reader"
-      data-expanded={fullscreen ? "fullscreen" : windowFill ? "window" : undefined}
-      data-mode={spread ? "spread" : mode === "spread" ? "single" : mode}
-      data-dir={dir}
-      data-theme={shownTheme}
-      data-theme-choice={theme}
-      data-zoom={zoom}
-    >
-      {/* P7-5 Batch C: one compact row. On narrow screens the page selector stays in view and
+    <>
+      {/* While the reader fills the window, this keeps its place, so the page behind does not
+          move. */}
+      {windowFill ? (
+        <div aria-hidden="true" style={{ height: `${fillSpace}px` }} data-testid="reader-space" />
+      ) : null}
+      <section
+        ref={root}
+        aria-label={labels.region}
+        className={`manga-reader space-y-3 bg-paper text-ink ${fullscreen ? "overflow-auto p-4" : ""} ${windowFill ? "reader-window" : ""}`}
+        data-testid="manga-reader"
+        data-expanded={fullscreen ? "fullscreen" : windowFill ? "window" : undefined}
+        data-mode={spread ? "spread" : mode === "spread" ? "single" : mode}
+        data-dir={dir}
+        data-theme={shownTheme}
+        data-theme-choice={theme}
+        data-zoom={zoom}
+      >
+        {/* P7-5 Batch C: one compact row. On narrow screens the page selector stays in view and
           the other settings sit behind "Reading options"; from 48rem everything is inline. */}
-      <div className="reader-toolbar" data-testid="reader-toolbar">
-        <div className="reader-field">
-          <label htmlFor={`${uid}-goTo`}>{labels.goTo}</label>
-          <select
-            id={`${uid}-goTo`}
-            className={control}
-            value={first}
-            onChange={(e) => go(Number(e.target.value))}
+        <div className="reader-toolbar" data-testid="reader-toolbar">
+          <div className="reader-field">
+            <label htmlFor={`${uid}-goTo`}>{labels.goTo}</label>
+            <select
+              id={`${uid}-goTo`}
+              className={control}
+              value={first}
+              onChange={(e) => go(Number(e.target.value))}
+            >
+              {pages.map((page, i) => (
+                <option key={page.id} value={i}>
+                  {digits(i + 1)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            className={`reader-options-toggle ${button} md:hidden`}
+            aria-expanded={optionsOpen}
+            aria-controls={`${uid}-options`}
+            onClick={() => setOptionsOpen((open) => !open)}
+            data-testid="reader-options-toggle"
           >
-            {pages.map((page, i) => (
-              <option key={page.id} value={i}>
-                {digits(i + 1)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="button"
-          className={`reader-options-toggle ${button} md:hidden`}
-          aria-expanded={optionsOpen}
-          aria-controls={`${uid}-options`}
-          onClick={() => setOptionsOpen((open) => !open)}
-          data-testid="reader-options-toggle"
-        >
-          <Glyph d={sliders} />
-          {labels.options}
-        </button>
-        <div
-          id={`${uid}-options`}
-          className="reader-options"
-          data-open={optionsOpen ? "true" : "false"}
-          data-testid="reader-options"
-        >
-          <div className="reader-field">
-            <label htmlFor={`${uid}-layout`}>{labels.layout}</label>
-            <select
-              id={`${uid}-layout`}
-              className={control}
-              value={mode}
-              onChange={(e) => setMode(e.target.value as Mode)}
-            >
-              <option value="single">{labels.single}</option>
-              <option value="spread">{labels.spread}</option>
-              <option value="vertical">{labels.vertical}</option>
-            </select>
-          </div>
-          <div className="reader-field">
-            <label htmlFor={`${uid}-direction`}>{labels.direction}</label>
-            <select
-              id={`${uid}-direction`}
-              className={control}
-              value={dir}
-              onChange={(e) => {
-                setDir(e.target.value as Dir);
-                setDirChosen(true);
-              }}
-            >
-              <option value="ltr">{labels.ltr}</option>
-              <option value="rtl">{labels.rtl}</option>
-            </select>
-          </div>
-          <div className="reader-field">
-            <label htmlFor={`${uid}-theme`}>{labels.theme}</label>
-            <select
-              id={`${uid}-theme`}
-              className={control}
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeChoice)}
-            >
-              <option value="system">{labels.themeSystem}</option>
-              <option value="light">{labels.themeLight}</option>
-              <option value="dark">{labels.themeDark}</option>
-            </select>
-          </div>
-          <div className="flex gap-1">
-            <button
-              type="button"
-              className={button}
-              aria-label={labels.zoomOut}
-              disabled={zoom <= ZOOM_MIN}
-              onClick={() => zoomBy(-1)}
-            >
-              {/* System font: in Lora this glyph fetched two extra font files (Phase 4 R6). */}
-              <span aria-hidden="true" className="font-sans">
-                −
-              </span>
-            </button>
-            <button
-              type="button"
-              className={button}
-              // The name starts with the visible text (WCAG 2.5.3, label in name).
-              aria-label={`${digits(Math.round(zoom * 100))}%, ${labels.zoomReset}`}
-              disabled={zoom === 1}
-              onClick={() => zoomTo(1)}
-              data-testid="zoom-level"
-            >
-              {digits(Math.round(zoom * 100))}%
-            </button>
-            <button
-              type="button"
-              className={button}
-              aria-label={labels.zoomIn}
-              disabled={zoom >= ZOOM_MAX}
-              onClick={() => zoomBy(1)}
-            >
-              <span aria-hidden="true">+</span>
-            </button>
-          </div>
-          <button type="button" className={button} onClick={toggleFullscreen}>
-            <Glyph d={expand} />
-            {expanded ? labels.exitFullscreen : labels.fullscreen}
+            <Glyph d={sliders} />
+            {labels.options}
           </button>
-        </div>
-      </div>
-
-      {mode === "vertical" ? (
-        <div
-          ref={scroller}
-          className="reader-scroller"
-          style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
-          {...gestures}
-          data-testid="reader-viewport"
-        >
-          <ol
-            ref={stage as React.RefObject<HTMLOListElement>}
-            className="reader-stage reader-stage-column"
-            data-testid="reader-pages"
-            data-measured={room.width ? "" : undefined}
-            lang={lang}
+          <div
+            id={`${uid}-options`}
+            className="reader-options"
+            data-open={optionsOpen ? "true" : "false"}
+            data-testid="reader-options"
           >
-            {pages.map((_, i) => (
-              <li key={pages[i]!.id}>
-                {pageBox(i, { id: `${scope}-p-${i + 1}`, className: "scroll-mt-4" })}
-              </li>
-            ))}
-          </ol>
-          {chapterTurn ? (
-            <div className="reader-turns" data-testid="reader-turns">
-              {chapterTurn}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <PageFrame
-            index={first}
-            count={count}
-            previous={{ onClick: back, disabled: first <= 0 }}
-            next={{ onClick: forward, disabled: atLast }}
-            labels={{ previous: labels.previous, next: labels.next, counter }}
-            dir={dir}
-          >
-            {/* Only the pages scroll sideways, so the arrows beside them stay in view. */}
-            <div
-              ref={scroller}
-              className="reader-scroller"
-              style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
-              {...gestures}
-              data-testid="reader-viewport"
-            >
-              {/* Right to left: the earlier page of a spread is on the right (order only;
-                  the text inside keeps its own direction). */}
-              <div
-                ref={stage as React.RefObject<HTMLDivElement>}
-                className={`reader-stage ${spread && dir === "rtl" ? "flex-row-reverse" : ""}`}
-                data-testid="reader-pages"
-                data-measured={room.width ? "" : undefined}
-                lang={lang}
+            <div className="reader-field">
+              <label htmlFor={`${uid}-layout`}>{labels.layout}</label>
+              <select
+                id={`${uid}-layout`}
+                className={control}
+                value={mode}
+                onChange={(e) => setMode(e.target.value as Mode)}
               >
-                {pageBox(first)}
-                {spread && first + 1 < count ? pageBox(first + 1) : null}
-              </div>
+                <option value="single">{labels.single}</option>
+                <option value="spread">{labels.spread}</option>
+                <option value="vertical">{labels.vertical}</option>
+              </select>
             </div>
-          </PageFrame>
-          <div className="reader-turns" data-testid="reader-turns">
-            {dir === "rtl" ? (
-              <>
-                {nextTurn}
-                {previousTurn}
-              </>
-            ) : (
-              <>
-                {previousTurn}
-                {nextTurn}
-              </>
-            )}
+            <div className="reader-field">
+              <label htmlFor={`${uid}-direction`}>{labels.direction}</label>
+              <select
+                id={`${uid}-direction`}
+                className={control}
+                value={dir}
+                onChange={(e) => {
+                  setDir(e.target.value as Dir);
+                  setDirChosen(true);
+                }}
+              >
+                <option value="ltr">{labels.ltr}</option>
+                <option value="rtl">{labels.rtl}</option>
+              </select>
+            </div>
+            <div className="reader-field">
+              <label htmlFor={`${uid}-theme`}>{labels.theme}</label>
+              <select
+                id={`${uid}-theme`}
+                className={control}
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as ThemeChoice)}
+              >
+                <option value="system">{labels.themeSystem}</option>
+                <option value="light">{labels.themeLight}</option>
+                <option value="dark">{labels.themeDark}</option>
+              </select>
+            </div>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                className={button}
+                aria-label={labels.zoomOut}
+                disabled={zoom <= ZOOM_MIN}
+                onClick={() => zoomBy(-1)}
+              >
+                {/* System font: in Lora this glyph fetched two extra font files (Phase 4 R6). */}
+                <span aria-hidden="true" className="font-sans">
+                  −
+                </span>
+              </button>
+              <button
+                type="button"
+                className={button}
+                // The name starts with the visible text (WCAG 2.5.3, label in name).
+                aria-label={`${digits(Math.round(zoom * 100))}%, ${labels.zoomReset}`}
+                disabled={zoom === 1}
+                onClick={() => zoomTo(1)}
+                data-testid="zoom-level"
+              >
+                {digits(Math.round(zoom * 100))}%
+              </button>
+              <button
+                type="button"
+                className={button}
+                aria-label={labels.zoomIn}
+                disabled={zoom >= ZOOM_MAX}
+                onClick={() => zoomBy(1)}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+            </div>
+            <button type="button" className={button} onClick={toggleFullscreen}>
+              <Glyph d={expand} />
+              {expanded ? labels.exitFullscreen : labels.fullscreen}
+            </button>
           </div>
-        </>
-      )}
-    </section>
+        </div>
+
+        {mode === "vertical" ? (
+          <div
+            ref={scroller}
+            className="reader-scroller"
+            style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
+            {...gestures}
+            data-testid="reader-viewport"
+          >
+            <ol
+              ref={stage as React.RefObject<HTMLOListElement>}
+              className="reader-stage reader-stage-column"
+              data-testid="reader-pages"
+              data-measured={room.width ? "" : undefined}
+              lang={lang}
+            >
+              {pages.map((_, i) => (
+                <li key={pages[i]!.id}>
+                  {pageBox(i, { id: `${scope}-p-${i + 1}`, className: "scroll-mt-4" })}
+                </li>
+              ))}
+            </ol>
+            {chapterTurn ? (
+              <div className="reader-turns" data-testid="reader-turns">
+                {chapterTurn}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <PageFrame
+              index={first}
+              count={count}
+              previous={{ onClick: back, disabled: first <= 0 }}
+              next={{ onClick: forward, disabled: atLast }}
+              labels={{ previous: labels.previous, next: labels.next, counter }}
+              dir={dir}
+            >
+              {/* Only the pages scroll sideways, so the arrows beside them stay in view. */}
+              <div
+                ref={scroller}
+                className="reader-scroller"
+                style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
+                {...gestures}
+                data-testid="reader-viewport"
+              >
+                {/* Right to left: the earlier page of a spread is on the right (order only;
+                  the text inside keeps its own direction). */}
+                <div
+                  ref={stage as React.RefObject<HTMLDivElement>}
+                  className={`reader-stage ${spread && dir === "rtl" ? "flex-row-reverse" : ""}`}
+                  data-testid="reader-pages"
+                  data-measured={room.width ? "" : undefined}
+                  lang={lang}
+                >
+                  {pageBox(first)}
+                  {spread && first + 1 < count ? pageBox(first + 1) : null}
+                </div>
+              </div>
+            </PageFrame>
+            <div className="reader-turns" data-testid="reader-turns">
+              {dir === "rtl" ? (
+                <>
+                  {nextTurn}
+                  {previousTurn}
+                </>
+              ) : (
+                <>
+                  {previousTurn}
+                  {nextTurn}
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    </>
   );
 }
