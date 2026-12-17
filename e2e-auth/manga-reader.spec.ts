@@ -101,10 +101,16 @@ async function visit(
   }
   const page = await context.newPage();
   await page.goto(path);
-  const reader = page.getByTestId("manga-reader");
+  const reader = liveReader(page);
   await ready(reader);
   return { context, page, reader };
 }
+
+/**
+ * The reader on screen. After a move to another chapter within the site, Next keeps the
+ * previous page hidden in the document (for going back), with its own reader.
+ */
+const liveReader = (page: Page) => page.getByTestId("manga-reader").filter({ visible: true });
 
 async function ready(reader: Locator) {
   await expect(reader.getByTestId("manga-page").first()).toContainText("Placeholder tall page");
@@ -547,10 +553,8 @@ test.describe("long pages in the public reader", () => {
     await onward.click();
     // The next chapter opens at its first page.
     await expect(page).toHaveURL(new RegExp(`/en/works/${work.slug}/tall-b#p-1$`));
-    await expect(page.getByTestId("manga-reader").getByTestId("page-counter")).toHaveText(
-      "Page 1 of 3",
-    );
-    await ready(page.getByTestId("manga-reader"));
+    await expect(liveReader(page).getByTestId("page-counter")).toHaveText("Page 1 of 3");
+    await ready(liveReader(page));
     await context.close();
     // The last chapter: no way on after its last page.
     const last = await visit(browser, `/en/works/${work.slug}/tall-b#p-3`, DESKTOP);
@@ -603,7 +607,7 @@ test.describe("full screen and opening chapters", () => {
         if (script) await context.addInitScript({ content: script });
         const page = await context.newPage();
         await page.goto(chapterA());
-        const reader = page.getByTestId("manga-reader");
+        const reader = liveReader(page);
         await ready(reader);
         // A page, a zoom and a theme to keep.
         await reader.getByTestId("turn-next").scrollIntoViewIfNeeded();
@@ -683,14 +687,14 @@ test.describe("full screen and opening chapters", () => {
     browser,
   }) => {
     const { context, page, reader } = await visit(browser, chapterA(), DESKTOP);
-    const counter = () => page.getByTestId("manga-reader").getByTestId("page-counter");
+    const counter = () => liveReader(page).getByTestId("page-counter");
     // Finish chapter 1, then chapter 2 through the way on after the last page.
     await page.keyboard.press("End");
     await expect(counter()).toHaveText("Page 3 of 3");
     await reader.getByTestId("turn-chapter").click();
     await expect(page).toHaveURL(new RegExp(`/tall-b#p-1$`));
     await expect(counter()).toHaveText("Page 1 of 3");
-    await ready(page.getByTestId("manga-reader"));
+    await ready(liveReader(page));
     await page.keyboard.press("End");
     await expect(counter()).toHaveText("Page 3 of 3");
     // Chapter 1, already finished, through Previous chapter: page 1.
@@ -699,7 +703,7 @@ test.describe("full screen and opening chapters", () => {
     await expect(counter()).toHaveText("Page 1 of 3");
     // Unfinished: chapter 1 left at page 2 keeps its place from the chapter list, from
     // Continue reading and after a refresh.
-    await ready(page.getByTestId("manga-reader"));
+    await ready(liveReader(page));
     await page.keyboard.press("ArrowRight");
     await expect(counter()).toHaveText("Page 2 of 3");
     const workPage = `/en/works/${work.slug}`;
@@ -731,7 +735,7 @@ test.describe("with the admin session", () => {
 
   test("the Author Studio preview reads long pages the same way", async ({ page }) => {
     await page.goto(`/admin/works/${work.id}/chapters/${chapters["tall-a"]}/preview#p-1`);
-    const reader = page.getByTestId("manga-reader");
+    const reader = liveReader(page);
     await ready(reader);
     await arrowsReachable(page, reader, "preview");
     await reader.getByTestId("turn-next").scrollIntoViewIfNeeded();
