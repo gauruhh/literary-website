@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
 import { docToPlainText, parseLiteraryDoc } from "../src/lib/content/doc/model";
 import { adminNav, env, pastePlainText, quote, signInWithCode, sql } from "./support";
@@ -192,7 +192,15 @@ test.describe("with the admin session", () => {
     context,
   }) => {
     await openWork(page);
+    // A crashed tab sends nothing. Save requests are refused for the whole browser context from
+    // the moment it goes offline (OI-28, owner 2026-12-17): Playwright can lift the offline
+    // emulation while the old document is still unloading, and a page-level block set only
+    // just before leaving could miss a save sent in that moment (checkpoint 2 item 12; trace of
+    // 17e3525). The block is lifted before the reopened tab below must save.
+    const refuseSaves = (route: Route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue();
     await context.setOffline(true);
+    await context.route(workUrl, refuseSaves);
     await typeAtEnd(page, " नमुना दुर्घटना पङ्क्ति (placeholder crash line)");
     await expect(status(page)).toHaveAttribute("data-state", "offline", { timeout: 10_000 });
     await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
@@ -201,13 +209,6 @@ test.describe("with the admin session", () => {
     // emulation first, and the editor would see the connection return and save. Crashing the
     // renderer takes the whole test context (and its storage) down with it.
     page.on("dialog", (dialog) => void dialog.accept()); // "leave with unsaved changes?"
-    // Playwright can lift the offline emulation while the old document is still unloading; the
-    // editor then sees "online" and saves, as it should when a connection returns (cause of the
-    // intermittent failures, checkpoint 2 item 12). A crashed tab sends nothing, so this tab's
-    // save requests are refused for the crash; the reopened tab below is not affected.
-    await page.route(workUrl, (route) =>
-      route.request().method() === "POST" ? route.abort() : route.continue(),
-    );
     await page.goto("about:blank");
     expect(storedDraft().text).not.toContain("दुर्घटना");
     await context.setOffline(false);
@@ -220,6 +221,7 @@ test.describe("with the admin session", () => {
     // Editing waits for the decision, so the found copy can't be overwritten.
     await expect(content(reopened)).toHaveAttribute("contenteditable", "false");
 
+    await context.unroute(workUrl, refuseSaves);
     await reopened.getByRole("button", { name: "Restore unsaved writing" }).click();
     await expect(content(reopened)).toContainText("नमुना दुर्घटना पङ्क्ति");
     await expect(status(reopened)).toHaveAttribute("data-state", "saved", { timeout: 10_000 });
