@@ -8,7 +8,7 @@ import type { ImagePageEntry, PdfPageEntry } from "@/lib/manga/model";
  * publication-aware route (visitors: published chapters only; the administrator: drafts too).
  *
  * P7-5 Batch C: a page fills the reader's page box (its 100% width), which the reader scales
- * with CSS `zoom`. `shownWidth` is the width on screen at the current zoom, in CSS pixels, so
+ * as a whole (a transform). `shownWidth` is the width on screen at the current zoom, in CSS pixels, so
  * the browser picks a sharp enough image and pdf.js draws at the size actually shown.
  */
 

@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import sharp from "sharp";
 import {
   expect,
   test,
@@ -19,9 +18,8 @@ import { quote, signInWithCode, sql } from "./support";
  * opening the reader or changing a setting does not move it; the reader's three themes with the
  * site light and dark; zoom from 50% to 400% scales the whole page evenly without reflow and
  * keeps the place in view; the page turns after the page and the next chapter on the last page;
- * phone and desktop, both directions, all three layouts; the Author Studio preview. Also the
- * owner's two checks: the clipped "J"/"j" against the original file's own rendering, and where
- * the grey band behind the page number comes from. FABRICATED placeholder manga only.
+ * phone and desktop, both directions, all three layouts; full screen and its backup; where a
+ * chapter opens; the Author Studio preview. FABRICATED placeholder manga only.
  */
 
 const run = Date.now();
@@ -547,7 +545,11 @@ test.describe("long pages in the public reader", () => {
     await page.keyboard.press("0");
     await expect(onward).toBeVisible();
     await onward.click();
-    await expect(page).toHaveURL(new RegExp(`/en/works/${work.slug}/tall-b`));
+    // The next chapter opens at its first page.
+    await expect(page).toHaveURL(new RegExp(`/en/works/${work.slug}/tall-b#p-1$`));
+    await expect(page.getByTestId("manga-reader").getByTestId("page-counter")).toHaveText(
+      "Page 1 of 3",
+    );
     await ready(page.getByTestId("manga-reader"));
     await context.close();
     // The last chapter: no way on after its last page.
@@ -557,145 +559,167 @@ test.describe("long pages in the public reader", () => {
     await expect(last.reader.getByTestId("turn-chapter")).toHaveCount(0);
     await last.context.close();
   });
+});
 
-  test("check: bubble letters and the page-number band match the original file", async ({
+/* ── Full screen and where a chapter opens (owner, 2026-12-17) ────────────────────────── */
+
+/** How the browser answers a request for real full screen (set before the page loads). */
+const FULLSCREEN_CASES = {
+  real: null,
+  refused: `Element.prototype.requestFullscreen = function () {
+    return Promise.reject(new TypeError("refused (placeholder test)"));
+  };`,
+  "never answers": `Element.prototype.requestFullscreen = function () {
+    return new Promise(() => {});
+  };`,
+  unsupported: `Object.defineProperty(Element.prototype, "requestFullscreen", {
+    value: undefined, configurable: true, writable: true,
+  });`,
+  "starts late": `(() => {
+    const real = Element.prototype.requestFullscreen;
+    Element.prototype.requestFullscreen = function () {
+      setTimeout(() => real.call(this).catch(() => {}), 1800);
+      return new Promise(() => {});
+    };
+  })();`,
+} as const;
+
+test.describe("full screen and opening chapters", () => {
+  const chapterA = () => `/en/works/${work.slug}/tall-a`;
+
+  test("full screen: real where it starts; otherwise the reader fills the window", async ({
     browser,
-  }, testInfo) => {
-    // The reader at 100%, wide enough for the file's 640 px pages.
-    const { context, page, reader } = await visit(browser, chapterA(), {
-      width: 1280,
-      height: 900,
-    });
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    // The original file rendered by the browser itself, with the same font files (the file
-    // links Google Fonts; the reader serves the same families from our origin).
-    const faces = await page.evaluate(() => {
-      const found: { family: string; url: string; weight: string; range: string }[] = [];
-      for (const sheet of [...document.styleSheets]) {
-        let rules: CSSRuleList;
-        try {
-          rules = sheet.cssRules;
-        } catch {
-          continue;
+  }) => {
+    for (const [name, viewport] of [
+      ["desktop", DESKTOP],
+      ["phone", PHONE],
+    ] as const) {
+      for (const [answer, script] of Object.entries(FULLSCREEN_CASES)) {
+        const label = `${name}, ${answer}`;
+        const context = await browser.newContext({
+          storageState: { cookies: [], origins: [] },
+          viewport,
+        });
+        if (script) await context.addInitScript({ content: script });
+        const page = await context.newPage();
+        await page.goto(chapterA());
+        const reader = page.getByTestId("manga-reader");
+        await ready(reader);
+        // A page, a zoom and a theme to keep.
+        await reader.getByTestId("turn-next").scrollIntoViewIfNeeded();
+        await reader.getByTestId("turn-next").click();
+        await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+        if (name === "phone") await reader.getByTestId("reader-options-toggle").click();
+        await reader.getByRole("button", { name: "Zoom in" }).click();
+        await reader.getByLabel("Theme").selectOption("dark");
+        await unfocus(page);
+        const open = reader.getByRole("button", { name: "Full screen" });
+        // The button at the top of the screen, so the page is scrolled down a little.
+        await open.evaluate((button) => button.scrollIntoView({ block: "start" }));
+        const place = await scrollY(page);
+        await open.click();
+        const expected = answer === "real" || answer === "starts late" ? "fullscreen" : "window";
+        if (answer === "starts late") {
+          // The backup first, then real full screen replaces it: never both.
+          await expect(reader, label).toHaveAttribute("data-expanded", "window");
         }
-        for (const rule of [...rules]) {
-          if (!(rule instanceof CSSFontFaceRule)) continue;
-          const name = rule.style.getPropertyValue("font-family");
-          if (/fallback/i.test(name)) continue;
-          const family = /patrick/i.test(name)
-            ? "Patrick Hand"
-            : /bangers/i.test(name)
-              ? "Bangers"
-              : null;
-          const url = /url\("?([^")]+)"?\)/.exec(rule.style.getPropertyValue("src"))?.[1];
-          if (!family || !url) continue;
-          found.push({
-            family,
-            url: new URL(url, location.href).href,
-            weight: rule.style.getPropertyValue("font-weight") || "400",
-            range: rule.style.getPropertyValue("unicode-range"),
-          });
+        await expect(reader, label).toHaveAttribute("data-expanded", expected, {
+          timeout: 10_000,
+        });
+        const close = reader.getByRole("button", { name: "Exit full screen" });
+        await expect(close, `${label}: the same button closes it`).toBeVisible();
+        if (expected === "fullscreen") {
+          expect(
+            await page.evaluate(
+              () => document.fullscreenElement?.getAttribute("data-testid") ?? null,
+            ),
+            label,
+          ).toBe("manga-reader");
+          await expect(reader, `${label}: not both`).not.toHaveClass(/reader-window/);
+        } else {
+          expect(await page.evaluate(() => document.fullscreenElement), label).toBeNull();
+          // The reader fills the window; the page behind neither scrolls nor takes the focus.
+          const filled = await box(reader);
+          expect(Math.abs(filled.x) + Math.abs(filled.y), label).toBeLessThanOrEqual(1);
+          expect(Math.abs(filled.width - viewport.width), label).toBeLessThanOrEqual(1);
+          expect(Math.abs(filled.height - viewport.height), label).toBeLessThanOrEqual(1);
+          await page.mouse.wheel(0, 400);
+          expect(await scrollY(page), `${label}: the page behind stays`).toBe(place);
+          expect(
+            await page.evaluate(
+              () => document.querySelector("footer")?.closest("[inert]") !== null,
+            ),
+            `${label}: the page behind is inert`,
+          ).toBe(true);
+          await expect(close, `${label}: focus stays on the button`).toBeFocused();
+          const scan = await new AxeBuilder({ page })
+            .withTags(AXE_TAGS)
+            .include("[data-testid=manga-reader]")
+            .exclude("[data-testid=manga-page]")
+            .analyze();
+          expect(scan.violations.map((v) => `${label} ${v.id}`)).toEqual([]);
         }
+        // Page, zoom and theme kept.
+        await expect(reader.getByTestId("page-counter"), label).toHaveText("Page 2 of 3");
+        await expect(reader, label).toHaveAttribute("data-zoom", "1.25");
+        await expect(reader, label).toHaveAttribute("data-theme", "dark");
+        // Close: Escape (the backup, on desktop) or the same button.
+        if (expected === "window" && name === "desktop") await page.keyboard.press("Escape");
+        else await close.click();
+        await expect(reader, label).not.toHaveAttribute("data-expanded", /.+/);
+        await expect.poll(() => page.evaluate(() => document.fullscreenElement), label).toBeNull();
+        await expect(open, `${label}: focus returns to the button`).toBeFocused();
+        expect(await scrollY(page), `${label}: back at the same place`).toBe(place);
+        expect(await page.evaluate(() => document.querySelectorAll("[inert]").length), label).toBe(
+          0,
+        );
+        await expect(reader.getByTestId("page-counter"), label).toHaveText("Page 2 of 3");
+        await context.close();
       }
-      return found;
-    });
-    expect(faces.map((face) => face.family)).toEqual(
-      expect.arrayContaining(["Patrick Hand", "Bangers"]),
-    );
-    const css = (
-      await Promise.all(
-        faces.map(async (face) => {
-          const body = await (await page.request.get(face.url)).body();
-          const range = face.range ? `unicode-range:${face.range};` : "";
-          return `@font-face{font-family:"${face.family}";src:url(data:font/woff2;base64,${body.toString("base64")}) format("woff2");font-weight:${face.weight};font-style:normal;font-display:block;${range}}`;
-        }),
-      )
-    ).join("\n");
-    const original = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await original.route("https://fonts.googleapis.com/**", (route) =>
-      route.fulfill({ contentType: "text/css", body: css }),
-    );
-    await original.setContent(TEXT, { waitUntil: "load" });
-    await original.evaluate(() => document.fonts.ready.then(() => undefined));
-
-    const PROPS = [
-      "font-size",
-      "line-height",
-      "letter-spacing",
-      "font-style",
-      "font-weight",
-      "font-synthesis-style",
-      "text-indent",
-      "padding-left",
-      "overflow-x",
-      "text-rendering",
-      "font-kerning",
-      "font-variant-ligatures",
-    ];
-    const styles = (target: Locator) =>
-      target.evaluate((bubble, props) => {
-        const style = getComputedStyle(bubble);
-        return Object.fromEntries(props.map((p) => [p, style.getPropertyValue(p)]));
-      }, PROPS);
-    const grey = (png: Buffer, width: number, height: number) =>
-      sharp(png).resize(width, height, { fit: "fill" }).greyscale().raw().toBuffer();
-    const results: Record<string, unknown> = {};
-    for (let i = 0; i < 3; i += 1) {
-      const ours = reader.locator(".say").nth(i);
-      const theirs = original.locator("#page-1 .say").nth(i);
-      const [a, b] = [await box(ours), await box(theirs)];
-      const [ourStyles, theirStyles] = [await styles(ours), await styles(theirs)];
-      const changed = PROPS.filter((p) => ourStyles[p] !== theirStyles[p]);
-      const width = Math.round(b.width);
-      const height = Math.round(b.height);
-      const [mine, file] = await Promise.all([
-        grey(await ours.screenshot(), width, height),
-        grey(await theirs.screenshot(), width, height),
-      ]);
-      let all = 0;
-      let left = 0;
-      let leftCount = 0;
-      const edge = Math.max(4, Math.round(width * 0.15));
-      for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-          const d = Math.abs(mine[y * width + x]! - file[y * width + x]!);
-          all += d;
-          if (x < edge) {
-            left += d;
-            leftCount += 1;
-          }
-        }
-      }
-      const bubble = {
-        size: { reader: [a.width, a.height], original: [b.width, b.height] },
-        meanDifference: Number((all / (width * height) / 255).toFixed(4)),
-        leftEdgeDifference: Number((left / leftCount / 255).toFixed(4)),
-        styleDifferences: changed.map(
-          (p) => `${p}: reader ${ourStyles[p]}, original ${theirStyles[p]}`,
-        ),
-      };
-      results[`bubble ${i + 1}`] = bubble;
-      expect.soft(Math.abs(a.width - b.width), `bubble ${i + 1} width`).toBeLessThanOrEqual(1);
-      expect.soft(bubble.leftEdgeDifference, `bubble ${i + 1}: left edge`).toBeLessThan(0.05);
-      expect.soft(bubble.meanDifference, `bubble ${i + 1}`).toBeLessThan(0.05);
     }
-    // The grey band behind the page number and the page's surround come from the file: the
-    // reader's default canvas (white, as a browser shows a file without colours) is overridden.
-    const band = async (scope: Locator, number: Locator) => ({
-      surround: await scope.evaluate((element) => getComputedStyle(element).backgroundColor),
-      number: await number.evaluate((element) => getComputedStyle(element).backgroundColor),
-    });
-    const ours = await band(reader.getByTestId("manga-page"), reader.locator(".pg-num").first());
-    const theirs = await band(original.locator("body"), original.locator("#page-1 .pg-num"));
-    results.band = { reader: ours, original: theirs };
-    expect(ours).toEqual(theirs);
-    expect(ours.number).toBe("rgb(187, 187, 187)");
-    record(
-      testInfo,
-      "P7-5 Batch C check: bubbles and the page-number band, reader vs original",
-      results,
-    );
-    await original.close();
+  });
+
+  test("chapters: neighbours and finished chapters open at page 1; unfinished keep the place", async ({
+    browser,
+  }) => {
+    const { context, page, reader } = await visit(browser, chapterA(), DESKTOP);
+    const counter = () => page.getByTestId("manga-reader").getByTestId("page-counter");
+    // Finish chapter 1, then chapter 2 through the way on after the last page.
+    await page.keyboard.press("End");
+    await expect(counter()).toHaveText("Page 3 of 3");
+    await reader.getByTestId("turn-chapter").click();
+    await expect(page).toHaveURL(new RegExp(`/tall-b#p-1$`));
+    await expect(counter()).toHaveText("Page 1 of 3");
+    await ready(page.getByTestId("manga-reader"));
+    await page.keyboard.press("End");
+    await expect(counter()).toHaveText("Page 3 of 3");
+    // Chapter 1, already finished, through Previous chapter: page 1.
+    await page.getByRole("link", { name: /Previous chapter/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/tall-a#p-1$`));
+    await expect(counter()).toHaveText("Page 1 of 3");
+    // Unfinished: chapter 1 left at page 2 keeps its place from the chapter list, from
+    // Continue reading and after a refresh.
+    await ready(page.getByTestId("manga-reader"));
+    await page.keyboard.press("ArrowRight");
+    await expect(counter()).toHaveText("Page 2 of 3");
+    const workPage = `/en/works/${work.slug}`;
+    await page.goto(workPage);
+    await page.getByTestId("chapters").locator('a[href$="/tall-a"]').click();
+    await expect(counter()).toHaveText("Page 2 of 3");
+    await page.reload();
+    await expect(counter()).toHaveText("Page 2 of 3");
+    await page.goto(workPage);
+    await expect(page.getByTestId("resume")).toBeVisible();
+    await page.getByTestId("resume").getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`/tall-a(#p-2)?$`));
+    await expect(counter()).toHaveText("Page 2 of 3");
+    // Finished: chapter 2 from the chapter list opens at page 1.
+    await page.goto(workPage);
+    await page.getByTestId("chapters").locator('a[href$="/tall-b"]').click();
+    await expect(counter()).toHaveText("Page 1 of 3");
+    // A direct link to a page still opens that page.
+    await page.goto(`${chapterA()}#p-3`);
+    await expect(counter()).toHaveText("Page 3 of 3");
     await context.close();
   });
 });

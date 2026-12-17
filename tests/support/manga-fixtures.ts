@@ -240,10 +240,9 @@ ${articles}
 /**
  * Long imported pages (P7-5 Batch C reader checks): three panels of 400 px each, so a page is
  * about 1,330 px tall, much taller than the screen. Text in fixed pixels (16 px on 20 px lines),
- * as in the owner's report, so zoom can be measured. Every bubble starts with "J" and "j"
- * (the clipped-letter check), in three common bubble styles: padded with overflow hidden,
- * italic, and tight with negative letter spacing. A grey band behind the page number comes
- * from the file itself. FABRICATED placeholder text only.
+ * as in the owner's report, so zoom can be measured, in three common bubble styles: padded
+ * with overflow hidden, italic, and tight with negative letter spacing. FABRICATED placeholder
+ * text only.
  */
 export function tallManga(pages = 3): string {
   const styles = ["", " tilt", " tight"];

@@ -45,6 +45,10 @@ export async function ChapterView({
   const t = await getTranslations({ locale, namespace: "Reading" });
   const { work } = chapter;
   const manga = chapter.manga;
+  // P7-5 Batch C (owner, 2026-12-17): the previous and next chapters of a paged work open at
+  // their first page (the reader follows #p-1), not at a place remembered from an earlier read.
+  // Text chapters open at their top as usual.
+  const opening = manga ? "#p-1" : "";
   // Phase 6: the end of the chapter's text, or the manga reader's last page (D2).
   const beacon = (
     <AnalyticsBeacon
@@ -110,7 +114,7 @@ export async function ChapterView({
             nextChapter={
               chapter.next
                 ? {
-                    href: `${basePath}/${work.slug}/${chapter.next.slug}`,
+                    href: `${basePath}/${work.slug}/${chapter.next.slug}#p-1`,
                     title: chapter.next.title,
                     lang: textLang(work.lang),
                   }
@@ -139,7 +143,7 @@ export async function ChapterView({
       <nav aria-label={t("chapterNav")} className="chapter-nav">
         {chapter.previous ? (
           <Link
-            href={`${basePath}/${work.slug}/${chapter.previous.slug}`}
+            href={`${basePath}/${work.slug}/${chapter.previous.slug}${opening}`}
             rel="prev"
             className="chapter-nav-previous"
           >
@@ -159,7 +163,7 @@ export async function ChapterView({
         )}
         {chapter.next ? (
           <Link
-            href={`${basePath}/${work.slug}/${chapter.next.slug}`}
+            href={`${basePath}/${work.slug}/${chapter.next.slug}${opening}`}
             rel="next"
             className="read-next-primary chapter-nav-next"
           >

@@ -41,7 +41,7 @@ import { pickVariant, preloadIndices } from "./preload";
  * and rendering itself uses only the allow-list (React elements, scoped CSS).
  *
  * P7-5 Batch C (owner, 2026-12-17):
- * - Each page sits in a box of a fixed width (its 100% size) scaled with CSS `zoom`, so art,
+ * - Each page is laid out at a fixed width (its 100% size) and scaled with a transform, so art,
  *   text and panels grow and shrink together and nothing reflows. At 100% a page takes the
  *   column; in the one-page and two-page layouts an image or PDF page fits the screen's height.
  *   Zoom goes from 50% to 400% with the same steps for buttons, keys and pinch, and keeps the
@@ -99,6 +99,8 @@ type Loaded = PageFile | "error";
 export const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 4;
+/** How long real full screen may take to start before the window-filling backup is used. */
+const FULLSCREEN_WAIT_MS = 1000;
 /** Room kept for the toolbar and the page counter when a page fits the screen's height. */
 const CHROME_PX = 96;
 /** Space between the two pages of a spread, and between pages when scrolling. */
@@ -121,7 +123,13 @@ async function fetchJson(id: string): Promise<unknown> {
 // The direction is remembered only when the reader chose it (`dirChoice`); otherwise the
 // work's default applies, even if it changes later (M6-2). An older `dir` entry is ignored:
 // it was saved on every visit, so it does not show a choice.
-function readSettings(key: string): { mode?: Mode; dir?: Dir; theme?: ThemeChoice; page?: number } {
+function readSettings(key: string): {
+  mode?: Mode;
+  dir?: Dir;
+  theme?: ThemeChoice;
+  page?: number;
+  done?: boolean;
+} {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
     return {
@@ -133,6 +141,7 @@ function readSettings(key: string): { mode?: Mode; dir?: Dir; theme?: ThemeChoic
         ? (value.theme as ThemeChoice)
         : undefined,
       page: Number.isInteger(value.page) ? (value.page as number) : undefined,
+      done: value.done === true,
     };
   } catch {
     return {};
@@ -142,6 +151,75 @@ function readSettings(key: string): { mode?: Mode; dir?: Dir; theme?: ThemeChoic
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
+
+/**
+ * A page at a zoom: laid out once at its 100% width and scaled geometrically (a transform), so
+ * text, art and panels keep exactly their 100% layout at every zoom: no reflow, no different
+ * line breaks. The outer box takes the scaled size, so the page scrolls and centres as a whole.
+ */
+function ZoomBox({
+  id,
+  className,
+  index,
+  width,
+  fallbackWidth,
+  zoom,
+  children,
+}: {
+  id?: string;
+  className: string;
+  index: number;
+  /** The 100% width in CSS px; null before the reader has measured (first paint). */
+  width: number | null;
+  /** The same width in CSS, for the first paint. */
+  fallbackWidth: string;
+  zoom: number;
+  children: ReactNode;
+}) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const element = inner.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const size = entries[0]?.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight;
+      setHeight((current) => (current === size ? current : size));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const scaled = width !== null && zoom !== 1;
+  return (
+    <div
+      id={id}
+      className={className}
+      data-reader-page=""
+      data-index={index}
+      style={
+        width === null
+          ? { width: fallbackWidth }
+          : {
+              width: `${width * zoom}px`,
+              ...(scaled && height !== null ? { height: `${height * zoom}px` } : {}),
+            }
+      }
+    >
+      <div
+        ref={inner}
+        style={
+          width === null
+            ? undefined
+            : {
+                width: `${width}px`,
+                ...(scaled ? { transform: `scale(${zoom})`, transformOrigin: "0 0" } : {}),
+              }
+        }
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function MangaReader({
   pages,
@@ -184,6 +262,10 @@ export function MangaReader({
   const [zoom, setZoom] = useState(1);
   const [wide, setWide] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  /** The backup for full screen: the reader fills the browser window. */
+  const [windowFill, setWindowFill] = useState(false);
+  const expanded = fullscreen || windowFill;
+  const fullscreenWait = useRef<number | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
   const [style, setStyle] = useState<StyleFile | null | "error">(null);
@@ -217,7 +299,9 @@ export function MangaReader({
     }
     if (saved.theme) setTheme(saved.theme);
     const fromHash = /^#p-(\d{1,4})$/.exec(window.location.hash);
-    const wanted = fromHash ? Number(fromHash[1]) - 1 : (saved.page ?? 0);
+    // A link to a page (#p-5) wins; a chapter read to its end starts again at page 1
+    // (P7-5 Batch C); otherwise the remembered place.
+    const wanted = fromHash ? Number(fromHash[1]) - 1 : saved.done ? 0 : (saved.page ?? 0);
     setIndex(Math.min(Math.max(wanted, 0), Math.max(count - 1, 0)));
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -234,7 +318,16 @@ export function MangaReader({
       if (match) setIndex(Math.min(Math.max(Number(match[1]) - 1, 0), count - 1));
     };
     window.addEventListener("hashchange", onHash);
-    const onFullscreen = () => setFullscreen(document.fullscreenElement === root.current);
+    const onFullscreen = () => {
+      const ours = document.fullscreenElement === root.current;
+      setFullscreen(ours);
+      // Real full screen that starts late replaces the window-filling backup: never both.
+      if (ours) {
+        if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
+        fullscreenWait.current = null;
+        setWindowFill(false);
+      }
+    };
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
       media.removeEventListener("change", onWide);
@@ -250,7 +343,13 @@ export function MangaReader({
     try {
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ mode, theme, page: index, ...(dirChosen ? { dirChoice: dir } : {}) }),
+        JSON.stringify({
+          mode,
+          theme,
+          page: index,
+          ...(dirChosen ? { dirChoice: dir } : {}),
+          ...(atEnd ? { done: true } : {}),
+        }),
       );
     } catch {
       // Storage full or blocked: reading still works.
@@ -259,7 +358,7 @@ export function MangaReader({
     if (window.location.hash !== hash) {
       window.history.replaceState(window.history.state, "", hash);
     }
-  }, [ready, storageKey, mode, dir, dirChosen, theme, index]);
+  }, [ready, storageKey, mode, dir, dirChosen, theme, index, atEnd]);
 
   /* ── The room pages have: the scrolling area's width and the screen's height ───────── */
   useLayoutEffect(() => {
@@ -281,7 +380,7 @@ export function MangaReader({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [mode, fullscreen]);
+  }, [mode, expanded]);
 
   /* ── Loading (validated) ────────────────────────────────────────────────────────────── */
   const load = useCallback((page: ReaderPage | undefined) => {
@@ -353,13 +452,13 @@ export function MangaReader({
     if (!counter) return;
     const box = counter.getBoundingClientRect();
     const view =
-      fullscreen && root.current
+      expanded && root.current
         ? root.current.getBoundingClientRect()
         : { top: 0, bottom: window.innerHeight };
     const height = view.bottom - view.top;
     if (box.top >= view.top && box.top <= view.top + height * 0.25) return;
     counter.scrollIntoView({ block: "start" });
-  }, [first, dir, fullscreen]);
+  }, [first, dir, expanded]);
 
   /* ── Zoom: the same steps everywhere; the point in view stays in view ───────────────── */
   const zoomRef = useRef(zoom);
@@ -398,14 +497,20 @@ export function MangaReader({
     if (!point || !area || !box) return;
     area.scrollLeft += box.left + point.px * box.width - point.x;
     const dy = box.top + point.py * box.height - point.y;
-    if (document.fullscreenElement && document.fullscreenElement === root.current) {
+    if (root.current?.dataset.expanded) {
       root.current.scrollBy(0, dy);
     } else window.scrollBy(0, dy);
   }, [zoom]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "Escape" && windowFill) {
+        event.preventDefault();
+        setWindowFill(false);
+        return;
+      }
+      if (isTyping(event.target)) return;
       const flip = dir === "rtl";
       const keys: Record<string, (() => void) | undefined> = {
         ArrowRight: mode === "vertical" ? undefined : flip ? back : forward,
@@ -426,7 +531,7 @@ export function MangaReader({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dir, mode, forward, back, go, count, zoomBy, zoomTo]);
+  }, [dir, mode, forward, back, go, count, zoomBy, zoomTo, windowFill]);
 
   /* ── Swipe (one finger, page not wider than the screen) and pinch (two fingers) ─────── */
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -469,11 +574,80 @@ export function MangaReader({
     else back();
   };
 
-  /* ── Fullscreen ────────────────────────────────────────────────────────────────────── */
+  /* ── Full screen, with a backup that fills the browser window ───────────────────────── */
+  // Real full screen where the browser offers it. Where it is missing, refused or has not
+  // started within FULLSCREEN_WAIT_MS (some embedded browsers never answer; iPhone Safari has
+  // no element full screen), the reader fills the window instead (P7-5 Batch C).
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void root.current?.requestFullscreen?.();
+    const element = root.current;
+    if (!element) return;
+    const waiting = fullscreenWait.current !== null;
+    if (waiting) window.clearTimeout(fullscreenWait.current!);
+    fullscreenWait.current = null;
+    if (windowFill || waiting) {
+      setWindowFill(false);
+      return;
+    }
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.();
+      return;
+    }
+    const fallBack = () => {
+      if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
+      fullscreenWait.current = null;
+      if (document.fullscreenElement !== element) setWindowFill(true);
+    };
+    if (typeof element.requestFullscreen !== "function" || document.fullscreenEnabled === false) {
+      fallBack();
+      return;
+    }
+    fullscreenWait.current = window.setTimeout(fallBack, FULLSCREEN_WAIT_MS);
+    try {
+      void element.requestFullscreen().catch(fallBack);
+    } catch {
+      fallBack();
+    }
   };
+
+  // While the reader fills the window: the page behind neither scrolls nor takes the focus or
+  // the screen reader (inert); leaving returns to the same place.
+  const unmounting = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      unmounting.current = true;
+    },
+    [],
+  );
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!windowFill || !element) return;
+    const html = document.documentElement;
+    const place = window.scrollY;
+    const overflow = html.style.overflow;
+    html.style.overflow = "hidden";
+    const made: HTMLElement[] = [];
+    for (let node: HTMLElement | null = element; node && node !== document.body;) {
+      const parent: HTMLElement | null = node.parentElement;
+      for (const sibling of parent ? [...parent.children] : []) {
+        if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) {
+          sibling.inert = true;
+          made.push(sibling);
+        }
+      }
+      node = parent;
+    }
+    return () => {
+      for (const sibling of made) sibling.inert = false;
+      html.style.overflow = overflow;
+      if (!unmounting.current) window.scrollTo(0, place);
+    };
+  }, [windowFill]);
+  useEffect(
+    () => () => {
+      if (fullscreenWait.current !== null) window.clearTimeout(fullscreenWait.current);
+    },
+    [],
+  );
 
   /* ── Vertical mode: load pages near the screen and follow the page being read ──────── */
   useEffect(() => {
@@ -600,22 +774,23 @@ export function MangaReader({
     return `min(${column}, max(calc((100vh - ${CHROME_PX}px) * ${ratio.toFixed(4)}), 120px))`;
   };
 
-  /** One page in its box: its 100% width, scaled as a whole by the zoom. */
+  /** One page in its box: laid out at its 100% width, scaled as a whole by the zoom. */
   const pageBox = (i: number, extra?: { id?: string; className?: string }) => {
     const page = pages[i];
     if (!page) return null;
     const width = baseWidth(page);
     return (
-      <div
+      <ZoomBox
         key={page.id}
         id={extra?.id}
         className={`reader-page ${extra?.className ?? ""}`}
-        data-reader-page=""
-        data-index={i}
-        style={width === null ? { width: cssWidth(page) } : { width: `${width}px`, zoom }}
+        index={i}
+        width={width}
+        fallbackWidth={cssWidth(page)}
+        zoom={zoom}
       >
         {renderPage(i, width)}
-      </div>
+      </ZoomBox>
     );
   };
 
@@ -691,8 +866,9 @@ export function MangaReader({
     <section
       ref={root}
       aria-label={labels.region}
-      className={`manga-reader space-y-3 bg-paper text-ink ${fullscreen ? "overflow-auto p-4" : ""}`}
+      className={`manga-reader space-y-3 bg-paper text-ink ${fullscreen ? "overflow-auto p-4" : ""} ${windowFill ? "reader-window" : ""}`}
       data-testid="manga-reader"
+      data-expanded={fullscreen ? "fullscreen" : windowFill ? "window" : undefined}
       data-mode={spread ? "spread" : mode === "spread" ? "single" : mode}
       data-dir={dir}
       data-theme={shownTheme}
@@ -811,7 +987,7 @@ export function MangaReader({
           </div>
           <button type="button" className={button} onClick={toggleFullscreen}>
             <Glyph d={expand} />
-            {fullscreen ? labels.exitFullscreen : labels.fullscreen}
+            {expanded ? labels.exitFullscreen : labels.fullscreen}
           </button>
         </div>
       </div>

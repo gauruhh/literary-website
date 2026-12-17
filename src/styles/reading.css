@@ -570,6 +570,15 @@
     flex: none;
     max-width: none;
   }
+  /* The backup for full screen: the reader fills the browser window. */
+  .reader-window {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+  }
   /* Previous and next after the page, in reading order; the next chapter on the last page. */
   .reader-turns {
     display: flex;

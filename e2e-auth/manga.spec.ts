@@ -751,12 +751,20 @@ test.describe("with the admin session", () => {
     await expect(reader.locator("[data-reader-page]")).toHaveCount(3);
     await expect(reader.getByTestId("manga-page")).toHaveCount(3);
     await reader.getByLabel("Layout").selectOption("single");
-    // Progress is remembered on the device.
+    // Progress is remembered on the device: an unfinished chapter reopens at its place.
+    await reader.getByLabel("Page", { exact: true }).selectOption({ label: "2" });
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
     await page.goto(previewUrl);
-    // The remembered page (3) shows once the reader has started; only then is the address
+    // The remembered page (2) shows once the reader has started; only then is the address
     // changed, so the jump is a hash change the started reader follows, not a race with it.
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+    await expect(page).toHaveURL(/#p-2$/);
+    // A chapter read to its end opens again at page 1 (P7-5 Batch C, owner 2026-12-17).
+    await reader.getByLabel("Page", { exact: true }).selectOption({ label: "3" });
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
-    await expect(page).toHaveURL(/#p-3$/);
+    await page.goto(previewUrl);
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
+    await expect(page).toHaveURL(/#p-1$/);
     await page.goto(`${previewUrl}#p-2`);
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
 
