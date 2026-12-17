@@ -433,6 +433,8 @@ any literary content:
   3. **Limits:** work pages keep their JavaScript limit (about 532 B left); if it does not fit,
      stop and give options. No migration, dependency, or moderation, sign-in or
      protected-work change.
+  4. **Done for review (2026-12-17):** code 17e3525, final head 88bc36f; report
+     `docs/status/2026-12-17-phase-7-p7-5-ending-comments-report.md`.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
