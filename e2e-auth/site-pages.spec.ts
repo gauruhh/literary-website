@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { captureBaseline } from "./design-baseline";
 import { quote, signInWithCode, sql } from "./support";
 
 /**
@@ -19,6 +20,8 @@ import { quote, signInWithCode, sql } from "./support";
  *   axe is clean with filters applied.
  * - Recently published: the home page's "View all" leads to it; every listed work, newest
  *   first; the form filter; a protected work shows only its catalogue fields; in the sitemap.
+ * - About (P7-5 Batch C, D8): labelled placeholders only, in both languages; noindex, not in
+ *   the sitemap, not linked from the footer; axe-clean in both themes.
  */
 
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1920];
@@ -35,6 +38,8 @@ const PAGES = [
   "/en/latest?show=manga",
   "/en/search",
   "/ne/search?q=placeholder&show=poetry",
+  "/ne/about",
+  "/en/about",
 ];
 const run = Date.now();
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -338,4 +343,37 @@ test("recently published: from the home page, newest first, filtered, protected 
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/ne/latest</loc>");
   expect(sitemap).toMatch(/hreflang="en" href="[^"]*\/en\/latest"/);
+});
+
+test("about: labelled placeholders only; noindex, not in the sitemap or the footer (D8)", async ({
+  page,
+  request,
+  browser,
+}) => {
+  for (const [locale, title, notice] of [
+    ["en", "About", /^This page is a placeholder\./],
+    ["ne", "परिचय", /^यो पृष्ठ नमुना मात्र हो।/],
+  ] as const) {
+    const response = await page.goto(`/${locale}/about`);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByTestId("about-notice")).toHaveText(notice);
+    // Every block is marked as a placeholder; there is no other text.
+    const blocks = page.getByTestId("about-placeholder");
+    await expect(blocks).toHaveCount(2);
+    for (const text of await blocks.allTextContents()) {
+      expect(text).toMatch(locale === "en" ? /^\[Placeholder: / : /^\[नमुना: /);
+    }
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(0);
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(scan.violations.map((v) => `${locale} ${scheme} ${v.id}`)).toEqual([]);
+    }
+    await page.emulateMedia({ colorScheme: null });
+  }
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain("/about");
+  await captureBaseline(browser, "about", "/ne/about");
 });

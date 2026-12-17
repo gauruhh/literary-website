@@ -673,6 +673,20 @@ test.describe("with the admin session", () => {
     // Downloads are off unless the work allows them (pdf_download_allowed, default false).
     await expect(visitor.getByTestId("pdf-download")).toHaveCount(0);
 
+    // P7-5 Batch C: the reader is named as a PDF reader; the cover is a thumbnail, so the
+    // reader starts on the first screen of a phone; the page fits the screen's height.
+    await expect(visitor.getByRole("region", { name: "PDF reader" })).toBeVisible();
+    expect((await cover.boundingBox())!.width).toBeLessThanOrEqual(128 + 1);
+    const desktopPage = (await firstPage.boundingBox())!;
+    expect(desktopPage.height).toBeLessThanOrEqual(visitor.viewportSize()!.height - 96 + 2);
+    await visitor.setViewportSize({ width: 390, height: 844 });
+    await visitor.reload();
+    expect((await cover.boundingBox())!.width).toBeLessThanOrEqual(96 + 1);
+    const toolbar = visitor.getByTestId("pdf-reader").getByTestId("reader-toolbar");
+    await expect(toolbar).toBeVisible();
+    expect((await toolbar.boundingBox())!.y).toBeLessThan(844);
+    await visitor.setViewportSize({ width: 1280, height: 720 });
+
     // Neither original is ever named in the page.
     const html = await visitor.content();
     expect(html).not.toContain(state.photo.id);
