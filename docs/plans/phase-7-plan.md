@@ -435,6 +435,37 @@ any literary content:
      protected-work change.
   4. **Done for review (2026-12-17):** code 17e3525, final head 88bc36f; report
      `docs/status/2026-12-17-phase-7-p7-5-ending-comments-report.md`.
+  5. **Accepted by the owner (2026-12-17)** (code 17e3525, final commit 88bc36f, report
+     d1a8544). Firefox findings 7 and 11 and OI-28 stay open; migrations 17 and 18 stay
+     unapplied. Owner's decisions:
+     - **Pictures:** nothing deleted and no separate rerun; the ending and comments pages are
+       included in Batch C's design review and saved on the owner's laptop.
+     - **"Show all comments"** keeps its label when open.
+     - **Nepali strings** `Comments.showAll` and `Comments.olderNotShown` may be used now; they
+       stay on the list for the owner's final wording review.
+     - **OI-28:** the smallest test change only. Save requests are blocked for the whole browser
+       context from the moment it goes offline and unblocked before the reopened tab must save;
+       the check itself is kept; the editor is not changed.
+- **P7-5 Batch C authorised (owner, 2026-12-17; items 13 and 14):**
+  - **Manga and PDF readers:** the page comes first; compact controls, the secondary ones behind
+    a disclosure on narrow screens. Every function is kept: page, direction, layout, zoom,
+    theme, keyboard, swipe, saved place, alt text, and PDF download only where the owner allows
+    it. A cover must not push a PDF reader far down the page. The known dark-theme speech
+    bubble finding is checked and fixed only if the artwork is not changed; otherwise options.
+    Protected-work rules, the manga sandbox and private originals are unchanged; pdf.js stays
+    out of first-load files.
+  - **About:** `/ne/about` and `/en/about` with clearly labelled placeholders only (no
+    biography); noindex, not in the sitemap, not linked from the footer until the owner
+    provides the text.
+  - **Limits:** no migration, dependency, raised limit, Author Studio redesign, merge,
+    deployment or deletion; no script added to text work or chapter pages; interaction polish
+    comes later.
+  - **Tests:** compare with the current pages first and change only what is needed; phone and
+    desktop, both languages and themes, keyboard, touch, 320 px and accessibility; format,
+    lint, typecheck, unit and targeted browser checks before the push. One push, with the held
+    report commit, once older artifacts have expired and storage allows the pictures (after
+    2026-12-18 00:36 UTC). Exact JavaScript bytes and before/after pictures in the report, then
+    stop for the owner's review.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
