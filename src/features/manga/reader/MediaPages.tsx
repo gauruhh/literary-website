@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ImagePageEntry, PdfPageEntry } from "@/lib/manga/model";
 
 /*
@@ -8,17 +8,39 @@ import type { ImagePageEntry, PdfPageEntry } from "@/lib/manga/model";
  * publication-aware route (visitors: published chapters only; the administrator: drafts too).
  */
 
+/**
+ * How a page sits in the one-page and two-page layouts (P7-5 Batch C): it fits the screen's
+ * height at 100% zoom, centred, or (in a spread) against the middle. Null: full width (scroll).
+ */
+export type PageFit = "center" | "start" | "end";
+
+// The room left for the toolbar and the page counter when a page fits the screen.
+const CHROME = "6rem";
+// A PDF page's shape is known only once drawn; until then, the usual portrait page.
+const PORTRAIT = 1 / Math.SQRT2;
+
+function fitStyle(fit: PageFit | null, ratio: number, zoom: number): CSSProperties | undefined {
+  if (!fit) return undefined;
+  return {
+    maxWidth: `calc((100svh - ${CHROME}) * ${ratio.toFixed(4)} * ${zoom})`,
+    marginLeft: fit === "start" ? 0 : "auto",
+    marginRight: fit === "end" ? 0 : "auto",
+  };
+}
+
 /** An image page: the derived WebP variants, the browser picks the width it needs. */
 export function ImagePage({
   page,
   alt,
   zoom,
   spread,
+  fit = null,
 }: {
   page: ImagePageEntry;
   alt: string;
   zoom: number;
   spread: boolean;
+  fit?: PageFit | null;
 }) {
   const largest = page.img[page.img.length - 1]!;
   return (
@@ -34,6 +56,7 @@ export function ImagePage({
       decoding="async"
       loading="lazy"
       className="block h-auto w-full select-none"
+      style={fitStyle(fit, page.w / page.h, zoom)}
       data-testid="manga-image-page"
     />
   );
@@ -45,17 +68,21 @@ export function PdfPage({
   label,
   loading,
   failed,
+  zoom = 1,
+  fit = null,
 }: {
   page: PdfPageEntry;
   label: string;
   loading: string;
   failed: string;
+  zoom?: number;
+  fit?: PageFit | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [ratio, setRatio] = useState<string | undefined>(
-    page.w && page.h ? `${page.w} / ${page.h}` : undefined,
+  const [size, setSize] = useState<{ w: number; h: number } | null>(
+    page.w && page.h ? { w: page.w, h: page.h } : null,
   );
 
   useEffect(() => {
@@ -72,7 +99,7 @@ export function PdfPage({
         .then(({ drawPdfPage }) => drawPdfPage(page.pdf, page.n, target, width))
         .then((size) => {
           if (!live) return;
-          setRatio(`${size.w} / ${size.h}`);
+          setSize({ w: size.w, h: size.h });
           setState("ready");
         })
         .catch(() => live && setState("error"));
@@ -90,7 +117,10 @@ export function PdfPage({
     <div
       ref={box}
       className="relative w-full"
-      style={ratio ? { aspectRatio: ratio } : undefined}
+      style={{
+        ...(size ? { aspectRatio: `${size.w} / ${size.h}` } : {}),
+        ...fitStyle(fit, size ? size.w / size.h : PORTRAIT, zoom),
+      }}
       data-testid="manga-pdf-page"
       data-state={state}
     >

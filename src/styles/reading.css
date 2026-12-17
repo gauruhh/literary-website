@@ -502,4 +502,68 @@
     background: var(--paper);
     color: var(--ink);
   }
+
+  /* ── Manga and PDF reader (P7-5 Batch C): the page first, compact controls ────────────── */
+  .reader-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .reader-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  /* Narrow screens: the page selector and "Reading options"; the rest opens below them. */
+  .reader-options-toggle {
+    margin-inline-start: auto;
+  }
+  .reader-options-toggle[aria-expanded="true"] {
+    border-color: var(--ink);
+  }
+  .reader-options {
+    display: none;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  .reader-options[data-open="true"] {
+    display: flex;
+  }
+  @media (min-width: 48rem) {
+    .reader-options-toggle {
+      display: none;
+    }
+    .reader-options,
+    .reader-options[data-open="true"] {
+      display: contents;
+    }
+  }
+
+  /* A PDF work's cover: a thumbnail, so the reader starts high on the page. */
+  .work-cover-compact {
+    inline-size: 6rem;
+    margin-block-start: 1.5rem;
+  }
+  @media (min-width: 48rem) {
+    .work-cover-compact {
+      inline-size: 8rem;
+    }
+  }
+
+  /*
+   * An imported page is shown as its own file would be: an unstyled document has black text on
+   * a white canvas in the light scheme, whatever the site's theme. Without this, text the file
+   * leaves uncoloured (white speech bubbles, for example) took the site's dark-theme colour.
+   * Zero specificity in a layer: every rule of the file itself still wins; the artwork is not
+   * changed.
+   */
+  :where([data-manga-scope]) {
+    color-scheme: light;
+    color: CanvasText;
+    background-color: Canvas;
+  }
 }

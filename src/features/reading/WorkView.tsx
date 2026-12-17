@@ -64,7 +64,7 @@ export async function WorkView({
   const pdf = media.pdf;
   const partners = await loadTranslationPartners(work.id, work.translationGroup);
   const workUrl = (slug: string) => new URL(`/${locale}/works/${slug}`, siteConfig.url).toString();
-  const pdfLabels = pdf ? await readerLabelsFor(locale) : null;
+  const pdfLabels = pdf ? await readerLabelsFor(locale, "pdf") : null;
   // One quiet line of facts under the title (as on the cards).
   const facts: string[] = [];
   if (work.chapters.length > 0) facts.push(workT("chapters", { count: work.chapters.length }));
@@ -114,7 +114,7 @@ export async function WorkView({
       >
         <TranslationLinks partners={partners} locale={locale} />
       </ReadingHeader>
-      <WorkCover cover={media.cover} locale={locale} />
+      <WorkCover cover={media.cover} locale={locale} compact={Boolean(pdf)} />
       {hasIntro ? (
         <div className="reading-body text-lg">
           <WorkText

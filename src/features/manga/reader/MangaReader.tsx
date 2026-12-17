@@ -13,9 +13,11 @@ import {
 } from "@/lib/manga/model";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { READING_END_EVENT } from "@/features/analytics/beacon";
+import { Glyph } from "@/components/ui/Glyph";
+import { expand, sliders } from "@/components/ui/icon-paths";
 import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
-import { ImagePage, PdfPage } from "./MediaPages";
+import { ImagePage, PdfPage, type PageFit } from "./MediaPages";
 import { pickVariant, preloadIndices } from "./preload";
 
 /*
@@ -56,6 +58,8 @@ export type ReaderLabels = {
   zoomReset: string;
   fullscreen: string;
   exitFullscreen: string;
+  /** The disclosure that holds the secondary settings on narrow screens. */
+  options: string;
   loading: string;
   failed: string;
 };
@@ -126,6 +130,7 @@ export function MangaReader({
   const count = pages.length;
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<Mode>("single");
@@ -135,6 +140,7 @@ export function MangaReader({
   const [zoom, setZoom] = useState(1);
   const [wide, setWide] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
   const [style, setStyle] = useState<StyleFile | null | "error">(null);
   const requested = useRef(new Set<string>());
@@ -260,6 +266,14 @@ export function MangaReader({
     });
   }, []);
 
+  // A fitted page is centred in the zoomed area, so zooming keeps it in view (P7-5 Batch C).
+  const fitted = mode !== "vertical" && pages[first] !== undefined && !("tree" in pages[first]!);
+  useEffect(() => {
+    const area = viewport.current;
+    if (!fitted || !area) return;
+    area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2;
+  }, [zoom, fitted]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
@@ -372,6 +386,16 @@ export function MangaReader({
   const styleFile = style === "error" ? null : style;
   const styleReady = !styleId || style !== null;
 
+  // P7-5 Batch C: in the one-page and two-page layouts an image or PDF page fits the screen's
+  // height at 100% (the whole page in view); zoom enlarges it from there. Scroll keeps the full
+  // width. In a spread the two pages meet in the middle.
+  const fitFor = (i: number): PageFit | null => {
+    if (mode === "vertical") return null;
+    if (!spread) return "center";
+    const earlier = i === first;
+    return earlier !== (dir === "rtl") ? "end" : "start";
+  };
+
   const renderPage = (i: number): ReactNode => {
     const page = pages[i];
     if (!page) return null;
@@ -379,10 +403,19 @@ export function MangaReader({
     if (isImagePage(page)) {
       const alt =
         (locale === "ne" ? page.alt.ne || page.alt.en : page.alt.en || page.alt.ne) || label;
-      return <ImagePage page={page} alt={alt} zoom={zoom} spread={spread} />;
+      return <ImagePage page={page} alt={alt} zoom={zoom} spread={spread} fit={fitFor(i)} />;
     }
     if (isPdfPage(page)) {
-      return <PdfPage page={page} label={label} loading={labels.loading} failed={labels.failed} />;
+      return (
+        <PdfPage
+          page={page}
+          label={label}
+          loading={labels.loading}
+          failed={labels.failed}
+          zoom={zoom}
+          fit={fitFor(i)}
+        />
+      );
     }
     const value = loaded[page.tree];
     if (!value || !styleReady) {
@@ -425,8 +458,8 @@ export function MangaReader({
     return fill(labels.counter, { page: digits(first + 1), total: digits(count) });
   }, [spread, first, count, labels, digits]);
 
-  const control = "rounded border border-parchment bg-transparent px-2 py-1 text-sm";
-  const button = `inline-flex min-h-8 min-w-8 items-center justify-center ${control} disabled:opacity-40`;
+  const control = "min-h-8 rounded border border-parchment bg-transparent px-2 py-1 text-sm";
+  const button = `inline-flex min-w-8 items-center justify-center gap-1.5 ${control} disabled:opacity-40`;
   const themeClass =
     theme === "dark" ? "bg-ink text-paper" : theme === "light" ? "bg-paper text-ink" : "";
 
@@ -442,8 +475,10 @@ export function MangaReader({
       data-theme={theme}
       data-zoom={zoom}
     >
-      <div className="flex flex-wrap items-end gap-3 text-sm" data-testid="reader-toolbar">
-        <div className="flex flex-col gap-1">
+      {/* P7-5 Batch C: one compact row. On narrow screens the page selector stays in view and
+          the other settings sit behind "Reading options"; from 48rem everything is inline. */}
+      <div className="reader-toolbar" data-testid="reader-toolbar">
+        <div className="reader-field">
           <label htmlFor={`${uid}-goTo`}>{labels.goTo}</label>
           <select
             id={`${uid}-goTo`}
@@ -458,87 +493,107 @@ export function MangaReader({
             ))}
           </select>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${uid}-layout`}>{labels.layout}</label>
-          <select
-            id={`${uid}-layout`}
-            className={control}
-            value={mode}
-            onChange={(e) => setMode(e.target.value as Mode)}
-          >
-            <option value="single">{labels.single}</option>
-            <option value="spread">{labels.spread}</option>
-            <option value="vertical">{labels.vertical}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${uid}-direction`}>{labels.direction}</label>
-          <select
-            id={`${uid}-direction`}
-            className={control}
-            value={dir}
-            onChange={(e) => {
-              setDir(e.target.value as Dir);
-              setDirChosen(true);
-            }}
-          >
-            <option value="ltr">{labels.ltr}</option>
-            <option value="rtl">{labels.rtl}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${uid}-theme`}>{labels.theme}</label>
-          <select
-            id={`${uid}-theme`}
-            className={control}
-            value={theme}
-            onChange={(e) => setTheme(e.target.value as ThemeChoice)}
-          >
-            <option value="system">{labels.themeSystem}</option>
-            <option value="light">{labels.themeLight}</option>
-            <option value="dark">{labels.themeDark}</option>
-          </select>
-        </div>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            className={button}
-            aria-label={labels.zoomOut}
-            disabled={zoom <= 1}
-            onClick={() => zoomBy(-1)}
-          >
-            {/* System font: in Lora this glyph fetched two extra font files (Phase 4 R6). */}
-            <span aria-hidden="true" className="font-sans">
-              −
-            </span>
-          </button>
-          <button
-            type="button"
-            className={button}
-            // The name starts with the visible text (WCAG 2.5.3, label in name).
-            aria-label={`${digits(Math.round(zoom * 100))}%, ${labels.zoomReset}`}
-            disabled={zoom === 1}
-            onClick={() => setZoom(1)}
-            data-testid="zoom-level"
-          >
-            {digits(Math.round(zoom * 100))}%
-          </button>
-          <button
-            type="button"
-            className={button}
-            aria-label={labels.zoomIn}
-            disabled={zoom >= 4}
-            onClick={() => zoomBy(1)}
-          >
-            <span aria-hidden="true">+</span>
-          </button>
+        <button
+          type="button"
+          className={`reader-options-toggle ${button}`}
+          aria-expanded={optionsOpen}
+          aria-controls={`${uid}-options`}
+          onClick={() => setOptionsOpen((open) => !open)}
+          data-testid="reader-options-toggle"
+        >
+          <Glyph d={sliders} />
+          {labels.options}
+        </button>
+        <div
+          id={`${uid}-options`}
+          className="reader-options"
+          data-open={optionsOpen ? "true" : "false"}
+          data-testid="reader-options"
+        >
+          <div className="reader-field">
+            <label htmlFor={`${uid}-layout`}>{labels.layout}</label>
+            <select
+              id={`${uid}-layout`}
+              className={control}
+              value={mode}
+              onChange={(e) => setMode(e.target.value as Mode)}
+            >
+              <option value="single">{labels.single}</option>
+              <option value="spread">{labels.spread}</option>
+              <option value="vertical">{labels.vertical}</option>
+            </select>
+          </div>
+          <div className="reader-field">
+            <label htmlFor={`${uid}-direction`}>{labels.direction}</label>
+            <select
+              id={`${uid}-direction`}
+              className={control}
+              value={dir}
+              onChange={(e) => {
+                setDir(e.target.value as Dir);
+                setDirChosen(true);
+              }}
+            >
+              <option value="ltr">{labels.ltr}</option>
+              <option value="rtl">{labels.rtl}</option>
+            </select>
+          </div>
+          <div className="reader-field">
+            <label htmlFor={`${uid}-theme`}>{labels.theme}</label>
+            <select
+              id={`${uid}-theme`}
+              className={control}
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ThemeChoice)}
+            >
+              <option value="system">{labels.themeSystem}</option>
+              <option value="light">{labels.themeLight}</option>
+              <option value="dark">{labels.themeDark}</option>
+            </select>
+          </div>
+          <div className="flex gap-1">
+            <button
+              type="button"
+              className={button}
+              aria-label={labels.zoomOut}
+              disabled={zoom <= 1}
+              onClick={() => zoomBy(-1)}
+            >
+              {/* System font: in Lora this glyph fetched two extra font files (Phase 4 R6). */}
+              <span aria-hidden="true" className="font-sans">
+                −
+              </span>
+            </button>
+            <button
+              type="button"
+              className={button}
+              // The name starts with the visible text (WCAG 2.5.3, label in name).
+              aria-label={`${digits(Math.round(zoom * 100))}%, ${labels.zoomReset}`}
+              disabled={zoom === 1}
+              onClick={() => setZoom(1)}
+              data-testid="zoom-level"
+            >
+              {digits(Math.round(zoom * 100))}%
+            </button>
+            <button
+              type="button"
+              className={button}
+              aria-label={labels.zoomIn}
+              disabled={zoom >= 4}
+              onClick={() => zoomBy(1)}
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
           <button type="button" className={button} onClick={toggleFullscreen}>
+            <Glyph d={expand} />
             {fullscreen ? labels.exitFullscreen : labels.fullscreen}
           </button>
         </div>
       </div>
 
       <div
+        ref={viewport}
         className="overflow-x-auto"
         style={{ touchAction: zoom === 1 ? "pan-y" : "pan-x pan-y" }}
         onPointerDown={onPointerDown}
