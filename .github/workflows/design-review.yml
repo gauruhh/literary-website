@@ -147,6 +147,34 @@ jobs:
             test-results/design-review/report.jsonl
           if-no-files-found: warn
           retention-days: 14
+      # The batch under review (owner, 2026-12-17): a few phone (390) and desktop (1440)
+      # screenshots of the pages it changes, small enough to fit when the full set does not.
+      # Same headroom check and limit; kept 2 days, saved on the owner's laptop after review.
+      - name: Select the review batch's screenshots
+        if: always()
+        env:
+          # P7-5 E1: hover pictures, footer (Back to top), cards and the reading ending.
+          BATCH_SHOTS: e1-hover home latest poetry reading-poem-series reading-chaptered chapter about not-found sign-in
+        run: |
+          for name in $BATCH_SHOTS; do
+            for file in test-results/design-review/baseline/"$name"/*-390.jpg test-results/design-review/baseline/"$name"/*-1440.jpg; do
+              if [ -f "$file" ]; then install -D -m 644 "$file" "test-results/design-review-batch/$name/$(basename "$file")"; fi
+            done
+          done
+          find test-results/design-review-batch -type f 2>/dev/null | wc -l
+      - name: Storage headroom for the batch screenshots
+        id: batch-headroom
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/artifact-headroom.sh test-results/design-review-batch
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.batch-headroom.outputs.upload == 'true'
+        with:
+          name: design-review-batch
+          path: test-results/design-review-batch
+          if-no-files-found: warn
+          retention-days: 2
       - name: Storage headroom for the screenshots
         id: headroom
         if: always()

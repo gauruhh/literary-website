@@ -1,3 +1,4 @@
+import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import type { PublicationSummary } from "@/lib/content/types";
 import { CardArtwork, type CardArt } from "./CardArtwork";
@@ -26,8 +27,9 @@ export function WorkTile({
         {artwork ? (
           <CardArtwork art={artwork} />
         ) : (
-          <span aria-hidden="true" className="work-tile-type" lang={work.lang}>
-            {work.title}
+          // No artwork: the form's icon, never the title a second time (owner, 2026-12-17).
+          <span aria-hidden="true" className="work-tile-type">
+            <Icon name={FORM_ICON[work.form]} className="work-tile-icon" />
           </span>
         )}
       </div>

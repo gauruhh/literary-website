@@ -354,6 +354,202 @@ any literary content:
     manga landing"; the owner's rule keeps today's placement (the work page). Until the owner
     decides, Batch A keeps today's placement for anything not marked complete, so no reactions
     or comments become unreachable.
+- **P7-5 Batch A done for review (2026-12-17):** PR #18 (draft, `design/p7-5-reading`), code
+  9b30b95; report `docs/status/2026-12-17-phase-7-p7-5-batch-a-report.md`. Migration 18 (D5)
+  prepared, pgTAP 180, security review `docs/security/migration-18-review.md`; not applied.
+  Required checks green except Firefox (finding 7 at C2, and a new flaky Firefox crash in
+  the E2E job). A cosmetic fix (fed3994) waits for the next push. Batches B and C wait for the
+  owner's approval.
+- **Owner's Batch A review (2026-12-17): Batch A pending final acceptance; limited corrections
+  authorised.** Decisions:
+  - **D5 placement confirmed:** a complete chaptered work has its ending, Read next, reactions
+    and comments on the final chapter; ongoing or not set keeps them on the work's page;
+    intermediate chapters carry navigation only; standalone works keep their ending; never
+    two engagement sections for one work; behaviour before the migration unchanged.
+  - **Comments:** the guest field and the readers' form go above the comments. Order:
+    literary ending, closing mark, Read next, reactions, write a comment, the comments. The
+    guest prompt stays interaction-based.
+  - **Dates:** "16 Dec 2026" and "१६ डिसेम्बर २०२६" on every reader-facing surface.
+  - **Read next:** each work offered once when it is in several series or collections (each
+    keeps its link to all its works); series and collection names keep the author's letter
+    case, never capitals.
+  - **Screenshots:** the existing design-review-batch upload (about 4 MB, kept 2 days, same
+    300 MB check) is approved for the corrected pages; no other upload. Evidence is saved in
+    the Batch A review folder on the owner's laptop.
+  - **Baseline:** between 3dc40d4 and the accepted 49a96db only the Author Studio editor
+    changed (`src/features/editor/LiteraryEditor.tsx`; verified with `git diff --stat`), so
+    the existing "before" screenshots stand.
+  - **Performance:** exact bytes measured in GitHub Actions (or one local build at a time),
+    never by raising a limit.
+  - **Firefox:** finding 7 stays open; the admin sign-in scan crash is tracked separately
+    (`docs/security/phase-5-review.md`, finding 11).
+- **P7-5 Batch A accepted by the owner (2026-12-17)** (code dd1e92f, report 1d73f69). Firefox
+  findings 7 and 11 stay open, not passed; both are investigated in Phase 8 (option a).
+  Migrations 17 and 18 stay unapplied; the Nepali wording stays pending the owner's review.
+- **Batch B authorised (2026-12-17); Batch C not.** Reuse P7-4 and change only what is
+  missing:
+  1. poetry list: one or two authored lines (the excerpt's, else the first stanza's), exactly
+     as written; never protected text;
+  2. series and collection pages: cover, description, numbered order, Start reading; empty
+     parts hidden;
+  3. cards: real covers, no title shown twice;
+  4. search on phones: one sideways row per filter group, with a hint; the selected filter
+     always in view.
+
+  No script on work or chapter pages; exact bytes compared with Batch A.
+  - **Storage:** artifact 17005754911 (design-review, 3dc40d4) deleted with the owner's
+    approval, after its ID, name, commit and SHA-256 (953e639d…de1d, equal to the evidence
+    zip) were confirmed. No other artifact was deleted.
+- **Owner's Batch B decisions (2026-12-17):**
+  - **Collection covers: option (c).** Collections keep the designed typographic covers for
+    now. Showing an author-chosen collection cover needs a narrow database function and a
+    cover picker in the collection editor (option a). This is recorded as a later idea, not
+    authorised.
+  - **Protected poems in the poetry list:** show the author's public description when one was
+    written; never any of the poem.
+  - Batch B is not accepted yet; Batch C is not authorised.
+- **P7-5 Batch B accepted by the owner (2026-12-17)** (code 51884bf, tests c95ae02, report
+  bb1c959). Firefox findings 7 and 11 stay open for Phase 8; migrations 17 and 18 stay
+  unapplied.
+- **One small change before Batch C (owner, 2026-12-17):**
+  1. **New ending order** (replaces Batch A's), on poems and other single works, the main page
+     of chaptered stories and a completed story's final chapter:
+     1. the text or chapter list, with the closing mark where it exists now;
+     2. reactions;
+     3. comments;
+     4. Read next (next and previous, and "All works in …");
+     5. more of the same form;
+     6. all of this form, and Search all works.
+
+     The chapter placement (D5) and chapter navigation are unchanged.
+  2. **Comments:**
+     - the writing box first, then the comments, newest first;
+     - the newest 3 with their replies, and the rest behind "Show all comments" with the
+       total, hidden at 3 or fewer;
+     - replies under their comment, oldest first;
+     - native HTML where possible;
+     - a reader's own new comment, reply or edit shown at once;
+     - load the newest comments, not the oldest 300, without losing a visible reply's parent.
+  3. **Limits:** work pages keep their JavaScript limit (about 532 B left); if it does not fit,
+     stop and give options. No migration, dependency, or moderation, sign-in or
+     protected-work change.
+  4. **Done for review (2026-12-17):** code 17e3525, final head 88bc36f; report
+     `docs/status/2026-12-17-phase-7-p7-5-ending-comments-report.md`.
+  5. **Accepted by the owner (2026-12-17)** (code 17e3525, final commit 88bc36f, report
+     d1a8544). Firefox findings 7 and 11 and OI-28 stay open; migrations 17 and 18 stay
+     unapplied. Owner's decisions:
+     - **Pictures:** nothing deleted and no separate rerun; the ending and comments pages are
+       included in Batch C's design review and saved on the owner's laptop.
+     - **"Show all comments"** keeps its label when open.
+     - **Nepali strings** `Comments.showAll` and `Comments.olderNotShown` may be used now; they
+       stay on the list for the owner's final wording review.
+     - **OI-28:** the smallest test change only. Save requests are blocked for the whole browser
+       context from the moment it goes offline and unblocked before the reopened tab must save;
+       the check itself is kept; the editor is not changed.
+- **P7-5 Batch C authorised (owner, 2026-12-17; items 13 and 14):**
+  - **Manga and PDF readers:** the page comes first; compact controls, the secondary ones behind
+    a disclosure on narrow screens. Every function is kept: page, direction, layout, zoom,
+    theme, keyboard, swipe, saved place, alt text, and PDF download only where the owner allows
+    it. A cover must not push a PDF reader far down the page. The known dark-theme speech
+    bubble finding is checked and fixed only if the artwork is not changed; otherwise options.
+    Protected-work rules, the manga sandbox and private originals are unchanged; pdf.js stays
+    out of first-load files.
+  - **About:** `/ne/about` and `/en/about` with clearly labelled placeholders only (no
+    biography); noindex, not in the sitemap, not linked from the footer until the owner
+    provides the text.
+  - **Limits:** no migration, dependency, raised limit, Author Studio redesign, merge,
+    deployment or deletion; no script added to text work or chapter pages; interaction polish
+    comes later.
+  - **Tests:** compare with the current pages first and change only what is needed; phone and
+    desktop, both languages and themes, keyboard, touch, 320 px and accessibility; format,
+    lint, typecheck, unit and targeted browser checks before the push. One push, with the held
+    report commit, once older artifacts have expired and storage allows the pictures (after
+    2026-12-18 00:36 UTC). Exact JavaScript bytes and before/after pictures in the report, then
+    stop for the owner's review.
+  - **Manga reader fixes before the push (owner, 2026-12-17; replaces any earlier manga-fix
+    message), found with imported HTML pages 1,200–1,600 px tall in a 487 px window:**
+    - side arrows reachable along the whole page at every zoom, never covering the artwork;
+      Previous/Next page buttons after the page in reading order, the next chapter on the last
+      page;
+    - every page turn shows the top of the new page with the counter; no jump on opening or
+      when settings change;
+    - Light, Dark and As the device correct whatever the site's theme; the artwork keeps its
+      colours;
+    - zoom scales the whole page evenly without reflow, keeping the place in view: 50%, 75%,
+      100% and the larger steps; the percentage button returns to 100%; the same steps for
+      buttons, keys, pinch, image and PDF pages; centred when smaller, reachable when larger.
+  - **Final reader changes (owner, 2026-12-17):**
+    - **Full screen:** real full screen as it is; where it is missing, refused or has not started
+      within a short time, the reader fills the browser window (page behind not scrolling). The
+      same button and Escape close it; page, zoom, theme, place, focus and screen-reader
+      behaviour kept; never both when real full screen starts late.
+    - **Where a chapter opens:** Previous/Next chapter links and the way on after the last page
+      open a manga chapter at page 1; a finished chapter opens at page 1 from the chapter list;
+      an unfinished one keeps its place (chapter list, Continue reading, refresh); a direct page
+      link still works; text chapters unchanged, no script.
+    - **The owner's artwork:** the cut "J"/"j" letters and the grey band around the page number
+      are taken to be in the original file and stay as they are; no check and no fix.
+    - Left to right stays the default for new and existing works unless the owner sets a work
+      otherwise; saved works unchanged.
+  - **Independent review concerns A–F (owner's reconciliation message, 2026-12-17, section 4):**
+    checked within Batch C. A (late full-screen answer), B (clean-up on leaving), C (scroll
+    layout jumps) and E (tall PDF covers) were genuine and are fixed with tests; D (finished
+    chapter rule) explained, unchanged, for the owner; F (PDF blocking time) open.
+  - **Batch C done for review (2026-12-18):** head 39cd2b1; report
+    `docs/status/2026-12-18-phase-7-p7-5-batch-c-report.md`.
+  - **Batch C accepted by the owner (2026-12-18)** within its authorised scope (code 39cd2b1,
+    report 7f84aa6). Decisions:
+    - **Concern D (P7-6 item):** the completion rule stays as it is for now. In P7-6, propose
+      (before implementing) completion on unusually tall final manga pages: when the whole final
+      page fits on screen, showing it may count; when it is taller than the screen, consider
+      requiring its bottom to be visible; leaving halfway keeps the chapter unfinished; review the
+      two-page and scroll layouts; keep direct links, Continue reading, refresh and saved
+      settings; review the effect on estimated-read analytics. No change to the rule or to
+      analytics now.
+    - **Part-list test race:** the smallest test-only fix (wait for the stored order; the same
+      assertion and order) goes with the next authorised code push; no push of its own; no change
+      to the editor, administration, publishing or database.
+    - **Temporary branch** `diag/p75-batch-c-249fffb`: kept for a later housekeeping review.
+    - **Open:** Firefox findings 7 and 11, OI-28, concern F, physical-device checks,
+      screen-reader listening, hosted verification and the other release gates. Migrations 17
+      and 18 unapplied.
+  - **Next (owner, 2026-12-18):** the master reconciliation, a documentation and planning
+    milestone (the owner's private 26-section brief, kept locally), after the owner's
+    additional reader-facing audit and phase-by-phase planning instructions. No interaction-polish
+    implementation before it is done and the next phase is approved.
+  - **P7-5 D master reconciliation done for review (2026-12-18):**
+    `docs/plans/master-project-checklist.md` is now the authoritative record of the remaining
+    work (working roadmap P7-5 E to P7-8 B, register IDs, owner decisions OD-06 to OD-22).
+    Confirmed by code inspection: AUTH-01 (registration ignores the return address) and AUTH-03
+    (D7 wrong-email correction missing). Next proposed: P7-5 E interaction polish.
+  - **P7-5 D accepted by the owner 2026-12-18**, with documentation clarifications (checklist
+    status consistency; the private brief kept on the owner's laptop and never published). The
+    owner approved scheduling AUTH-01 and AUTH-03 together at the start of P7-6 B (P7-7 A
+    verifies). **P7-5 E proposed** (`docs/plans/p7-5-e-interaction-polish-proposal.md`), awaiting
+    approval with decisions OD-06 (link hover) and OD-13 (search introduction).
+  - **P7-5 E approved 2026-12-18**; E1 done for review (9d9d720).
+  - **E1 accepted by the owner 2026-12-18, conditionally; conditions met:**
+    - the review's hover findings fixed (1c869e4): account links, the 404 link, one mark on the
+      current header link;
+    - OI-S3 reproduced and settled as a check-timing race with a test-only fix (2675ce6);
+    - the missing evidence records added;
+    - E1 report section 10.
+  - **E2 authorised** in the same message (the returning header on the listing pages only).
+  - **E2 JavaScript exception (owner, 2026-12-18), for E2 only.**
+    - **What is allowed:** every non-listing page, reading pages included, may download about
+      273 B more, the loader that the prefetched listing-page chunks now carry.
+    - **Conditions:**
+      - header prefetching is kept;
+      - the behaviour is never downloaded or run on excluded pages, client-side navigation
+        included;
+      - those pages' own scripts stay byte-identical, with no added listeners or observers;
+      - limits unchanged, measured by the same method;
+      - CI breaks the total down on real work and chapter pages;
+      - stop if the increase is materially larger.
+    - **Not a precedent:** the remaining headroom is a constraint for E3 planning, which must
+      show how the phone menu and the search panel stay within the existing limits. The
+      exception authorises no further increase.
+    - E3 is not started.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

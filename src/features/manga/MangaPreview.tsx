@@ -29,6 +29,8 @@ export const ADMIN_READER_LABELS: ReaderLabels = {
   zoomReset: "Actual size",
   fullscreen: "Full screen",
   exitFullscreen: "Exit full screen",
+  options: "Reading options",
+  nextChapter: "Next chapter",
   loading: "Loading the page…",
   failed: "This page could not be shown.",
 };

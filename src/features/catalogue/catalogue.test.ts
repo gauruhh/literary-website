@@ -199,3 +199,25 @@ describe("catalogue mapping of figures (FR-07)", () => {
     expect(card).toMatchObject({ opening: [], wordCount: 0, figureCount: 1 });
   });
 });
+
+describe("catalogue mapping of the completion status (D5)", () => {
+  it("has no status before migration 18 (the field is absent) or when not set", () => {
+    expect(toPublication(row({ kind: "story" }))).not.toHaveProperty("completion");
+    expect(toPublication(row({ kind: "story", completion: null }))).not.toHaveProperty(
+      "completion",
+    );
+  });
+
+  it("carries a set status, for protected works too (Q7), and ignores unknown values", () => {
+    expect(toPublication(row({ kind: "story", completion: "complete" }))?.completion).toBe(
+      "complete",
+    );
+    const locked = toPublication(
+      row({ kind: "manga", completion: "ongoing", access_level: "protected", published_doc: null }),
+    );
+    expect(locked).toMatchObject({ completion: "ongoing", isProtected: true, opening: [] });
+    expect(toPublication(row({ kind: "story", completion: "finished" }))).not.toHaveProperty(
+      "completion",
+    );
+  });
+});

@@ -1,0 +1,612 @@
+/*
+ * Phase 7 P7-5 Batch A: the reading pages' opening, closing mark and ending, after the approved
+ * specimens (src/app/specimen/_specimen/specimen.css: sp-work-head, sp-translation,
+ * sp-end-mark, sp-reactions, sp-comments, sp-continue, sp-chapter-nav, sp-guest) and the
+ * owner's ending order of 2026-12-17. Tokens only; phone values first. The literary text itself
+ * is styled in globals.css (.literary-text) and is not touched here.
+ */
+@layer components {
+  /* ── The title opening: generous through space, at the approved sizes (D12) ───────────── */
+  .reading-head {
+    padding-block: clamp(2rem, 1.25rem + 3vw, 4.5rem) 1.75rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .reading-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: var(--target);
+    margin-block-end: 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .reading-back:focus-visible {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .reading-back .site-icon {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+  .reading-above {
+    margin-block-end: 0.75rem;
+    color: var(--muted);
+  }
+  .reading-kicker {
+    color: var(--muted);
+  }
+  .reading-title {
+    margin-block: 0.5rem;
+    font-family: var(--font-display);
+    line-height: 1.15;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+  .reading-subtitle {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+    line-height: 1.3;
+    color: var(--muted);
+  }
+  .reading-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0;
+    margin-block-start: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  /* Each fact is one flex item, so its separator keeps its spacing (a flex item drops the
+     leading space of its text). */
+  .reading-fact {
+    display: inline-flex;
+    gap: 0.45rem;
+    margin-inline-end: 0.45rem;
+  }
+  .reading-status {
+    margin-inline-start: 0.3rem;
+    padding: 0.05rem 0.55rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--ink);
+  }
+
+  /* Translation links (FR-19): another work, set apart from the site's language switch. */
+  .translation-links {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin-block-start: 1rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+  }
+  .translation-links .site-icon {
+    flex: none;
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    margin-block-start: 0.2rem;
+    color: var(--muted);
+  }
+  .translation-links ul {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .translation-prefix {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .translation-title {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.2em;
+  }
+
+  /* ── The quiet reading area and the closing mark ──────────────────────────────────────── */
+  .reading-body {
+    padding-block: clamp(2rem, 1.5rem + 2vw, 3rem) 0.5rem;
+  }
+  .end-mark {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding-block: 2rem 2.5rem;
+  }
+  .end-mark-rule {
+    display: block;
+    inline-size: 3rem;
+    block-size: 2px;
+    background: var(--signature);
+  }
+  .end-mark-label {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--muted);
+  }
+  .end-mark-label:lang(ne) {
+    font-style: normal;
+  }
+
+  /* ── Chapter navigation (chapters carry nothing else) ─────────────────────────────────── */
+  .chapter-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.5rem 2.5rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .chapter-nav-previous {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--target);
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .chapter-nav-previous > span {
+    display: grid;
+  }
+  .chapter-nav-title {
+    font-family: var(--font-display);
+    color: var(--ink);
+  }
+  .chapter-nav-previous:focus-visible .chapter-nav-title {
+    text-decoration: underline;
+  }
+  .chapter-nav-previous .site-icon {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    flex: none;
+  }
+  .chapter-nav-next {
+    flex: 1 1 16rem;
+    max-inline-size: 26rem;
+    margin-inline-start: auto;
+  }
+
+  /* ── The ending: Read next, reactions, comments, explore ──────────────────────────────── */
+  .read-next {
+    display: grid;
+    gap: 1.25rem;
+    padding-block: 2rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .read-next-heading {
+    color: var(--muted);
+  }
+  .read-next-series {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .read-next-primary {
+    position: relative;
+    display: grid;
+    gap: 0.2rem;
+    padding: 1rem 3.25rem 1rem 1.25rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .read-next-primary:focus-visible .read-next-title {
+    text-decoration: underline;
+    text-decoration-color: var(--signature);
+  }
+  /* "Next in …": a quiet label in the sentence's own case, so the series or collection keeps
+     the author's capitals. */
+  .read-next-label {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .read-next-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .read-next-arrow {
+    position: absolute;
+    inset-inline-end: 1.1rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--signature);
+  }
+  .read-next-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+  .read-next-more {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .read-next-subheading {
+    font-family: var(--font-display);
+    font-size: var(--fs-section);
+    line-height: 1.2;
+  }
+  .read-next-grid {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .read-next-card {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+  }
+  .read-next-form {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  @media (min-width: 40rem) {
+    .read-next-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Reactions (D4): the emoji and its count; the label is the accessible name. */
+  .reactions {
+    padding-block: 1.25rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .reactions-heading {
+    color: var(--muted);
+  }
+  .reaction-list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+    margin-block-start: 0.5rem;
+    max-inline-size: 28rem;
+  }
+  .reaction {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    inline-size: 100%;
+    min-block-size: 3.5rem;
+    padding: 0.4rem 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .reaction:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .reaction[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--signature);
+  }
+  .reaction:disabled {
+    cursor: default;
+  }
+  .reaction-emoji {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+  .reaction-count {
+    font-variant-numeric: tabular-nums;
+  }
+  .reaction-error {
+    min-block-size: 1.5rem;
+    margin-block-start: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--danger);
+  }
+
+  /* Comments: compact. */
+  .comments {
+    padding-block: 1.25rem 1.5rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .comments-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+  .comments-heading .site-icon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--muted);
+  }
+  .comments-count {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .comment-thread {
+    display: grid;
+    gap: 1rem;
+    margin-block-start: 0.75rem;
+  }
+  .comment-list {
+    display: grid;
+  }
+  .comment-item {
+    display: grid;
+    gap: 0.75rem;
+    padding-block: 0.85rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .comment-replies {
+    display: grid;
+    gap: 0.75rem;
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--rule-strong);
+  }
+  .comment {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .comment-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+  }
+  .comment-author {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .comment-date {
+    color: var(--muted);
+  }
+  /* A visitor's "Write a comment": looks like the field it leads to. */
+  .comment-start {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 3rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    text-align: start;
+    cursor: text;
+  }
+  .comment-start-placeholder {
+    min-block-size: 3rem;
+  }
+  .comment-start:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* "Show all comments": a native disclosure (works without script); the older threads follow. */
+  .comments-more-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2.75rem;
+    margin-block-start: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .comments-more-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .comments-more-toggle::before {
+    content: "";
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+  }
+  .comments-more[open] > .comments-more-toggle::before {
+    transform: rotate(45deg);
+  }
+  .comments-more-toggle:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .comments-note {
+    margin-block-start: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .explore-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 1.75rem;
+    padding-block: 1.5rem 2.5rem;
+    border-block-start: 1px solid var(--rule);
+  }
+
+  /* ── The guest prompt: a native popover, shown only when a visitor tries to take part ─── */
+  .guest-prompt {
+    inset: 0;
+    margin: auto;
+    inline-size: min(26rem, calc(100vw - 2rem));
+    padding: 1.5rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    text-align: center;
+    box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.18);
+  }
+  .guest-prompt::backdrop {
+    background: rgb(0 0 0 / 0.25);
+  }
+  .guest-prompt-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+  .guest-prompt-text {
+    margin-block: 0.5rem 1.25rem;
+    color: var(--muted);
+  }
+  .guest-prompt-actions {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: stretch;
+  }
+  .guest-prompt-cancel {
+    justify-content: center;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .button-quiet {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* ── Manga and PDF reader (P7-5 Batch C): the page first, compact controls ────────────── */
+  .reader-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .reader-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  /* Narrow screens: the page selector and "Reading options"; the rest opens below them. */
+  .reader-options-toggle {
+    margin-inline-start: auto;
+  }
+  .reader-options-toggle[aria-expanded="true"] {
+    border-color: var(--ink);
+  }
+  .reader-options {
+    display: none;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  .reader-options[data-open="true"] {
+    display: flex;
+  }
+  /* From 48rem the toggle is hidden (md:hidden, which outranks this layer) and every setting
+     is inline. */
+  @media (min-width: 48rem) {
+    .reader-options,
+    .reader-options[data-open="true"] {
+      display: contents;
+    }
+  }
+
+  /* The pages: only they scroll sideways (a zoomed page), so the arrows beside them stay in
+     view. A page smaller than the area is centred; a larger one can be scrolled to every edge. */
+  .reader-scroller {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .reader-stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: max-content;
+    min-width: 100%;
+  }
+  /* Before the reader has measured (first paint), the pages' widths are percentages of it. */
+  .reader-stage:not([data-measured]) {
+    width: 100%;
+    min-width: 0;
+  }
+  .reader-stage-column {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  .reader-page {
+    flex: none;
+    max-width: none;
+  }
+  /* The backup for full screen: the reader fills the browser window. */
+  .reader-window {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+  }
+  /* Previous and next after the page, in reading order; the next chapter on the last page. */
+  .reader-turns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block-start: 0.5rem;
+  }
+  .reader-turn {
+    text-decoration: none;
+  }
+  .reader-turn-title {
+    display: block;
+    font-weight: 600;
+  }
+
+  /* A PDF work's cover: a thumbnail, so the reader starts high on the page. */
+  .work-cover-compact {
+    inline-size: 6rem;
+    margin-block-start: 1.5rem;
+  }
+  @media (min-width: 48rem) {
+    .work-cover-compact {
+      inline-size: 8rem;
+    }
+  }
+
+  /*
+   * An imported page is shown as its own file would be: an unstyled document has black text on
+   * a white canvas in the light scheme, whatever the site's theme. Without this, text the file
+   * leaves uncoloured (white speech bubbles, for example) took the site's dark-theme colour.
+   * Zero specificity in a layer: every rule of the file itself still wins; the artwork is not
+   * changed.
+   */
+  :where([data-manga-scope]) {
+    color-scheme: light;
+    color: CanvasText;
+    background-color: Canvas;
+  }
+}

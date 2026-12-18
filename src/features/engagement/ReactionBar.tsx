@@ -3,18 +3,19 @@
 import { useEffect, useState, useTransition } from "react";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { myReactions, toggleReaction, type MyReactions, type ToggleResult } from "./actions";
-import { REACTION_KINDS, type ReactionCounts, type ReactionKind } from "./schema";
+import { REACTION_EMOJI, REACTION_KINDS, type ReactionCounts, type ReactionKind } from "./schema";
+import { GUEST_PROMPT_ID } from "@/features/reading/guest";
 import { reactionChip } from "./styles";
 
 /*
  * Reactions island (Phase 5 C3). The totals arrive with the cached page; the reader's own
  * reactions are asked for after hydration, so no personal data is ever in the shared HTML.
- * Signed-out readers see the totals and a link to sign in. Strings come as props.
+ * Signed-out readers see the totals; trying to react opens the page's guest prompt (P7-5).
+ * Each reaction is its emoji and count, named by its label (D4). Strings come as props.
  */
 
 export type ReactionLabels = {
   kinds: Record<ReactionKind, string>;
-  signIn: string;
   rateLimited: string;
   failed: string;
 };
@@ -25,13 +26,11 @@ export function ReactionBar({
   workId,
   counts: initialCounts,
   locale,
-  signInHref,
   labels,
 }: {
   workId: string;
   counts: ReactionCounts;
   locale: string;
-  signInHref: string;
   labels: ReactionLabels;
 }) {
   const [counts, setCounts] = useState(initialCounts);
@@ -88,38 +87,36 @@ export function ReactionBar({
   }
 
   const ready = mine !== null;
+  const guest = ready && !mine.signedIn;
   return (
     <div data-testid="reactions" data-ready={ready ? "" : undefined}>
-      <ul className="flex flex-wrap gap-2">
-        {REACTION_KINDS.map((kind) => {
-          const pressed = mine?.kinds.has(kind) ?? false;
-          return (
-            <li key={kind}>
-              <button
-                type="button"
-                className={`${reactionChip} ${pressed ? "border-ink bg-surface font-medium" : "border-parchment"}`}
-                aria-pressed={mine?.signedIn ? pressed : undefined}
-                disabled={!mine?.signedIn || pending}
-                onClick={() => toggle(kind)}
-                data-kind={kind}
-              >
-                <span>{labels.kinds[kind]}</span>
-                <span className="tabular-nums text-ink-muted" data-testid={`count-${kind}`}>
-                  {toLocaleDigits(counts[kind], locale)}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+      <ul className="reaction-list">
+        {REACTION_KINDS.map((kind) => (
+          <li key={kind}>
+            <button
+              type="button"
+              className={reactionChip}
+              aria-pressed={mine?.signedIn ? mine.kinds.has(kind) : undefined}
+              disabled={!ready || pending}
+              onClick={guest ? undefined : () => toggle(kind)}
+              popoverTarget={guest ? GUEST_PROMPT_ID : undefined}
+              aria-haspopup={guest ? "dialog" : undefined}
+              title={labels.kinds[kind]}
+              data-kind={kind}
+            >
+              <span className="sr-only">{labels.kinds[kind]}</span>
+              {/* Spaces keep the label and the count apart in the accessible name. */}{" "}
+              <span className="reaction-emoji" aria-hidden="true">
+                {REACTION_EMOJI[kind]}
+              </span>{" "}
+              <span className="reaction-count" data-testid={`count-${kind}`}>
+                {toLocaleDigits(counts[kind], locale)}
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
-      {ready && !mine.signedIn ? (
-        <p className="mt-3 text-sm">
-          <a href={signInHref} className="inline-flex min-h-6 items-center underline">
-            {labels.signIn}
-          </a>
-        </p>
-      ) : null}
-      <p role="status" className="mt-2 min-h-6 text-sm text-danger" data-testid="reaction-error">
+      <p role="status" className="reaction-error" data-testid="reaction-error">
         {error ? (error.error === "rateLimited" ? labels.rateLimited : labels.failed) : null}
       </p>
     </div>

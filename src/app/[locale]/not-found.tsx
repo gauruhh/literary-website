@@ -10,7 +10,7 @@ export default function NotFound() {
       <h1 className="text-4xl text-ink sm:text-5xl">{t("title")}</h1>
       <p className="mt-5 text-ink-muted">{t("body")}</p>
       <p className="mt-8">
-        <Link href="/" className="text-sepia-text">
+        <Link href="/" className="quiet-link text-sepia-text">
           {t("home")}
         </Link>
       </p>

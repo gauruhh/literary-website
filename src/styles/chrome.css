@@ -27,6 +27,36 @@
     position: relative;
     border-block-end: 1px solid var(--rule);
   }
+  /* ── The returning header (P7-5 E2, HDR-01): listing pages only ──────────────────────────
+     `data-returning` is set by ReturningHeader, which only the listing pages load. Without it
+     (every other page, or no script) the header is the accepted static one above. Sticky keeps
+     the header's place in the page, so nothing shifts; it moves by a translate only. Focus
+     inside it or an open menu keeps it in view at once, whatever the script last decided. */
+  .site-header[data-returning] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 30;
+    background: var(--paper);
+  }
+  .site-header[data-returning="hidden"]:not(:focus-within) {
+    translate: 0 -100%;
+  }
+  .site-header[data-returning="hidden"]:has(details[open]) {
+    translate: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header[data-returning] {
+      transition: translate 200ms ease;
+    }
+    /* Keyboard focus arriving in a hidden header shows it at once, never half-way. */
+    .site-header[data-returning]:focus-within {
+      transition: none;
+    }
+  }
+  /* Anchor targets and focused elements stop below the header (its measured height). */
+  html:has(.site-header[data-returning]) {
+    scroll-padding-top: calc(var(--returning-header, 0px) + 1.5rem);
+  }
   .site-header-row {
     display: flex;
     align-items: center;
@@ -57,9 +87,6 @@
     text-decoration: none;
     border-block-end: 2px solid transparent;
   }
-  .site-nav a:hover {
-    border-block-end-color: var(--rule-strong);
-  }
   /* The current page: the scarlet rule (a non-text indicator, 3:1), plus aria-current. */
   .site-nav a[aria-current="page"],
   .site-tool-search[aria-current="page"] {
@@ -88,9 +115,6 @@
     font-size: 1.1875rem;
     text-decoration: none;
     cursor: pointer;
-  }
-  .site-tool:hover {
-    color: var(--signature-text);
   }
   .site-icon {
     inline-size: 1.5rem;
@@ -123,9 +147,6 @@
     padding-inline: 0.125rem;
     color: var(--muted);
     text-decoration: none;
-  }
-  .site-lang a:hover {
-    color: var(--ink);
   }
   .site-lang a[aria-current] {
     color: var(--ink);
@@ -284,7 +305,6 @@
     color: var(--ink);
     text-decoration: none;
   }
-  .site-footer-links a:hover,
   .site-footer-links a:focus-visible {
     text-decoration: underline;
   }
@@ -376,10 +396,6 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .card-link:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--signature);
-  }
   .card-title {
     font-family: var(--font-display);
     font-size: var(--fs-tile);
@@ -438,15 +454,6 @@
   .type-cover-sm .type-cover-frame {
     padding: 0.25rem;
   }
-  .type-cover-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-    line-height: 1.15;
-    overflow-wrap: break-word;
-  }
-  .type-cover-title:lang(en) {
-    font-style: italic;
-  }
   .type-cover-rule {
     inline-size: 2rem;
     block-size: 1px;
@@ -464,15 +471,13 @@
     justify-items: center;
     gap: 0.75rem;
     padding: 1rem;
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
-    line-height: 1.2;
-    text-align: center;
     color: var(--muted);
-    overflow-wrap: break-word;
   }
-  .work-tile-type:lang(en) {
-    font-style: italic;
+  .work-tile-icon,
+  .type-cover-icon {
+    inline-size: 2rem;
+    block-size: 2rem;
+    opacity: 0.85;
   }
   .work-tile-type::after {
     content: "";

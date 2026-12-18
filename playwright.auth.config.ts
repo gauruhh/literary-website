@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
  * administrator and run in order. Everything runs in Chromium; Phase 5's reader journeys
  * (3: accounts, 6: comments and moderation), the protected-work journeys (C7, added in the
  * Phase 5 close-out), basic search (FR-22) and the analytics beacon (Phase 6) also run in WebKit
- * and Firefox, after Chromium,
+ * and Firefox, after Chromium, as does the order of comments (newest first, 2026-12-17),
  * whose publishing tests leave the placeholder works the reader journeys use (the C7, search and
  * analytics specs create their own works each run).
  * Ordered by the project list (one worker), not by `dependencies`: a failure in a dependency
@@ -14,7 +14,8 @@ import { defineConfig, devices } from "@playwright/test";
  * 2026-12-13): there Chromium first runs only admin-auth.spec.ts (enrolment) and
  * publishing.spec.ts (published works), as a separate, separately reported step.
  */
-const READER_JOURNEYS = /(reader-(account|moderation)|protected-works|search|analytics)\.spec\.ts$/;
+const READER_JOURNEYS =
+  /(reader-(account|moderation)|comments-order|protected-works|search|analytics)\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 
 export default defineConfig({

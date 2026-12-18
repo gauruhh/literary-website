@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { pageAlternates } from "@/lib/seo/metadata";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { FormPage } from "@/features/catalogue/FormPage";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,5 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return <FormPage form="manga" />;
+  return (
+    <>
+      <ReturningHeader />
+      <FormPage form="manga" />
+    </>
+  );
 }

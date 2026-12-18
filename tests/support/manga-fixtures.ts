@@ -236,3 +236,48 @@ ${articles}
 </script>
 </body></html>`;
 }
+
+/**
+ * Long imported pages (P7-5 Batch C reader checks): three panels of 400 px each, so a page is
+ * about 1,330 px tall, much taller than the screen. Text in fixed pixels (16 px on 20 px lines),
+ * as in the owner's report, so zoom can be measured, in three common bubble styles: padded
+ * with overflow hidden, italic, and tight with negative letter spacing. FABRICATED placeholder
+ * text only.
+ */
+export function tallManga(pages = 3): string {
+  const styles = ["", " tilt", " tight"];
+  const panel = (page: number, n: number) => `
+    <div class="panel">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="none" class="art">
+        <rect width="400" height="300" fill="#8ec5ff"/>
+        <circle cx="200" cy="170" r="${40 + n * 6}" fill="#f4c542" stroke="#111" stroke-width="4"/>
+      </svg>
+      <p class="say${styles[(n - 1) % styles.length]}">Jj placeholder ${page}.${n}: just jotted</p>
+    </div>`;
+  const articles = Array.from(
+    { length: pages },
+    (_, i) => `<article class="pg" id="page-${i + 1}">
+    <h2 class="pg-title">Placeholder tall page ${i + 1}</h2>
+    ${[1, 2, 3].map((n) => panel(i + 1, n)).join("")}
+    <p class="pg-num">${i + 1}</p>
+  </article>`,
+  ).join("\n");
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Placeholder tall manga</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #ddd; font-family: "Patrick Hand", cursive; font-size: 16px; }
+  .pg { width: 640px; max-width: 100%; box-sizing: border-box; margin: 0 auto 24px; background: #fffdf5; padding: 12px; }
+  .pg-title { font-family: Bangers, cursive; font-size: 28px; line-height: 36px; margin: 0 0 8px; }
+  .panel { position: relative; height: 400px; border: 3px solid #111; margin-bottom: 8px; overflow: hidden; }
+  .panel svg.art { display: block; width: 100%; height: 100%; }
+  .say { position: absolute; left: 10px; top: 10px; margin: 0; max-width: 70%; padding: 2px 4px; background: #fff; border: 2px solid #111; border-radius: 12px; overflow: hidden; font-size: 16px; line-height: 20px; }
+  .say.tilt { font-style: italic; }
+  .say.tight { padding: 2px 0; letter-spacing: -0.5px; }
+  .pg-num { margin: 0; padding: 4px 0; text-align: center; background: #bbb; font-size: 14px; line-height: 16px; }
+</style></head>
+<body>
+${articles}
+</body></html>`;
+}

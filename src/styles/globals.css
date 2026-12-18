@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./chrome.css";
 @import "./pages.css";
+@import "./reading.css";
+@import "./interaction.css";
 
 /* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -13,7 +15,10 @@
    the signature scarlet. Scarlet #FF0018 is for rules, icons, indicators and large text only
    (3.63:1 on paper); small scarlet text uses --signature-text (5.50:1 light, 5.95:1 dark).
    The earlier token names stay as aliases so every existing component takes the new palette
-   without being rebuilt; P7-3 to P7-7 move components to the semantic names. */
+   without being rebuilt; P7-3 to P7-7 move components to the semantic names.
+   The manga reader can take its own theme (P7-5 Batch C): its Light uses these values even when
+   the site is dark, and its Dark the block below even when the site is light. */
+.manga-reader[data-theme="light"],
 :root {
   color-scheme: light;
   --paper: #f7f4ec;
@@ -58,6 +63,12 @@
   --signature: #ff0018;
   --signature-text: #ff5a66;
   --danger: #f2a7a7;
+  /* Aliases resolve where they are declared; repeated so a nested dark reader follows them. */
+  --ink-muted: var(--muted);
+  --parchment: var(--rule);
+  --sepia: var(--signature);
+  --sepia-text: var(--muted);
+  --focus: var(--signature-text);
 }
 
 /* Type, spacing and sizing. Two independent type scales (owner, 2026-12-16): a COMPACT
@@ -629,13 +640,18 @@
   }
 }
 
+/* Reduced motion: nothing moves. Transitions are 0s, not 0.01ms: a 0.01 ms transition still holds
+   the old value until the next frames, and because every element transitions every property by
+   default, a theme change left the page in the old colours for about two frames while controls
+   without colour transitions had already switched (K1, 2026-12-18). Nothing listens for
+   transition events. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

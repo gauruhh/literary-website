@@ -84,7 +84,9 @@ describe("shared cards (P7-3)", () => {
   it("work tile: typographic panel without artwork, form, linked title, short date", () => {
     const html = render(h(WorkTile, { work: poem }));
     expect(html).toContain('data-testid="work-tile"');
-    expect(html).toContain('class="work-tile-type" lang="en"');
+    expect(html).toContain('class="work-tile-type"');
+    // Without artwork the title is shown once, as the link (owner, 2026-12-17).
+    expect(html.split(poem.title).length - 1).toBe(1);
     expect(html).toContain(">Poetry</p>");
     expect(html).toMatch(/<h3 lang="en" class="card-title"><a href="\/works\/placeholder-poem"/);
     expect(html).toContain("16 Dec 2026");
@@ -149,6 +151,24 @@ describe("page cards (P7-4)", () => {
     expect(html).toContain("type-cover");
     expect(html).toContain('data-testid="protected-badge"');
     expect(html).toContain("पछिल्लो चित्रकथा");
+  });
+
+  it("without a cover, no card shows the same title twice; with one, the image stays decorative", () => {
+    const manga = { ...poem, form: "manga" as const };
+    for (const html of [
+      render(h(CoverCard, { work: manga })),
+      render(h(BookCard, { work: { ...poem, form: "stories" } })),
+      render(h(FeatureWork, { work: manga, artSide: "start" })),
+      render(h(WorkTile, { work: poem })),
+    ]) {
+      // Visible text only: a "Read" button may name the work for screen readers.
+      const visible = html.replace(/<span class="sr-only">[^<]*<\/span>/g, "");
+      expect(visible.split(poem.title).length - 1).toBe(1);
+      expect(html).not.toContain("type-cover-title");
+    }
+    const covered = render(h(CoverCard, { work: manga, art }));
+    expect(covered).toContain('alt=""');
+    expect(covered.split(poem.title).length - 1).toBe(1);
   });
 
   it("feature and book: served artwork with its sizes; book falls back to a small cover", () => {

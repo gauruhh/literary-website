@@ -4,21 +4,26 @@ import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import type { PublicationSummary } from "@/lib/content/types";
 import { PublicationMeta } from "./PublicationMeta";
+import { VerseBlock } from "./VerseBlock";
 
 /**
  * A work in a numbered index (the approved specimens: the favourites, the poetry catalogue):
- * the number, the title (the whole row is its link), the metadata or just the form, an arrow.
+ * the number, the title (the whole row is its link), a poem's first lines in the poetry list,
+ * the metadata or just the form, an arrow.
  */
 export function IndexRow({
   work,
   n,
   locale,
   formOnly = false,
+  preview = [],
 }: {
   work: PublicationSummary;
   n: number;
   locale: string;
   formOnly?: boolean;
+  /** Verse lines under the title, exactly as authored (the poetry list, P7-5). */
+  preview?: readonly string[];
 }) {
   const t = useTranslations("Work");
   return (
@@ -35,6 +40,14 @@ export function IndexRow({
           work.title
         )}
       </h3>
+      {preview.length > 0 ? (
+        <VerseBlock
+          lang={work.lang}
+          stanzas={[preview]}
+          className="index-preview"
+          testId="poem-preview"
+        />
+      ) : null}
       {formOnly ? (
         <p className="card-meta">
           <span>{t(`form.${work.form}`)}</span>

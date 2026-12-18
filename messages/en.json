@@ -115,7 +115,8 @@
     "tagline": "An independent literary space.",
     "explore": "Explore",
     "rights": "All rights reserved.",
-    "collections": "Collections"
+    "collections": "Collections",
+    "backToTop": "Back to top"
   },
   "NotFound": {
     "title": "This page is not in the catalogue",
@@ -151,6 +152,7 @@
     "chapterNav": "Chapters of this work",
     "works": "Works",
     "emptyCollection": "No works are published in this collection yet.",
+    "startReading": "Start reading",
     "inLanguage": "Written in {lang}",
     "langMixed": "Nepali and English",
     "continueReading": "Continue reading",
@@ -163,10 +165,34 @@
     "alsoIn": "Also in {lang}:",
     "translatedFrom": "Translated from {lang}:",
     "langNe": "Nepali",
-    "langEn": "English"
+    "langEn": "English",
+    "readNext": "Read next",
+    "nextIn": "Next in {title}",
+    "previousIn": "Previous in {title}:",
+    "moreForm": {
+      "poetry": "More poetry",
+      "stories": "More stories",
+      "writings": "More writings",
+      "manga": "More manga"
+    },
+    "allForm": {
+      "poetry": "All poetry",
+      "stories": "All stories",
+      "writings": "All writings",
+      "manga": "All manga"
+    },
+    "searchAll": "Search all works",
+    "ending": "End of the work",
+    "storyEnds": "The story ends here.",
+    "completion": {
+      "ongoing": "Ongoing",
+      "complete": "Complete"
+    },
+    "translationLabel": "Translation"
   },
   "MangaReader": {
     "region": "Manga reader",
+    "regionPdf": "PDF reader",
     "previous": "Previous page",
     "next": "Next page",
     "counter": "Page {page} of {total}",
@@ -188,6 +214,8 @@
     "zoomReset": "Actual size",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
+    "options": "Reading options",
+    "nextChapter": "Next chapter",
     "loading": "Loading the page…",
     "failed": "This page could not be shown."
   },
@@ -285,6 +313,8 @@
     "signIn": "Sign in to comment",
     "closed": "Comments are closed for this work.",
     "empty": "No comments yet.",
+    "showAll": "Show all comments ({count})",
+    "olderNotShown": "Only the newest {count} comments are shown here.",
     "website": "Leave this field empty",
     "limit": "Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules.",
     "errors": {
@@ -295,6 +325,13 @@
       "notAllowed": "This cannot be done here: comments may be closed, or the comment is no longer public.",
       "failed": "That did not work. Try again in a moment."
     }
+  },
+  "Guest": {
+    "title": "Join to react and comment",
+    "text": "Reading stays open to everyone. A free reader account lets you react and comment.",
+    "createAccount": "Create an account",
+    "signIn": "Sign in",
+    "cancel": "Not now"
   },
   "Protected": {
     "notice": "This work is protected. Readers who have its key can read it after signing in.",
@@ -363,5 +400,13 @@
     "empty": "Nothing has been published yet.",
     "emptyForm": "Nothing has been published in this form yet.",
     "showAll": "Show all works"
+  },
+  "About": {
+    "title": "About",
+    "notice": "This page is a placeholder. The author's own text will replace it.",
+    "authorHeading": "The author",
+    "authorPlaceholder": "[Placeholder: the author's introduction will appear here.]",
+    "siteHeading": "This site",
+    "sitePlaceholder": "[Placeholder: a note about this site will appear here.]"
   }
 }

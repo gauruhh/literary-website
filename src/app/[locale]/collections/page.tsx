@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { CollectionsIndex } from "@/features/catalogue/CollectionsIndex";
 import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
 
@@ -22,5 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const locale = (await getLocale()) === "en" ? "en" : "ne";
-  return <CollectionsIndex locale={locale} />;
+  return (
+    <>
+      <ReturningHeader />
+      <CollectionsIndex locale={locale} />
+    </>
+  );
 }

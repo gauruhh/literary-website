@@ -407,14 +407,14 @@ isOneToOne: false
                   ]
                 },"works": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"comments_enabled": boolean,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_media_ids": (string)[],"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
+                    "access_level": Database["public"]['Enums']["access_level"],"comments_enabled": boolean,"completion": string | null,"cover_media_id": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string | null,"featured_rank": number | null,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed": boolean,"pdf_media_id": string | null,"published_at": string | null,"published_doc": Json | null,"published_media_ids": (string)[],"published_version": number | null,"reading_direction": string,"reading_minutes": number | null,"scheduled_for": string | null,"search_tsv": unknown,"slug": string,"status": Database["public"]['Enums']["work_status"],"subtitle": string | null,"title": string | null,"translation_group": string | null,"updated_at": string,"word_count": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_media_ids"?: (string)[],"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"completion"?: string | null,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_media_ids"?: (string)[],"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug": string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_media_ids"?: (string)[],"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"comments_enabled"?: boolean,"completion"?: string | null,"cover_media_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string | null,"featured_rank"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["work_kind"],"lang"?: Database["public"]['Enums']["content_lang"],"pdf_download_allowed"?: boolean,"pdf_media_id"?: string | null,"published_at"?: string | null,"published_doc"?: Json | null,"published_media_ids"?: (string)[],"published_version"?: number | null,"reading_direction"?: string,"reading_minutes"?: number | null,"scheduled_for"?: string | null,"search_tsv"?: unknown,"slug"?: string,"status"?: Database["public"]['Enums']["work_status"],"subtitle"?: string | null,"title"?: string | null,"translation_group"?: string | null,"updated_at"?: string,"word_count"?: number | null
                   }
                   Relationships: [
                     {
@@ -487,7 +487,7 @@ isOneToOne: false
                            },
 "catalogue_works":
 { Args: { "p_ids"?: (string)[],"p_slugs"?: (string)[] }; Returns: {
-              "access_level": Database["public"]['Enums']["access_level"],"chapter_count": number,"excerpt": string,"featured_rank": number,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"opening_doc": Json,"published_at": string,"slug": string,"subtitle": string,"title": string,"translation_group": string
+              "access_level": Database["public"]['Enums']["access_level"],"chapter_count": number,"completion": string,"excerpt": string,"featured_rank": number,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"opening_doc": Json,"published_at": string,"slug": string,"subtitle": string,"title": string,"translation_group": string
             }[]
                            },
 "change_work_access_key":
@@ -588,6 +588,7 @@ isOneToOne: false
 { Args: { "p_expected_version": number,"p_work_id": string }; Returns: {
               "access_level": Database["public"]['Enums']["access_level"],
 "comments_enabled": boolean,
+"completion": string | null,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -669,6 +670,7 @@ isOneToOne: false
 { Args: { "p_work_id": string }; Returns: {
               "access_level": Database["public"]['Enums']["access_level"],
 "comments_enabled": boolean,
+"completion": string | null,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -736,6 +738,9 @@ isOneToOne: false
 "set_work_access_level":
 { Args: { "p_acknowledge_copies"?: boolean,"p_key"?: string,"p_level": Database["public"]['Enums']["access_level"],"p_work_id": string }; Returns: undefined
                            },
+"set_work_completion":
+{ Args: { "p_state": string,"p_work_id": string }; Returns: string
+                           },
 "set_work_media":
 { Args: { "p_media_id": string,"p_slot": string,"p_work_id": string }; Returns: string
                            },
@@ -777,6 +782,7 @@ isOneToOne: false
 { Args: { "p_work_id": string }; Returns: {
               "access_level": Database["public"]['Enums']["access_level"],
 "comments_enabled": boolean,
+"completion": string | null,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -861,6 +867,7 @@ isOneToOne: false
 { Args: { "p_work_id": string }; Returns: {
               "access_level": Database["public"]['Enums']["access_level"],
 "comments_enabled": boolean,
+"completion": string | null,
 "cover_media_id": string | null,
 "created_at": string,
 "deleted_at": string | null,

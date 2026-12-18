@@ -12,7 +12,7 @@ import { SectionHead } from "@/components/literary/SectionHead";
 import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import type { LiteraryForm } from "@/lib/content/types";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
-import { browsableCollections } from "./catalogue";
+import { browsableCollections, poemPreview } from "./catalogue";
 import { CatalogueNotice } from "./CatalogueNotice";
 import { cardArts } from "./covers";
 import { loadCatalogue } from "./queries";
@@ -91,7 +91,13 @@ async function FormCatalogue({ form }: { form: LiteraryForm }) {
           {form === "poetry" ? (
             <ol>
               {rest.map((work, index) => (
-                <IndexRow key={work.id} work={work} n={index + 1} locale={locale} />
+                <IndexRow
+                  key={work.id}
+                  work={work}
+                  n={index + 1}
+                  locale={locale}
+                  preview={poemPreview(work)}
+                />
               ))}
             </ol>
           ) : form === "stories" ? (

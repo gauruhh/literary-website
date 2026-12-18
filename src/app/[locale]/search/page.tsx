@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { z } from "zod";
 import { parseFilters } from "@/features/search/filters";
 import { SearchView } from "@/features/search/SearchPage";
@@ -39,10 +40,13 @@ export default async function SearchRoute({ params, searchParams }: Props) {
   const search = await searchParams;
   const parsed = querySchema.safeParse(search.q);
   return (
-    <SearchView
-      locale={locale}
-      query={parsed.success ? parsed.data : ""}
-      filters={parseFilters({ show: search.show, lang: search.lang })}
-    />
+    <>
+      <ReturningHeader />
+      <SearchView
+        locale={locale}
+        query={parsed.success ? parsed.data : ""}
+        filters={parseFilters({ show: search.show, lang: search.lang })}
+      />
+    </>
   );
 }

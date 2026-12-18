@@ -14,12 +14,18 @@ import { saveWorkDescription } from "@/features/publishing/actions";
 import { WorkDescriptionForm } from "@/features/publishing/forms";
 import { ChaptersPanel, PublicationPanel } from "@/features/publishing/PublicationPanel";
 import { PartsPanel } from "@/features/structure/PartsPanel";
-import { ReadingDirectionForm } from "@/features/structure/forms";
-import { coverOptions, listParts, readingDirection } from "@/features/structure/queries";
+import { CompletionForm, ReadingDirectionForm } from "@/features/structure/forms";
+import {
+  coverOptions,
+  listParts,
+  readingDirection,
+  workCompletion,
+} from "@/features/structure/queries";
 import { getWorkPublication, listChapters } from "@/features/publishing/queries";
 import { getRecoveryKey, getWorkForEditing } from "@/features/works/queries";
 import { CHAPTERED_KINDS, EDITABLE_KINDS, KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
 import { requireAdminPage } from "@/lib/auth/session";
+import { COMPLETION_KINDS } from "@/features/completion/completion";
 import { WorkStatsPanel } from "@/features/analytics/WorkStatsPanel";
 
 export const metadata: Metadata = { title: "Editor" };
@@ -55,6 +61,10 @@ export default async function EditWorkPage({
     : [[], []];
   const paged = work.kind === "manga" || work.kind === "illustrated";
   const direction = paged ? await readingDirection(work.id) : "ltr";
+  // D5: stories, manga and illustrated works may be marked ongoing or complete.
+  const completion = (COMPLETION_KINDS as readonly string[]).includes(work.kind)
+    ? await workCompletion(work.id)
+    : null;
   // C7: the work's access level, key state and grants (aal2 functions; never the key).
   const access = await getWorkAccess(work.id);
   const translations = await getTranslationAdmin(work.id);
@@ -132,6 +142,13 @@ export default async function EditWorkPage({
         ) : null}
         {chaptered ? <PartsPanel workId={work.id} parts={parts} covers={covers} /> : null}
         {paged ? <ReadingDirectionForm workId={work.id} direction={direction} /> : null}
+        {completion ? (
+          <CompletionForm
+            workId={work.id}
+            state={completion.state}
+            available={completion.available}
+          />
+        ) : null}
       </div>
     </>
   );

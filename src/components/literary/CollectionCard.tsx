@@ -25,12 +25,7 @@ export function CollectionCard({
 
   return (
     <article className="card collection-card" data-testid="collection-card">
-      <TypeCover
-        title={collection.title}
-        lang={collection.lang}
-        tone={COVER_TONE[collection.tone]}
-        small
-      />
+      <TypeCover tone={COVER_TONE[collection.tone]} small />
       <div className="min-w-0">
         <p className="card-kicker">
           {nav(collection.form)} · {t(collection.kind)}

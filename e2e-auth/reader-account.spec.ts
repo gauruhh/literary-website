@@ -341,17 +341,32 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
     );
   const before = total();
 
-  // A visitor: totals, disabled buttons and a sign-in link back to the work.
+  // A visitor: the totals; trying to react opens the guest prompt (P7-5: shown only when a
+  // visitor tries to take part), which leads to sign-in and back to the work. Nothing is
+  // recorded.
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/en/works/${slug}`);
   const visitorBar = visitor.locator('[data-testid="reactions"][data-ready]');
   await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
-  await expect(visitorBar.locator('button[data-kind="loved"]')).toBeDisabled();
-  await expect(visitorBar.getByRole("link", { name: "Sign in to react" })).toHaveAttribute(
+  const prompt = visitor.getByTestId("guest-prompt");
+  await expect(prompt).toBeHidden();
+  const visitorLoved = visitorBar.locator('button[data-kind="loved"]');
+  await expect(visitorLoved).toHaveAccessibleName(`Loved it ${before}`);
+  await visitorLoved.click();
+  await expect(prompt).toBeVisible();
+  await expect(prompt.getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
     `/en/account/sign-in?next=${encodeURIComponent(`/en/works/${slug}`)}`,
   );
+  await expect(prompt.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+    "href",
+    "/en/account/sign-up",
+  );
+  await visitor.keyboard.press("Escape");
+  await expect(prompt).toBeHidden();
+  await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
+  expect(total()).toBe(before);
 
   // The reader reacts; the total and the pressed state follow, and survive a reload.
   await page.context().clearCookies();
@@ -418,14 +433,25 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   expect(otherId).toMatch(/^[0-9a-f-]{36}$/);
   const path = `/en/works/${slug}`;
 
-  // A visitor is offered sign-in, never a form. (The comment above was written straight into
-  // the database, so the cached list shows it only after the next comment action expires the
+  // A visitor is never given a form: trying to write opens the guest prompt (P7-5), which
+  // offers sign-in back to the work. (The comment above was written straight into the
+  // database, so the cached list shows it only after the next comment action expires the
   // work's engagement tag, as every action in the app does.)
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await visitor.goto(path);
   const visitorThread = visitor.locator('[data-testid="comments"][data-ready]');
-  await expect(visitorThread.getByRole("link", { name: "Sign in to comment" })).toBeVisible();
+  await expect(visitorThread.getByTestId("comment-form")).toHaveCount(0);
+  const prompt = visitor.getByTestId("guest-prompt");
+  await expect(prompt).toBeHidden();
+  await visitorThread.getByRole("button", { name: "Write a comment" }).click();
+  await expect(prompt).toBeVisible();
+  await expect(prompt.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    `/en/account/sign-in?next=${encodeURIComponent(path)}`,
+  );
+  await prompt.getByRole("button", { name: "Not now" }).click();
+  await expect(prompt).toBeHidden();
   await expect(visitorThread.getByTestId("comment-form")).toHaveCount(0);
 
   await page.context().clearCookies();
@@ -433,7 +459,19 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   await expect(page).toHaveURL(/\/en\/account$/);
   await page.goto(path);
   const thread = page.locator('[data-testid="comments"][data-ready]');
-  const form = thread.getByTestId("comment-form").last();
+  const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
+  // The form comes before the comments (owner, 2026-12-17). Wait for the readers' island: the
+  // visitors' thread it replaces also carries data-ready, without a form.
+  await expect(form).toBeVisible();
+  expect(
+    await thread.evaluate((element) => {
+      const compose = element.querySelector('[data-testid="comment-compose"]');
+      const list = element.querySelector(".comment-list");
+      return Boolean(
+        compose && list && compose.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }),
+  ).toBe(true);
 
   // Post: public at once (post-moderation), marked as the reader's own.
   const first = "Placeholder comment (fabricated), first.";
@@ -593,8 +631,8 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await page.goto(`/en/works/${workSlug}`);
   const commentForm = page
     .locator('[data-testid="comments"][data-ready]')
-    .getByTestId("comment-form")
-    .last();
+    .getByTestId("comment-compose")
+    .getByTestId("comment-form");
   await commentForm.locator("textarea").fill(COMMENT);
   await commentForm.getByRole("button", { name: "Post" }).click();
   await expect(

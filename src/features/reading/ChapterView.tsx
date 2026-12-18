@@ -1,8 +1,16 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
-import { loadFigureSources, type PublishedChapter } from "@/features/reading/queries";
-import { ReadingHeader } from "@/features/reading/ReadingHeader";
+import {
+  getCollectionNeighbours,
+  loadFigureSources,
+  loadTranslationPartners,
+  type PublishedChapter,
+} from "@/features/reading/queries";
+import { EndMark, ReadingHeader } from "@/features/reading/ReadingHeader";
+import { Icon } from "@/components/ui/Icon";
+import { loadCatalogue } from "@/features/catalogue/queries";
+import { WorkEnding } from "@/features/reading/WorkEnding";
 import { RememberChapter } from "@/features/reading/RememberChapter";
 import { readerLabelsFor } from "@/features/manga/reader/labels";
 import { siteConfig } from "@/config/site";
@@ -17,6 +25,10 @@ import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 /**
  * A chapter's reading view, shared by the public chapter page (`/works`) and, for protected
  * works, the reader's per-request page under the account pages (`/account/read`, C7).
+ * Chapters carry reading navigation only (P7-5): no reactions, comments or recommendations.
+ * The one exception is the final chapter of a work the author marked complete (D5, migration
+ * 18): the work's ending (Read next, reactions, comments) follows it. Until the owner applies
+ * the migration no work has a status, so the ending stays on the work's page.
  */
 export async function ChapterView({
   chapter,
@@ -33,6 +45,10 @@ export async function ChapterView({
   const t = await getTranslations({ locale, namespace: "Reading" });
   const { work } = chapter;
   const manga = chapter.manga;
+  // P7-5 Batch C (owner, 2026-12-17): the previous and next chapters of a paged work open at
+  // their first page (the reader follows #p-1), not at a place remembered from an earlier read.
+  // Text chapters open at their top as usual.
+  const opening = manga ? "#p-1" : "";
   // Phase 6: the end of the chapter's text, or the manga reader's last page (D2).
   const beacon = (
     <AnalyticsBeacon
@@ -43,6 +59,11 @@ export async function ChapterView({
     />
   );
   const figures = await loadFigureSources(chapter.doc, work.id, chapter.id, perRequest);
+  // D5: only the final chapter asks whether the work is complete.
+  const catalogue = chapter.next ? null : await loadCatalogue();
+  const complete =
+    !chapter.next &&
+    catalogue?.works.find((entry) => entry.id === work.id)?.completion === "complete";
   let readerLabels: ReaderLabels | null = null;
   if (manga) {
     readerLabels = await readerLabelsFor(locale);
@@ -76,21 +97,8 @@ export async function ChapterView({
         kind={work.kind}
         lang={work.lang}
         title={chapter.title}
-        above={
-          <p>
-            <Link
-              href={`${basePath}/${work.slug}`}
-              lang={textLang(work.lang)}
-              className="inline-flex min-h-6 items-center underline"
-            >
-              {work.title}
-            </Link>
-            <span className="smallcaps text-sm">
-              {" · "}
-              {t("chapterNumber", { number: toLocaleDigits(chapter.index + 1, locale) })}
-            </span>
-          </p>
-        }
+        back={{ href: `${basePath}/${work.slug}`, label: work.title, lang: work.lang }}
+        kicker={t("chapterNumber", { number: toLocaleDigits(chapter.index + 1, locale) })}
       />
       {manga && readerLabels ? (
         <div className="py-6">
@@ -103,10 +111,19 @@ export async function ChapterView({
             labels={readerLabels}
             locale={locale}
             lang={textLang(work.lang)}
+            nextChapter={
+              chapter.next
+                ? {
+                    href: `${basePath}/${work.slug}/${chapter.next.slug}#p-1`,
+                    title: chapter.next.title,
+                    lang: textLang(work.lang),
+                  }
+                : undefined
+            }
           />
         </div>
       ) : chapter.doc ? (
-        <div className="py-10 text-lg">
+        <div className="reading-body text-lg">
           <WorkText
             doc={chapter.doc}
             lang={work.lang}
@@ -118,38 +135,61 @@ export async function ChapterView({
         </div>
       ) : null}
       <RememberChapter workId={work.id} chapter={chapter.slug} />
-      <nav
-        aria-label={t("chapterNav")}
-        className="flex flex-wrap justify-between gap-4 border-t border-parchment py-8"
-      >
+      {complete ? (
+        <EndMark locale={locale} label={t("storyEnds")} />
+      ) : !manga && chapter.doc ? (
+        <EndMark locale={locale} />
+      ) : null}
+      <nav aria-label={t("chapterNav")} className="chapter-nav">
         {chapter.previous ? (
           <Link
-            href={`${basePath}/${work.slug}/${chapter.previous.slug}`}
+            href={`${basePath}/${work.slug}/${chapter.previous.slug}${opening}`}
             rel="prev"
-            className="inline-flex min-h-6 flex-col underline"
+            className="chapter-nav-previous"
           >
-            <span className="smallcaps text-sm text-ink-muted">{t("previous")}</span>
-            <span lang={textLang(work.lang)}>{chapter.previous.title}</span>
+            <Icon name="left" className="site-icon" />
+            <span>
+              <span className="smallcaps">{t("previous")}</span>
+              <span className="chapter-nav-title" lang={textLang(work.lang)}>
+                {chapter.previous.title}
+              </span>
+            </span>
           </Link>
         ) : (
-          <Link
-            href={`${basePath}/${work.slug}`}
-            className="inline-flex min-h-6 items-center underline"
-          >
+          <Link href={`${basePath}/${work.slug}`} className="text-link">
+            <Icon name="left" className="site-icon" />
             {t("backToWork")}
           </Link>
         )}
         {chapter.next ? (
           <Link
-            href={`${basePath}/${work.slug}/${chapter.next.slug}`}
+            href={`${basePath}/${work.slug}/${chapter.next.slug}${opening}`}
             rel="next"
-            className="inline-flex min-h-6 flex-col text-end underline"
+            className="read-next-primary chapter-nav-next"
           >
-            <span className="smallcaps text-sm text-ink-muted">{t("next")}</span>
-            <span lang={textLang(work.lang)}>{chapter.next.title}</span>
+            <span className="smallcaps">{t("next")}</span>
+            <span className="read-next-title" lang={textLang(work.lang)}>
+              {chapter.next.title}
+            </span>
+            <Icon name="right" className="site-icon read-next-arrow" />
           </Link>
         ) : null}
       </nav>
+      {complete ? (
+        <WorkEnding
+          work={work}
+          locale={locale}
+          perRequest={perRequest}
+          collections={await getCollectionNeighbours(work.id).catch(() => [])}
+          catalogue={catalogue}
+          exclude={
+            new Set(
+              (await loadTranslationPartners(work.id, work.translationGroup)).map((p) => p.id),
+            )
+          }
+          returnPath={`${basePath}/${work.slug}/${chapter.slug}`}
+        />
+      ) : null}
     </article>
   );
 }

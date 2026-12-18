@@ -85,6 +85,8 @@ export async function shootUrl(
     widths?: readonly number[];
     /** Position in a fixed capture order, for captures that run side by side. */
     seq?: number;
+    /** A `<details>` to open before the pictures (e.g. "Show all comments"). */
+    open?: string;
   },
 ) {
   const { kind, name, url, locale, theme } = options;
@@ -111,6 +113,12 @@ export async function shootUrl(
   try {
     const response = await page.goto(url, { waitUntil: "load" });
     entry.status = response?.status() ?? null;
+    if (options.open) {
+      await page
+        .locator(options.open)
+        .first()
+        .evaluate((element) => ((element as HTMLDetailsElement).open = true));
+    }
     await settle(page);
     const fonts = await page.evaluate(() =>
       performance
@@ -133,6 +141,11 @@ export async function shootUrl(
       await page.screenshot({ path, fullPage: true, type: "jpeg", quality: 82 });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+    // OI-S3 (owner-authorised test-only fix, 2026-12-18): axe runs on the settled page, as every
+    // picture above does. Straight after this resize the manga reader still shows the pages it
+    // measured at 3440 px for a frame or two (about 2000 px of passing sideways overflow), which
+    // axe caught or missed by timing alone. The rule and the assertions are unchanged.
+    await settle(page);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -160,7 +173,7 @@ export async function captureBaseline(
   browser: Browser,
   name: string,
   path: string,
-  options: { storageState?: StorageState; measure?: boolean } = {},
+  options: { storageState?: StorageState; measure?: boolean; open?: string } = {},
 ) {
   if (!BASELINE) return;
   test.info().setTimeout(test.info().timeout + 300_000);
@@ -178,6 +191,7 @@ export async function captureBaseline(
         locale,
         theme,
         ...(options.storageState ? { storageState: options.storageState } : {}),
+        ...(options.open ? { open: options.open } : {}),
       });
     }
   }

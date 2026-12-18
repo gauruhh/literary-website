@@ -51,6 +51,8 @@ export async function getCatalogue(): Promise<Catalogue> {
     published_doc: work.access_level === "public" ? work.opening_doc : null,
     chapter_count: work.access_level === "public" ? (work.chapter_count ?? 0) : null,
     access_level: work.access_level,
+    // D5: present once migration 18 is applied (undefined before it: "not set").
+    completion: work.completion,
   }));
   const listed = new Map(rows.map((row) => [row.id, { kind: row.kind, title: row.title }]));
   // Newest first, by the full publication time (the query's order).

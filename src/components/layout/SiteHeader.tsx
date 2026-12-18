@@ -34,7 +34,7 @@ export function SiteHeader() {
   const name = siteConfig.name[locale];
 
   return (
-    <header className="site-header">
+    <header id="top" tabIndex={-1} className="site-header">
       <div className="layout-full site-header-row">
         <Link href="/" className="site-logo" data-testid="site-logo">
           <BrandMark />

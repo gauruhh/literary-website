@@ -39,7 +39,6 @@
     color: var(--muted);
     text-decoration: none;
   }
-  .text-link:hover,
   .text-link:focus-visible {
     color: var(--ink);
     text-decoration: underline;
@@ -82,12 +81,17 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .button:hover {
-    text-decoration: underline;
-  }
   .button .site-icon {
     inline-size: 1.15rem;
     block-size: 1.15rem;
+  }
+  /* About (P7-5 Batch C): a placeholder is marked as one until the owner's text exists. */
+  .about-placeholder {
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--rule);
+    border-radius: 0.5rem;
+    color: var(--muted);
+    font-style: normal;
   }
   .empty-state {
     padding-block: 1rem;
@@ -276,6 +280,14 @@
   .index-row .card-meta {
     grid-column: 2;
   }
+  /* A poem's first lines (P7-5 Batch B): verse as authored, under the title, quieter. */
+  .index-preview {
+    grid-column: 2;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
   .index-row .card-arrow {
     grid-column: 3;
     grid-row: 1;
@@ -293,6 +305,48 @@
     }
     .index-row .card-arrow {
       grid-column: 4;
+    }
+  }
+
+  /* ── Collection or series page (P7-5 Batch B: the approved specimen's opening) ──────── */
+
+  .collection-landing {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 2.5rem 2rem;
+    border-block-end: 1px solid var(--rule-strong);
+  }
+  .collection-cover {
+    inline-size: min(55%, 12rem);
+  }
+  .collection-info {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+  .collection-title {
+    font-size: var(--fs-work-title);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  .collection-desc {
+    max-inline-size: 38rem;
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+  .collection-works {
+    padding-block: 1.5rem 3rem;
+  }
+  @media (min-width: 48rem) {
+    .collection-landing {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: 2.5rem;
+      padding-block-start: 3.5rem;
+    }
+    .collection-cover {
+      inline-size: 100%;
     }
   }
 
@@ -709,9 +763,6 @@
     block-size: var(--target);
     color: var(--muted);
   }
-  .search-clear:hover {
-    color: var(--ink);
-  }
   .search-submit {
     min-block-size: 3.25rem;
   }
@@ -741,9 +792,6 @@
   .chips a:lang(ne) {
     font-size: 0.9375rem;
   }
-  .chips a:hover {
-    text-decoration: underline;
-  }
   .chips a[aria-current="true"] {
     background: var(--ink);
     color: var(--paper);
@@ -751,12 +799,31 @@
   .chips-quiet {
     margin-block-start: 0.5rem;
   }
-  .chips-quiet a {
-    background: transparent;
-    border: 1px solid var(--rule-strong);
+  /*
+   * Search filters (P7-5 Batch B): each group is one row that scrolls sideways when it does not
+   * fit (only the row, never the page). The hint that there is more: the cut-off filter fades
+   * out at the row's end edge. The fade is static (no animation, so nothing moves for readers
+   * who prefer reduced motion), and it is exactly as wide as the row's end padding, so once the
+   * row is scrolled to its end the last filter sits fully clear of it.
+   */
+  .filter-row {
+    flex-wrap: nowrap;
+    padding: 0.25rem 2rem 0.25rem 0.125rem;
+    margin-inline-start: -0.125rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 2rem;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
   }
-  .chips-quiet a[aria-current="true"] {
-    border-color: var(--ink);
+  .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-row li {
+    flex: none;
+  }
+  .filter-row a {
+    white-space: nowrap;
   }
   .search-tips {
     margin-block-start: 0.75rem;
