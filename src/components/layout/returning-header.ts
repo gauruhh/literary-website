@@ -1,0 +1,134 @@
+/** Scrolling this far in one direction (CSS px) counts as deliberate (HDR-01: more than 10). */
+export const RETURN_THRESHOLD = 12;
+
+/**
+ * Phase 7 P7-5 E2 (HDR-01): the returning header's behaviour, on the listing pages only (home, the
+ * four catalogues, Recently published, Collections & Series and their pages, Search). This module
+ * is loaded by ReturningHeader with a dynamic import when such a page mounts, so it is never part
+ * of a page's first load and never fetched when Next.js prefetches a linked listing page: no other
+ * page downloads it, text reading pages included.
+ *
+ * It marks the shared header with `data-returning`; CSS (chrome.css) then makes it sticky and
+ * slides it away or back. Without this script, or after leaving a listing page, the attribute is
+ * absent and the header is the accepted static one.
+ *
+ * - One passive scroll listener and at most one animation frame per frame; the attribute is
+ *   written only when the state changes.
+ * - Hides after a deliberate scroll down (more than RETURN_THRESHOLD px in one direction, below
+ *   the header's own place), returns after a deliberate scroll up; small or alternating movements
+ *   change nothing, so it never flickers.
+ * - Never hides at the top, with focus inside the header (CSS also keeps it shown at once), or
+ *   with the menu open. Overscroll (elastic bounce) is ignored: the position is clamped.
+ * - Anchor targets and focused elements are kept clear of it by scroll padding, which follows the
+ *   header's measured height (`--returning-header`). Back to top still reaches the very top.
+ */
+export function startReturningHeader(): () => void {
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (!header) return () => {};
+  const root = document.documentElement;
+  let hidden = false;
+  let lastY = 0;
+  let travel = 0;
+  let frame = 0;
+
+  const position = () => {
+    const max = Math.max(root.scrollHeight - window.innerHeight, 0);
+    return Math.min(Math.max(window.scrollY, 0), max);
+  };
+  const show = (visible: boolean) => {
+    if (hidden === !visible) return;
+    hidden = !visible;
+    header.dataset.returning = visible ? "shown" : "hidden";
+  };
+  // The header's own place in the page (below the preview line), read from the element before
+  // it: a sticky element's own offsets can include its stuck position.
+  const naturalBottom = () => {
+    const before = header.previousElementSibling as HTMLElement | null;
+    return (before ? before.offsetTop + before.offsetHeight : 0) + header.offsetHeight;
+  };
+  const keepShown = () =>
+    header.contains(document.activeElement) || header.querySelector("details[open]") !== null;
+
+  const update = () => {
+    frame = 0;
+    const y = position();
+    const delta = y - lastY;
+    lastY = y;
+    if (y <= naturalBottom() || keepShown()) {
+      travel = 0;
+      show(true);
+      return;
+    }
+    if (delta === 0) return;
+    // Distance travelled in the current direction; a change of direction starts again.
+    travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
+    if (travel > RETURN_THRESHOLD) show(false);
+    else if (travel < -RETURN_THRESHOLD) show(true);
+  };
+  const onScroll = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  const reveal = () => {
+    travel = 0;
+    show(true);
+  };
+  // Tab or Shift+Tab into the hidden header: at that instant the control is still off screen,
+  // so the browser would scroll the page (by hundreds of pixels; a sticky header cannot be
+  // scrolled into view). The header shows at once (CSS :focus-within) and the page is put back
+  // where it was when the key was pressed, before the next frame is drawn.
+  let tabFrom: number | null = null;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Tab") return;
+    tabFrom = hidden ? window.scrollY : null;
+    requestAnimationFrame(() => (tabFrom = null));
+  };
+  const onFocusIn = () => {
+    const from = tabFrom;
+    tabFrom = null;
+    reveal();
+    if (from !== null)
+      requestAnimationFrame(() => window.scrollTo({ top: from, behavior: "instant" }));
+  };
+  // Back to top targets the header (#top). A sticky header is always "in view", so the browser's
+  // jump would stop short; for that jump the header becomes the accepted static one again, so
+  // the jump and the focus move happen exactly as on every other page, then it is sticky again,
+  // already at the top.
+  let restore = 0;
+  const onClick = (event: MouseEvent) => {
+    if (!(event.target as Element | null)?.closest?.('a[href="#top"]')) return;
+    delete header.dataset.returning;
+    cancelAnimationFrame(restore);
+    restore = requestAnimationFrame(() => {
+      hidden = false;
+      travel = 0;
+      lastY = position();
+      header.dataset.returning = "shown";
+    });
+  };
+
+  lastY = position();
+  header.dataset.returning = "shown";
+  const measure = new ResizeObserver(() =>
+    root.style.setProperty("--returning-header", `${header.offsetHeight}px`),
+  );
+  measure.observe(header);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  header.addEventListener("focusin", onFocusIn);
+  document.addEventListener("keydown", onKeyDown, true);
+  // The menu's <details> toggle does not bubble; listen in the capture phase.
+  header.addEventListener("toggle", reveal, true);
+  document.addEventListener("click", onClick);
+
+  return () => {
+    document.removeEventListener("click", onClick);
+    cancelAnimationFrame(restore);
+    window.removeEventListener("scroll", onScroll);
+    header.removeEventListener("focusin", onFocusIn);
+    document.removeEventListener("keydown", onKeyDown, true);
+    header.removeEventListener("toggle", reveal, true);
+    measure.disconnect();
+    if (frame) cancelAnimationFrame(frame);
+    delete header.dataset.returning;
+    root.style.removeProperty("--returning-header");
+  };
+}

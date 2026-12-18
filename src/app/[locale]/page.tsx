@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { HomeCatalogue } from "@/features/home/HomeCatalogue";
 import { pageAlternates } from "@/lib/seo/metadata";
@@ -26,6 +27,7 @@ export default function HomePage() {
   return (
     <div className="page">
       <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
+      <ReturningHeader />
       <section aria-labelledby="masthead" className="layout-full home-hero">
         <p className="card-kicker">{t("kicker")}</p>
         <h1 id="masthead" className="home-hero-title">

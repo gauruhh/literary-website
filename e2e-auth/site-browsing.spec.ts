@@ -526,3 +526,88 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
   }
   await captureBaseline(browser, "browse-search-selected", "/ne/search?show=collections&lang=en");
 });
+
+/**
+ * Phase 7 P7-5 E2 (HDR-01, owner 2026-12-18): the returning header on real listing pages (the
+ * placeholder works above), and never on a work page. The full behaviour (focus, menu, anchors,
+ * history, reduced motion, no script) is in e2e/returning-header.spec.ts; here: the real pages.
+ */
+test("returning header: real listing pages hide and return it; a work page keeps the static one", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const scrollBy = (page: Page, dy: number) =>
+    page.evaluate(async (dy) => {
+      for (let done = 0; done < Math.abs(dy); done += 40) {
+        window.scrollBy(0, Math.sign(dy) * 40);
+        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    }, dy);
+  const header = (page: Page) => page.locator(".site-header");
+  const behaviourDownloaded = async (page: Page) => {
+    const urls = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .map((entry) => entry.name)
+        .filter((name) => /\.m?js($|\?)/.test(new URL(name).pathname)),
+    );
+    const bodies = await Promise.all(
+      urls.map((url) => page.request.get(url).then((response) => response.text())),
+    );
+    return bodies.some((body) => body.includes("--returning-header"));
+  };
+  for (const viewport of [
+    { width: 390, height: 664 },
+    { width: 1440, height: 700 },
+  ]) {
+    const context = await browser.newContext({
+      viewport,
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await context.newPage();
+    try {
+      for (const path of [
+        "/en",
+        "/en/poetry",
+        "/ne/latest",
+        "/en/collections",
+        `/en/collections/${covered.slug}`,
+        "/en/search?q=Placeholder",
+      ]) {
+        await page.goto(path);
+        await expect(header(page), path).toHaveAttribute("data-returning", "shown");
+        expect(await behaviourDownloaded(page), path).toBe(true);
+        const room = await page.evaluate(
+          () => document.documentElement.scrollHeight - window.innerHeight,
+        );
+        if (room < 400) continue; // A short page: nothing to hide it for.
+        await scrollBy(page, 360);
+        await expect(header(page), path).toHaveAttribute("data-returning", "hidden");
+        const hidden = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        expect(hidden.violations, `${path} hidden`).toEqual([]);
+        await scrollBy(page, -40);
+        await expect(header(page), path).toHaveAttribute("data-returning", "shown");
+        const shown = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        expect(shown.violations, `${path} shown`).toEqual([]);
+      }
+      // Back to top from the end of a real catalogue: the very top, the header shown.
+      await page.goto("/en/poetry");
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await scrollBy(page, 80);
+      await page.getByTestId("back-to-top").click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
+      // A work page (excluded): the accepted static header, and the behaviour never downloaded,
+      // also after the listing pages' own script was prefetched through the header's links.
+      await page.goto(`/en/works/${poems.newest.slug}`, { waitUntil: "load" });
+      await page.waitForTimeout(1500);
+      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+      expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
+      expect(await behaviourDownloaded(page)).toBe(false);
+    } finally {
+      await context.close();
+    }
+  }
+});

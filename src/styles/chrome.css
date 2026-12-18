@@ -27,6 +27,36 @@
     position: relative;
     border-block-end: 1px solid var(--rule);
   }
+  /* ── The returning header (P7-5 E2, HDR-01): listing pages only ──────────────────────────
+     `data-returning` is set by ReturningHeader, which only the listing pages load. Without it
+     (every other page, or no script) the header is the accepted static one above. Sticky keeps
+     the header's place in the page, so nothing shifts; it moves by a translate only. Focus
+     inside it or an open menu keeps it in view at once, whatever the script last decided. */
+  .site-header[data-returning] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 30;
+    background: var(--paper);
+  }
+  .site-header[data-returning="hidden"]:not(:focus-within) {
+    translate: 0 -100%;
+  }
+  .site-header[data-returning="hidden"]:has(details[open]) {
+    translate: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header[data-returning] {
+      transition: translate 200ms ease;
+    }
+    /* Keyboard focus arriving in a hidden header shows it at once, never half-way. */
+    .site-header[data-returning]:focus-within {
+      transition: none;
+    }
+  }
+  /* Anchor targets and focused elements stop below the header (its measured height). */
+  html:has(.site-header[data-returning]) {
+    scroll-padding-top: calc(var(--returning-header, 0px) + 1.5rem);
+  }
   .site-header-row {
     display: flex;
     align-items: center;
