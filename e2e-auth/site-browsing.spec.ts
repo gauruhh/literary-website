@@ -606,6 +606,21 @@ test("returning header: real listing pages hide and return it; a work page keeps
       await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
       expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
       expect(await behaviourDownloaded(page)).toBe(false);
+      // From a listing page to a work page client-side (a card link): nothing keeps running.
+      await page.goto("/en/poetry");
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
+      await page.locator(`a[href="/en/works/${poems.newest.slug}"]`).first().click();
+      await expect(page).toHaveURL(new RegExp(`/en/works/${poems.newest.slug}$`));
+      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+      await scrollBy(page, 360);
+      await scrollBy(page, -40);
+      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+      expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.style.getPropertyValue("--returning-header"),
+        ),
+      ).toBe("");
     } finally {
       await context.close();
     }

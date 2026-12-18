@@ -407,3 +407,71 @@ test("18: the returning-header script loads on listing pages only", async ({ pag
     expect(await downloaded(), path).toBe(false);
   }
 });
+
+test("leaving a listing page client-side leaves nothing running on the excluded page", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Listener counts come from the Chrome DevTools protocol");
+  const cdp = await page.context().newCDPSession(page);
+  // Every listener on window and document, by type (the returning header used scroll, click
+  // and keydown there).
+  const listeners = async () => {
+    const counts: Record<string, number> = {};
+    for (const expression of ["window", "document"]) {
+      const { result } = await cdp.send("Runtime.evaluate", { expression });
+      const { listeners } = await cdp.send("DOMDebugger.getEventListeners", {
+        objectId: result.objectId!,
+      });
+      for (const listener of listeners) {
+        const key = `${expression}:${listener.type}`;
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+    return counts;
+  };
+  const quiet = async () => {
+    // Scrolling and resizing change nothing: no attribute, no measured height.
+    await page.evaluate(() => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "3000px";
+      document.querySelector("#content")!.append(spacer);
+    });
+    await glide(page, 600);
+    await glide(page, -40);
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.width - 40, height: size.height });
+    await page.setViewportSize(size);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.style.getPropertyValue("--returning-header"),
+      ),
+    ).toBe("");
+    expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
+  };
+
+  // About, loaded directly: the reference.
+  await page.goto("/en/about");
+  await page.waitForLoadState("networkidle");
+  const direct = await listeners();
+  await quiet();
+
+  // A listing page, then About again by client-side history.
+  await page.goto("/en/poetry");
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  await page.getByTestId("site-logo").click();
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  await page.goto("/en/about");
+  await page.getByTestId("site-logo").click();
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/about$/);
+  await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+  expect(await listeners()).toEqual(direct);
+  await quiet();
+});
