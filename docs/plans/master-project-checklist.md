@@ -49,9 +49,15 @@ private material), the code and the tests.
   gate stays open (section 9).
 - **Phase 7:** P7-0 to P7-5 D accepted (P7-5 D, this reconciliation: accepted by the owner
   2026-12-18 with documentation clarifications). **P7-5 E (interaction polish) approved
-  2026-12-18** (`docs/plans/p7-5-e-interaction-polish-proposal.md`); **E1 done for review**
-  (pushed 9d9d720, report `docs/status/2026-12-18-phase-7-p7-5-e1-report.md`); E2 and E3 wait
-  for the owner.
+  2026-12-18** (`docs/plans/p7-5-e-interaction-polish-proposal.md`).
+  - **E1 accepted by the owner 2026-12-18**, conditionally; the conditions are met (E1 report
+    section 10; corrections 1c869e4, 2675ce6).
+  - **E2 (the returning header) authorised and built:** done for review once its CI run is
+    reported (E2 report).
+  - E2 runs under the owner's **E2-only JavaScript exception** (section 3.10, HDR-01;
+    `phase-7-plan.md` section 9b).
+  - **E3 not started.** Its plan must first show how it stays within the remaining
+    JavaScript headroom.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -95,7 +101,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 done for review** (code 9d9d720, report `2026-12-18-phase-7-p7-5-e1-report.md`) | — |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 built, CI pending** (see HDR-01); E3 not started; E3's plan must show it stays within the remaining JavaScript headroom | — |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
@@ -277,7 +283,7 @@ are resolved.
 
 | ID | Item | Status | Remaining / done when | Phase | Pri |
 |---|---|---|---|---|---|
-| HDR-01 | Header slides away on scroll down, returns after a deliberate scroll up (threshold > 10 px, chosen and reported), 200 ms ease; preview line scrolls away; never hides with menu/search open or focus inside; never covers focus or anchors; overscroll handled; no flicker, layout shift or render per scroll event. **Only:** home, four catalogues, collections index and pages, Recently published, Search. **Excluded pages download none of its script** | MISSING | P7-5 E (Part 2) | P2 |
+| HDR-01 | Header slides away on scroll down, returns after a deliberate scroll up (threshold > 10 px, chosen and reported), 200 ms ease; preview line scrolls away; never hides with menu/search open or focus inside; never covers focus or anchors; overscroll handled; no flicker, layout shift or render per scroll event. **Only:** home, four catalogues, collections index and pages, Recently published, Search. **Excluded pages download none of its script** | BUILT, CI PENDING (E2): the behaviour is a separate module loaded only on the listing pages; every other route's own scripts are byte-identical. **Owner's E2-only exception (2026-12-18):** non-listing pages, reading pages included, download about 273 B more, the loader inside the listing chunks that header links prefetch (measured by the unchanged method; limits unchanged; CI splits the total; stop if materially larger). **E3 constraint:** the remaining headroom (work page limit 164,351 B) must cover E3, assessed before E3 starts; no further increase is authorised | P7-5 E (Part 2) | P2 |
 
 ### 3.9 Search (FR-22; owner's second mockup)
 
@@ -298,13 +304,13 @@ are resolved.
 
 | ID | Item | Status | Phase | Pri | Owner |
 |---|---|---|---|---|---|
-| POL-01 | Buttons and icons: hover, focus, pressed (scale 0.98), disabled, loading — consistent | DONE FOR REVIEW (E1) (`src/styles/interaction.css`) | P7-5 E1 | P2 | — |
-| POL-02 | Cards and Read next: title accent, arrow 3 px, cover rise 2 px; no zoom, no new shadows | DONE FOR REVIEW (E1) | P7-5 E1 | P3 | — |
-| POL-03 | Link hover: thin scarlet underline (**OD-06 decided: A**, owner 2026-12-18); text colour kept; 150 ms; instant with reduced motion | DONE FOR REVIEW (E1) (the line fades in rather than drawing across: report section 2) | P7-5 E1 | P2 | — |
-| POL-04 | Footer: Option C kept; alignment, spacing, wrapping; logo tilt 4° on hover | DONE FOR REVIEW (E1) | P7-5 E1 | P3 | — |
-| POL-05 | "Back to top" / "माथि जानुहोस्" plain footer link moving focus to the top; no floating button | DONE FOR REVIEW (E1) (new string on the Nepali review list) | P7-5 E1 | P3 | — |
-| POL-06 | Reaction acknowledgement on the pressed reaction only, never on load (300 ms exception recorded in DESIGN.md) | DONE FOR REVIEW (E1) | P7-5 E1 | P3 | — |
-| POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | DONE FOR REVIEW (E1) (hover); search chips' height belongs to E3 | P7-5 E1 | P3 | — |
+| POL-01 | Buttons and icons: hover, focus, pressed (scale 0.98), disabled, loading — consistent | ACCEPTED (E1, 2026-12-18) (`src/styles/interaction.css`) | P7-5 E1 | P2 | — |
+| POL-02 | Cards and Read next: title accent, arrow 3 px, cover rise 2 px; no zoom, no new shadows | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
+| POL-03 | Link hover: thin scarlet underline (**OD-06 decided: A**, owner 2026-12-18); text colour kept; 150 ms; instant with reduced motion | ACCEPTED (E1, 2026-12-18) (the line fades in rather than drawing across: report section 2) | P7-5 E1 | P2 | — |
+| POL-04 | Footer: Option C kept; alignment, spacing, wrapping; logo tilt 4° on hover | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
+| POL-05 | "Back to top" / "माथि जानुहोस्" plain footer link moving focus to the top; no floating button | ACCEPTED (E1, 2026-12-18) (new string on the Nepali review list) | P7-5 E1 | P3 | — |
+| POL-06 | Reaction acknowledgement on the pressed reaction only, never on load (300 ms exception recorded in DESIGN.md) | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
+| POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | ACCEPTED (E1, 2026-12-18) (hover); search chips' height belongs to E3 | P7-5 E1 | P3 | — |
 | POL-08 | Motion rules: ≤ 200 ms; reduced motion = none; no endless or scroll-linked animation; no page-wide theme fade | Rule | all | P1 | — |
 
 ### 3.11 Reactions, comments and endings (FR-14, FR-15)
@@ -535,7 +541,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
 | OI-S2 | Manga `ECONNRESET` on a media request (Batch B, once) | OPEN (watch) | 8 D |
-| OI-S3 | Design review: axe `scrollable-region-focusable` on the manga chapter reader (1 of 4 variants, en light, run 50229736274; clean in Batch C). Likely a check-timing race: axe runs straight after the window returns from 3440 to 1440 px, before the reader re-measures; the reader's code and CSS were unchanged in E1 (E1 report, section 5). Root cause not established | OPEN (watch) | 8 D |
+| OI-S3 | Design review: axe `scrollable-region-focusable` on the manga chapter reader (1 of 4 variants, en light, run 50229736274; clean in Batch C). Likely a check-timing race: axe runs straight after the window returns from 3440 to 1440 px, before the reader re-measures; the reader's code and CSS were unchanged in E1 (E1 report, section 5). Root cause not established. **Settled 2026-12-18 (E1 report section 10.2):** reproduced; for two frames after the return to 1440 px the pages are still sized for 3440 px, and axe run at once reports exactly this row (12 of 12), after settling never (0 of 12); 375 + 135 coverage checks clean; the reader is correct. Test-only fix 2675ce6 (settle before axe; a reader resize regression check) | FIXED (test timing); closed when the E2 push's design review is clean | 8 D |
 | OI-37 / PDF-07 | TBT; PDF work 148–307 ms (reported target 200 ms) | INVESTIGATION | 8 D |
 | OI-39 / OI-41 | Devanagari font swap and Latin subset (230 KB allowance on Nepali work pages) | OPEN | 8 D |
 | OI-02 | 120 KB JS objective (V1 limit 160 KB) | DEFERRED | after V1 |

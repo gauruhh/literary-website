@@ -527,6 +527,29 @@ any literary content:
     owner approved scheduling AUTH-01 and AUTH-03 together at the start of P7-6 B (P7-7 A
     verifies). **P7-5 E proposed** (`docs/plans/p7-5-e-interaction-polish-proposal.md`), awaiting
     approval with decisions OD-06 (link hover) and OD-13 (search introduction).
+  - **P7-5 E approved 2026-12-18**; E1 done for review (9d9d720).
+  - **E1 accepted by the owner 2026-12-18, conditionally; conditions met:**
+    - the review's hover findings fixed (1c869e4): account links, the 404 link, one mark on the
+      current header link;
+    - OI-S3 reproduced and settled as a check-timing race with a test-only fix (2675ce6);
+    - the missing evidence records added;
+    - E1 report section 10.
+  - **E2 authorised** in the same message (the returning header on the listing pages only).
+  - **E2 JavaScript exception (owner, 2026-12-18), for E2 only.**
+    - **What is allowed:** every non-listing page, reading pages included, may download about
+      273 B more, the loader that the prefetched listing-page chunks now carry.
+    - **Conditions:**
+      - header prefetching is kept;
+      - the behaviour is never downloaded or run on excluded pages, client-side navigation
+        included;
+      - those pages' own scripts stay byte-identical, with no added listeners or observers;
+      - limits unchanged, measured by the same method;
+      - CI breaks the total down on real work and chapter pages;
+      - stop if the increase is materially larger.
+    - **Not a precedent:** the remaining headroom is a constraint for E3 planning, which must
+      show how the phone menu and the search panel stay within the existing limits. The
+      exception authorises no further increase.
+    - E3 is not started.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

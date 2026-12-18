@@ -4,7 +4,10 @@
 (code, tests and documents) · **Held:** this report (local commit, goes with the next authorised
 push).
 
-**Status:** **done for review, not accepted.** E2 and E3 wait for the owner.
+**Status:** **accepted by the owner 2026-12-18, conditionally; the conditions are met**
+(section 10: the independent review's findings fixed, OI-S3 investigated and settled as a
+check-timing race with a test-only fix, the missing evidence records added). E2 was authorised
+in the same message; E3 is not.
 
 **Authorised (owner, 2026-12-18):**
 
@@ -187,7 +190,10 @@ before axe runs, as at every other width. Until then the row is recorded as **OI
 | `CI design review (9d9d720, run 50229736274)` | `batch/e1-hover` (card hover and Read next hover at 1440 px with the E1 movement), the key pages, and the findings (`summary.md`, `report.jsonl`) |
 | `comparisons.html` | Before and after side by side for every state, plus the two CI hover pictures |
 
-Each folder has `SHA256SUMS.txt` and `SOURCE.txt`. The full CI screenshot set (150 MB) was not
+Each folder now has `SHA256SUMS.txt` and `SOURCE.txt`. **Correction (2026-12-18):** when this
+report was first written, `before (5664a34)` had neither; both were added after the owner's
+review (section 10.3), and its checksums do not prove that the pictures are unchanged since the
+capture. The full CI screenshot set (150 MB) was not
 uploaded, by design: the storage guard kept CI under 300 MB. Storage was 257.0 MB before the push
 and 253.7 MB after.
 
@@ -216,7 +222,7 @@ and 253.7 MB after.
   - Firefox findings 7 and 11;
   - OI-28;
   - concern F (PDF blocking time);
-  - OI-S3 (new);
+  - OI-S3 (new; settled in section 10.2: a check-timing race, test-only fix);
   - hosted verification and the other release gates.
 - **Migrations:** 17 and 18 unapplied.
 
@@ -224,3 +230,76 @@ and 253.7 MB after.
 
 The owner reviews E1. E2 (the returning header) waits for its authorisation. This report goes
 with the next authorised push.
+
+## 10. Owner's review, corrections and OI-S3 (2026-12-18, added after the review)
+
+The owner's independent review conditionally accepted E1 and authorised E2 if four conditions
+were met. All four are met; the corrections are in local commits 1c869e4 and 2675ce6, which go
+out with the E2 push (no separate push).
+
+### 10.1 Hover coverage (review section 3)
+
+Fourteen before and after pictures were identical. Each was traced to its cause:
+
+| State | Finding | Disposition |
+|---|---|---|
+| Sign-in submit button, hover | Already had `hover:opacity-90` before E1; E1 added the 0.98 press; disabled uses `disabled:opacity-60`; busy is disabled | Met already; identical pictures are correct |
+| Header search link, hover | Already had its hover colour; E1 moved the rule only | Met already |
+| Account links on the sign-in pages (`AccountLink`, Tailwind `underline`) | **No hover at all: an E1 omission** | Fixed (1c869e4): the line turns scarlet on hover; the text keeps its colour |
+| Localised 404 link | **No hover: an E1 omission** | Fixed (1c869e4): `quiet-link`, so it takes the same line |
+| Current header link, hover | **A second line under the current mark: a defect** | Fixed (1c869e4): the current link keeps only its own mark |
+| Nepali 404 picture | Differs only in height (408 → 399 px): the new footer link changed the page height | No change needed |
+
+Focus, touch (no hover), pressed, disabled and busy states were rechecked. Tests:
+`e2e/interaction.spec.ts` (the two links on hover, none on touch; the current header link).
+No sign-in behaviour or layout changed.
+
+### 10.2 OI-S3: reproduced; a check-timing race (Case 1); test-only fix
+
+- **Reproduced** with the design review's exact sequence (320 → 390 → 820 → 1440 → 3440 → 1440,
+  with heights), on a local copy of the reader with fabricated pages. For two frames after the
+  return to 1440 px, the page boxes are still sized for 3440 px: 3,272 px inside a 1,272 to
+  1,279 px scroller, with 1,993 to 2,000 px of sideways overflow. Then the overflow is 0.
+- **Axe at once** (axe already loaded) reports exactly `scrollable-region-focusable: 1
+  (.reader-scroller)` in 12 of 12 runs. **After one settle, or after measured stability:** 0 of
+  12. `@axe-core/playwright`'s own injection usually outlasts the two frames, which is why the
+  row appeared in only 1 of 4 CI variants.
+- **Coverage:** 375 settled checks plus 135 resize checks, 0 problems:
+  - en and ne, light and dark, both directions;
+  - single, two-page and vertical layouts;
+  - 50, 75, 100, 125 and 200% reader zoom; phone and desktop; 320 and 487 px;
+  - wide → narrow and narrow → wide; normal and tall pages;
+  - imported (HTML), image and PDF pages; keyboard.
+- **The reader is correct.** At 100% and below nothing overflows. Above 100%, all 122 scrollable
+  states have `tabindex=0`, are reached by Tab and pan to the far edge.
+  - Observation only: in right-to-left order, a zoomed page opens at its left edge.
+- **Fix (2675ce6, tests only):** the design review now runs its existing `settle()` after the
+  return to 1440 px and before axe. A new regression check in `e2e-auth/manga.spec.ts` repeats
+  the jump, waits for 5 stable frames (at most 3 s), then requires 0 overflow at zoom 1 and a
+  clean axe run on the reader.
+  - No axe rule disabled, nothing excluded, no assertion weakened, no reader change.
+- **Disposition:** closed as a test-timing race once the E2 push's design review is clean
+  (master checklist).
+- **Evidence:** `..\Phase 7 design evidence\P7 Interaction Review\E1\OI-S3 investigation
+  (2026-12-18)\`, with scripts, data, `SOURCE.txt` and `SHA256SUMS.txt`.
+  - The temporary local harness that rendered the reader was removed from the project; copies
+    of its files are in that folder.
+
+### 10.3 Evidence records (review section 4)
+
+`before (5664a34)` now has `SOURCE.txt` and `SHA256SUMS.txt` (49 files):
+
+- **Source, from the session log:** built from 5664a34 at about 04:24 UTC, captured at about
+  04:26–04:27 UTC with the capture script on a local production server; `CAPTURES.txt` is the
+  original capture log.
+- **Checksums:** calculated at about 06:10 UTC, after the review. They prove nothing about the
+  pictures before that time.
+- **Not verifiable:** no checksum of that build was taken, and the capture script was extended
+  later.
+- The pictures were not retaken.
+
+### 10.4 JavaScript (review section 5)
+
+The one-byte variation is accepted by the owner and sets no new budget. Neither correction adds
+script: a rebuild after 1c869e4 and 2675ce6 gives client scripts byte-identical to E1's.
+
