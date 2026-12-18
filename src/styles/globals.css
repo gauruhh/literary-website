@@ -640,13 +640,18 @@
   }
 }
 
+/* Reduced motion: nothing moves. Transitions are 0s, not 0.01ms: a 0.01 ms transition still holds
+   the old value until the next frames, and because every element transitions every property by
+   default, a theme change left the page in the old colours for about two frames while controls
+   without colour transitions had already switched (K1, 2026-12-18). Nothing listens for
+   transition events. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

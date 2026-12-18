@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -153,4 +154,141 @@ for (const locale of ["en", "ne"] as const) {
     }
     await context.close();
   });
+}
+
+/**
+ * K1 (E2 report, owner's option B, 2026-12-18): theme changes are instant. E1 had given the
+ * header tools, buttons, the search clear control and reactions a 150 ms colour and background
+ * transition, so a theme change faded them while the page switched at once (axe caught the
+ * search label at 3.26:1 half-way). Their hover colours now change at once; press scale, the
+ * underline fade and the movements stay. With reduced motion, transitions are 0s (globals.css),
+ * so the whole page switches at once there too. Checked from the moment the theme attribute changes,
+ * every frame for 200 ms (the old 150 ms fade and beyond): no colour or background transition
+ * runs, and every control already has its final colours. Then axe at once, no wait.
+ */
+// The controls, and the page around them (they must switch together to stay readable).
+const K1_CONTROLS =
+  "html, body, .site-header, h1, .site-tool, .site-tool-text, .search-clear, .button, .reaction";
+
+/** Starts sampling in the page; resolves with the samples once the theme has changed. */
+async function sampleThemeChange(page: Page, change: () => Promise<unknown>) {
+  await page.evaluate((selector) => {
+    const store = window as unknown as { k1?: { done: boolean; samples: unknown[] } };
+    store.k1 = { done: false, samples: [] };
+    const read = (start: number) => ({
+      at: Math.round(performance.now() - start),
+      running: document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation instanceof CSSTransition &&
+            /^(color|background-color)$/.test(animation.transitionProperty),
+        )
+        .map((animation) => {
+          const target = (animation.effect as KeyframeEffect).target as Element;
+          return `${target.className} ${(animation as CSSTransition).transitionProperty}`;
+        }),
+      colours: [...document.querySelectorAll(selector)].map((element) => {
+        const style = getComputedStyle(element);
+        return `${style.color} ${style.backgroundColor}`;
+      }),
+    });
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      const start = performance.now();
+      store.k1!.samples.push(read(start));
+      const frame = () => {
+        store.k1!.samples.push(read(start));
+        if (performance.now() - start < 200) requestAnimationFrame(frame);
+        else store.k1!.done = true;
+      };
+      requestAnimationFrame(frame);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }, K1_CONTROLS);
+  await change();
+  await page.waitForFunction(() => (window as unknown as { k1: { done: boolean } }).k1.done);
+  return page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          k1: { samples: { at: number; running: string[]; colours: string[] }[] };
+        }
+      ).k1.samples,
+  );
+}
+
+/** No colour or background transition at any moment; every control at its final colours from
+ * the moment of the change, with or without reduced motion. */
+function expectInstant(
+  samples: { at: number; running: string[]; colours: string[] }[],
+  label: string,
+) {
+  expect(samples.length, label).toBeGreaterThan(3);
+  expect(samples.at(-1)!.at, label).toBeGreaterThanOrEqual(150);
+  const final = samples.at(-1)!.colours;
+  for (const sample of samples) {
+    expect(sample.running, `${label} at ${sample.at} ms`).toEqual([]);
+    expect(sample.colours, `${label} at ${sample.at} ms`).toEqual(final);
+  }
+}
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  for (const locale of ["en", "ne"] as const) {
+    test(`K1: theme changes are instant for every control (${locale}, motion ${motion})`, async ({
+      page,
+    }, info) => {
+      const phone = info.project.name.startsWith("mobile");
+      await page.emulateMedia({ reducedMotion: motion, colorScheme: "light" });
+      await page.goto(`/${locale}/search?q=k1`);
+      const toggle = page.getByTestId("theme-toggle");
+      await expect(toggle).toHaveAttribute("data-ready", "");
+      // Search is a listing page: its returning header (which gives the header its background)
+      // is running before the theme changes.
+      await expect(page.locator(".site-header")).toHaveAttribute("data-returning", "shown");
+      await expect(page.getByTestId("search-clear")).toBeVisible();
+
+      // Light to dark, then dark to light, by the toggle: with the pointer over it on desktop
+      // (hovered while the theme changes), a tap on phones.
+      for (const to of ["dark", "light"]) {
+        const samples = await sampleThemeChange(page, () =>
+          phone
+            ? toggle.tap()
+            : toggle
+                .hover()
+                .then(() => page.mouse.down())
+                .then(() => page.mouse.up()),
+        );
+        await expect(page.locator("html")).toHaveAttribute("data-theme", to);
+        expectInstant(samples, `toggle to ${to}`);
+      }
+      // With keyboard focus on the toggle.
+      await toggle.focus();
+      const keyed = await sampleThemeChange(page, () => page.keyboard.press("Enter"));
+      await expect(toggle).toBeFocused();
+      expectInstant(keyed, "keyboard to dark");
+      // At once after a change: axe on the whole page, no wait.
+      await page.keyboard.press("Enter");
+      const scan = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(scan.violations.map((v) => v.id)).toEqual([]);
+
+      // The device preference, with no stored choice.
+      await page.evaluate(() => localStorage.removeItem("theme"));
+      await page.reload();
+      await expect(toggle).toHaveAttribute("data-ready", "");
+      await expect(page.locator(".site-header")).toHaveAttribute("data-returning", "shown");
+      for (const to of ["dark", "light"] as const) {
+        const samples = await sampleThemeChange(page, () =>
+          page.emulateMedia({ reducedMotion: motion, colorScheme: to }),
+        );
+        await expect(page.locator("html")).toHaveAttribute("data-theme", to);
+        expectInstant(samples, `device preference to ${to}`);
+      }
+    });
+  }
 }

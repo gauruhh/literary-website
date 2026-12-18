@@ -626,3 +626,82 @@ test("returning header: real listing pages hide and return it; a work page keeps
     }
   }
 });
+
+/**
+ * K1 (owner's option B, 2026-12-18): on a real work page, a theme change while the pointer
+ * rests on a reaction and keyboard focus is on the theme switch. No colour or background
+ * transition runs at any frame for 200 ms, and the reactions, buttons and the page have their
+ * final colours from the change on (E1 had faded them over 150 ms).
+ */
+test("K1: a theme change over the reactions is instant", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(`/en/works/${poems.newest.slug}`);
+    await expect(page.locator('[data-testid="reactions"][data-ready]')).toBeVisible();
+    const reaction = page.locator(".reaction").first();
+    await reaction.scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
+    for (const to of ["dark", "light"]) {
+      await reaction.hover();
+      // Focus on the theme switch without scrolling, so the pointer stays on the reaction.
+      await page.evaluate(() =>
+        document
+          .querySelector<HTMLElement>('[data-testid="theme-toggle"]')!
+          .focus({ preventScroll: true }),
+      );
+      expect(await reaction.evaluate((element) => element.matches(":hover"))).toBe(true);
+      const sampled = page.evaluate(
+        () =>
+          new Promise<{ at: number; running: string[]; colours: string[] }[]>((resolve) => {
+            const selector = "html, body, .reaction, .button, .site-tool";
+            const samples: { at: number; running: string[]; colours: string[] }[] = [];
+            const read = (start: number) =>
+              samples.push({
+                at: Math.round(performance.now() - start),
+                running: document
+                  .getAnimations()
+                  .filter(
+                    (a) =>
+                      a instanceof CSSTransition &&
+                      /^(color|background-color)$/.test(a.transitionProperty),
+                  )
+                  .map((a) => (a as CSSTransition).transitionProperty),
+                colours: [...document.querySelectorAll(selector)].map((element) => {
+                  const style = getComputedStyle(element);
+                  return `${style.color} ${style.backgroundColor}`;
+                }),
+              });
+            const observer = new MutationObserver(() => {
+              observer.disconnect();
+              const start = performance.now();
+              read(start);
+              const frame = () => {
+                read(start);
+                if (performance.now() - start < 200) requestAnimationFrame(frame);
+                else resolve(samples);
+              };
+              requestAnimationFrame(frame);
+            });
+            observer.observe(document.documentElement, {
+              attributes: true,
+              attributeFilter: ["data-theme"],
+            });
+          }),
+      );
+      await page.keyboard.press("Enter");
+      const samples = await sampled;
+      await expect(page.locator("html")).toHaveAttribute("data-theme", to);
+      const final = samples.at(-1)!.colours;
+      for (const sample of samples) {
+        expect(sample.running, `to ${to} at ${sample.at} ms`).toEqual([]);
+        expect(sample.colours, `to ${to} at ${sample.at} ms`).toEqual(final);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});

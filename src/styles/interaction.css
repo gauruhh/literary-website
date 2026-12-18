@@ -11,7 +11,8 @@
      and appears at once with reduced motion (the global rule in globals.css).
    - Hover applies only where a real pointer can hover, so touch screens never keep a stuck
      hover state.
-   - Pressing a button or icon scales it to 0.98. Disabled buttons look disabled.
+   - Pressing a button or icon scales it to 0.98. Disabled buttons look disabled. Their hover
+     colours change at once, so a theme change is never a fade (K1, owner 2026-12-18).
    - Cards and Read next: the title underline, the arrow moves 3 px and the cover rises 2 px. No
      zoom and no new shadows.
    - Reactions: one short movement on the reaction being pressed (300 ms, the single recorded
@@ -45,19 +46,15 @@
     transition: text-decoration-color 150ms ease-out;
   }
 
-  /* ── Icon buttons, buttons, chips, reactions: colour transitions ───────────────────────────── */
+  /* ── Icon buttons, buttons, reactions: the press only ─────────────────────────────────────
+     Their hover colour and background change at once (owner, 2026-12-18, K1 option B): a colour
+     transition here also ran when the theme changed, fading these controls into the new theme
+     (and below 4.5:1 half-way) while the rest of the page switched at once. */
   .site-tool,
-  .search-clear {
-    transition:
-      color 150ms ease-out,
-      scale 100ms ease-out;
-  }
+  .search-clear,
   .button,
   .reaction {
-    transition:
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      scale 100ms ease-out;
+    transition: scale 100ms ease-out;
   }
   .button:disabled,
   .button[aria-disabled="true"] {
