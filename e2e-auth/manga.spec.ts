@@ -913,6 +913,42 @@ test.describe("with the admin session", () => {
     for (const control of secondary) await expect(control).toBeVisible();
     expect((await phone.getByTestId("reader-toolbar").boundingBox())!.height).toBeLessThan(48);
 
+    // OI-S3 (2026-12-18): from very wide to desktop, the design review's resize. Once the layout
+    // has stopped changing (a bounded wait on the sizes, not on the overflow), nothing scrolls
+    // sideways inside the reader at 100% and the reader is axe-clean.
+    await reading.setViewportSize({ width: 3440, height: 1000 });
+    await expect(phone.getByTestId("reader-pages")).toHaveAttribute("data-measured", "");
+    await reading.setViewportSize({ width: 1440, height: 900 });
+    const steady = await reading.evaluate(async () => {
+      const sizes = () => {
+        const area = document.querySelector("[data-testid=reader-viewport]")!;
+        const boxes = [...document.querySelectorAll("[data-reader-page]")];
+        return [area.clientWidth, area.scrollWidth, ...boxes.map((b) => b.clientWidth)].join();
+      };
+      const start = performance.now();
+      let last = sizes();
+      let same = 0;
+      while (same < 5 && performance.now() - start < 3_000) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const now = sizes();
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+      return same >= 5;
+    });
+    expect(steady).toBe(true);
+    await expect(phone).toHaveAttribute("data-zoom", "1");
+    expect(
+      await phone
+        .getByTestId("reader-viewport")
+        .evaluate((area) => area.scrollWidth - area.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    const resized = await new AxeBuilder({ page: reading })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .include("[data-testid=manga-reader]")
+      .analyze();
+    expect(resized.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
     // Phase 7 P7-0 (design-review workflow only): the manga reader, landing and catalogue.
     await captureBaseline(browser, "manga-chapter", `/en/works/${work.slug}/four`);
     await captureBaseline(browser, "manga-work", `/en/works/${work.slug}`);
