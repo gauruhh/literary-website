@@ -3,7 +3,8 @@
 **Date:** 2026-12-18 · **Branch:** `design/p7-5-reading`, draft PR #18 · **Pushed head:** 39cd2b1
 (code and tests f21feb9; 39cd2b1 is CLAUDE.md only) · **Held:** this report (local commit).
 
-**Status:** done for the owner's review. Not accepted.
+**Status:** **accepted by the owner on 2026-12-18** within its authorised scope (code 39cd2b1;
+report commit 7f84aa6). The owner's decisions on the open items are in section 8.
 
 **Authorised:**
 
@@ -238,3 +239,23 @@ the design review's findings summary. Nothing existing was moved or deleted.
 - **Next:** after the owner's acceptance of Batch C, the project-wide reconciliation and the
   master checklist (`docs/plans/master-project-checklist.md`), then stop for approval of the next
   milestone.
+
+## 8. The owner's acceptance and decisions (2026-12-18)
+
+- **Accepted** within the authorised scope. The accepted Batch A, Batch B, ending/comments and
+  Batch C behaviour is preserved; it is not rebuilt without a genuine regression or a separately
+  approved requirement.
+- **Concern D:** the completion rule is unchanged. A P7-6 item reviews completion on unusually
+  tall final manga pages (plan section 9b); a proposal comes before any change; no change to
+  analytics now.
+- **Part-list test race (section 3.1):** the smallest test-only correction is authorised: the
+  test waits for the stored order (`expect.poll`) with the same assertion and the same expected
+  order. Made as a local commit; it goes with the next authorised code push, not on its own.
+  Original failure: run 50211268979 attempt 1; successful rerun of that job: attempt 2.
+- **Temporary branch** `diag/p75-batch-c-249fffb`: kept for a later housekeeping review; no
+  deletion.
+- **Still open:** Firefox findings 7 and 11, OI-28, concern F, physical-device verification,
+  screen-reader listening, hosted verification and the other release gates. Migrations 17 and 18
+  stay unapplied.
+- **JavaScript:** the exact figures in section 4 stand; the chunk-by-chunk comparison was not
+  repeated. No added script on text-reading pages remains a rule.

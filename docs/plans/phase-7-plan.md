@@ -496,7 +496,27 @@ any literary content:
     layout jumps) and E (tall PDF covers) were genuine and are fixed with tests; D (finished
     chapter rule) explained, unchanged, for the owner; F (PDF blocking time) open.
   - **Batch C done for review (2026-12-18):** head 39cd2b1; report
-    `docs/status/2026-12-18-phase-7-p7-5-batch-c-report.md`. Not accepted.
+    `docs/status/2026-12-18-phase-7-p7-5-batch-c-report.md`.
+  - **Batch C accepted by the owner (2026-12-18)** within its authorised scope (code 39cd2b1,
+    report 7f84aa6). Decisions:
+    - **Concern D (P7-6 item):** the completion rule stays as it is for now. In P7-6, propose
+      (before implementing) completion on unusually tall final manga pages: when the whole final
+      page fits on screen, showing it may count; when it is taller than the screen, consider
+      requiring its bottom to be visible; leaving halfway keeps the chapter unfinished; review the
+      two-page and scroll layouts; keep direct links, Continue reading, refresh and saved
+      settings; review the effect on estimated-read analytics. No change to the rule or to
+      analytics now.
+    - **Part-list test race:** the smallest test-only fix (wait for the stored order; the same
+      assertion and order) goes with the next authorised code push; no push of its own; no change
+      to the editor, administration, publishing or database.
+    - **Temporary branch** `diag/p75-batch-c-249fffb`: kept for a later housekeeping review.
+    - **Open:** Firefox findings 7 and 11, OI-28, concern F, physical-device checks,
+      screen-reader listening, hosted verification and the other release gates. Migrations 17
+      and 18 unapplied.
+  - **Next (owner, 2026-12-18):** the master reconciliation, a documentation and planning
+    milestone (the owner's private 26-section brief, kept locally), after the owner's
+    additional reader-facing audit and phase-by-phase planning instructions. No interaction-polish
+    implementation before it is done and the next phase is approved.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
