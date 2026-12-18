@@ -491,6 +491,12 @@ any literary content:
       are taken to be in the original file and stay as they are; no check and no fix.
     - Left to right stays the default for new and existing works unless the owner sets a work
       otherwise; saved works unchanged.
+  - **Independent review concerns A–F (owner's reconciliation message, 2026-12-17, section 4):**
+    checked within Batch C. A (late full-screen answer), B (clean-up on leaving), C (scroll
+    layout jumps) and E (tall PDF covers) were genuine and are fixed with tests; D (finished
+    chapter rule) explained, unchanged, for the owner; F (PDF blocking time) open.
+  - **Batch C done for review (2026-12-18):** head 39cd2b1; report
+    `docs/status/2026-12-18-phase-7-p7-5-batch-c-report.md`. Not accepted.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
