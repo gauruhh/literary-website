@@ -115,7 +115,8 @@
     "tagline": "An independent literary space.",
     "explore": "Explore",
     "rights": "All rights reserved.",
-    "collections": "Collections"
+    "collections": "Collections",
+    "backToTop": "Back to top"
   },
   "NotFound": {
     "title": "This page is not in the catalogue",

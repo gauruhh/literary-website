@@ -342,6 +342,72 @@ test("the guest prompt opens only when a visitor tries to react or comment", asy
   await captureBaseline(browser, "reading-poem-series", `/ne/works/${poems.a.slug}`);
 });
 
+test("P7-5 E1: cards and Read next move a little on hover; a reaction moves only when pressed", async ({
+  browser,
+}) => {
+  const translate = (page: Page, selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).translate);
+  const shots = async (page: Page, name: string) => {
+    if (!BASELINE) return;
+    // Evidence for the owner's review (design-review.yml only).
+    mkdirSync(`${ROOT}/baseline/e1-hover`, { recursive: true });
+    await page.screenshot({
+      path: `${ROOT}/baseline/e1-hover/${name}-1440.jpg`,
+      type: "jpeg",
+      quality: 82,
+    });
+  };
+
+  // A card (Recently published): the cover rises 2 px; the title is underlined.
+  const catalogue = await visitorPage(browser, "/en/latest");
+  await catalogue.page.setViewportSize({ width: 1440, height: 900 });
+  const card = catalogue.page.locator(".card:has(.card-art)").first();
+  await expect(card).toBeVisible();
+  await card.hover();
+  await expect.poll(() => translate(catalogue.page, ".card:hover .card-art")).toBe("0px -2px");
+  await expect
+    .poll(() =>
+      card.locator(".card-link").evaluate((el) => getComputedStyle(el).textDecorationColor),
+    )
+    .toBe("rgb(255, 0, 24)");
+  await shots(catalogue.page, "card-hover");
+  await catalogue.close();
+
+  // Read next: the arrow moves 3 px. The reactions: nothing moves when the page loads, or when
+  // the saved reactions arrive; pressing one gives the short movement.
+  const { page, close } = await visitorPage(browser, `/en/works/${poems.a.slug}`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const loved = page.locator('[data-testid="reactions"][data-ready] button[data-kind="loved"]');
+  await expect(loved).toBeEnabled();
+  expect(
+    await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.(".reactions"))
+          .length,
+    ),
+  ).toBe(0);
+  const emoji = loved.locator(".reaction-emoji");
+  expect(await emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
+  const next = page.locator(".read-next-primary").first();
+  await next.hover();
+  await expect
+    .poll(() => translate(page, ".read-next-primary:hover .read-next-arrow"))
+    .toMatch(/^3px /);
+  await shots(page, "read-next-hover");
+  await loved.hover();
+  await page.mouse.down();
+  await expect.poll(() => emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("1.18");
+  await page.mouse.up();
+  await expect.poll(() => emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
+  await page.keyboard.press("Escape");
+  await close();
+});
+
 async function expectNoEnding(page: Page) {
   for (const part of ["read-next", "reactions", "comments", "explore-links", "guest-prompt"]) {
     await expect(page.getByTestId(part), part).toHaveCount(0);

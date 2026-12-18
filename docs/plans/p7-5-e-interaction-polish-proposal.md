@@ -1,10 +1,48 @@
-# P7-5 E: interaction polish, proposal for the owner's approval
+# P7-5 E: interaction polish, the approved plan
 
-**Status:** proposal (2026-12-18). Nothing in it is implemented or authorised yet. Master
-checklist entries: sections 3.7–3.10 (NAV, HDR, SEARCH, POL), plus ACCT-05.
+**Status: approved by the owner 2026-12-18** with the decisions and conditions in section 0.
+E1, E2 and E3 are built one at a time, and each stops for the owner's review. This document is
+the recorded scope of E2 and E3, so the planning is not repeated. Master checklist entries:
+sections 3.7–3.10 (NAV, HDR, SEARCH, POL), plus ACCT-05.
 **Visual comparisons (local, not published):**
 `..\Phase 7 design evidence\P7-5 E proposal\comparisons.html` and `comparisons-full.png`
 (OD-06 link hover; OD-13 search introduction; a sketch of the desktop search panel).
+
+## 0. The owner's decisions and conditions (2026-12-18)
+
+- **OD-06, option A:**
+  - the thin scarlet underline on link hover;
+  - the original text colour, a subtle 150 ms animation, visible keyboard focus and the existing
+    current-page marks are kept;
+  - with reduced motion the underline shows at once;
+  - no layout shift, excess decoration or unnecessary movement.
+- **OD-13, option S2:**
+  - the heading and the literary introduction are kept;
+  - the scarlet rule and the repeated "Browse by form" are removed, but "Browse by form" stays in
+    the no-results state;
+  - the rounded field, category filters, collapsible tips and Recently published are kept.
+- **Placeholders approved (provisional):** "Search titles and collections" / "शीर्षक वा सङ्ग्रह
+  खोज्नुहोस्". They go on the owner's Nepali review list and are checked at 320 px in both
+  languages, with no clipping or unintended wrapping.
+- **E3 details from the owner's interaction brief (2026-12-17), kept:** the "See all" links name
+  their kind ("See all poems" / "सबै कविता हेर्नुहोस्", and so on, reusing existing wording
+  where it exists).
+- **Technical conditions:**
+  - no added JavaScript on text work or chapter pages: the accepted Batch C bytes (work
+    163,819 B, chapter 163,799 B) are preserved, and the script composition is checked as well
+    as the total;
+  - nothing is compensated by removing unrelated functionality;
+  - no raised limits or weakened tests;
+  - E2's script loads only on the approved listing and search pages;
+  - E3's phone menu genuinely prevents background scrolling and keyboard access, restores focus
+    and the scroll position, and works without JavaScript;
+  - the desktop panel is tested for keyboard, focus, Escape, outside click and fallback;
+  - protected-work restrictions and search privacy are preserved.
+- **Evidence:** before and after pictures under
+  `..\Phase 7 design evidence\P7 Interaction Review` (owner's brief).
+- **Publication:** the safe local preparation (section 9) is approved and done (2026-12-18). The
+  prepared commits go out with E1's push. The squash-merge recommendation still needs its own
+  approval.
 
 ## 1. The constraint that shapes the whole milestone
 
@@ -158,7 +196,7 @@ These are untouched in P7-5 E:
 - **Budgets:** an exact byte comparison for the work, chapter, home, search, manga and PDF pages
   against Batch C.
 
-## 7. Decisions needed from the owner
+## 7. Decisions (answered 2026-12-18; see section 0)
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
@@ -176,7 +214,7 @@ curve, the spacing and the icon sizes.
 ("Theme" / "थिम", "Account" / "खाता", reusing existing strings where they exist). Each new string
 is added to `docs/i18n/ne-ui-review.md`.
 
-## 9. Safe publication method (needed before the next push)
+## 9. Safe publication method (approved and done 2026-12-18)
 
 ### 9.1 Findings: the complete outgoing history, checked 2026-12-18
 

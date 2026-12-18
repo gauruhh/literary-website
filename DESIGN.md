@@ -9,7 +9,7 @@
 1. **The work comes first.** Titles and text carry the page; the author's name is a quiet byline. No hero portraits, skill bars or "about me" above the fold.
 2. **A book, a magazine, a library.** The magazine is the editorial grid of the homepage and listings. The book is the reading pages: measure, margins, running heads, ornaments. The library is the shelves of collections and series, browsing by form.
 3. **Quiet chrome.** Navigation recedes while reading: the header hides on scroll down and returns on scroll up; there's a progress hairline, no sticky clutter.
-4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change.
+4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change. **One exception (owner, 2026-12-17):** the short movement of a reaction being pressed may take 300 ms.
 5. **Two scripts, one voice.** Latin and Devanagari get equal typographic care, each with its own metrics.
 
 Anti-patterns to avoid: SaaS cards with drop shadows everywhere, icon grids, gradient buttons, emoji-heavy UI, full-bleed stock photography, portfolio "hero + skills + contact".
@@ -140,6 +140,18 @@ All interactive components are keyboard operable, use native elements first (`<b
 - Alt text required on publish for every image (the publish check blocks otherwise).
 - No information conveyed by colour alone (reaction states use icon + text).
 - `prefers-reduced-motion` disables the page-turn transition and auto-hiding chrome animation.
+- **Interaction feedback (P7-5 E1, owner 2026-12-18; `src/styles/interaction.css`, CSS only):**
+  - links show a thin scarlet underline on hover (OD-06 option A). The text keeps its colour, and
+    the line fades in over 150 ms;
+  - hover applies only where a real pointer hovers (`(hover: hover) and (pointer: fine)`), so
+    touch screens never keep a stuck hover;
+  - pressed buttons and icons scale to 0.98, and disabled buttons dim;
+  - cards: the arrow moves 3 px and the cover rises 2 px; no zoom and no new shadows;
+  - the footer mark tilts 4° on hover;
+  - the reaction being pressed gives one short movement (300 ms), tied to the press, so it never
+    plays on page load;
+  - with reduced motion nothing moves, and the underline appears at once;
+  - focus rings and current-page marks are unchanged.
 
 ## 8. Imagery & ornament
 

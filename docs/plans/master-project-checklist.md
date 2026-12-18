@@ -93,7 +93,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: Part 1 small feedback; Part 2 returning header; Part 3 phone menu, desktop search panel, revised search page (section 3.7–3.10) | **Proposed** (`p7-5-e-interaction-polish-proposal.md`), awaits approval | OD-06, OD-13 |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 done for review** | — |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
@@ -288,7 +288,7 @@ are resolved.
 | SEARCH-04 | One sideways row All · Poetry · Stories · Writings · Manga · Collections, selected in view, query kept | ACCEPTED (row) | P7-5 B | Preserve | — | — | — |
 | SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | PARTIAL | Six newest and Collections-all exist (accepted) | Missing: the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
 | SEARCH-06 | Results: compact rows, covers or form icons, time or chapters, thin separators, scarlet diagonal arrows, count, helpful no-results, less empty space, discreet collapsible tips | DESIGN ONLY | Result list exists | Per reference | P7-5 E (Part 3) | P3 | — |
-| SEARCH-07 | Introduction, decorative line, Browse by form on the search page | OWNER DECISION | Present | Propose removals of duplication; nothing removed without approval | P7-5 E | P3 | Yes (OD-13) |
+| SEARCH-07 | Introduction, decorative line, Browse by form on the search page | **Decided: S2** (owner, 2026-12-18) | Present | Keep heading and introduction; remove the scarlet rule and the repeated Browse by form; keep Browse by form in the no-results state | P7-5 E3 | P3 | — |
 | SEARCH-08 | Desktop pill (cream, dark version, plain magnifier, "Search"/"खोज") opening a small panel: focused box, form and collection shortcuts, Escape, outside click, close, focus return; Enter opens the results page; GET-form and link fallback | MISSING | Text link with icon | As listed; no live results, history, popular searches or tracking | P7-5 E (Part 3) | P2 | — |
 | SEARCH-09 | Heading "Find something to read." with italic emphasis | VERIFICATION ONLY | Present | Nepali in wording review | 8 A | P3 | Yes |
 
@@ -296,13 +296,13 @@ are resolved.
 
 | ID | Item | Status | Phase | Pri | Owner |
 |---|---|---|---|---|---|
-| POL-01 | Buttons and icons: hover, focus, pressed (scale 0.98), disabled, loading — consistent | PARTIAL (states exist unevenly) | P7-5 E | P2 | — |
-| POL-02 | Cards and Read next: title accent, arrow 3 px, cover rise 2 px; no zoom, no new shadows | MISSING | P7-5 E | P3 | — |
-| POL-03 | Link hover: thin animated scarlet underline vs colour-only | OWNER DECISION | P7-5 E | P2 | Yes (OD-06): show both before finalising |
-| POL-04 | Footer: Option C kept; alignment, spacing, wrapping; logo tilt 4° on hover | DESIGN ONLY | P7-5 E | P3 | — |
-| POL-05 | "Back to top" / "माथि जानुहोस्" plain footer link moving focus to the top; no floating button | MISSING | P7-5 E | P3 | — |
-| POL-06 | Reaction acknowledgement on the tapped reaction only, never on load (300 ms exception recorded in DESIGN.md) | MISSING | P7-5 E | P3 | — |
-| POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | PARTIAL | P7-5 E | P3 | — |
+| POL-01 | Buttons and icons: hover, focus, pressed (scale 0.98), disabled, loading — consistent | DONE FOR REVIEW (E1) (`src/styles/interaction.css`) | P7-5 E1 | P2 | — |
+| POL-02 | Cards and Read next: title accent, arrow 3 px, cover rise 2 px; no zoom, no new shadows | DONE FOR REVIEW (E1) | P7-5 E1 | P3 | — |
+| POL-03 | Link hover: thin scarlet underline (**OD-06 decided: A**, owner 2026-12-18); text colour kept; 150 ms; instant with reduced motion | DONE FOR REVIEW (E1) (the line fades in rather than drawing across: report section 2) | P7-5 E1 | P2 | — |
+| POL-04 | Footer: Option C kept; alignment, spacing, wrapping; logo tilt 4° on hover | DONE FOR REVIEW (E1) | P7-5 E1 | P3 | — |
+| POL-05 | "Back to top" / "माथि जानुहोस्" plain footer link moving focus to the top; no floating button | DONE FOR REVIEW (E1) (new string on the Nepali review list) | P7-5 E1 | P3 | — |
+| POL-06 | Reaction acknowledgement on the pressed reaction only, never on load (300 ms exception recorded in DESIGN.md) | DONE FOR REVIEW (E1) | P7-5 E1 | P3 | — |
+| POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | DONE FOR REVIEW (E1) (hover); search chips' height belongs to E3 | P7-5 E1 | P3 | — |
 | POL-08 | Motion rules: ≤ 200 ms; reduced motion = none; no endless or scroll-linked animation; no page-wide theme fade | Rule | all | P1 | — |
 
 ### 3.11 Reactions, comments and endings (FR-14, FR-15)
@@ -484,8 +484,8 @@ A feature is never reported as hosted and working only because its migration and
 
 | ID | Decision | Needed by | Recommendation / note |
 |---|---|---|---|
-| OD-06 | Link hover: thin scarlet underline or colour only | P7-5 E Part 1 | Show both side by side; focus and current-page marks stay either way |
-| OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | P7-5 E Part 3 | Proposal with pictures |
+| OD-06 | Link hover: thin scarlet underline or colour only | **Decided 2026-12-18: A** | Text colour kept, 150 ms, instant with reduced motion |
+| OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | **Decided 2026-12-18: S2** | Browse by form kept in the no-results state; placeholders approved provisionally |
 | OD-09 | Keep the email after a failed sign-in | P7-7 A | Keep email, clear password (owner's preferred option) |
 | OD-10 | Account protected works: valid grants only, or keep ended ones marked | P7-7 B | Valid only (original design) unless the owner finds the history useful |
 | OD-08 | Manga completion on tall final pages (MANGA-03) | P7-6 A | Proposal first |
@@ -495,7 +495,7 @@ A feature is never reported as hosted and working only because its migration and
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
 | OD-16–20 | Domain; hosting; transactional email provider; Turnstile; monitoring | Phase 8 E | Costs approved separately |
 | OD-21 | Launch and its costs | Phase 8 G | — |
-| OD-22 | Publishing the saved owner brief | **Decided 2026-12-18:** laptop only, never published | Publication method proposed (section 12) |
+| OD-22 | Publishing the saved owner brief | **Decided 2026-12-18:** laptop only, never published | Safe local preparation approved and done (section 12) |
 
 ### 8.2 Material only the owner can supply
 
@@ -640,15 +640,24 @@ FR-07 and FR-19 acceptance (2026-12-14) and the Option B pass (2026-12-13) stand
   the local commit 8eec16a. The laptop path with the Windows user name was already pushed in the
   PR branch (7 files, 8 commits; none on `develop`); it is replaced by the relative
   `..\Phase 7 design evidence` in the current documents.
-- **Publication method:** proposed in `docs/plans/p7-5-e-interaction-polish-proposal.md`,
-  section 9, for the owner's approval before the next push (no history rewrite, deletion or
-  force-push without approval).
+- **Safe publication preparation (approved and done 2026-12-18):**
+  - every unpushed commit was inspected individually: private markers were found in the added
+    lines of 7f84aa6, 8eec16a and 7b3b450;
+  - the unpushed commits were rebuilt byte for byte without them, with a first commit replacing
+    the already-published laptop paths;
+  - the final tree equals the approved state except that the brief is untracked;
+  - the original history is kept on the local-only branch `local/p7-5-d-with-brief`, and the brief
+    stays on the laptop (in place, and as a copy outside the project);
+  - safeguards beyond `.git/info/exclude`: local pre-commit and pre-push checks refuse the brief,
+    any private marker in added lines, messages or file names, and any `local/` branch;
+  - the push is a plain fast-forward (no force-push), together with E1;
+  - the squash-merge of PR #18 still needs its own approval.
 - The local design references (`docs/design/`) are excluded from git (`.git/info/exclude`) and
   stay local; their decisions are recorded here in words.
 - `.codex/` stays untracked and untouched.
-- Local commits waiting for the next authorised push: the Batch C report (7f84aa6), the part-list
-  test fix (e3c2fcf), the acceptance notes (8eec16a, which also holds the private brief and is
-  therefore never pushed as it is), the reconciliation (7b3b450) and its clarifications.
+- Local commits for the E1 push (the clean, rebuilt history): 7d0abcf (relative paths), 996d09b
+  (Batch C report), 42b7f4d (part-list test fix), 4e8dfad (acceptance notes), 2bb229d
+  (reconciliation), 5664a34 (clarifications and the P7-5 E plan), then E1.
 
 ## 13. Post-V1 backlog
 

@@ -57,9 +57,6 @@
     text-decoration: none;
     border-block-end: 2px solid transparent;
   }
-  .site-nav a:hover {
-    border-block-end-color: var(--rule-strong);
-  }
   /* The current page: the scarlet rule (a non-text indicator, 3:1), plus aria-current. */
   .site-nav a[aria-current="page"],
   .site-tool-search[aria-current="page"] {
@@ -88,9 +85,6 @@
     font-size: 1.1875rem;
     text-decoration: none;
     cursor: pointer;
-  }
-  .site-tool:hover {
-    color: var(--signature-text);
   }
   .site-icon {
     inline-size: 1.5rem;
@@ -123,9 +117,6 @@
     padding-inline: 0.125rem;
     color: var(--muted);
     text-decoration: none;
-  }
-  .site-lang a:hover {
-    color: var(--ink);
   }
   .site-lang a[aria-current] {
     color: var(--ink);
@@ -284,7 +275,6 @@
     color: var(--ink);
     text-decoration: none;
   }
-  .site-footer-links a:hover,
   .site-footer-links a:focus-visible {
     text-decoration: underline;
   }
@@ -375,10 +365,6 @@
   .card-link:focus-visible::after {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
-  }
-  .card-link:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--signature);
   }
   .card-title {
     font-family: var(--font-display);

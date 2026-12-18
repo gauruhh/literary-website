@@ -39,7 +39,6 @@
     color: var(--muted);
     text-decoration: none;
   }
-  .text-link:hover,
   .text-link:focus-visible {
     color: var(--ink);
     text-decoration: underline;
@@ -81,9 +80,6 @@
     font-size: 0.9375rem;
     text-decoration: none;
     cursor: pointer;
-  }
-  .button:hover {
-    text-decoration: underline;
   }
   .button .site-icon {
     inline-size: 1.15rem;
@@ -767,9 +763,6 @@
     block-size: var(--target);
     color: var(--muted);
   }
-  .search-clear:hover {
-    color: var(--ink);
-  }
   .search-submit {
     min-block-size: 3.25rem;
   }
@@ -798,9 +791,6 @@
   }
   .chips a:lang(ne) {
     font-size: 0.9375rem;
-  }
-  .chips a:hover {
-    text-decoration: underline;
   }
   .chips a[aria-current="true"] {
     background: var(--ink);

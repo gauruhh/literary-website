@@ -1,0 +1,183 @@
+/* ── Interaction feedback (Phase 7 P7-5 E1, owner 2026-12-18) ────────────────────────────────
+   Small, calm feedback for hover, focus, pressing and tapping. CSS only: nothing here adds
+   script to any page (text work and chapter pages stay at their accepted bytes).
+
+   - Links (OD-06, option A): a thin scarlet underline under the text on hover. The text keeps
+     its colour; keyboard focus keeps its ring and its own underline (the existing
+     :focus-visible rules); current-page marks are unchanged. The underline fades in over
+     150 ms, because it must follow wrapped titles and Devanagari exactly (text-decoration),
+     and appears at once with reduced motion (the global rule in globals.css).
+   - Hover applies only where a real pointer can hover, so touch screens never keep a stuck
+     hover state.
+   - Pressing a button or icon scales it to 0.98. Disabled buttons look disabled.
+   - Cards and Read next: the title underline, the arrow moves 3 px and the cover rises 2 px. No
+     zoom and no new shadows.
+   - Reactions: one short movement on the reaction being pressed (300 ms, the single recorded
+     exception to the 200 ms rule, DESIGN.md). It is tied to the press itself (:active), so it
+     can never play when the page loads or when the saved reactions arrive.
+   - With reduced motion: no movement at all (no scale, rise, slide or tilt).
+   The Author Studio is outside this milestone: rules for buttons inside the page are scoped to
+   the reader site (its pages have the site header; the Studio's do not). */
+
+@layer components {
+  /* ── Links: the underline, transparent until hovered ─────────────────────────────────────── */
+  .site-nav a,
+  .site-lang a:not([aria-current]),
+  .site-footer-links a,
+  .site-footer-top,
+  .text-link,
+  .reading-back,
+  .card-link,
+  .chips a,
+  .chapter-nav-title,
+  .read-next-primary .read-next-title {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 150ms ease-out;
+  }
+  .translation-title {
+    transition: text-decoration-color 150ms ease-out;
+  }
+
+  /* ── Icon buttons, buttons, chips, reactions: colour transitions ───────────────────────────── */
+  .site-tool,
+  .search-clear {
+    transition:
+      color 150ms ease-out,
+      scale 100ms ease-out;
+  }
+  .button,
+  .reaction {
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      scale 100ms ease-out;
+  }
+  .button:disabled,
+  .button[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  :is(button, .button)[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  /* ── Cards and Read next: the arrow and the cover move a little ───────────────────────────── */
+  .card-art,
+  .card-arrow {
+    transition: translate 150ms ease-out;
+  }
+  .read-next-arrow {
+    transition: translate 150ms ease-out;
+  }
+
+  /* ── Footer: the mark, and Back to top ─────────────────────────────────────────────────── */
+  .site-footer .site-mark {
+    transition: rotate 150ms ease-out;
+  }
+  .site-footer-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-block-size: var(--target);
+    margin-block-start: 0.25rem;
+    padding-inline: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .site-footer-top:lang(ne) {
+    font-size: 0.9375rem;
+  }
+  .site-footer-top .site-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    rotate: -90deg;
+  }
+  .site-footer-top:focus-visible {
+    text-decoration-color: currentColor;
+  }
+  /* The target of Back to top: focus moves to the header without a ring on the container
+     (the next Tab reaches the first header link), like the main area for the skip link. */
+  .site-header:focus {
+    outline: none;
+  }
+  /* Back to top reaches the very top, above the preview line too. */
+  #top {
+    scroll-margin-block-start: 100vh;
+  }
+  .reaction-emoji {
+    display: inline-block;
+    transition: scale 300ms ease-out;
+  }
+
+  /* ── Hover: only where a real pointer hovers (no movement here) ────────────────────────── */
+  @media (hover: hover) and (pointer: fine) {
+    .site-nav a:hover,
+    .site-lang a:not([aria-current]):hover,
+    .site-footer-links a:hover,
+    .site-footer-top:hover,
+    .text-link:hover,
+    .reading-back:hover,
+    .card-link:hover,
+    .chips a:not([aria-current="true"]):hover,
+    .chapter-nav-previous:hover .chapter-nav-title,
+    .read-next-primary:hover .read-next-title,
+    .translation-title:hover {
+      text-decoration-color: var(--signature);
+    }
+    .site-tool:hover {
+      color: var(--signature-text);
+    }
+    .search-clear:hover {
+      color: var(--ink);
+    }
+    .button:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--ink) 86%, var(--paper));
+    }
+    .button-quiet:hover:not(:disabled) {
+      background: var(--surface);
+    }
+    .reaction:hover:not(:disabled) {
+      background: var(--surface);
+    }
+  }
+
+  /* ── Movement: only when the reader has not asked for reduced motion ───────────────────── */
+  @media (prefers-reduced-motion: no-preference) {
+    /* The reaction being pressed: one short movement (300 ms, DESIGN.md's single exception). */
+    .reaction:active:not(:disabled) .reaction-emoji {
+      scale: 1.18;
+      transition-duration: 0ms;
+    }
+    /* Pressed: 0.98, buttons and icons of the reader site (not links, not the readers). */
+    .button:active:not(:disabled),
+    .site-tool:active,
+    .search-clear:active,
+    .chips a:active,
+    .reaction:active:not(:disabled),
+    .site-header
+      ~ #content
+      button:not(:disabled):not(.manga-reader *):not([data-testid="pdf-reader"] *):not(
+        .reaction
+      ):active {
+      scale: 0.98;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .card:hover .card-art {
+      translate: 0 -2px;
+    }
+    .card:hover .card-arrow {
+      translate: 3px 0;
+    }
+    .read-next-primary:hover .read-next-arrow {
+      translate: 3px -50%;
+    }
+    .site-footer .site-mark:hover {
+      rotate: -4deg;
+    }
+  }
+}

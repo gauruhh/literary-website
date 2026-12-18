@@ -2,6 +2,7 @@
 @import "./chrome.css";
 @import "./pages.css";
 @import "./reading.css";
+@import "./interaction.css";
 
 /* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

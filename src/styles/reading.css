@@ -22,7 +22,6 @@
     color: var(--muted);
     text-decoration: none;
   }
-  .reading-back:hover,
   .reading-back:focus-visible {
     color: var(--ink);
     text-decoration: underline;
@@ -114,9 +113,6 @@
     text-decoration-color: var(--rule-strong);
     text-underline-offset: 0.2em;
   }
-  .translation-title:hover {
-    text-decoration-color: var(--signature);
-  }
 
   /* ── The quiet reading area and the closing mark ──────────────────────────────────────── */
   .reading-body {
@@ -168,7 +164,6 @@
     font-family: var(--font-display);
     color: var(--ink);
   }
-  .chapter-nav-previous:hover .chapter-nav-title,
   .chapter-nav-previous:focus-visible .chapter-nav-title {
     text-decoration: underline;
   }
@@ -207,7 +202,6 @@
     color: var(--muted);
     text-decoration: none;
   }
-  .read-next-primary:hover .read-next-title,
   .read-next-primary:focus-visible .read-next-title {
     text-decoration: underline;
     text-decoration-color: var(--signature);
@@ -296,9 +290,6 @@
     font-family: var(--font-sans);
     font-size: 0.875rem;
     cursor: pointer;
-  }
-  .reaction:hover:not(:disabled) {
-    background: var(--surface);
   }
   .reaction:focus-visible {
     outline: 2px solid var(--focus);
