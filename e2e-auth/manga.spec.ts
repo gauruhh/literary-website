@@ -976,7 +976,9 @@ test.describe("with the admin session", () => {
       sql(
         `select string_agg(slug, ',' order by position) from public.work_parts where work_id = ${quote(work.id)}`,
       );
-    expect(order()).toBe("part-one,part-two");
+    // Wait for the stored result: the form still shows the first "Part added." while the second
+    // part saves (owner-authorised test-only correction, 2026-12-18; Batch C report section 3.1).
+    await expect.poll(order).toBe("part-one,part-two");
     await expect(page.locator('[data-testid="part-list"][data-ready]')).toBeVisible();
     await parts.getByRole("button", { name: "Move “Placeholder part two” up" }).click();
     await expect.poll(order).toBe("part-two,part-one");
