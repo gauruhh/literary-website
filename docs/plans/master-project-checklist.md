@@ -52,8 +52,10 @@ private material), the code and the tests.
   2026-12-18** (`docs/plans/p7-5-e-interaction-polish-proposal.md`).
   - **E1 accepted by the owner 2026-12-18**, conditionally; the conditions are met (E1 report
     section 10; corrections 1c869e4, 2675ce6).
-  - **E2 (the returning header) authorised and built:** done for review once its CI run is
-    reported (E2 report).
+  - **E2 (the returning header) authorised and built**, pushed 8a45741. CI found K1 (an E1 theme
+    fade) and K2 (Firefox Back to top); the owner chose K1 option B and approved K2. The
+    corrections go out in one corrective push (E2 report section O). E2 is done for review once
+    that run is reported.
   - E2 runs under the owner's **E2-only JavaScript exception** (section 3.10, HDR-01;
     `phase-7-plan.md` section 9b).
   - **E3 not started.** Its plan must first show how it stays within the remaining
@@ -311,7 +313,7 @@ are resolved.
 | POL-05 | "Back to top" / "माथि जानुहोस्" plain footer link moving focus to the top; no floating button | ACCEPTED (E1, 2026-12-18) (new string on the Nepali review list) | P7-5 E1 | P3 | — |
 | POL-06 | Reaction acknowledgement on the pressed reaction only, never on load (300 ms exception recorded in DESIGN.md) | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
 | POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | ACCEPTED (E1, 2026-12-18) (hover); search chips' height belongs to E3 | P7-5 E1 | P3 | — |
-| POL-08 | Motion rules: ≤ 200 ms; reduced motion = none; no endless or scroll-linked animation; no page-wide theme fade | Rule | all | P1 | — |
+| POL-08 | Motion rules: ≤ 200 ms; reduced motion = none; no endless or scroll-linked animation; no page-wide theme fade | Rule. **K1 (2026-12-18):** E1's colour transitions faded header tools, buttons, the search clear control and reactions into a new theme (axe 3.26:1 half-way). Corrected (owner's option B): their hover colours change at once; reduced-motion transitions are 0s, so the whole page switches at once there too. Regression test samples every frame for 200 ms | all | P1 | — |
 
 ### 3.11 Reactions, comments and endings (FR-14, FR-15)
 

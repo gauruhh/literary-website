@@ -4,7 +4,9 @@
 authorised push, 9d9d720..8a45741: the held E1 report, the E1 corrections, OI-S3, E2 and the
 documents) · **Held locally:** 4313a55 (a Firefox fix, section K) and this report.
 
-**Status: stopped for the owner's decision (condition 8 of the E2 JavaScript exception).**
+**Status:** stopped for the owner's decision (condition 8 of the E2 JavaScript exception). The
+owner then decided (K1 option B; K2 approved) and authorised one corrective push: section O. The
+final results are in `2026-12-18-phase-7-p7-5-e2-corrections-report.md`.
 
 The JavaScript result is exactly as approved: +273 B on work and chapter pages. CI found two
 failures:
@@ -227,3 +229,49 @@ done for review, OI-S3 closes, and K1 is recorded under POL-08.
    the design review then run again, and the run is reported.
 3. Then E2 can be reviewed as a whole. E3 waits for its own authorisation, and its plan must
    start from the 260 B and 279 B of headroom.
+
+## O. Owner's decisions and the corrections (2026-12-18, added after the review)
+
+The owner decided K1 and K2 and authorised one corrective push. The independent reviewer
+(Codex) took part in that review.
+
+- **K1, option B:**
+  - The header tools, buttons, the search clear control and reactions change their hover
+    colour and background at once; only their press scale keeps a transition.
+  - Option A was rejected because the control under the pointer could still fade during a
+    theme change.
+  - Kept: the underline fade, press scale, card, arrow and footer movements, the reaction
+    animation, the returning header's slide, reduced motion and focus indicators.
+- **K1, found while verifying:** with reduced motion, option B alone was not enough.
+  - The site-wide reduced-motion rule (`transition-duration: 0.01ms` on every element and
+    property, since Phase 1) kept the page in the old colours for about two frames while those
+    controls had already switched.
+  - The result was light text (239,233,222) on the still-light page (247,244,236) for up to
+    36 ms.
+  - Reduced-motion transitions are now `0s`, and nothing moves, as before. Nothing listens for
+    transition events; animations keep their 0.01 ms.
+  - This is within the owner's requirement that theme changes stay readable throughout, in
+    normal and reduced motion.
+- **K1 regression test** (`e2e/interaction.spec.ts`, and `e2e-auth/site-browsing.spec.ts` for
+  the reactions):
+  - It samples every frame for 200 ms from the moment the theme attribute changes.
+  - It requires no colour or background transition, and the page and controls at their final
+    colours from 0 ms. Then axe runs at once, with no wait.
+  - It failed 8 of 8 on the unfixed build and passes on the corrected one.
+- **K2:** 4313a55 kept, with two additions found by the requested verification:
+  - Modified clicks (Ctrl/Cmd, Shift, Alt) and non-primary buttons no longer move this page;
+    they open a new tab or window.
+  - When the header itself receives focus (the native `#top` navigation, for example a WebKit
+    middle click that navigates this tab), the page goes to the very top.
+  - Tests cover mouse, tap, keyboard, the history entry, the preview line, and modified and
+    middle clicks.
+- **Exit code 127:** the "Start the server" background commands reported 127 whenever the
+  server was stopped from outside with `Stop-Process -Force`.
+  - **Reproduced on purpose:** "Ready", HTTP 200, stopped, then `npx` reported 127.
+  - **Not a startup failure:** every test run went through a wait for HTTP 200 first.
+  - **The K2 check ran on the corrected build:**
+    - the source was edited at 20:33:24 and the build written at 20:33:49;
+    - the built chunk contains the new handler;
+    - the checks ran at about 20:36, and the 127 came at 20:39:45, when the server was stopped;
+    - Firefox went from 2,094 px before the fix to 0 after.
+  - The checks were repeated on the final build.
