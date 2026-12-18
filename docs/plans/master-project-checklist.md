@@ -48,8 +48,10 @@ private material), the code and the tests.
 - **Phases 0–6:** functionally complete and accepted within their approved scope; every release
   gate stays open (section 9).
 - **Phase 7:** P7-0 to P7-5 D accepted (P7-5 D, this reconciliation: accepted by the owner
-  2026-12-18 with documentation clarifications). **Next: P7-5 E, interaction polish**, proposed
-  for the owner's approval (`docs/plans/p7-5-e-interaction-polish-proposal.md`).
+  2026-12-18 with documentation clarifications). **P7-5 E (interaction polish) approved
+  2026-12-18** (`docs/plans/p7-5-e-interaction-polish-proposal.md`); **E1 done for review**
+  (pushed 9d9d720, report `docs/status/2026-12-18-phase-7-p7-5-e1-report.md`); E2 and E3 wait
+  for the owner.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -93,7 +95,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 done for review** | — |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 done for review** (code 9d9d720, report `2026-12-18-phase-7-p7-5-e1-report.md`) | — |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
@@ -533,6 +535,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
 | OI-S2 | Manga `ECONNRESET` on a media request (Batch B, once) | OPEN (watch) | 8 D |
+| OI-S3 | Design review: axe `scrollable-region-focusable` on the manga chapter reader (1 of 4 variants, en light, run 50229736274; clean in Batch C). Likely a check-timing race: axe runs straight after the window returns from 3440 to 1440 px, before the reader re-measures; the reader's code and CSS were unchanged in E1 (E1 report, section 5). Root cause not established | OPEN (watch) | 8 D |
 | OI-37 / PDF-07 | TBT; PDF work 148–307 ms (reported target 200 ms) | INVESTIGATION | 8 D |
 | OI-39 / OI-41 | Devanagari font swap and Latin subset (230 KB allowance on Nepali work pages) | OPEN | 8 D |
 | OI-02 | 120 KB JS objective (V1 limit 160 KB) | DEFERRED | after V1 |
@@ -650,14 +653,16 @@ FR-07 and FR-19 acceptance (2026-12-14) and the Option B pass (2026-12-13) stand
     stays on the laptop (in place, and as a copy outside the project);
   - safeguards beyond `.git/info/exclude`: local pre-commit and pre-push checks refuse the brief,
     any private marker in added lines, messages or file names, and any `local/` branch;
-  - the push is a plain fast-forward (no force-push), together with E1;
+  - the push was a plain fast-forward (no force-push), together with E1: 39cd2b1..9d9d720,
+    2026-12-18, the pre-push checks passing;
   - the squash-merge of PR #18 still needs its own approval.
 - The local design references (`docs/design/`) are excluded from git (`.git/info/exclude`) and
   stay local; their decisions are recorded here in words.
 - `.codex/` stays untracked and untouched.
-- Local commits for the E1 push (the clean, rebuilt history): 7d0abcf (relative paths), 996d09b
+- Commits published with E1 (the clean, rebuilt history): 7d0abcf (relative paths), 996d09b
   (Batch C report), 42b7f4d (part-list test fix), 4e8dfad (acceptance notes), 2bb229d
-  (reconciliation), 5664a34 (clarifications and the P7-5 E plan), then E1.
+  (reconciliation), 5664a34 (clarifications and the P7-5 E plan), 9d9d720 (E1). The E1 report
+  commit is local until the next authorised push.
 
 ## 13. Post-V1 backlog
 
