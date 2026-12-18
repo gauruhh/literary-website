@@ -90,13 +90,15 @@ export function startReturningHeader(): () => void {
       requestAnimationFrame(() => window.scrollTo({ top: from, behavior: "instant" }));
   };
   // Back to top targets the header (#top). A sticky header is always "in view", so the browser's
-  // jump would stop short; for that jump the header becomes the accepted static one again, so
-  // the jump and the focus move happen exactly as on every other page, then it is sticky again,
-  // already at the top.
+  // own jump would stop short (by one window, with its 100vh scroll margin), and browsers make
+  // that jump at different moments (Firefox after the next frame). So the page goes to the very
+  // top here, at once; the header is the accepted static one for that moment, the browser's jump
+  // then has nowhere to go and only moves focus to the header as on every other page.
   let restore = 0;
   const onClick = (event: MouseEvent) => {
     if (!(event.target as Element | null)?.closest?.('a[href="#top"]')) return;
     delete header.dataset.returning;
+    window.scrollTo({ top: 0, behavior: "instant" });
     cancelAnimationFrame(restore);
     restore = requestAnimationFrame(() => {
       hidden = false;
