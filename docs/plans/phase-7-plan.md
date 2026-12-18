@@ -517,6 +517,11 @@ any literary content:
     milestone (the owner's private 26-section brief, kept locally), after the owner's
     additional reader-facing audit and phase-by-phase planning instructions. No interaction-polish
     implementation before it is done and the next phase is approved.
+  - **P7-5 D master reconciliation done for review (2026-12-18):**
+    `docs/plans/master-project-checklist.md` is now the authoritative record of the remaining
+    work (working roadmap P7-5 E to P7-8 B, register IDs, owner decisions OD-06 to OD-22).
+    Confirmed by code inspection: AUTH-01 (registration ignores the return address) and AUTH-03
+    (D7 wrong-email correction missing). Next proposed: P7-5 E interaction polish.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
