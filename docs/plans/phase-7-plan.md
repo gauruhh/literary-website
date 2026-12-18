@@ -522,6 +522,11 @@ any literary content:
     work (working roadmap P7-5 E to P7-8 B, register IDs, owner decisions OD-06 to OD-22).
     Confirmed by code inspection: AUTH-01 (registration ignores the return address) and AUTH-03
     (D7 wrong-email correction missing). Next proposed: P7-5 E interaction polish.
+  - **P7-5 D accepted by the owner 2026-12-18**, with documentation clarifications (checklist
+    status consistency; the private brief kept on the owner's laptop and never published). The
+    owner approved scheduling AUTH-01 and AUTH-03 together at the start of P7-6 B (P7-7 A
+    verifies). **P7-5 E proposed** (`docs/plans/p7-5-e-interaction-polish-proposal.md`), awaiting
+    approval with decisions OD-06 (link hover) and OD-13 (search introduction).
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

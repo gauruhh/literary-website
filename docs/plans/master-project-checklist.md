@@ -23,9 +23,22 @@ private material), the code and the tests.
   decision, a security issue or a documented verification obligation.
 - **One entry per underlying requirement.** Existing identifiers (FR, NFR, SR, OI, findings,
   D-decisions) are cross-referenced, not duplicated.
-- **Statuses:** ACCEPTED · DESIGN ONLY (function exists; presentation remains) · PARTIAL ·
-  MISSING · VERIFICATION ONLY · ACTIVATION PENDING · OWNER DECISION · OWNER CONTENT ·
-  OPEN DEFECT · INVESTIGATION · DEFERRED · SUPERSEDED · OUTSIDE V1.
+- **Statuses** (one per entry):
+  - **ACCEPTED:** implemented and accepted by the owner; preserve it.
+  - **VERIFICATION ONLY:** implemented; a functional, hosted, device, performance or owner check
+    remains.
+  - **PARTIAL:** implemented in part; specific functions are still missing.
+  - **MISSING:** a confirmed requirement with no implementation.
+  - **DESIGN ONLY:** every function exists; only the approved presentation remains.
+  - **OWNER DECISION / OWNER CONTENT:** waiting for the owner's choice or material.
+  - **ACTIVATION PENDING:** code exists; a hosted migration or setting needs approval.
+  - **OPEN DEFECT / INVESTIGATION:** a confirmed problem / a possible one needing evidence.
+  - **DEFERRED / SUPERSEDED / OUTSIDE V1:** postponed beyond V1 / replaced by a newer decision /
+    excluded.
+- **A page existing does not make it complete.** A surface is complete only when every
+  requirement listed for it is ACCEPTED (section 15). A shared requirement (for example Start
+  reading on chaptered stories and manga) has one entry, built once, and is cross-referenced
+  elsewhere.
 - **Priority:** P1 (blocks V1 or a reader journey) · P2 (V1, normal) · P3 (V1 polish or
   verification).
 - **Updated at every milestone** (section 2.2, step 10). CLAUDE.md stays short and points here.
@@ -34,8 +47,9 @@ private material), the code and the tests.
 
 - **Phases 0–6:** functionally complete and accepted within their approved scope; every release
   gate stays open (section 9).
-- **Phase 7:** P7-0 to P7-5 C accepted. **Current milestone: P7-5 D (this reconciliation).**
-  **Next proposed: P7-5 E, interaction polish**, which waits for the owner's approval.
+- **Phase 7:** P7-0 to P7-5 D accepted (P7-5 D, this reconciliation: accepted by the owner
+  2026-12-18 with documentation clarifications). **Next: P7-5 E, interaction polish**, proposed
+  for the owner's approval (`docs/plans/p7-5-e-interaction-polish-proposal.md`).
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -63,6 +77,7 @@ private material), the code and the tests.
 | P7-5 B poetry openings, collection pages, cards, phone search filter rows | 2026-12-17 | 51884bf, c95ae02, report bb1c959 |
 | Ending order and newest-first comments | 2026-12-17 | 17e3525 / 88bc36f, report d1a8544 |
 | P7-5 C manga and PDF readers, owner's reader fixes, About placeholders | 2026-12-18 | 39cd2b1, report 7f84aa6 |
+| P7-5 D master reconciliation (this checklist) | 2026-12-18 | Commit 7b3b450 and the clarifications that follow it |
 
 **Corrections to the historical classification in the owner's 2026-12-18 list:** manga and PDF
 reading were built in **Phase 3 M5** (with the importer) and presented publicly in Phase 4;
@@ -77,12 +92,12 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
-| P7-5 D | Master reconciliation (this document) | **Current** | — |
-| P7-5 E | Interaction polish: Part 1 small feedback; Part 2 returning header; Part 3 phone menu, desktop search panel, revised search page (section 3.7–3.10) | Next, awaits approval | OD-06 (underline) before Part 1 links |
+| P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
+| P7-5 E | Interaction polish: Part 1 small feedback; Part 2 returning header; Part 3 phone menu, desktop search panel, revised search page (section 3.7–3.10) | **Proposed** (`p7-5-e-interaction-polish-proposal.md`), awaits approval | OD-06, OD-13 |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
-| P7-6 B | Protected publication presentation, unlocking states, safe return, protected media | Planned | **AUTH-01 return path** (do together or before) |
-| P7-7 A | Authentication: sign-in, registration, return journey, D7 wrong-email correction, confirmation, password recovery | Planned | OD-09 |
+| P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
+| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them** | Planned | OD-09 |
 | P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
 | Reader checkpoint | Integrated reader-facing review before Author Studio | Planned | P7-5 E to P7-7 B |
 | P7-7 C | Author dashboard | Planned | OD-11 (layouts approved first) |
@@ -100,17 +115,15 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Phase 8 G | Owner launch approval (readiness report, costs) | Planned | 8 F |
 | Phase 8 H | Authorised launch and 28-day monitoring | Planned | 8 G |
 
-**Recommended changes to the owner's order (with reasons):**
+**Changes to the owner's order:**
 
-1. **Move the registration return path (AUTH-01) into P7-6 B**, or fix it first in P7-7 A and do
-   P7-7 A before P7-6 B. A protected work's "create account" journey cannot be accepted while
-   registration forgets the work. It is a small, contained change (section 3.12).
-2. **Do the D7 wrong-email correction (AUTH-03) in the same milestone as AUTH-01:** both change
-   the registration form and its confirmation state, so one review and one test pass cover both.
-3. **Migration 17 and 18 activation (Phase 8 B) can be brought forward individually** when the
-   owner wants favourites or completion labels visible on the dev site for design review. Each
-   needs its own approval and Backups (section 7).
-4. Everything else keeps the owner's order.
+1. **Approved (scheduling only, owner 2026-12-18):** AUTH-01 and AUTH-03 (including D7) are done
+   together at the **beginning of P7-6 B**. The original reading destination is preserved through
+   the whole authentication journey. P7-7 A then verifies them without rebuilding.
+2. **Suggestion, not decided:** migration 17 and 18 activation (Phase 8 B) can be brought forward
+   individually when the owner wants favourites or completion labels visible on the dev site for
+   design review. Each needs its own approval and Backups (section 7).
+3. Everything else keeps the owner's order.
 
 ### 2.2 Milestone rules (owner, 2026-12-18)
 
@@ -168,8 +181,8 @@ are resolved.
 | HOME-05 | Favourites heading | OWNER CONTENT | Placeholder heading | Owner's wording | 8 A | P2 | Yes |
 | HOME-06 | Three favourite works | OWNER CONTENT | Admin panel exists (`FavouritesPanel.tsx`) | Owner selects after migration 17 | 8 A | P2 | Yes |
 | HOME-07 | Favourites hosted activation | ACTIVATION PENDING | Migration 17 unapplied | MIG-17 (section 7) | 8 B | P2 | Yes |
-| HOME-08 | Returning header | MISSING | — | HDR-01 | P7-5 E | P2 | — |
-| HOME-09 | Interaction polish | MISSING | — | POL-01 to POL-08 | P7-5 E | P2 | — |
+| HOME-08 | Returning header | Cross-reference | — | Tracked once as HDR-01 | P7-5 E | — | — |
+| HOME-09 | Interaction polish | Cross-reference | — | Tracked once as POL-01 to POL-08 | P7-5 E | — | — |
 | HOME-10 | Final responsive acceptance | VERIFICATION ONLY | Design review captures | P7-8 A | P7-8 | P3 | Yes |
 
 ### 3.2 Catalogues and Recently published
@@ -199,7 +212,7 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | READ-00 | Poems, standalone stories, writings, essays, image-only works, figures, epigraphs, dedications, footnotes/sidenotes, section breaks, exact verse whitespace | ACCEPTED | Phases 3–4, FR-07, P7-5 A | Preserve; content-fidelity matrix (section 8.4) | — | — | — |
-| READ-01 | Opening membership link | MISSING | See COL-07 | COL-07 | P7-5 F | P2 | — |
+| READ-01 | Opening membership link | Cross-reference | — | Tracked once as COL-07 | P7-5 F | — | — |
 | READ-02 | Dates | ACCEPTED | "16 Dec 2026" / "१६ डिसेम्बर २०२६" everywhere (owner, Batch A review) | Keep; a long reading-page date only if the owner asks (OD-14) | — | — | Optional |
 | READ-03 | Metadata line (form, language, time, chapters, images) | ACCEPTED | `ReadingHeader`, `facts` | Preserve | — | — | — |
 | READ-04 | Reading time | ACCEPTED (works) | `estimateReadingMinutes` | Chapters: CHAPTER-05; calibration after V1 (OI-38) | — | — | — |
@@ -218,7 +231,7 @@ are resolved.
 | STORY-04 | Total reading time | MISSING | Chapter count only | Only when reliable (sum of chapter estimates) | P7-5 F | P3 | — |
 | STORY-05/06/07 | Description, cover, count, ordered index | ACCEPTED | P7-5 A | Preserve | — | — | — |
 | STORY-08 | Completion presentation | ACTIVATION PENDING | Code; migration 18 | After MIG-18; never inferred | 8 B | P2 | Yes |
-| CHAPTER-00 | Number, title, parent link, text, previous / all chapters / next, local resume, no recommendations, D5 endings | ACCEPTED | `ChapterView.tsx` | Preserve | — | — | — |
+| CHAPTER-00 | Number, title, parent link, text, previous / all chapters / next, local resume, no recommendations, D5 endings | ACCEPTED (these functions only) | `ChapterView.tsx` | Preserve. Chapter navigation as a whole is **not** complete: CHAPTER-01 to 05 below are missing | — | — | — |
 | CHAPTER-01/02 | Desktop chapter sidebar, current chapter marked in scarlet | MISSING | — | Server-rendered sidebar on wide screens; current marked (scarlet + `aria-current`); prose width unchanged | P7-5 F | P1 | — |
 | CHAPTER-03/04 | Phone expandable chapter list, direct selection | MISSING | — | Native `<details>` list, no script | P7-5 F | P1 | — |
 | CHAPTER-05 | Chapter reading time | MISSING | Data availability per chapter to be confirmed | Shown only where an estimate exists | P7-5 F | P3 | — |
@@ -231,10 +244,10 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | MANGA-00 | Reader: one/two pages, scroll, LTR default, RTL, saved settings, keys, swipe, pinch, 50–400% even zoom, arrows, page-turn position, bottom turns, next chapter, reader themes, real and fallback full screen, focus and scroll restoration, direct links, progress, image/PDF/HTML pages, sandbox, private originals | ACCEPTED | Batch C (39cd2b1) | Preserve; MANGA-04 keeps the regression tests | — | — | — |
-| MANGA-LANDING-01/02 | Start / Continue reading | PARTIAL | Shared chaptered landing (chapter list, Continue) | Same as STORY-01/02 | P7-5 F | P2 | — |
+| MANGA-LANDING-01/02 | Start / Continue reading | PARTIAL (shared) | The manga landing is the shared chaptered landing: chapter links and a Continue link below the list | Built once with STORY-01/02; verified on a manga work | P7-5 F | P2 | — |
 | MANGA-LANDING-03/04 | Desktop cover-and-information layout; compact phone landing | DESIGN ONLY | Generic work landing | Reference layout (cover beside information; centred cover and full-width button on phones) | P7-5 F | P2 | — |
 | MANGA-LANDING-05/06 | Chapter cards; safe thumbnails | MISSING | Text chapter list | Cards; thumbnails only from authorised public covers (chapter cover, FR-26), never protected panels, never invented | P7-5 F | P3 | — |
-| MANGA-LANDING-07 | Chapter counts, completion | PARTIAL | Count shown; completion after MIG-18 | — | P7-5 F / 8 B | P3 | — |
+| MANGA-LANDING-07 | Chapter counts, completion | PARTIAL | Count shown; completion label waits for MIG-18 (ACTIVATION PENDING, CAT-01) | Count accepted; completion through CAT-01 | 8 B | P3 | — |
 | MANGA-LANDING-08 | Quieter intermediate-chapter footer | INVESTIGATION | Full site footer on chapter pages | Reference says no large footer in intermediate manga chapters; propose | P7-5 F | P3 | Yes |
 | MANGA-01 | Physical-device check | VERIFICATION ONLY | Emulation only | iPhone and Android, tall pages, full screen, pinch | 8 D | P2 | — |
 | MANGA-02 | Default layout on desktop and phones | OWNER DECISION | One page everywhere (saved choice wins) | OD-07; not the reading direction (LTR, settled) | P7-6 A | P3 | Yes |
@@ -269,11 +282,11 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | SEARCH-00 | Engine: catalogue metadata, Unicode, ranking, protected rules; no logging of queries | ACCEPTED | FR-22, `docs/security/fr-22-search-review.md` | Preserve | — | — | — |
-| SEARCH-01 | Phone search opens the existing page (no overlay) | ACCEPTED (behaviour) | Icon links to `/search` | Keep; active scarlet icon on the search page | P7-5 E | P3 | — |
+| SEARCH-01 | Phone search opens the existing page (no overlay) | PARTIAL | The icon already links to `/search` (accepted) | Missing: the scarlet active state of the header icon on the search page | P7-5 E | P3 | — |
 | SEARCH-02 | One rounded field: magnifier left, short placeholder never cut, clear button, round submit arrow inside with an accessible name; remove the separate large button | MISSING | Field plus a separate button | As listed | P7-5 E (Part 3) | P2 | — |
 | SEARCH-03 | Remove the language row; search both languages; old `lang` links open without error | MISSING | Two filter rows (`show`, `lang`), accepted in P7-4 | `lang` ignored (or redirected without it); stated in the report | P7-5 E (Part 3) | P2 | — |
 | SEARCH-04 | One sideways row All · Poetry · Stories · Writings · Manga · Collections, selected in view, query kept | ACCEPTED (row) | P7-5 B | Preserve | — | — | — |
-| SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | PARTIAL | Six newest exist | Add the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
+| SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | PARTIAL | Six newest and Collections-all exist (accepted) | Missing: the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
 | SEARCH-06 | Results: compact rows, covers or form icons, time or chapters, thin separators, scarlet diagonal arrows, count, helpful no-results, less empty space, discreet collapsible tips | DESIGN ONLY | Result list exists | Per reference | P7-5 E (Part 3) | P3 | — |
 | SEARCH-07 | Introduction, decorative line, Browse by form on the search page | OWNER DECISION | Present | Propose removals of duplication; nothing removed without approval | P7-5 E | P3 | Yes (OD-13) |
 | SEARCH-08 | Desktop pill (cream, dark version, plain magnifier, "Search"/"खोज") opening a small panel: focused box, form and collection shortcuts, Escape, outside click, close, focus return; Enter opens the results page; GET-form and link fallback | MISSING | Text link with icon | As listed; no live results, history, popular searches or tracking | P7-5 E (Part 3) | P2 | — |
@@ -311,7 +324,7 @@ are resolved.
 | PROT-01 | Presentation of every state: guest, signed in but locked, unverified, key entry, show/hide key, wrong key, cooldown, rate limited, paused, unlocked, returning, revoked, changed key, protected chapters, manga, PDFs, comments and reactions | PARTIAL | Functional states exist; design is P7-3 level; **no show/hide control on the key field** | Each state designed and captured in both languages and themes | P7-6 B | P2 | — |
 | PROT-02 | No leakage through metadata, search, caching, chapter lists, previews, direct media | ACCEPTED (automated) | Tests in Phase 5, FR-22, Batch B | Re-run in P7-6 B; hosted in 8 B | P7-6 / 8 B | P1 | — |
 | PROT-03 | Hosted positive path, revocation, key change (release gate) | VERIFICATION ONLY | Local stack; owner reported a successful unlock | `docs/runbooks/phase-5-owner-live-check.md` | 8 B | P1 | Owner session |
-| **AUTH-01** | **Registration return path** (Codex finding, **confirmed 2026-12-18**) | **OPEN DEFECT** | `ProtectedLanding.tsx:83` passes `next` to sign-up; **`sign-up/page.tsx` ignores it**; `signUp` (`actions.ts:69`) sends every confirmation to `/{locale}/account?welcome=1`; the guest prompt's sign-up link (`WorkEnding.tsx:189`) has no `next`; the sign-in page's "create account" link drops `next`. `/auth/confirm` already accepts a validated `next` (`nextPathSchema`) | Registration from a protected work, the guest prompt, and sign-in → registration all return to the original work after verification, in both languages; invalid/expired links and cross-device fall back safely; `nextPathSchema` stays the only gate (no open redirect); no token, password, key or protected content in any URL | P7-6 B (recommended with P7-7 A) | **P1** | — |
+| **AUTH-01** | **Registration return path** (Codex finding, **confirmed 2026-12-18**) | **OPEN DEFECT** | `ProtectedLanding.tsx:83` passes `next` to sign-up; **`sign-up/page.tsx` ignores it**; `signUp` (`actions.ts:69`) sends every confirmation to `/{locale}/account?welcome=1`; the guest prompt's sign-up link (`WorkEnding.tsx:189`) has no `next`; the sign-in page's "create account" link drops `next`. `/auth/confirm` already accepts a validated `next` (`nextPathSchema`) | Registration from a protected work, the guest prompt, and sign-in → registration all return to the original work after verification, in both languages; invalid/expired links and cross-device fall back safely; `nextPathSchema` stays the only gate (no open redirect); no token, password, key or protected content in any URL | P7-6 B, first item (approved 2026-12-18); P7-7 A verifies | **P1** | — |
 
 ### 3.13 Authentication (FR-12)
 
@@ -319,7 +332,7 @@ are resolved.
 |---|---|---|---|---|---|---|---|
 | AUTH-00 | Email + password registration with verification, sign-in, sign-out, reset, generic anti-enumeration answers, honeypot, rate limits, password rule (12+, mixed case, digit) | ACCEPTED | Phase 5 C1/C2 | Preserve | — | — | — |
 | AUTH-02 | Presentation: literary introduction (desktop), compact phone layout, show/hide password, "Continue as guest", clear validation | PARTIAL | Plain forms; **no show/hide password; no "Continue as guest"** | Per reference | P7-7 A | P2 | — |
-| **AUTH-03** | **D7 wrong-email correction** (approved) | **MISSING** | After registering only the generic message shows (`forms.tsx` returns `Status`) | Generic safe confirmation; the entered email shown; spam/junk hint; "Use a different email" returns to the form without a refresh, password cleared; rate limits and anti-enumeration unchanged; nothing in URL or storage; no auto-deletion of unverified accounts | P7-7 A (with AUTH-01) | **P1** | — |
+| **AUTH-03** | **D7 wrong-email correction** (approved) | **MISSING** | After registering only the generic message shows (`forms.tsx` returns `Status`) | Generic safe confirmation; the entered email shown; spam/junk hint; "Use a different email" returns to the form without a refresh, password cleared; rate limits and anti-enumeration unchanged; nothing in URL or storage; no auto-deletion of unverified accounts | P7-6 B, first item with AUTH-01 (approved 2026-12-18); P7-7 A verifies | **P1** | — |
 | AUTH-04 | Safe resend with cooldown | INVESTIGATION | Not present | Assess Supabase `resend` with existing limits; propose before building | P7-7 A | P3 | Yes (scope) |
 | AUTH-05 | Keep the email after a failed sign-in | OWNER DECISION | Both fields cleared (React form reset) | OD-09; recommended: keep email, clear password | P7-7 A | P2 | Yes |
 | AUTH-06 | Password recovery journey: request, confirmation, email, new password with confirmation and show/hide, invalid and expired links, success, phone email-link, cross-device HTTPS | PARTIAL | Routes exist (`forgot-password`, `new-password`, `link=invalid`) | Presentation, show/hide, hosted HTTPS and cross-device check | P7-7 A / 8 B | P2 | — |
@@ -482,7 +495,7 @@ A feature is never reported as hosted and working only because its migration and
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
 | OD-16–20 | Domain; hosting; transactional email provider; Turnstile; monitoring | Phase 8 E | Costs approved separately |
 | OD-21 | Launch and its costs | Phase 8 G | — |
-| OD-22 | Publishing the saved owner brief | Before the next push | Section 12 |
+| OD-22 | Publishing the saved owner brief | **Decided 2026-12-18:** laptop only, never published | Publication method proposed (section 12) |
 
 ### 8.2 Material only the owner can supply
 
@@ -534,7 +547,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-23/24 | Advisor warnings accepted (leaked-password check needs Pro; unused indexes) | Accepted | 8 C re-check |
 | ACCT-05 | Phone theme persistence | INVESTIGATION | P7-5 E |
 | STUDIO-12 | Editor toolbar band near the end of chaptered works | OPEN | P7-7 E |
-| AUTH-01 | Registration return path | OPEN DEFECT | P7-6 B / P7-7 A |
+| AUTH-01, AUTH-03 | Registration return path; D7 wrong-email correction | OPEN DEFECT; MISSING | P7-6 B (first item) |
 | Skips | 10 documented `skip(` calls in e2e and e2e-auth; each must keep its written justification | VERIFICATION ONLY | 8 F |
 | iOS | Safari iOS 16+ (NFR-10) on a real iPhone | VERIFICATION ONLY | 8 D |
 | Dev branch | `diag/p75-batch-c-249fffb` kept for housekeeping review | OWNER (no deletion) | housekeeping |
@@ -618,18 +631,24 @@ FR-07 and FR-19 acceptance (2026-12-14) and the Option B pass (2026-12-13) stand
 
 ## 12. Repository and publication notes
 
-- **The repository is public.** The saved owner brief
-  (kept on the owner's laptop; local commit) names two of the
-  owner's private chat conversations and contains a laptop path with the Windows user name. The
-  same path already appears in the pushed CLAUDE.md. **Before the next push the owner decides
-  (OD-22):** publish as is, publish with the conversation titles (and optionally paths) removed,
-  or keep the brief untracked. This checklist itself contains no private material beyond the
-  evidence path already public in CLAUDE.md.
+- **The repository is public.**
+- **The owner's 26-section brief stays on the owner's laptop only** (owner, 2026-12-18). It is
+  never published, nor the names of the owner's private conversations, nor unnecessary personal
+  file-system details. Published documents refer to it only as "the owner's private brief"; its
+  requirements are carried into this checklist.
+- **Outgoing history check (2026-12-18):** the brief and the conversation names exist only in
+  the local commit 8eec16a. The laptop path with the Windows user name was already pushed in the
+  PR branch (7 files, 8 commits; none on `develop`); it is replaced by the relative
+  `..\Phase 7 design evidence` in the current documents.
+- **Publication method:** proposed in `docs/plans/p7-5-e-interaction-polish-proposal.md`,
+  section 9, for the owner's approval before the next push (no history rewrite, deletion or
+  force-push without approval).
 - The local design references (`docs/design/`) are excluded from git (`.git/info/exclude`) and
   stay local; their decisions are recorded here in words.
 - `.codex/` stays untracked and untouched.
 - Local commits waiting for the next authorised push: the Batch C report (7f84aa6), the part-list
-  test fix (e3c2fcf), the acceptance notes and saved brief (8eec16a), and this reconciliation.
+  test fix (e3c2fcf), the acceptance notes (8eec16a, which also holds the private brief and is
+  therefore never pushed as it is), the reconciliation (7b3b450) and its clarifications.
 
 ## 13. Post-V1 backlog
 
@@ -693,40 +712,46 @@ profiles · followers and social features · direct messaging.
 
 ## 15. Page acceptance inventory
 
-Status per surface: F = function, D = design, then the open verification. "✓" accepted, "◐"
-partial, "✗" missing, "—" not applicable. Evidence is shared for identical behaviour (for
-example the header on every page).
+**Reading this table:** a page is complete only when its last four columns are empty and the
+owner has accepted it. "Accepted foundation" is what already works and must be preserved;
+"Missing function" is behaviour that does not exist yet; "Design remaining" is presentation only;
+"Verification / activation" is built but not yet proven or switched on; "Owner" is waiting for
+the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and verified once.
 
-| # | Surface | F | D | Open (IDs) |
-|---|---|---|---|---|
-| 1 | Home | ✓ | ◐ | HOME-01–10 |
-| 2–5 | Poetry, Stories, Writings, Manga catalogues | ✓ | ✓ | CAT-01–02, HDR-01, POL |
-| 6 | Recently published | ✓ | ✓ | HDR-01 |
-| 7 | Collections index | ✓ | ✓ | HDR-01 |
-| 8–9 | Collection, series | ✓ | ◐ | COL-01–05, 07, 08 |
-| 10–13 | Poem, standalone story, writing/essay, image-only | ✓ | ✓ | COL-07, POL |
-| 14 | Chaptered story landing | ✓ | ◐ | STORY-01–04, 08 |
-| 15–17 | Chapter, intermediate, final complete chapter | ✓ | ◐ | CHAPTER-01–05, 07; MIG-18 |
-| 18 | Ongoing publication | ◐ | ◐ | MIG-18 |
-| 19 | Manga landing | ✓ | ◐ | MANGA-LANDING-01–08 |
-| 20–22 | Image, HTML, PDF manga | ✓ | ✓ | MANGA-01–03 |
-| 23 | Standalone PDF | ✓ | ✓ | PDF-01–08 |
-| 24 | Translation-linked works | ✓ | ✓ | — |
-| 25–29 | Locked, key form, unlocked, protected chapter, protected manga/PDF | ✓ | ◐ | PROT-01–03, AUTH-01 |
-| 30–33 | Search: initial, results, filtered, empty | ✓ | ◐ | SEARCH-02–08 |
-| 34 | Phone menu | ◐ | ◐ | NAV-01–02 |
-| 35 | Desktop search panel | ✗ | ✗ | SEARCH-08 |
-| 36–38 | Reactions, comments and replies, guest prompt | ✓ | ◐ | COMMENT-01–06, POL-06, AUTH-01 |
-| 39–40 | Sign-in, registration | ✓ | ◐ | AUTH-02, AUTH-05 |
-| 41–42 | Registration confirmation, wrong-email correction | ◐ | ✗ | AUTH-03 |
-| 43 | Email verification and return | ◐ | ◐ | AUTH-01, AUTH-07 |
-| 44–46 | Password recovery, new password, invalid/expired links | ✓ | ◐ | AUTH-06 |
-| 47–53 | Account: overview, profile and avatar, preferences, protected works, security, export, deletion | ✓ | ◐ | ACCT-01–05 |
-| 54 | About | ◐ | ◐ | INFO-01 (owner) |
-| 55–57 | Contact, Privacy, Terms | ✗ | ✗ | INFO-02–04 (owner) |
-| 58 | Footer | ✓ | ◐ | POL-04, POL-05, FOOT-01 |
-| 59–60 | Loading, empty, missing and error states | ◐ | ◐ | STATE-01 |
+| # | Surface | Accepted foundation | Missing function | Design remaining | Verification / activation | Owner |
+|---|---|---|---|---|---|---|
+| 1 | Home | Four newest, browse by form, collections, empty states | — | — | Favourites (MIG-17); responsive acceptance (HOME-10) | Name, logo, introduction, favourites heading and works (HOME-01–06) |
+| 2–5 | Poetry, Stories, Writings, Manga catalogues | Latest feature, full listing, covers, openings, protected metadata | — | — | Completion labels (CAT-01, MIG-18); long titles (CAT-02) | — |
+| 6 | Recently published | Listing, form filters | — | — | — | — |
+| 7 | Collections index | Index, grouping, typographic covers | — | — | — | — |
+| 8–9 | Collection, series | Cover, description, count, Start reading, numbered order, locks; previous/next in Read next (COL-06) | Total reading time (COL-01); more collections (COL-02/03); Explore all at the end (COL-04) | Phone bookshelf (COL-05) | — | — |
+| 10–13 | Poem, standalone story, writing/essay, image-only | Full reading, figures, translations, endings | Membership line near the opening (COL-07, COL-08) | — | Mixed-language check (READ-10) | — |
+| 14 | Chaptered story landing | Chapter list with parts, parent body, Continue link | Prominent Start reading (STORY-01); total time (STORY-04) | Continue/Start hierarchy (STORY-02); restart (STORY-03) | Completion label (STORY-08, MIG-18) | — |
+| 15–16 | Chapter, intermediate chapter | Number, title, text, previous / all chapters / next, resume, navigation-only endings | Desktop sidebar with scarlet current mark (CHAPTER-01/02); phone chapter list and direct selection (CHAPTER-03/04); chapter time (CHAPTER-05) | — | Long titles and many chapters (CHAPTER-07) | — |
+| 17 | Final chapter of a complete work | D5 ending code | — | — | MIG-18 activation | — |
+| 18 | Ongoing / not-set chaptered work | Engagement on the work page (today's behaviour) | — | — | Labels after MIG-18 | — |
+| 19 | Manga landing | Shared chaptered landing: cover, description, chapter list, Continue link | Start reading (shared STORY-01); chapter cards and safe thumbnails (MANGA-LANDING-05/06) | Desktop cover-and-information and compact phone layouts (MANGA-LANDING-03/04) | Completion label (MIG-18); quieter chapter footer to propose (MANGA-LANDING-08) | Default layout (OD-07) |
+| 20–22 | Image, HTML, PDF manga chapters | Batch C reader (MANGA-00) | — | — | Physical devices (MANGA-01) | Tall final page rule (OD-08) |
+| 23 | Standalone PDF | Batch C reader (PDF-00) | — | — | Hosted protected PDF, ranges, caching (PDF-01–04); devices (PDF-05); real artwork (PDF-06); blocking time (PDF-07); tall-cover test (PDF-08) | — |
+| 24 | Translation-linked works | FR-19 | — | — | — | — |
+| 25–29 | Locked work, key form, unlocked, protected chapter, protected manga/PDF | Security flow (PROT-00, PROT-02) | Return to the work after registration (AUTH-01); key show/hide (PROT-01) | All access states (PROT-01) | Hosted positive path, revocation, key change (PROT-03) | — |
+| 30 | Search, initial | Six newest per kind, Collections all, filter row | Conditional See all (SEARCH-05) | Rounded field (SEARCH-02); results (SEARCH-06) | — | Introduction trim (OD-13) |
+| 31–33 | Search results, filtered, no results | Engine, filters, counts, no-results help | Language row removal and old `lang` links (SEARCH-03); header icon active state (SEARCH-01) | Rows, arrows, spacing, tips (SEARCH-06) | — | — |
+| 34 | Phone menu | `<details>` menu with the four forms, Escape, outside click | Full-screen menu with Collections & Series, account and theme inside (NAV-02); new top-bar order (NAV-01) | Rows, icons, arrows, separators (NAV-02) | — | — |
+| 35 | Desktop search panel | — | Whole panel (SEARCH-08) | Pill (SEARCH-08) | — | — |
+| 36–38 | Reactions, comments and replies, guest prompt | Reactions, newest-first comments, replies, reporting, moderation, guest prompt | Avatars beside comments and replies (COMMENT-01–03); guest sign-up keeps the work (AUTH-01) | Reaction acknowledgement (POL-06) | Avatar updates and delivery (COMMENT-04–06) | Nepali strings (COMMENT-07) |
+| 39–40 | Sign-in, registration | Forms, validation, generic errors, safe `next` on sign-in | Return address on registration (AUTH-01); password show/hide and Continue as guest (AUTH-02) | Literary introduction, phone layout (AUTH-02) | — | Keep email after failure (OD-09) |
+| 41–42 | Registration confirmation, wrong-email correction | Generic anti-enumeration message | D7 correction (AUTH-03); resend to assess (AUTH-04) | — | — | — |
+| 43 | Email verification and return | `/auth/confirm` with a validated `next` | Registration passes the work along (AUTH-01) | — | Phone link on hosted HTTPS (AUTH-07) | — |
+| 44–46 | Password recovery, new password, invalid/expired links | Request, reset, invalid-link notice | Show/hide on the new password (AUTH-06) | Presentation (AUTH-06) | Hosted and cross-device check (AUTH-06) | — |
+| 47–53 | Account: profile and avatar, preferences, protected works, security, export, deletion | Every function (ACCT-00) | Avatar in comments and the phone menu (ACCT-04) | Sidebar and phone selector (ACCT-01); expandable deletion (ACCT-03) | Theme persistence (ACCT-05) | Ended grants (OD-10) |
+| 54 | About | Labelled placeholders, noindex, out of the sitemap | — | Final design after the text | — | About text (INFO-01) |
+| 55–57 | Contact, Privacy, Terms | — | Routes (INFO-02–04), after the owner's text | Design | — | Texts (INFO-02–04) |
+| 58 | Footer | Option C | Back to top (POL-05); informational links after INFO pages (FOOT-01) | Spacing, wrapping, logo tilt (POL-04) | — | Identity and signature (FOOT-01) |
+| 59–60 | Loading, empty, missing and error states | True 404s (STATE-00) | — | State matrix (STATE-01) | Each state captured in both themes and languages | — |
+| 61 | Shared: header, polish, returning header | Header, avatar, language and theme switches | Returning header (HDR-01) | Feedback states (POL-01–07) | — | Link hover (OD-06) |
 
-Each row is accepted only when: function and design complete; English and Nepali; light and dark;
-desktop and phone; keyboard and touch; accessibility; performance budgets; security checks;
-automated tests; physical-device check (Phase 8 D); and the owner's acceptance.
+Each row is accepted only when its function and design are complete in English and Nepali, light
+and dark, desktop and phone, by keyboard and touch, with accessibility, performance budgets,
+security checks and automated tests passing, the physical-device check done (Phase 8 D), and the
+owner's acceptance recorded. Author Studio surfaces are listed in section 4.
