@@ -222,6 +222,62 @@ test("10: Back to top from a hidden header: the true top, the header shown, focu
   expect(await page.evaluate(() => !!document.activeElement?.closest(".site-header"))).toBe(true);
 });
 
+test("10b: Back to top by mouse or touch, a history entry like any link; modified clicks leave this page still", async ({
+  page,
+}, info) => {
+  const phone = isMobile(info.project.name);
+  await openListing(page);
+  const toBottom = async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await glide(page, 100);
+    await expect.poll(() => stateOf(page)).toBe("hidden");
+    await scrollStopped(page);
+  };
+  const link = page.getByTestId("back-to-top");
+  // Modified clicks open a new tab or window: this page does not move (desktop pointers).
+  if (!phone) {
+    for (const modifiers of [["ControlOrMeta"], ["Shift"]] as const) {
+      await toBottom();
+      const y = await page.evaluate(() => window.scrollY);
+      const opened = page
+        .context()
+        .waitForEvent("page", { timeout: 3000 })
+        .catch(() => null);
+      await link.click({ modifiers: [...modifiers] });
+      const other = await opened;
+      await other?.close();
+      await scrollStopped(page);
+      expect(await page.evaluate(() => window.scrollY), modifiers.join("+")).toBe(y);
+    }
+    // A middle click (another tab) neither.
+    await toBottom();
+    const y = await page.evaluate(() => window.scrollY);
+    const opened = page
+      .context()
+      .waitForEvent("page", { timeout: 3000 })
+      .catch(() => null);
+    await link.click({ button: "middle" });
+    await (await opened)?.close();
+    await scrollStopped(page);
+    expect(await page.evaluate(() => window.scrollY), "middle click").toBe(y);
+  }
+  // A plain activation: a tap on phones, a click with the mouse on desktop.
+  await toBottom();
+  const entries = await page.evaluate(() => history.length);
+  if (phone) await link.tap();
+  else await link.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page).toHaveURL(/#top$/);
+  expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+  await expect.poll(() => stateOf(page)).toBe("shown");
+  // At the very top, above the preview line.
+  const preview = await page
+    .locator("[role=note]")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(preview).toBeGreaterThanOrEqual(0);
+});
+
 test("11-12: skip link, anchors and focus scrolling are never under the header", async ({
   page,
 }) => {

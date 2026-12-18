@@ -97,6 +97,9 @@ export function startReturningHeader(): () => void {
   let restore = 0;
   const onClick = (event: MouseEvent) => {
     if (!(event.target as Element | null)?.closest?.('a[href="#top"]')) return;
+    // A modified or non-primary click opens a new tab or window: this page stays where it is.
+    const modified = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+    if (event.defaultPrevented || event.button !== 0 || modified) return;
     delete header.dataset.returning;
     window.scrollTo({ top: 0, behavior: "instant" });
     cancelAnimationFrame(restore);
@@ -106,6 +109,13 @@ export function startReturningHeader(): () => void {
       lastY = position();
       header.dataset.returning = "shown";
     });
+  };
+
+  // Any other way the page navigates to #top (for example a browser that follows a middle click
+  // in this tab) ends with the header itself focused, as the fragment's target; nothing else
+  // focuses it (Tab reaches only its links). The page then goes to the very top too.
+  const onHeaderFocus = () => {
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   lastY = position();
@@ -120,9 +130,11 @@ export function startReturningHeader(): () => void {
   // The menu's <details> toggle does not bubble; listen in the capture phase.
   header.addEventListener("toggle", reveal, true);
   document.addEventListener("click", onClick);
+  header.addEventListener("focus", onHeaderFocus);
 
   return () => {
     document.removeEventListener("click", onClick);
+    header.removeEventListener("focus", onHeaderFocus);
     cancelAnimationFrame(restore);
     window.removeEventListener("scroll", onScroll);
     header.removeEventListener("focusin", onFocusIn);
