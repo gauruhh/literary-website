@@ -254,7 +254,7 @@ not run.
 
 ## 5. Pictures
 
-**Folder:** `C:\Users\deepa\Projects\Phase 7 design evidence\P7-5 ending and comments review\`
+**Folder:** `..\Phase 7 design evidence\P7-5 ending and comments review\`
 
 | Subfolder | What |
 |---|---|

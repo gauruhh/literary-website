@@ -24,7 +24,7 @@ test hooks).
 
 ## 2. Screenshots (on this laptop, outside the repository)
 
-Folder: **`C:\Users\deepa\Projects\Phase 7 design evidence\P7-5 Batch A review\`**
+Folder: **`..\Phase 7 design evidence\P7-5 Batch A review\`**
 
 - **`before (P7-4 accepted 3dc40d4)\`**: from the accepted P7-4 evidence (the reading pages did
   not change after 3dc40d4). Pages: poem, story, chapter, essay, figure-and-translation and

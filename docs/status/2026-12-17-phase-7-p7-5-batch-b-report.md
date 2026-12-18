@@ -330,7 +330,7 @@ let the push run it.
 
 ## 10. Pictures
 
-**Folder:** `C:\Users\deepa\Projects\Phase 7 design evidence\P7-5 Batch B review\`
+**Folder:** `..\Phase 7 design evidence\P7-5 Batch B review\`
 
 | Subfolder | What |
 |---|---|

@@ -38,7 +38,7 @@ Both lists must be empty. If either shows something, stop here and close that pr
 automatically the next time the dev server starts.
 
 ```powershell
-Set-Location "C:\Users\deepa\Projects\literary-website"
+Set-Location "<the literary-website project folder>"
 git check-ignore .next            # must print: .next
 Test-Path ".\.next"               # must print: True
 Remove-Item -LiteralPath ".\.next" -Recurse -Force

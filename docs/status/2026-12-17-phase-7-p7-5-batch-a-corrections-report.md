@@ -142,7 +142,7 @@ pass in Chromium, WebKit and Firefox (C4).
 
 ## 6. Screenshots
 
-**Folder:** `C:\Users\deepa\Projects\Phase 7 design evidence\P7-5 Batch A review\`
+**Folder:** `..\Phase 7 design evidence\P7-5 Batch A review\`
 
 - **`before (P7-4 accepted 3dc40d4)\`:** kept, not regenerated.
   `git diff --stat 3dc40d4 49a96db -- src` lists only `src/features/editor/LiteraryEditor.tsx`

@@ -364,7 +364,7 @@ uploaded or edited before you apply migration 17. Otherwise a new one is needed.
 - Run 49762036924 (2026-12-16 09:16 UTC) failed because of the storage cap.
 - **Backups kept:** 51 unexpired backup artifacts (33 database, 18 originals): the 49 you kept,
   plus the two made by run 49803667549.
-- **Evidence saved** in `C:\Users\deepa\Projects\Phase 7 design evidence` (outside the
+- **Evidence saved** in `..\Phase 7 design evidence` (outside the
   repository; not moved or changed): the three accepted sets (ae2a67b, f6f20f7, f67f0cc), and
   now `P7-4 review 234b5d0.zip`:
   - SHA-256 `b4bbc942e5c38ef19e1146f40acec4d9278c34ebbad5f31cde20579546c7915c`, equal to
