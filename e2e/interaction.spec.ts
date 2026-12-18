@@ -44,6 +44,56 @@ test("links: a scarlet underline on hover with a real pointer, none on touch scr
   expect(await style(page, link, "color")).toBe(colour);
 });
 
+// E1 review corrections (owner, 2026-12-18): links with an always-visible underline (account
+// pages, the protected landing, the work page's resume link) turn that line scarlet; the 404
+// link takes the hover underline; a current header link keeps only its own mark.
+for (const [name, path, selector, always] of [
+  ["sign-in account link", "/en/account/sign-in", "main ul a", true],
+  ["404 return link", "/en/no-such-page-e1", "[data-testid=not-found] a", false],
+] as const) {
+  test(`links: ${name} shows the scarlet line on hover, the text colour kept`, async ({
+    page,
+  }, info) => {
+    await page.goto(path);
+    const link = page.locator(selector).first();
+    await expect(link).toBeVisible();
+    const colour = await style(page, selector, "color");
+    expect(await style(page, selector, "text-decoration-line")).toBe("underline");
+    const resting = await style(page, selector, "text-decoration-color");
+    expect(resting).toBe(always ? colour : TRANSPARENT);
+    await link.hover();
+    if (isMobile(info.project.name)) {
+      await page.waitForTimeout(250);
+      expect(await style(page, selector, "text-decoration-color")).toBe(resting);
+    } else {
+      await expect.poll(() => style(page, selector, "text-decoration-color")).toBe(SCARLET);
+    }
+    expect(await style(page, selector, "color")).toBe(colour);
+  });
+}
+
+test("links: hovering the current header link adds no second line", async ({ page }, info) => {
+  test.skip(isMobile(info.project.name), "The header links are in the menu on phones");
+  await page.goto("/en/poetry");
+  const current = page.locator('.site-nav a[aria-current="page"]');
+  await expect(current).toHaveCount(1);
+  const mark = await current.evaluate((el) => getComputedStyle(el).borderBottomColor);
+  await current.hover();
+  await page.waitForTimeout(250);
+  const line = await current.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return s.textDecorationLine === "none" || s.textDecorationColor === "rgba(0, 0, 0, 0)";
+  });
+  expect(line).toBe(true);
+  expect(await current.evaluate((el) => getComputedStyle(el).borderBottomColor)).toBe(mark);
+  // Another header link still takes the hover underline.
+  const other = page.locator('.site-nav a:not([aria-current="page"])').first();
+  await other.hover();
+  await expect
+    .poll(() => other.evaluate((el) => getComputedStyle(el).textDecorationColor))
+    .toBe(SCARLET);
+});
+
 test("links: with reduced motion the underline has no animation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en/about");

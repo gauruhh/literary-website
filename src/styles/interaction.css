@@ -4,7 +4,9 @@
 
    - Links (OD-06, option A): a thin scarlet underline under the text on hover. The text keeps
      its colour; keyboard focus keeps its ring and its own underline (the existing
-     :focus-visible rules); current-page marks are unchanged. The underline fades in over
+     :focus-visible rules); current-page marks are unchanged, and a current header link keeps
+     only its own mark on hover (never a second line). Links that are always underlined keep
+     their line and turn it scarlet on hover. The underline fades in over
      150 ms, because it must follow wrapped titles and Devanagari exactly (text-decoration),
      and appears at once with reduced motion (the global rule in globals.css).
    - Hover applies only where a real pointer can hover, so touch screens never keep a stuck
@@ -21,11 +23,12 @@
 
 @layer components {
   /* ── Links: the underline, transparent until hovered ─────────────────────────────────────── */
-  .site-nav a,
+  .site-nav a:not([aria-current="page"]),
   .site-lang a:not([aria-current]),
   .site-footer-links a,
   .site-footer-top,
   .text-link,
+  .quiet-link,
   .reading-back,
   .card-link,
   .chips a,
@@ -37,7 +40,8 @@
     text-underline-offset: 0.25em;
     transition: text-decoration-color 150ms ease-out;
   }
-  .translation-title {
+  .translation-title,
+  .site-header ~ #content a.underline {
     transition: text-decoration-color 150ms ease-out;
   }
 
@@ -115,17 +119,19 @@
 
   /* ── Hover: only where a real pointer hovers (no movement here) ────────────────────────── */
   @media (hover: hover) and (pointer: fine) {
-    .site-nav a:hover,
+    .site-nav a:not([aria-current="page"]):hover,
     .site-lang a:not([aria-current]):hover,
     .site-footer-links a:hover,
     .site-footer-top:hover,
     .text-link:hover,
+    .quiet-link:hover,
     .reading-back:hover,
     .card-link:hover,
     .chips a:not([aria-current="true"]):hover,
     .chapter-nav-previous:hover .chapter-nav-title,
     .read-next-primary:hover .read-next-title,
-    .translation-title:hover {
+    .translation-title:hover,
+    .site-header ~ #content a.underline:hover {
       text-decoration-color: var(--signature);
     }
     .site-tool:hover {
