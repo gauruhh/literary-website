@@ -17,8 +17,8 @@ export const RETURN_THRESHOLD = 12;
  * - Hides after a deliberate scroll down (more than RETURN_THRESHOLD px in one direction, below
  *   the header's own place), returns after a deliberate scroll up; small or alternating movements
  *   change nothing, so it never flickers.
- * - Never hides at the top, with focus inside the header (CSS also keeps it shown at once), or
- *   with the menu open. Overscroll (elastic bounce) is ignored: the position is clamped.
+ * - Never hides at the top, with keyboard focus on one of its controls (CSS also keeps it shown
+ *   at once), or with the menu open. Overscroll (elastic bounce) is ignored: the position is clamped.
  * - Anchor targets and focused elements are kept clear of it by scroll padding, which follows the
  *   header's measured height (`--returning-header`). Back to top still reaches the very top.
  */
@@ -46,8 +46,11 @@ export function startReturningHeader(): () => void {
     const before = header.previousElementSibling as HTMLElement | null;
     return (before ? before.offsetTop + before.offsetHeight : 0) + header.offsetHeight;
   };
-  const keepShown = () =>
-    header.contains(document.activeElement) || header.querySelector("details[open]") !== null;
+  // Kept in view by keyboard focus on one of its controls (:focus-visible, so a focused control
+  // is never hidden), or by the open menu. Not by the header's own focus (the Back to top
+  // target, focused by the fragment), nor by a control a mouse click or tap focused: with
+  // either, the header stayed shown for good (owner's observation, 2026-12-24).
+  const keepShown = () => header.querySelector(":focus-visible, details[open]") !== null;
 
   const update = () => {
     frame = 0;
@@ -74,7 +77,7 @@ export function startReturningHeader(): () => void {
   };
   // Tab or Shift+Tab into the hidden header: at that instant the control is still off screen,
   // so the browser would scroll the page (by hundreds of pixels; a sticky header cannot be
-  // scrolled into view). The header shows at once (CSS :focus-within) and the page is put back
+  // scrolled into view). The header shows at once (CSS :has(:focus-visible)) and the page is put back
   // where it was when the key was pressed, before the next frame is drawn.
   let tabFrom: number | null = null;
   const onKeyDown = (event: KeyboardEvent) => {

@@ -30,15 +30,17 @@
   /* ── The returning header (P7-5 E2, HDR-01): listing pages only ──────────────────────────
      `data-returning` is set by ReturningHeader, which only the listing pages load. Without it
      (every other page, or no script) the header is the accepted static one above. Sticky keeps
-     the header's place in the page, so nothing shifts; it moves by a translate only. Focus
-     inside it or an open menu keeps it in view at once, whatever the script last decided. */
+     the header's place in the page, so nothing shifts; it moves by a translate only. Keyboard
+     focus on one of its controls (:focus-visible; not the header's own Back to top focus, nor a
+     control focused by a mouse click or tap) or an open menu keeps it in view at once, whatever
+     the script last decided. */
   .site-header[data-returning] {
     position: sticky;
     inset-block-start: 0;
     z-index: 30;
     background: var(--paper);
   }
-  .site-header[data-returning="hidden"]:not(:focus-within) {
+  .site-header[data-returning="hidden"]:not(:has(:focus-visible)) {
     translate: 0 -100%;
   }
   .site-header[data-returning="hidden"]:has(details[open]) {
@@ -49,7 +51,7 @@
       transition: translate 200ms ease;
     }
     /* Keyboard focus arriving in a hidden header shows it at once, never half-way. */
-    .site-header[data-returning]:focus-within {
+    .site-header[data-returning]:has(:focus-visible) {
       transition: none;
     }
   }

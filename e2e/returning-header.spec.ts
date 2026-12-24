@@ -278,6 +278,109 @@ test("10b: Back to top by mouse or touch, a history entry like any link; modifie
   expect(preview).toBeGreaterThanOrEqual(0);
 });
 
+/** Scrolls well down the page; the header must then slide away. */
+async function hidesAgain(page: Page, label: string) {
+  await glide(page, 800);
+  await expect.poll(() => stateOf(page), { message: label }).toBe("hidden");
+  expect(await headerBottom(page), label).toBeLessThanOrEqual(0);
+}
+async function backToTop(page: Page, how: "pointer" | "keyboard", phone: boolean) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await glide(page, 100);
+  await expect.poll(() => stateOf(page)).toBe("hidden");
+  const link = page.getByTestId("back-to-top");
+  if (how === "keyboard") {
+    await link.focus();
+    await page.keyboard.press("Enter");
+  } else if (phone) await link.tap();
+  else await link.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(() => stateOf(page)).toBe("shown");
+}
+
+test("10c: after Back to top the header returns to normal: scrolling down hides it, every time", async ({
+  page,
+}, info) => {
+  // Owner's observation (2026-12-24): after Back to top the header stayed shown for good, because
+  // the header itself (the #top target) kept focus. Only keyboard focus on a control keeps it.
+  const phone = isMobile(info.project.name);
+  await openListing(page);
+  await hidesAgain(page, "normal scrolling");
+  for (const round of [1, 2, 3]) {
+    await backToTop(page, "pointer", phone);
+    await hidesAgain(page, `after Back to top by ${phone ? "tap" : "mouse"}, round ${round}`);
+    // And it still returns after a deliberate scroll up.
+    await glide(page, -100);
+    await expect.poll(() => stateOf(page)).toBe("shown");
+  }
+  await backToTop(page, "keyboard", phone);
+  await hidesAgain(page, "after Back to top by keyboard");
+  // Keyboard protection is unchanged: Tab into the hidden header shows it, and while a header
+  // control has keyboard focus, scrolling never hides it.
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest(".site-header"))).toBe(true);
+  await expect.poll(() => stateOf(page)).toBe("shown");
+  await glide(page, 800);
+  expect(await stateOf(page)).toBe("shown");
+  expect(await headerBottom(page)).toBeGreaterThan(0);
+});
+
+test("10d: navigating by header links, footer links and Back to top leaves the header behaving normally", async ({
+  page,
+}, info) => {
+  // Five catalogue pages in a row, each waiting for its local notice: a long journey.
+  test.slow();
+  const phone = isMobile(info.project.name);
+  const viaHeader = async (path: string) => {
+    if (phone) {
+      await page.locator(".site-menu > summary").tap();
+      await page.locator(`.site-menu-panel a[href='${path}']`).tap();
+    } else await page.locator(`header nav a[href='${path}']`).first().click();
+    await page.waitForURL(new RegExp(`${path}$`));
+  };
+  const viaFooter = async (path: string) => {
+    const link = page.locator(`footer a[href='${path}']`).first();
+    await link.scrollIntoViewIfNeeded();
+    if (phone) await link.tap();
+    else await link.click();
+    await page.waitForURL(new RegExp(`${path}$`));
+  };
+  const arrived = async () => {
+    await expect(header(page)).toHaveAttribute("data-returning", "shown");
+    await expect(page.getByTestId("catalogue-loading")).toHaveCount(0, { timeout: 15_000 });
+    await room(page);
+  };
+  // Direct load, Back to top, then a header link (client-side): WebKit keeps the header's own
+  // focus after a click, Chromium and Firefox focus the clicked link; neither may pin it.
+  await openListing(page);
+  await backToTop(page, "pointer", phone);
+  await viaHeader("/en/stories");
+  await arrived();
+  await hidesAgain(page, "after a header link");
+  await viaHeader("/en/writings");
+  await arrived();
+  await hidesAgain(page, "after a second header link");
+  await viaFooter("/en/poetry");
+  await arrived();
+  await hidesAgain(page, "after a footer link");
+  await backToTop(page, "pointer", phone);
+  await viaFooter("/en/manga");
+  await arrived();
+  await hidesAgain(page, "after Back to top and a footer link");
+  // A header link followed by keyboard: focus stays on that link, so the header stays in view.
+  if (!phone) {
+    const link = page.locator("header nav a[href='/en/stories']").first();
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/en\/stories$/);
+    await arrived();
+    await expect(link).toBeFocused();
+    await glide(page, 800);
+    expect(await stateOf(page), "keyboard focus on a header link").toBe("shown");
+    expect(await headerBottom(page)).toBeGreaterThan(0);
+  }
+});
+
 test("11-12: skip link, anchors and focus scrolling are never under the header", async ({
   page,
 }) => {
@@ -426,7 +529,8 @@ test("without JavaScript the header is the accepted static one and its links wor
   await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
   expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
   await expect(header(page)).toBeVisible();
-  await page.locator(".site-logo").click();
+  // The header's own logo (E3's phone menu panel carries a second brand mark, closed here).
+  await page.getByTestId("site-logo").click();
   await expect(page).toHaveURL(/\/en$/);
   await context.close();
 });
