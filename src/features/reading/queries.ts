@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { textMinutes } from "./chapters";
 
 type Client = SupabaseClient<Database>;
 
@@ -202,6 +203,34 @@ async function readChapter(
   };
 }
 
+/**
+ * The estimated minutes of a whole public chaptered work (STORY-04): its opening text and every
+ * published chapter. Null when there is no reliable estimate (pictures, pages, a chapter without
+ * words) and for a protected work, whose row is not readable here (C7). Read as `anon` and
+ * cached with the work, so the chapters' text is read once per publication, not per visit.
+ */
+export async function getWorkMinutes(slug: string): Promise<number | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.workSlug(slug));
+  const work = await getPublishedWork(slug);
+  if (!work) return null;
+  cacheTag(cacheTags.work(work.id));
+  if (work.chapters.length === 0 || PAGED_KINDS.has(work.kind) || work.kind === "pdf") return null;
+  const { data, error } = await createSupabasePublicClient()
+    .from("work_sections")
+    .select("slug, published_doc")
+    .eq("work_id", work.id);
+  if (error) throw new Error("Could not load the chapters");
+  const docs = new Map(data.map((row) => [row.slug, row.published_doc]));
+  const parts: { doc: LiteraryDoc; optional?: boolean }[] = [{ doc: work.doc, optional: true }];
+  for (const chapter of work.chapters) {
+    if (!docs.has(chapter.slug)) return null;
+    parts.push({ doc: validDoc(docs.get(chapter.slug), "chapter") });
+  }
+  return textMinutes(work, parts);
+}
+
 export type PublishedCollection = {
   id: string;
   slug: string;
@@ -267,6 +296,7 @@ export type CollectionNeighbours = {
   slug: string;
   title: string;
   kind: "collection" | "series";
+  lang: ReadingLang;
   previous: { slug: string; title: string; lang: ReadingLang } | null;
   next: { slug: string; title: string; lang: ReadingLang } | null;
 };
@@ -286,7 +316,7 @@ export async function getCollectionNeighbours(workId: string): Promise<Collectio
   const { data, error } = await createSupabasePublicClient()
     .from("collection_items")
     .select(
-      "collections(slug, title, kind, collection_items(position, works(id, slug, title, lang)))",
+      "collections(slug, title, kind, lang, collection_items(position, works(id, slug, title, lang)))",
     )
     .eq("work_id", workId);
   if (error) throw new Error("Could not load the collections of the work");
@@ -309,6 +339,7 @@ export async function getCollectionNeighbours(workId: string): Promise<Collectio
       slug: collection.slug,
       title: collection.title,
       kind: collection.kind,
+      lang: collection.lang,
       previous: pick(works[index - 1]),
       next: pick(works[index + 1]),
     });

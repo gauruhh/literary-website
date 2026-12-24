@@ -26,6 +26,8 @@ export function RememberChapter({ workId, chapter }: { workId: string; chapter: 
     let pending = false;
     const save = () => {
       pending = false;
+      // "Start from the beginning" (#start) keeps the saved place until the reader scrolls.
+      if (location.hash === "#start" && !window.scrollY) return;
       try {
         const scroll = scrollFraction(
           window.scrollY,

@@ -8,7 +8,8 @@ const noopSubscribe = () => () => {};
 
 /**
  * "Continue reading" on a work's page, shown only when this browser has a stored point for a
- * chapter the work still publishes. Rendered after hydration only (it depends on storage).
+ * chapter the work still publishes. Rendered after hydration only (it depends on storage): it
+ * takes the place of "Start reading" (WorkActions), so nothing on the page moves.
  */
 export function ResumeLink({
   workId,
@@ -42,7 +43,7 @@ export function ResumeLink({
   const chapter = point ? chapters.find((item) => item.slug === point.chapter) : undefined;
   if (!point || !chapter) return null;
   return (
-    <p className="border-t border-parchment pt-6" data-testid="resume">
+    <p className="work-resume" data-testid="resume">
       <Link
         href={`${basePath}/${workSlug}/${chapter.slug}`}
         onClick={() => {
@@ -52,7 +53,7 @@ export function ResumeLink({
             /* storage unavailable: the link still opens the chapter */
           }
         }}
-        className="inline-flex min-h-6 items-center text-lg underline"
+        className="button"
       >
         {label}:&nbsp;<span lang={lang}>{chapter.title}</span>
       </Link>

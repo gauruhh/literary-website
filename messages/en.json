@@ -188,7 +188,16 @@
       "ongoing": "Ongoing",
       "complete": "Complete"
     },
-    "translationLabel": "Translation"
+    "translationLabel": "Translation",
+    "chapterOf": "Chapter {number} of {total}",
+    "startOver": "Start from the beginning",
+    "allChapters": "All chapters",
+    "earlierChapters": "Earlier chapters",
+    "laterChapters": "Later chapters",
+    "inCollections": "In:",
+    "andMore": "and {count} more",
+    "moreCollections": "More collections",
+    "exploreCollections": "Explore all collections"
   },
   "MangaReader": {
     "region": "Manga reader",

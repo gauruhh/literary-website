@@ -12,6 +12,8 @@ import { Icon } from "@/components/ui/Icon";
 import { loadCatalogue } from "@/features/catalogue/queries";
 import { WorkEnding } from "@/features/reading/WorkEnding";
 import { RememberChapter } from "@/features/reading/RememberChapter";
+import { ChapterList } from "@/features/reading/ChapterList";
+import { textMinutes } from "@/features/reading/chapters";
 import { readerLabelsFor } from "@/features/manga/reader/labels";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
@@ -43,6 +45,7 @@ export async function ChapterView({
   perRequest: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Reading" });
+  const workT = await getTranslations({ locale, namespace: "Work" });
   const { work } = chapter;
   const manga = chapter.manga;
   // P7-5 Batch C (owner, 2026-12-17): the previous and next chapters of a paged work open at
@@ -69,8 +72,17 @@ export async function ChapterView({
     readerLabels = await readerLabelsFor(locale);
   }
 
+  // CHAPTER-05: only where an estimate exists; never for a protected work.
+  const minutes = !perRequest && chapter.doc ? textMinutes(work, [{ doc: chapter.doc }]) : null;
+  const list = { work, current: chapter.index, basePath, locale };
+
   return (
-    <article className={manga ? "layout-viewport" : "layout-reading"} data-testid="chapter">
+    <article
+      className={manga ? "layout-viewport" : "layout-reading chapter-page"}
+      data-testid="chapter"
+      // MANGA-LANDING-08 (owner, 2026-12-25): between a manga's chapters the footer is compact.
+      data-footer={manga && chapter.next ? "compact" : undefined}
+    >
       {!manga && chapter.doc ? null : beacon}
       {perRequest ? null : (
         <JsonLd
@@ -98,8 +110,18 @@ export async function ChapterView({
         lang={work.lang}
         title={chapter.title}
         back={{ href: `${basePath}/${work.slug}`, label: work.title, lang: work.lang }}
-        kicker={t("chapterNumber", { number: toLocaleDigits(chapter.index + 1, locale) })}
+        kicker={t("chapterOf", {
+          number: toLocaleDigits(chapter.index + 1, locale),
+          total: toLocaleDigits(work.chapters.length, locale),
+        })}
+        facts={minutes ? [workT("minutes", { minutes })] : []}
       />
+      {manga ? null : (
+        <>
+          <ChapterList {...list} variant="side" />
+          <ChapterList {...list} variant="fold" />
+        </>
+      )}
       {manga && readerLabels ? (
         <div className="py-6">
           <LazyReader
@@ -140,6 +162,8 @@ export async function ChapterView({
       ) : !manga && chapter.doc ? (
         <EndMark locale={locale} />
       ) : null}
+      {/* Manga: the page comes first (Batch C), so the list follows the reader. */}
+      {manga ? <ChapterList {...list} variant="fold" /> : null}
       <nav aria-label={t("chapterNav")} className="chapter-nav">
         {chapter.previous ? (
           <Link
