@@ -72,9 +72,9 @@ private material), the code and the tests.
     `#top` target) or a mouse-focused header link counted as "focus inside". Now only keyboard
     focus on a header control (`:focus-visible`) or the open menu keeps it in view; regression
     tests 10c and 10d.
-  - **E3 pushed 02700c0 (2026-12-25). CI is not green:** besides Firefox finding 7, three E2E tests
-    failed and one was flaky, all from E3 (E3 report sections 4 and 4a). Corrected locally; the
-    corrective push needs the owner's approval, then full CI, then E3 acceptance.
+  - **E3 done for review (330ccee, 2026-12-25).** The first push (02700c0) had four findings of its
+    own; the approved corrective push fixed them. Required checks pass except Firefox finding 7.
+    Work 164,076 B, chapter 164,057 B, listing 161,693 B: all below E2. Report sections 4 to 4b.
 - **Not merged:** no Phase 7 work is in `develop` yet (PRs #14–#18 are stacked drafts); the
   integration recommendation is in the E3 report.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
@@ -120,7 +120,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 pushed 02700c0 (2026-12-25); four CI findings corrected locally, corrective push awaiting approval** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 done for review 2026-12-25 (code 04f19c1, pushed 330ccee)** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
@@ -560,6 +560,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
 | OI-S2 | Manga `ECONNRESET` on a media request (Batch B, once) | OPEN (watch) | 8 D |
+| OI-S4 | Phone WebKit menu test (`menu-and-search.spec.ts:93`) needed its retry once (CI 51617283952): it measures the button while the header slides in, so the tap can miss. Likely the test, not the menu (E3 report 4b) | OPEN: test-only change proposed, goes with the next authorised push | P7-5 F |
 | OI-S3 | Design review: axe `scrollable-region-focusable` on the manga chapter reader (1 of 4 variants, en light, run 50229736274; clean in Batch C). Likely a check-timing race: axe runs straight after the window returns from 3440 to 1440 px, before the reader re-measures; the reader's code and CSS were unchanged in E1 (E1 report, section 5). Root cause not established. **Settled 2026-12-18 (E1 report section 10.2):** reproduced; for two frames after the return to 1440 px the pages are still sized for 3440 px, and axe run at once reports exactly this row (12 of 12), after settling never (0 of 12); 375 + 135 coverage checks clean; the reader is correct. Test-only fix 2675ce6 (settle before axe; a reader resize regression check) | **CLOSED** (design review 50282025516 on 8c6a405 clean in all four manga chapter variants) | — |
 | OI-37 / PDF-07 | TBT; PDF work 148–307 ms (reported target 200 ms) | INVESTIGATION | 8 D |
 | OI-39 / OI-41 | Devanagari font swap and Latin subset (230 KB allowance on Nepali work pages) | OPEN | 8 D |
