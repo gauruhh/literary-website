@@ -1,8 +1,8 @@
 # Phase 7 P7-5 F: opening pages, chapter navigation and collection links
 
-**Status (2026-12-25): built and pushed once (6151d71, draft PR #19); all checks have finished.
-Not every required check passes:** two test faults of mine need a test-only correction, which waits
-for the owner's approval of a push (section 6). No fault in the site itself was found. Branch
+**Status (2026-12-25): built and pushed (6151d71, draft PR #19); one corrective, test-only push
+approved by the owner and made (section 7).** The first CI run showed two test faults of mine and no
+fault in the site itself (section 6). Branch
 `design/p7-5-f-reading-navigation`, from `develop` 22a2a33. Fabricated placeholder works only.
 
 ## 1. Integration of P7-0 to P7-5 E (done first)
@@ -92,11 +92,11 @@ Same data and same measurement for both builds (local):
 
 Before and after pictures (19 each: both languages, light and dark, phone and desktop) are on the
 owner's laptop, in the folder "P7-5 F" of the Phase 7 design evidence. Two sheets there show the
-representative ones: `representative-desktop.png` and `representative-phone.png`. The phone picture
-of the collection shelf was taken before a small spacing change. CI's own full set was not
+representative ones: `representative-desktop.png` and `representative-phone.png`. The phone pictures
+of the collection shelf were taken again with the final spacing. CI's own full set was not
 uploaded (it would have passed the 300 MB storage limit).
 
-## 6. CI results (6151d71, 2026-12-25)
+## 6. First CI run (6151d71, 2026-12-25)
 
 | Check | Result |
 |---|---|
@@ -119,11 +119,9 @@ the laptop on an empty page; Chromium and WebKit are not affected). The test "wo
 JavaScript" therefore ran out of time in all three attempts, before it opened the menu. It passed
 before that correction.
 
-**Proposed correction (two test files, no site code, no check removed):** A, take the language from
-the address the reader lands on and require every link to keep it; B, ask the same question with
-`expect.poll` and `evaluate`, which worked in all three browsers with JavaScript on and off.
+Both are corrected in section 7.
 
-### What is confirmed, and what is not
+### What that run confirmed, and what it did not
 
 - **Continue reading in WebKit: confirmed.** Start, Continue and Start from the beginning pass on
   desktop and phone in WebKit, Chromium and Firefox, each at the first attempt. This is one CI run
@@ -155,7 +153,28 @@ are closed, not merged individually, and their branches exist. CI, Database, Rep
 restore test, and Chromium/WebKit pass on it; Firefox fails with finding 7 only. The first daily
 Backup after the integration had not run yet (the last, on 2026-12-24, was before it).
 
-## 7. Decision for the owner
+## 7. Corrective push (approved by the owner, 2026-12-25)
 
-Approve one corrective, test-only push (with this report) so that the stopped checks can run. PR #19
-should not be merged before that. P7-6 has not begun.
+Two test files and these documents; no site code. No check was removed.
+
+- **Protected works (OI-S5).** The test reads the reader's saved language from the database, asks for
+  the page in the *other* language and requires the saved one after sign-in. New: signed in without
+  access, the reader gets the key form and nothing of the text. With access, every check runs in
+  both languages: the text is there, no reading time in either wording, no membership, and Start,
+  Continue, Start from the beginning and the chapter list all stay inside the protected address.
+  (Accepting either language alone would have emptied the reading-time check: it looked for the
+  English words on a Nepali page.)
+- **OI-S4.** The menu helper still waits for the header to stop, but asks in a way that also works
+  in Firefox without JavaScript. The mid-slide test still does not wait.
+- **Accessibility test.** The same 14 states and rules. It now tries every state and names each one
+  that fails, instead of stopping at the first; any failure still fails the test.
+
+**Rehearsed on the laptop** (stand-in data and a fabricated sign-in): protected test 12 of 12
+(three browsers, both saved languages); accessibility test passes in Chromium and WebKit; phone menu
+14 of 14 in phone WebKit and Chromium, and "works without JavaScript" 4 of 4 in Firefox.
+
+**Firefox, apart from finding 7:** the accessibility test crashes on one state, a work page showing
+Continue reading, at both widths; the other 12 states pass. **Not caused by P7-5 F:** the same scan
+under Playwright's test runner crashes in 8 of 8 runs on unchanged `develop` and 8 of 8 here. From a
+plain script the same page scans clean, 48 of 48. It is treated as finding 7 (the page crashes during
+a scan); that both have one cause is likely, not proven. The steps are kept with the evidence.
