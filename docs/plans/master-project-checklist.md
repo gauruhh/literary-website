@@ -71,8 +71,10 @@ private material), the code and the tests.
     shown for good. Cause, reproduced in Chromium, Firefox and WebKit: the header's own focus (the
     `#top` target) or a mouse-focused header link counted as "focus inside". Now only keyboard
     focus on a header control (`:focus-visible`) or the open menu keeps it in view; regression
-    tests 10c and 10d. E3 and the correction go out in one push; E3 waits for the owner's
-    acceptance.
+    tests 10c and 10d.
+  - **E3 pushed 02700c0 (2026-12-25). CI is not green:** besides Firefox finding 7, three E2E tests
+    failed and one was flaky, all from E3 (E3 report sections 4 and 4a). Corrected locally; the
+    corrective push needs the owner's approval, then full CI, then E3 acceptance.
 - **Not merged:** no Phase 7 work is in `develop` yet (PRs #14–#18 are stacked drafts); the
   integration recommendation is in the E3 report.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
@@ -118,7 +120,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 built 2026-12-19, HDR-01 regression corrected 2026-12-25, done for review** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 pushed 02700c0 (2026-12-25); four CI findings corrected locally, corrective push awaiting approval** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |

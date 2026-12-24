@@ -4,7 +4,8 @@
 **Authorisation:** the owner's E2 acceptance and E3 authorisation (2026-12-18), plus the owner's
 decision update during E3: no desktop search popover. The navigation correction (section 1a) and
 the one push were authorised on 2026-12-25.
-**Status:** done for the owner's review once CI is recorded (section 4). P7-5 F is not started.
+**Status:** pushed; CI found four problems in E3 (section 4). They are corrected locally (section
+4a) and wait for the owner's approval of a corrective push. P7-5 F is not started.
 
 ## 1. What was built
 
@@ -138,8 +139,24 @@ Chromium and WebKit (phone, touch):
 
 - No script was added anywhere. The header chunk shrank: the menu's outside-press handler and an
   unused ref were removed, and one delegated click replaced per-link handlers.
-- **Expected in CI:** work 164,074 B and chapter 164,055 B, giving headroom of 277/296 B (limit
-  164,351 B, unchanged). The CI figures are in section 4.
+- The navigation correction and the corrections of section 4a keep this: on the final local build
+  About is 160,747 B, a catalogue 161,692 B and Search 163,052 B, all below the E2 baseline.
+
+**CI, commit 02700c0 (limit 164,351 B, unchanged):**
+
+| Page | E2 (8c6a405) | E3 pushed | Change | Headroom |
+|---|---|---|---|---|
+| Work | 164,085 B | 164,079 B | −6 B | 272 B |
+| Chapter | 164,066 B | 164,060 B | −6 B | 291 B |
+| Listing (home, catalogues) | 161,711 B | 161,697 B | −14 B | 2,654 B |
+| Search, several results | 161,986 B | 161,972 B | −14 B | 2,379 B |
+| Search, one result (English) | 161,986 B | 163,057 B | **+1,071 B** | 1,294 B |
+| Manga chapter | 208,126 B | 208,119 B | −7 B | — |
+
+- **The one increase is not added script.** The search page is shorter now, so with a single result
+  the footer links come near the screen and Next.js prefetches one more catalogue file (1,085 B).
+  Checked on the same build: 163,057 B with the footer near the screen, 161,972 B without. The
+  short, empty search page already loaded that file at E2 (163,070 B, first table).
 
 ## 3. Tests
 
@@ -207,7 +224,44 @@ Chromium and WebKit (phone, touch):
 
 ## 4. CI
 
-Pending: filled in after the push.
+One push, 8c6a405 to 02700c0, a plain fast-forward (2026-12-25).
+
+| Workflow (02700c0) | Result |
+|---|---|
+| Database (51600705111), Repository guard (51600704693) | Pass |
+| Design review (51600691237) | Pass: 218 page states, no accessibility finding. Overflow only on the narrow admin pages (six states, P7-7) |
+| Admin auth, Chromium and WebKit (51600704650) | Pass: 221 passed, 8 skipped |
+| Admin auth, Firefox | **Fail: finding 7 only.** The same test, crash and counts as on 8c6a405 (`reader-account.spec.ts:87`, "Page crashed") |
+| CI (51600704616): types, lint, format, unit | Pass |
+| CI: build, E2E, accessibility | **Fail: 3 failed, 1 flaky**, 505 passed, 83 skipped |
+
+**The CI failures are E3's own, not finding 7.** Section 4a has the causes and corrections.
+
+## 4a. Corrections after CI (local, not pushed)
+
+Each was reproduced or measured before it was changed.
+
+| # | CI result | Cause | Correction |
+|---|---|---|---|
+| 1 | The English placeholder is 3 px too wide at 320 px | Linux draws the words slightly wider than Windows, where it fitted | Placeholder 14 px instead of 15 px below 352 px; typed text unchanged |
+| 2 | The menu does not fill the window (phone Chromium) | **Caused by the navigation correction of section 1a.** Tapped while the header is still sliding in, the menu was held inside the 56 px header for up to about 150 ms. The old focus rule had also stopped the slide | The slide also stops when the menu opens (one CSS selector) |
+| 3 | Test 10d fails in Firefox | The test, not the site: it focused a link by script after mouse use, which Firefox does not treat as keyboard focus. With real Tab presses the header stays, as intended | The test presses Tab |
+| 4 | The menu stays open after Forward (flaky) | A defect in E3's menu: opened in the same instant as the page changes (under about 50 ms), React had not recorded it as open | The native element alone holds the open state and any navigation closes it. This also removes script |
+
+- **New or stricter tests:** the menu opened during the slide; the menu opened in the same instant
+  as Back. No check was removed or loosened.
+- **Why these were missed:** before the push the full specs had run in Chromium on Windows only.
+- **Local results:** the menu, search and header specs in CI's four browser setups:
+  112 passed, 32 skipped, 4 failed (148), all four in phone WebKit:
+  - `11-12` is the known WebKit-on-Windows keyboard difference; it passes in CI.
+  - The other three found the page's script not yet running after 5 s, late in a 29-minute run.
+    They then passed 15 of 15 repeats, so a slow start on this laptop is the likely cause. CI has
+    to confirm it.
+  - The menu, header and navigation tests of `foundation`: 31 passed, 29 skipped, 0 failed.
+  - Types, lint, formatting and the 748 unit tests pass.
+- **Not yet verified:** correction 1 on Linux itself. On Windows the words now take 172 of 190 px;
+  scaled from CI's measurement, about 180 px on Linux.
+- **A second push needs the owner's approval;** the full CI then has to run on it.
 
 ## 5. Evidence
 
@@ -219,6 +273,9 @@ Pending: filled in after the push.
 - **Seen in the pictures, not from E3:** on wide screens the "could not be loaded" notice on the
   search page starts left of the search column. It is the same in the accepted E2 state; noted for
   the visual review (P7-8 A).
+
+- `CI design review 02700c0\`: the run's summary and nine pictures of the search page with
+  fabricated works (at rest, with results, without).
 
 Each folder has SOURCE notes and SHA-256 checksums.
 
