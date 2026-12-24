@@ -65,9 +65,10 @@ const rows = (page: Page) => panel(page).locator("li a");
  *  slide is out of date by the time of the tap, which then lands beside the button (OI-S4). The
  *  menu opened during the slide has its own test below, which does not wait. */
 async function tapToggle(page: Page) {
-  await page.waitForFunction(
-    () => document.querySelector(".site-header")!.getAnimations().length === 0,
-  );
+  // Asked from here, not with waitForFunction: that never returns in Firefox without JavaScript.
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector(".site-header")!.getAnimations().length))
+    .toBe(0);
   const box = (await toggle(page).boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }

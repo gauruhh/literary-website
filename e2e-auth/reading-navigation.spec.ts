@@ -28,6 +28,8 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const SECRET = `zqreadingnavsecret${run}`;
+/** A reading time, as either interface language writes it. */
+const TIME = /min read|मिनेट पठन/;
 
 const story = { id: "", slug: `e2e-nav-story-${run}`, title: `Placeholder nav story ${run}` };
 const long = { id: "", slug: `e2e-nav-long-${run}`, title: `Placeholder sixty chapters ${run}` };
@@ -425,11 +427,35 @@ test("a protected work shows visitors no time, chapters or membership, and its r
     await expect(page.getByTestId(id), id).toHaveCount(0);
   }
   const html = await page.content();
-  expect(html).not.toContain("min read");
+  expect(html).not.toMatch(TIME);
   expect(html).not.toContain(SECRET);
   expect(html).not.toContain("Placeholder chapter");
 
-  // The test reader, with a grant made here (the key itself is protected-works.spec's subject).
+  // Signing in opens the work in the reader's saved language (FR-18), whatever the address
+  // asked for: here it asks for the other one.
+  const reader = quote(env("E2E_READER_EMAIL"));
+  const saved = sql(
+    `select s.preferred_locale from public.profile_settings s
+     join auth.users u on u.id = s.user_id where u.email = ${reader}`,
+  );
+  expect(["ne", "en"]).toContain(saved);
+  const other = saved === "en" ? "ne" : "en";
+  const address = (locale: string) => `/${locale}/account/read/${locked.slug}`;
+  await page.goto(address(other));
+  const form = page.locator("form[data-ready]");
+  await form.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
+  await form.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
+  await form.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(new RegExp(`${address(saved)}$`));
+
+  // Signed in without access: the key form, nothing of the text or its chapters.
+  await expect(page.getByTestId("protected-locked")).toBeVisible();
+  for (const id of ["work-actions", "membership", "chapters", "chapter-side"]) {
+    await expect(page.getByTestId(id), id).toHaveCount(0);
+  }
+  expect(await page.content()).not.toContain(SECRET);
+
+  // With access, by a grant made here (the key itself is protected-works.spec's subject).
   sql(
     `insert into private.work_access_keys (work_id, key_hash, key_version)
      values (${quote(locked.id)}, extensions.crypt('placeholder-test-key', extensions.gen_salt('bf', 6)), 1)
@@ -437,33 +463,52 @@ test("a protected work shows visitors no time, chapters or membership, and its r
   );
   sql(
     `insert into private.work_access_grants (user_id, work_id, key_version)
-     select id, ${quote(locked.id)}, 1 from auth.users where email = ${quote(env("E2E_READER_EMAIL"))}`,
+     select id, ${quote(locked.id)}, 1 from auth.users where email = ${reader}`,
   );
-  await page.goto(`/en/account/read/${locked.slug}`);
-  const form = page.locator("form[data-ready]");
-  await form.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
-  await form.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
-  await form.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(new RegExp(`/account/read/${locked.slug}$`));
-  const start = page.getByTestId("start-reading");
-  await expect(start).toHaveAttribute("href", `/en/account/read/${locked.slug}/c-1`);
-  await expect(page.getByTestId("reading-meta")).not.toContainText("min read");
-  await expect(page.getByTestId("membership")).toHaveCount(0);
-  await start.click();
-  await expect(page).toHaveURL(/\/c-1$/);
-  // Navigation stays inside the protected address.
-  const links = page.getByTestId("chapter-side").getByRole("link");
-  await expect(links).toHaveCount(2);
-  await expect(links.nth(1)).toHaveAttribute("href", `/en/account/read/${locked.slug}/c-2`);
-  await expect(page.getByTestId("chapter")).not.toContainText("min read");
+  for (const locale of [saved, other]) {
+    const base = address(locale);
+    await page.goto(base);
+    await expect(page).toHaveURL(new RegExp(`${base}$`));
+    const start = page.getByTestId("start-reading");
+    await expect(start).toHaveAttribute("href", `${base}/c-1`);
+    // The line of facts is there, without a time in either language.
+    const facts = page.getByTestId("reading-meta");
+    await expect(facts).toContainText(locale === "en" ? "2 chapters" : "२ अध्याय");
+    await expect(facts).not.toContainText(TIME);
+    await expect(page.getByTestId("membership")).toHaveCount(0);
+    if (locale === saved) {
+      await start.click();
+      await expect(page).toHaveURL(new RegExp(`${base}/c-1$`));
+    } else {
+      // The second time the reader has a saved place: Continue reading stays inside too.
+      const resume = page.getByTestId("resume").getByRole("link");
+      await expect(resume).toHaveAttribute("href", `${base}/c-2`, { timeout: 15_000 });
+      await expect(start).toBeHidden();
+      await page.getByTestId("start-over").click();
+      await expect(page).toHaveURL(new RegExp(`${base}/c-1#start$`));
+    }
+    const chapter = page.getByTestId("chapter");
+    await expect(chapter).toContainText(SECRET);
+    await expect(chapter).not.toContainText(TIME);
+    // Navigation stays inside the protected address, in the same language.
+    const links = page.getByTestId("chapter-side").getByRole("link");
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toHaveAttribute("href", `${base}/c-1`);
+    await expect(links.nth(1)).toHaveAttribute("href", `${base}/c-2`);
+    await links.nth(1).click();
+    await expect(page).toHaveURL(new RegExp(`${base}/c-2$`));
+    await expect.poll(() => savedChapter(page, locked), { timeout: 15_000 }).toBe("c-2");
+  }
   await close();
 });
 
 // Last, each in its own tab: in Playwright's Firefox a scan after many page loads can crash the
 // page on any version of the site (Phase 5 review, finding 7); it must not hide the tests above.
+// Every state is tried and named even when an earlier one fails, and any failure fails the test.
 test("every new page state is accessible, on desktop and phone", async ({ browser }) => {
   test.setTimeout(240_000);
   const chapter = `/en/works/${story.slug}/c-2`;
+  const failures: string[] = [];
   for (const [name, path, options] of [
     ["a new reader", `/en/works/${story.slug}`, {}],
     ["a returning reader", `/en/works/${story.slug}`, { saved: true }],
@@ -474,28 +519,34 @@ test("every new page state is accessible, on desktop and phone", async ({ browse
     ["a collection", `/en/collections/${texts.slug}`, {}],
   ] as [string, string, { saved?: boolean; unfold?: boolean }][]) {
     for (const viewport of [DESKTOP, PHONE]) {
-      await test.step(`${name}, ${viewport.width} px`, async () => {
+      const state = `${name}, ${viewport.width} px`;
+      await test.step(state, async () => {
         const context = await browser.newContext({
           storageState: { cookies: [], origins: [] },
           viewport,
         });
-        if (options.saved) {
-          await context.addInitScript(
-            (key) => localStorage.setItem(key, JSON.stringify({ chapter: "c-2", scroll: 0 })),
-            `resume:${story.id}`,
-          );
+        try {
+          if (options.saved) {
+            await context.addInitScript(
+              (key) => localStorage.setItem(key, JSON.stringify({ chapter: "c-2", scroll: 0 })),
+              `resume:${story.id}`,
+            );
+          }
+          const page = await context.newPage();
+          await page.goto(path);
+          if (options.saved) {
+            await expect(page.getByTestId("start-over")).toBeVisible({ timeout: 15_000 });
+          }
+          if (options.unfold && viewport === PHONE) {
+            await page.getByTestId("chapter-fold").locator("summary").first().click();
+          }
+          await accessible(page);
+        } catch (error) {
+          failures.push(`${state}: ${String(error).slice(0, 600)}`);
         }
-        const page = await context.newPage();
-        await page.goto(path);
-        if (options.saved) {
-          await expect(page.getByTestId("start-over")).toBeVisible({ timeout: 15_000 });
-        }
-        if (options.unfold && viewport === PHONE) {
-          await page.getByTestId("chapter-fold").locator("summary").first().click();
-        }
-        await accessible(page);
         await context.close();
       });
     }
   }
+  expect(failures).toEqual([]);
 });
