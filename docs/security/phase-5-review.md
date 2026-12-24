@@ -202,6 +202,11 @@ remain open and are release gates.
      `develop` (51629167783, 22a2a33) it crashed at C2. **New:** the crash can be reproduced on the
      owner's laptop, 12 of 12 on `develop` and 12 of 12 on this branch, with several page loads and
      accessibility scans in one tab; the steps are kept with the P7-5 F evidence for Phase 8.
+   - **P7-5 F, second run (Admin auth 51682715439 on 1335c17, 2026-12-25):** C2 crashed at its usual
+     step (language change). The new accessibility test crashed on a work page showing Continue
+     reading, at both widths. On the laptop that scan crashes under Playwright's test runner in 8 of
+     8 runs on 22a2a33 and 8 of 8 on P7-5 F; from a plain script it never did (48 of 48, no
+     finding). One common cause is likely, not proven. Reproducer kept with the evidence.
    - **Next:** further investigation is deferred to Phase 8, with the released-Firefox manual
      check. Firefox CI stays enabled; its failures are reported as they are.
 

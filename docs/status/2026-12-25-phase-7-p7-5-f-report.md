@@ -1,8 +1,9 @@
 # Phase 7 P7-5 F: opening pages, chapter navigation and collection links
 
-**Status (2026-12-25): built and pushed (6151d71, draft PR #19); one corrective, test-only push
-approved by the owner and made (section 7).** The first CI run showed two test faults of mine and no
-fault in the site itself (section 6). Branch
+**Status (2026-12-25): done for the owner's acceptance (1335c17, draft PR #19).** Every required
+check passes except Firefox, which shows only page crashes (finding 7; section 8). The first CI run
+showed two test faults of mine and no fault in the site (section 6); one approved, test-only push
+corrected them (section 7). Branch
 `design/p7-5-f-reading-navigation`, from `develop` 22a2a33. Fabricated placeholder works only.
 
 ## 1. Integration of P7-0 to P7-5 E (done first)
@@ -178,3 +179,47 @@ Continue reading, at both widths; the other 12 states pass. **Not caused by P7-5
 under Playwright's test runner crashes in 8 of 8 runs on unchanged `develop` and 8 of 8 here. From a
 plain script the same page scans clean, 48 of 48. It is treated as finding 7 (the page crashes during
 a scan); that both have one cause is likely, not proven. The steps are kept with the evidence.
+
+## 8. Final CI results (1335c17, 2026-12-25)
+
+| Check | Result |
+|---|---|
+| Repository guard; type check, lint, format, unit tests, coverage | Pass |
+| Build, E2E, accessibility (51682715508) | Pass: 510 passed, 85 skipped; 1 needed its retry (Firefox, finding 11) |
+| Admin auth, Chromium and WebKit (51682715439) | Pass: 239 passed, 8 skipped, none left unrun |
+| Admin auth, Firefox (51682715439) | **Fails:** 40 passed, 3 skipped, 2 failed, both "Page crashed" |
+| Design review (51682709298) | Pass: 202 passed; 326 page states, no accessibility finding; overflow only on the six known narrow Author Studio states (P7-7) |
+
+- **Signed-in protected work: confirmed in Chromium, WebKit and Firefox,** as described in section 7:
+  the saved language, no access, access, and navigation inside the protected address.
+- **Accessibility: confirmed in Chromium and WebKit,** all 14 states. In Firefox 12 of 14 pass; the
+  scan crashed on the other two (a returning reader's page, at both widths). No accessibility
+  problem was reported in any browser.
+- **Firefox, apart from finding 7:** everything new in P7-5 F passes, Continue reading and the
+  protected work included. The two failures are C2 (its usual place) and the scan above, which also
+  crashes on unchanged `develop` (section 7). Finding 11 (admin sign-in scan) crashed once and
+  passed on the retry. All three stay open for Phase 8.
+- **OI-S4: closed.** The phone menu tests pass without a retry: in phone WebKit and Chromium including
+  the one during the header's slide, and without JavaScript in Firefox too (the slide test runs only
+  in the phone projects). **OI-S5: closed.**
+- **Performance** (JavaScript limit 164,351 B; site code identical to the first run):
+
+| Page | JavaScript | E3 |
+|---|---|---|
+| Work openings | 164,030 to 164,033 B | 164,076 B |
+| First chapter | 164,055 to 164,058 B | 164,057 B |
+| Middle chapter | 162,970 to 162,971 B | not measured |
+| Home, listings, collections | 161,692 to 161,693 B | 161,693 B |
+
+  The smallest headroom is 293 B. Main content appears in 0.88 to 0.96 s (simulated phone). The
+  three new pages have no layout shift; their blocking time was 127 to 147 ms, against 73 to 79 ms
+  in the first run on the same site code (the test machine varies).
+- **Backups after the integration:** the backup scripts and workflow were not changed by it, and the
+  Backup restore test (back up, detect tampering, restore, compare) passed on 22a2a33. Every
+  Backup since 2026-12-17 has succeeded; the latest (51474765745, 2026-12-24 00:37 UTC) was before the
+  integration. **Not yet confirmed:** the first scheduled Backup after it had not started by 23:53 UTC
+  on 2026-12-24 (GitHub usually starts it between 23:45 and 02:20 UTC).
+
+**Still open:** Firefox findings 7 and 11, OI-28, OI-S1, OI-S2, device and screen-reader checks,
+hosted verification, AUTH-01 and AUTH-03 (start of P7-6 B), and every release gate. Migrations 17
+and 18 are not applied. PR #19 is not merged; P7-6 has not begun.
