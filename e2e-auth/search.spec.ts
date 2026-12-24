@@ -315,15 +315,18 @@ test("works without JavaScript; Back returns to the previous results", async ({ 
   });
   const page = await context.newPage();
   await page.goto("/en/search");
-  const field = page.getByLabel("Search the works");
+  // The page's own form (its round arrow is the submit button, E3).
+  const form = page.getByTestId("search");
+  const field = form.getByLabel("Search the works");
   await field.fill(`guarded ${run}`);
   await field.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/en/search\\?q=guarded(\\+|%20)${run}$`));
   await expect(page.getByTestId("search-count")).toHaveText(`1 result for “guarded ${run}”.`);
   await expect(page.getByRole("link", { name: guarded.title })).toBeVisible();
 
-  await page.getByLabel("Search the works").fill(`lantern ${run}`);
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await field.fill(`lantern ${run}`);
+  // The round arrow (E3, SEARCH-03) is the form's submit button, named "Search".
+  await form.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByTestId("search-count")).toHaveText(`1 result for “lantern ${run}”.`);
 
   await page.goBack();
@@ -335,6 +338,7 @@ test("works without JavaScript; Back returns to the previous results", async ({ 
 test("the header links to search; accessible in both languages and themes; reflows at 320 px", async ({
   page,
 }) => {
+  // The header's search pill (wide) or icon (phones) opens the page (E3, SEARCH-01 and -08).
   await page.goto("/en");
   await page.getByTestId("search-link").click();
   await expect(page).toHaveURL(/\/en\/search$/);

@@ -9,7 +9,8 @@ import { pageAlternates } from "@/lib/seo/metadata";
 /*
  * FR-22 basic search (/ne/search, /en/search), with the D10 filters (P7-4). Rendered per
  * request from the cached search index (`instant = false`: a blocking route, so the results
- * are in the HTML in order and the page works without JavaScript). Never indexed; its links
+ * are in the HTML in order and the page works without JavaScript). An old `lang` parameter is
+ * ignored (P7-5 E3). Never indexed; its links
  * are followed. The canonical address is the page without a query or filters, and search
  * pages are not in the sitemap.
  */
@@ -45,7 +46,7 @@ export default async function SearchRoute({ params, searchParams }: Props) {
       <SearchView
         locale={locale}
         query={parsed.success ? parsed.data : ""}
-        filters={parseFilters({ show: search.show, lang: search.lang })}
+        filters={parseFilters({ show: search.show })}
       />
     </>
   );

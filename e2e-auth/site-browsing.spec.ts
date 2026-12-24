@@ -437,7 +437,7 @@ async function noPageScroll(page: Page) {
   ).toBeLessThanOrEqual(0);
 }
 
-test("search on phones: sideways filter rows; the selected filter stays in view", async ({
+test("search on phones: a sideways filter row; the selected filter stays in view", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -446,10 +446,12 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
   });
   const page = await context.newPage();
   try {
-    // A direct link to the last filter of each row.
+    // A direct link to the last filter. E3: the language row is gone and both languages are
+    // always searched; an old link with `lang` still opens (the parameter is ignored).
     await page.goto("/en/search?show=collections&lang=en");
     await noPageScroll(page);
-    for (const id of ["search-show", "search-lang"]) {
+    await expect(page.getByTestId("search-lang")).toHaveCount(0);
+    for (const id of ["search-show"]) {
       const row = page.getByTestId(id);
       await expect(row).toHaveCSS("flex-wrap", "nowrap");
       await expect(row).toHaveCSS("overflow-x", "auto");
@@ -470,7 +472,6 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
         .evaluate((element) => element.scrollWidth > element.clientWidth),
     ).toBe(true);
     await selectedInView(page, "search-show", "Collections");
-    await selectedInView(page, "search-lang", "English");
     // The hint is a static fade (no animation: nothing moves, and pages settle for the
     // accessibility checks), and the last filter is fully clear of it at the row's end.
     const end = await page.getByTestId("search-show").evaluate((row) => {
@@ -498,13 +499,13 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
 
     // Back and forward between two filters.
     await page.getByTestId("search-show").getByRole("link", { name: "All", exact: true }).click();
-    await expect(page).toHaveURL(/\/en\/search\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/search$/);
     await selectedInView(page, "search-show", "All");
     await page.goBack();
     await expect(page).toHaveURL(/show=collections/);
     await selectedInView(page, "search-show", "Collections");
     await page.goForward();
-    await expect(page).toHaveURL(/\/en\/search\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/search$/);
     await selectedInView(page, "search-show", "All");
     await noPageScroll(page);
 
@@ -519,12 +520,12 @@ test("search on phones: sideways filter rows; the selected filter stays in view"
       await page.keyboard.press("Tab");
     }
     await noPageScroll(page);
-    // Screen readers: each row is a named list of links, the selected one marked current.
+    // Screen readers: the row is a named list of links, the selected one marked current.
     await expect(page.getByRole("list", { name: "देखाउनुहोस्" })).toBeVisible();
   } finally {
     await context.close();
   }
-  await captureBaseline(browser, "browse-search-selected", "/ne/search?show=collections&lang=en");
+  await captureBaseline(browser, "browse-search-selected", "/ne/search?show=collections");
 });
 
 /**

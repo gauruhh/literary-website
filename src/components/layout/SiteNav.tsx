@@ -2,7 +2,6 @@
 
 import { type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
-import type { LiteraryForm } from "@/lib/content/types";
 import { NAV_ITEMS } from "./nav-items";
 
 /*
@@ -56,27 +55,41 @@ export function SearchLink({ label, icon }: { label: string; icon: ReactNode }) 
       aria-current={isActive(pathname, "/search") ? "page" : undefined}
       data-testid="search-link"
     >
-      <span className="site-tool-text">{label}</span>
       {icon}
+      <span className="site-tool-text">{label}</span>
     </Link>
   );
 }
 
-/** Below 64rem: the Contents menu with the four forms. */
+/** One row of the phone menu; label and icon come from the server. */
+export type MenuItem = { href: string; label: string; icon: ReactNode };
+
+/**
+ * Below 64rem: the Contents menu (P7-5 E3, NAV-02). Opened, it fills the screen (CSS, from the
+ * native open state): the mark, the close button (the same toggle) and one large row per form
+ * plus Collections & Series. The page behind is hidden from sight, the keyboard and screen
+ * readers, and does not scroll, all in CSS, so this adds no script to any page.
+ */
 export function MobileMenu({
   labels,
   toggleIcons,
-  formIcons,
+  items,
+  mark,
+  arrow,
 }: {
   labels: SiteNavLabels;
   /** The menu and close icons; CSS shows one or the other from the <details> open state. */
   toggleIcons: ReactNode;
-  formIcons: Record<LiteraryForm, ReactNode>;
+  items: readonly MenuItem[];
+  /** The brand mark at the top of the open menu (a link home, drawn by the server). */
+  mark: ReactNode;
+  arrow: ReactNode;
 }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  // Open on the page where it was opened: any navigation (a row, Back or Forward) closes it.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
   const panelId = useId();
-  const detailsRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   // false during SSR and hydration, true once the enhancements (Escape, focus) are active.
   const hydrated = useSyncExternalStore(
@@ -85,32 +98,29 @@ export function MobileMenu({
     () => false,
   );
 
-  // Escape closes and returns focus to the toggle; a press outside the menu closes it.
+  // Escape closes and returns focus to the toggle. (The open menu covers the whole screen, so
+  // there is no "outside" to press any more.)
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setOpen(false);
+        setOpenAt(null);
         summaryRef.current?.focus();
       }
     }
-    function onPointerDown(event: PointerEvent) {
-      if (!detailsRef.current?.contains(event.target as Node)) setOpen(false);
-    }
     document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
   return (
     <details
-      ref={detailsRef}
       className="site-menu group"
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => setOpenAt(event.currentTarget.open ? pathname : null)}
+      // Following any link in it closes the menu, also one to the page already shown.
+      onClick={(event) => {
+        if ((event.target as Element).closest("a")) setOpenAt(null);
+      }}
     >
       <summary
         ref={summaryRef}
@@ -123,16 +133,17 @@ export function MobileMenu({
         <span className="sr-only">{labels.menu}</span>
       </summary>
       <nav id={panelId} aria-label={labels.primary} className="site-menu-panel">
+        {mark}
         <ul>
-          {NAV_ITEMS.map((item) => (
-            <li key={item.key}>
+          {items.map((item) => (
+            <li key={item.href}>
               <Link
                 href={item.href}
-                onClick={() => setOpen(false)}
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
               >
-                {formIcons[item.key]}
-                {labels[item.key]}
+                {item.icon}
+                {item.label}
+                {arrow}
               </Link>
             </li>
           ))}

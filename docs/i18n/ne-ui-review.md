@@ -419,7 +419,7 @@
 | 304 | `Search.inLanguage` | {lang, select, en {In English} other {In Nepali}} | {lang, select, en {अङ्ग्रेजीमा} other {नेपालीमा}} |  |
 | 305 | `Search.findTitle` | Find something *to read*. | पढ्न केही खोज्नुहोस्। |  |
 | 306 | `Search.findIntro` | A poem, a story, a thought, a world in pictures. | कविता, कथा, विचार वा चित्रमा भनिएको संसार। |  |
-| 307 | `Search.placeholder` | Search titles, descriptions and collections | शीर्षक, विवरण वा सङ्ग्रह खोज्नुहोस् |  |
+| 307 | `Search.placeholder` | Search titles and collections | शीर्षक वा सङ्ग्रह खोज्नुहोस् |  |
 | 308 | `Search.clear` | Clear the search | खोज मेटाउनुहोस् |  |
 | 309 | `Search.tips` | Search tips | खोज्ने तरिका |  |
 | 310 | `Search.show` | Show | देखाउनुहोस् |  |

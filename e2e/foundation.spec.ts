@@ -232,6 +232,8 @@ test.describe("header (P7-3)", () => {
         const header = page.getByRole("banner");
         const wide = width >= 1024;
         await expect(header.getByRole("link", { name: /Untitled|शीर्षक बाँकी/ })).toBeVisible();
+        // E3 (SEARCH-08): the same link to the search page everywhere; from 64rem it is drawn as
+        // a pill with the word (owner 2026-12-18: no panel).
         await expect(page.getByTestId("search-link")).toBeVisible();
         await expect(page.getByTestId("theme-toggle")).toBeVisible();
         await expect(page.getByTestId("account-link")).toBeVisible();
@@ -265,13 +267,14 @@ test.describe("header (P7-3)", () => {
         expect(report.height, `${path} header height`).toBeLessThanOrEqual(wide ? 74 : 58);
       }
       if (width < 1024) {
-        // The menu: the four forms, closed by a press outside it.
+        // The menu (E3, NAV-02): full screen, the four forms and Collections and Series, closed
+        // by its own close button (the menu covers the page, so there is no "outside").
         const menu = page.locator("header details");
         await expect(menu.locator("summary")).toHaveAttribute("data-ready", "");
         await menu.locator("summary").click();
-        const links = page.locator("header details nav a");
-        await expect(links).toHaveCount(4);
-        await page.locator("footer .site-footer-copy").click();
+        const links = page.locator("header details nav li a");
+        await expect(links).toHaveCount(5);
+        await menu.locator("summary").click();
         await expect(menu).not.toHaveAttribute("open");
       }
     });

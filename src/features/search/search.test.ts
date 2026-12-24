@@ -4,7 +4,7 @@ import type { CollectionSummary, PublicationSummary } from "@/lib/content/types"
 import { buildSearchIndex, WEIGHTS, type SearchWorkRow } from "./entries";
 import { parseQuery, scoreEntry, searchEntries, SEARCH_LIMITS } from "./match";
 import { normalizeForSearch } from "./normalize";
-import { NO_FILTERS, parseFilters, searchHref } from "./filters";
+import { NO_FILTERS, parseFilters, searchHref, seeAllHref } from "./filters";
 import { runSearch } from "./results";
 
 /* All titles and descriptions below are fabricated placeholders (hard rule 1). */
@@ -292,54 +292,65 @@ describe("runSearch", () => {
   it("filters by form before scoring; counts follow the filters", () => {
     const stories = runSearch(index, filtered, parseQuery("poem"), {
       show: "stories",
-      lang: "all",
     });
     expect(stories.works.map((work) => work.id)).toEqual(["w3"]);
     expect(stories.worksTotal).toBe(1);
     // A form narrows collections to that form too (c1 is poetry).
+    expect(runSearch(index, filtered, parseQuery("river"), { show: "stories" })).toMatchObject({
+      worksTotal: 0,
+      collectionsTotal: 0,
+    });
     expect(
-      runSearch(index, filtered, parseQuery("river"), { show: "stories", lang: "all" }),
-    ).toMatchObject({ worksTotal: 0, collectionsTotal: 0 });
-    expect(
-      runSearch(index, filtered, parseQuery("river"), { show: "poetry", lang: "all" }).collections,
+      runSearch(index, filtered, parseQuery("river"), { show: "poetry" }).collections,
     ).toHaveLength(1);
   });
 
-  it("Collections shows only collections; language narrows both groups", () => {
+  it("Collections shows only collections; every search covers both languages (E3)", () => {
     const onlyCollections = runSearch(index, filtered, parseQuery("river"), {
       show: "collections",
-      lang: "all",
     });
     expect(onlyCollections).toMatchObject({ worksTotal: 0, collectionsTotal: 1 });
-    const nepali = runSearch(index, filtered, parseQuery("poem"), { show: "all", lang: "ne" });
-    expect(nepali.works.map((work) => work.id)).toEqual(["w3"]);
-    expect(nepali.collectionsTotal).toBe(0);
+    // w1 is English, w3 Nepali: both are found, whatever the page's language.
+    const both = runSearch(index, filtered, parseQuery("poem"), NO_FILTERS);
+    expect(both.works.map((work) => work.id).sort()).toEqual(["w1", "w3"]);
   });
 });
 
 describe("search filters (D10)", () => {
   it("accepts only allow-listed values; anything else reads as all", () => {
-    expect(parseFilters({ show: "manga", lang: "en" })).toEqual({ show: "manga", lang: "en" });
+    expect(parseFilters({ show: "manga" })).toEqual({ show: "manga" });
     expect(parseFilters({})).toEqual(NO_FILTERS);
-    expect(parseFilters({ show: "drafts", lang: "fr" })).toEqual(NO_FILTERS);
-    expect(parseFilters({ show: "<script>", lang: 1 })).toEqual(NO_FILTERS);
+    expect(parseFilters({ show: "drafts" })).toEqual(NO_FILTERS);
+    expect(parseFilters({ show: "<script>" })).toEqual(NO_FILTERS);
     expect(parseFilters({ show: "POETRY" })).toEqual(NO_FILTERS);
   });
 
   it("uses the first value of a repeated parameter, like q", () => {
-    expect(parseFilters({ show: ["stories", "manga"], lang: ["ne", "en"] })).toEqual({
-      show: "stories",
-      lang: "ne",
-    });
+    expect(parseFilters({ show: ["stories", "manga"] })).toEqual({ show: "stories" });
     expect(parseFilters({ show: ["nope", "manga"] })).toEqual(NO_FILTERS);
   });
 
   it("builds addresses without default values, so a plain search stays ?q= only", () => {
     expect(searchHref("river", NO_FILTERS)).toBe("/search?q=river");
     expect(searchHref("", NO_FILTERS)).toBe("/search");
-    expect(searchHref("नदी", { show: "poetry", lang: "ne" })).toBe(
-      `/search?q=${encodeURIComponent("नदी")}&show=poetry&lang=ne`,
+    expect(searchHref("नदी", { show: "poetry" })).toBe(
+      `/search?q=${encodeURIComponent("नदी")}&show=poetry`,
     );
+  });
+
+  it("See all appears only with more than six eligible works (SEARCH-05)", () => {
+    for (const count of [0, 1, 6]) expect(seeAllHref("all", count)).toBeNull();
+    expect(seeAllHref("all", 7)).toBe("/latest");
+    expect(seeAllHref("poetry", 6)).toBeNull();
+    expect(seeAllHref("poetry", 7)).toBe("/poetry");
+    expect(seeAllHref("manga", 40)).toBe("/manga");
+    // Collections already lists every collection.
+    expect(seeAllHref("collections", 50)).toBeNull();
+  });
+
+  it("ignores an old language parameter (E3: both languages are always searched)", () => {
+    expect(parseFilters({ show: "poetry", lang: "ne" } as never)).toEqual({ show: "poetry" });
+    expect(parseFilters({ lang: "fr" } as never)).toEqual(NO_FILTERS);
   });
 });
 

@@ -16,8 +16,8 @@ import { quote, signInWithCode, sql } from "./support";
  *   time or its text on any card or in search; only its catalogue fields and the lock (C7).
  * - Collections index: grouped by form, empty groups hidden, linked from the footer and listed
  *   in the sitemap in both languages.
- * - Search filters: show and language narrow the results; unknown values read as "all";
- *   axe is clean with filters applied.
+ * - Search filters: show narrows the results; unknown values read as "all"; axe is clean with
+ *   filters applied. E3: both languages are always searched; an old `lang` parameter is ignored.
  * - Recently published: the home page's "View all" leads to it; every listed work, newest
  *   first; the form filter; a protected work shows only its catalogue fields; in the sitemap.
  * - About (P7-5 Batch C, D8): labelled placeholders only, in both languages; noindex, not in
@@ -239,14 +239,15 @@ test("search filters narrow the results; unknown values read as all; axe is clea
   await page.goto("/en/search?q=placeholder&show=collections");
   await expect(page.getByTestId("search-works")).toHaveCount(0);
 
-  // Language: Nepali only; every result title is Nepali.
-  await page.goto("/en/search?q=placeholder&lang=ne");
-  for (const lang of await page
-    .getByTestId("search-works")
-    .locator("li h3")
-    .evaluateAll((titles) => titles.map((title) => title.getAttribute("lang")))) {
-    expect(lang).toBe("ne");
-  }
+  // Language (E3, SEARCH-03): no language row; both languages are always searched, and an old
+  // link with `lang` opens with the parameter ignored (the same results as without it).
+  const titlesOf = () => page.getByTestId("search-works").locator("li h3").allTextContents();
+  await page.goto("/en/search?q=placeholder");
+  const both = await titlesOf();
+  const old = await page.goto("/en/search?q=placeholder&lang=ne");
+  expect(old?.status()).toBe(200);
+  await expect(page.getByTestId("search-lang")).toHaveCount(0);
+  expect(await titlesOf()).toEqual(both);
 
   // Unknown values are read as "all" (never an error page).
   const unknown = await page.goto("/en/search?q=placeholder&show=bogus&lang=xx");
@@ -260,6 +261,28 @@ test("search filters narrow the results; unknown values read as all; axe is clea
   await page.goto("/en/search?show=poetry");
   await expect(page.getByTestId("search-start")).toBeVisible();
   await expect(page.getByTestId("search-count")).toHaveCount(0);
+
+  // E3 (SEARCH-05): the start state shows the six newest eligible works; "See all" appears only
+  // when there are more, and leads to Recently published (All) or the form's catalogue.
+  // Counted against Recently published, which lists every published work of each form.
+  for (const show of ["all", "poetry", "stories", "writings", "manga"] as const) {
+    await page.goto(show === "all" ? "/en/latest" : `/en/latest?show=${show}`);
+    await expect(page.getByTestId("latest")).toBeVisible();
+    const eligible = await page.getByTestId("latest-works").getByTestId("work-tile").count();
+    await page.goto(show === "all" ? "/en/search" : `/en/search?show=${show}`);
+    await expect(page.getByTestId("search-start")).toBeVisible();
+    await expect(page.getByTestId("search-recent").locator(":scope > li")).toHaveCount(
+      Math.min(eligible, 6),
+    );
+    const seeAll = page.getByTestId("search-see-all");
+    await expect(seeAll, `${show}: ${eligible} eligible`).toHaveCount(eligible > 6 ? 1 : 0);
+    if (eligible > 6) {
+      await expect(seeAll).toHaveAttribute("href", show === "all" ? "/en/latest" : `/en/${show}`);
+    }
+  }
+  // Collections: unchanged, every collection and no "See all".
+  await page.goto("/en/search?show=collections");
+  await expect(page.getByTestId("search-see-all")).toHaveCount(0);
 });
 
 test("recently published: from the home page, newest first, filtered, protected works locked", async ({

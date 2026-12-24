@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import { siteConfig } from "@/config/site";
@@ -24,6 +23,7 @@ export function SiteHeader() {
   const localeNames = useTranslations("Locale");
   const theme = useTranslations("Theme");
   const search = useTranslations("Search");
+  const collections = useTranslations("CollectionsIndex");
   const labels = Object.fromEntries([
     ...NAV_ITEMS.map((item) => [item.key, nav(item.key)]),
     ["primary", nav("primary")],
@@ -32,16 +32,27 @@ export function SiteHeader() {
     ["search", search("nav")],
   ]) as SiteNavLabels;
   const name = siteConfig.name[locale];
+  const markLabel = `${name}${siteConfig.nameIsPlaceholder ? ` (${t("placeholderName")})` : ""}, ${nav("home")}`;
+  // The phone menu's rows: the four forms, then Collections & Series (NAV-02).
+  const menuItems = [
+    ...NAV_ITEMS.map((item) => ({
+      href: item.href,
+      label: labels[item.key],
+      icon: <Icon name={FORM_ICON[item.key]} className="site-icon" />,
+    })),
+    {
+      href: "/collections",
+      label: collections("title"),
+      icon: <Icon name="shelf" className="site-icon" />,
+    },
+  ];
 
   return (
     <header id="top" tabIndex={-1} className="site-header">
       <div className="layout-full site-header-row">
         <Link href="/" className="site-logo" data-testid="site-logo">
           <BrandMark />
-          <span className="sr-only">
-            {name}
-            {siteConfig.nameIsPlaceholder && ` (${t("placeholderName")})`}, {nav("home")}
-          </span>
+          <span className="sr-only">{markLabel}</span>
         </Link>
         <DesktopNav labels={labels} />
         <div className="site-tools">
@@ -55,14 +66,14 @@ export function SiteHeader() {
                 <Icon name="close" className="site-icon hidden group-open:inline-block" />
               </>
             }
-            formIcons={
-              Object.fromEntries(
-                NAV_ITEMS.map((item) => [
-                  item.key,
-                  <Icon key={item.key} name={FORM_ICON[item.key]} className="site-icon" />,
-                ]),
-              ) as Record<(typeof NAV_ITEMS)[number]["key"], ReactNode>
+            items={menuItems}
+            mark={
+              <Link href="/" className="site-logo">
+                <BrandMark />
+                <span className="sr-only">{markLabel}</span>
+              </Link>
             }
+            arrow={<Icon name="right" className="site-icon site-menu-arrow" />}
           />
           <LocaleSwitch
             labels={{ label: localeNames("label"), ne: localeNames("ne"), en: localeNames("en") }}

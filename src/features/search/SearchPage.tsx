@@ -3,17 +3,20 @@ import type { ReactNode } from "react";
 import { BrowseForms } from "@/components/literary/BrowseForms";
 import { Emph } from "@/components/literary/Emph";
 import { PublicationMeta } from "@/components/literary/PublicationMeta";
+import { CardArtwork, type CardArt } from "@/components/literary/CardArtwork";
 import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import type { CollectionSummary, PublicationSummary } from "@/lib/content/types";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
+import { cardArts } from "@/features/catalogue/covers";
 import { getCatalogue } from "@/features/catalogue/queries";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 import {
   filterCatalogue,
-  LANG_VALUES,
+  RECENT_SHOWN,
   SHOW_VALUES,
   searchHref,
+  seeAllHref,
   type SearchFilters,
 } from "./filters";
 import { SEARCH_LIMITS, parseQuery } from "./match";
@@ -23,12 +26,11 @@ import { runSearch, type SearchResults } from "./results";
 
 type Locale = "ne" | "en";
 
-/** Works shown in the empty-query state (newest first, within the filters). */
-const RECENT = 6;
-
 /**
  * FR-22 search, redesigned in Phase 7 P7-4 from the approved search specimens, with the D10
- * filters. A plain GET form (works without JavaScript; the query stays in the address, so
+ * filters; refined in P7-5 E3 (owner's option S2: no decorative rule, Browse by form only when
+ * nothing matches; one rounded box; one filter row, both languages always searched). A plain
+ * GET form (works without JavaScript; the query stays in the address, so
  * results can be bookmarked and Back works); the filters are links that keep the query. The
  * query is shown only as text, never as markup, and is not logged or stored. Results are
  * ordered by relevance (Q12) and show only catalogue fields (S1–S9: never a protected work's
@@ -47,8 +49,6 @@ export async function SearchView({
   const nav = await getTranslations({ locale, namespace: "Nav" });
   const showLabel = (value: (typeof SHOW_VALUES)[number]) =>
     value === "all" ? t("all") : value === "collections" ? t("collectionsFilter") : nav(value);
-  const langLabel = (value: (typeof LANG_VALUES)[number]) =>
-    value === "all" ? t("anyLanguage") : value === "ne" ? t("langNe") : t("langEn");
 
   return (
     <div className="page" data-testid="search">
@@ -59,8 +59,14 @@ export async function SearchView({
           <Emph text={t("findTitle")} />
         </h1>
         <p className="page-intro">{t("findIntro")}</p>
-        <span aria-hidden="true" className="rule-accent" />
-        <form role="search" method="get" action={`/${locale}/search`} className="search-form">
+        {/* Keyed by the query, so the box shows exactly the searched words after each search. */}
+        <form
+          key={query}
+          role="search"
+          method="get"
+          action={`/${locale}/search`}
+          className="search-form"
+        >
           <div className="search-field">
             <Icon name="search" className="site-icon search-field-icon" />
             <label htmlFor="search-q" className="sr-only">
@@ -77,6 +83,8 @@ export async function SearchView({
               enterKeyHint="search"
               aria-describedby="search-help"
             />
+            {/* After a search, clearing opens the page without it (no script needed); before
+                one, it empties the box. Shown only while there is text (CSS). */}
             {query ? (
               <Link
                 href={searchHref("", filters)}
@@ -86,16 +94,21 @@ export async function SearchView({
                 <Icon name="close" className="site-icon" />
                 <span className="sr-only">{t("clear")}</span>
               </Link>
-            ) : null}
+            ) : (
+              <button type="reset" className="search-clear" data-testid="search-clear">
+                <Icon name="close" className="site-icon" />
+                <span className="sr-only">{t("clear")}</span>
+              </button>
+            )}
+            <button type="submit" className="search-go" data-testid="search-submit">
+              <Icon name="right" className="site-icon" />
+              <span className="sr-only">{t("submit")}</span>
+            </button>
           </div>
-          {/* The current filters go with a new query; defaults are left out of the address. */}
+          {/* The current filter goes with a new query; the default is left out of the address. */}
           {filters.show !== "all" ? <input type="hidden" name="show" value={filters.show} /> : null}
-          {filters.lang !== "all" ? <input type="hidden" name="lang" value={filters.lang} /> : null}
-          <button type="submit" className="button search-submit">
-            {t("submit")}
-          </button>
         </form>
-        {/* Phones: each group is one row that scrolls sideways (P7-5 Batch B). */}
+        {/* Phones: one row that scrolls sideways (P7-5 Batch B). */}
         <ul
           className="chips filter-row"
           aria-label={t("show")}
@@ -105,7 +118,7 @@ export async function SearchView({
           {SHOW_VALUES.map((value) => (
             <li key={value}>
               <Link
-                href={searchHref(query, { ...filters, show: value })}
+                href={searchHref(query, { show: value })}
                 aria-current={value === filters.show ? "true" : undefined}
               >
                 {showLabel(value)}
@@ -113,25 +126,7 @@ export async function SearchView({
             </li>
           ))}
         </ul>
-        <ul
-          className="chips chips-quiet filter-row"
-          aria-label={t("language")}
-          data-testid="search-lang"
-          data-filter-row
-        >
-          {LANG_VALUES.map((value) => (
-            <li key={value}>
-              <Link
-                href={searchHref(query, { ...filters, lang: value })}
-                aria-current={value === filters.lang ? "true" : undefined}
-                lang={value === "all" ? undefined : value}
-              >
-                {langLabel(value)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <KeepFilterInView current={`${filters.show} ${filters.lang}`} />
+        <KeepFilterInView current={filters.show} />
         <details className="search-tips">
           <summary>
             <Icon name="info" className="site-icon" />
@@ -157,12 +152,12 @@ async function SearchOutcome({
 }) {
   const t = await getTranslations({ locale, namespace: "Search" });
   const parsed = parseQuery(query);
-  const filtered = filters.show !== "all" || filters.lang !== "all";
-  const summary = filtered ? (
-    <p className="card-meta search-summary" data-testid="search-filter-summary">
-      {t("filtered", { show: filters.show, lang: filters.lang })}
-    </p>
-  ) : null;
+  const summary =
+    filters.show !== "all" ? (
+      <p className="card-meta search-summary" data-testid="search-filter-summary">
+        {t("filtered", { show: filters.show, lang: "all" })}
+      </p>
+    ) : null;
 
   if (query.trim() && parsed.tooShort) {
     return (
@@ -185,11 +180,16 @@ async function SearchOutcome({
     return <CatalogueNotice state="unavailable" />;
   }
 
-  // No query yet: browse by form, and the newest works (or collections) within the filters.
+  // No query yet: the newest works (or every collection) within the filter. "See all" only
+  // when there are more than six (All: Recently published; a form: its catalogue).
   if (!results) {
     const within = filterCatalogue(catalogue, filters);
-    const recentWorks = within.works.slice(0, RECENT);
+    const recentWorks = within.works.slice(0, RECENT_SHOWN);
     const recentCollections = filters.show === "collections" ? within.collections : [];
+    const seeAll = seeAllHref(filters.show, within.works.length);
+    const r = await getTranslations({ locale, namespace: "Reading" });
+    const home = await getTranslations({ locale, namespace: "Home" });
+    const arts = await cardArts(recentWorks);
     return (
       <div className="layout-reading search-outcome" data-testid="search-start">
         {summary}
@@ -200,27 +200,30 @@ async function SearchOutcome({
             </div>
             <ul className="result-list" data-testid="search-recent">
               {recentWorks.map((work) => (
-                <WorkResult key={work.id} work={work} locale={locale} />
+                <WorkResult key={work.id} work={work} locale={locale} art={arts.get(work.id)} />
               ))}
               {recentCollections.map((collection) => (
                 <CollectionResult key={collection.id} collection={collection} />
               ))}
             </ul>
+            {seeAll ? (
+              <Link href={seeAll} className="search-see-all" data-testid="search-see-all">
+                {filters.show === "all"
+                  ? home("viewAll")
+                  : r(`allForm.${filters.show as "poetry" | "stories" | "writings" | "manga"}`)}
+                <Icon name="right" className="site-icon" />
+              </Link>
+            ) : null}
           </section>
         ) : (
           <p className="empty-state">{t("nothingYet")}</p>
         )}
-        <section aria-labelledby="search-browse">
-          <div className="section-head section-head-small">
-            <h2 id="search-browse">{t("browse")}</h2>
-          </div>
-          <BrowseForms compact />
-        </section>
       </div>
     );
   }
 
   const count = results.worksTotal + results.collectionsTotal;
+  const arts = await cardArts(results.works);
   return (
     <div className="layout-reading search-outcome">
       <div>
@@ -252,7 +255,7 @@ async function SearchOutcome({
         >
           <ul className="result-list" data-testid="search-works">
             {results.works.map((work) => (
-              <WorkResult key={work.id} work={work} locale={locale} />
+              <WorkResult key={work.id} work={work} locale={locale} art={arts.get(work.id)} />
             ))}
           </ul>
         </ResultGroup>
@@ -304,17 +307,32 @@ async function ResultGroup({
   );
 }
 
-/** A work as a result row: form icon, form (and its language if not the page's), title,
- *  its opening or the owner's description in two lines, metadata (C7 fields only), arrow. */
-async function WorkResult({ work, locale }: { work: PublicationSummary; locale: Locale }) {
+/** A work as a result row: its cover (never for a protected work, C7) or form icon, form (and
+ *  its language if not the page's), title, its opening or the owner's description in two
+ *  lines, metadata (C7 fields only), arrow. */
+async function WorkResult({
+  work,
+  locale,
+  art,
+}: {
+  work: PublicationSummary;
+  locale: Locale;
+  art?: CardArt | undefined;
+}) {
   const t = await getTranslations({ locale, namespace: "Search" });
   const w = await getTranslations({ locale, namespace: "Work" });
   const opening = work.opening.join(" ");
   return (
     <li className="card result-row">
-      <span aria-hidden="true" className="result-icon">
-        <Icon name={FORM_ICON[work.form]} className="site-icon" />
-      </span>
+      {art && !work.isProtected ? (
+        <span aria-hidden="true" className="result-icon result-cover">
+          <CardArtwork art={art} sizes="2.75rem" />
+        </span>
+      ) : (
+        <span aria-hidden="true" className="result-icon">
+          <Icon name={FORM_ICON[work.form]} className="site-icon" />
+        </span>
+      )}
       <div className="min-w-0">
         <p className="card-kicker">
           {w(`form.${work.form}`)}

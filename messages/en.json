@@ -370,7 +370,7 @@
     "inLanguage": "{lang, select, en {In English} other {In Nepali}}",
     "findTitle": "Find something *to read*.",
     "findIntro": "A poem, a story, a thought, a world in pictures.",
-    "placeholder": "Search titles, descriptions and collections",
+    "placeholder": "Search titles and collections",
     "clear": "Clear the search",
     "tips": "Search tips",
     "show": "Show",

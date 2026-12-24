@@ -716,14 +716,14 @@
     margin-block-start: 0.75rem;
   }
   .search-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-block-start: 2rem;
+    margin-block-start: 1.5rem;
   }
+  /*
+   * One rounded box (P7-5 E3, SEARCH-02): the magnifier, the
+   * field, a clear control while there is text, and the round scarlet submit arrow, all inside.
+   */
   .search-field {
     position: relative;
-    flex: 1;
     min-inline-size: 0;
   }
   .search-field-icon {
@@ -737,39 +737,73 @@
   .search-field input {
     inline-size: 100%;
     min-block-size: 3.25rem;
-    padding-inline: 3rem;
+    padding-inline: 3rem 6.25rem;
     border: 1px solid var(--control-border);
-    border-radius: 4px;
+    border-radius: 999px;
     background: var(--paper);
     color: var(--ink);
     font-size: 1.0625rem;
+    text-overflow: ellipsis;
   }
   .search-field input::placeholder {
     color: var(--muted);
     opacity: 1;
   }
-  /* The site's own clear link replaces the browser's (it also works without JavaScript). */
+  /* The site's own clear control replaces the browser's (it also works without JavaScript). */
   .search-field input::-webkit-search-cancel-button {
     appearance: none;
   }
   .search-clear {
     position: absolute;
-    inset-inline-end: 0.25rem;
+    inset-inline-end: 3.25rem;
     inset-block-start: 50%;
     translate: 0 -50%;
     display: grid;
     place-items: center;
     inline-size: var(--target);
     block-size: var(--target);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
     color: var(--muted);
+    cursor: pointer;
   }
-  .search-submit {
-    min-block-size: 3.25rem;
+  /* Only while there is text (it stays while it has focus, so the keyboard never loses its
+     place after clearing). */
+  .search-field:has(input:placeholder-shown) .search-clear:not(:focus) {
+    display: none;
   }
-  @media (min-width: 48rem) {
-    .search-form {
-      flex-direction: row;
+  /* Empty field: only the arrow takes room, and on the narrowest phones the placeholder is a
+     little smaller (the typed text keeps its size), so the whole placeholder fits at 320 px in
+     both languages (E3, SEARCH-02). */
+  .search-field:not(:has(.search-clear:focus)) input:placeholder-shown {
+    padding-inline-end: 3rem;
+  }
+  @media (max-width: 23.999rem) {
+    .search-field input::placeholder {
+      font-size: 0.9375rem;
     }
+  }
+  .search-go {
+    position: absolute;
+    inset-inline-end: 0.375rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--signature-text);
+    color: var(--paper);
+    cursor: pointer;
+  }
+  .search-go .site-icon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
   }
   .chips {
     display: flex;
@@ -844,7 +878,23 @@
   }
   .search-outcome {
     display: grid;
-    gap: 2rem;
+    gap: 1.5rem;
+    margin-block-start: 1rem;
+  }
+  .search-see-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: var(--target);
+    margin-block-start: 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+  .search-see-all .site-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    color: var(--signature);
   }
   .search-count {
     font-family: var(--font-display);
@@ -878,6 +928,15 @@
     border-radius: 6px;
     background: var(--surface);
     color: var(--muted);
+  }
+  /* A permitted cover, shown whole (never cropped or recoloured) on the same small tile. */
+  .result-cover {
+    overflow: hidden;
+  }
+  .result-cover img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
   }
   .result-row .card-title {
     font-size: 1.25rem;
