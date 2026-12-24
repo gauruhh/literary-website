@@ -1,6 +1,8 @@
 # Phase 7 P7-5 F: opening pages, chapter navigation and collection links
 
-**Status (2026-12-25): built, waiting for CI and the owner's review.** Branch
+**Status (2026-12-25): built and pushed once (6151d71, draft PR #19); all checks have finished.
+Not every required check passes:** two test faults of mine need a test-only correction, which waits
+for the owner's approval of a push (section 6). No fault in the site itself was found. Branch
 `design/p7-5-f-reading-navigation`, from `develop` 22a2a33. Fabricated placeholder works only.
 
 ## 1. Integration of P7-0 to P7-5 E (done first)
@@ -89,4 +91,71 @@ Same data and same measurement for both builds (local):
 ## 5. Evidence
 
 Before and after pictures (19 each: both languages, light and dark, phone and desktop) are on the
-owner's laptop, in the folder "P7-5 F" of the Phase 7 design evidence.
+owner's laptop, in the folder "P7-5 F" of the Phase 7 design evidence. Two sheets there show the
+representative ones: `representative-desktop.png` and `representative-phone.png`. The phone picture
+of the collection shelf was taken before a small spacing change. CI's own full set was not
+uploaded (it would have passed the 300 MB storage limit).
+
+## 6. CI results (6151d71, 2026-12-25)
+
+| Check | Result |
+|---|---|
+| Repository guard; type check, lint, format, unit tests, coverage | Pass |
+| Build, E2E, accessibility (51663941550) | **Fails:** 510 passed, 85 skipped, 1 failed (fault B) |
+| Admin auth, Chromium and WebKit (51663941574) | **Fails:** 235 passed, 8 skipped, 2 failed (fault A, once in each browser), 2 did not run |
+| Admin auth, Firefox (51663941574) | **Fails:** 37 passed, 3 skipped, 2 failed (fault A and finding 7), 3 did not run |
+| Design review (51663933963) | **Fails:** 200 passed, 1 failed (fault A), 1 did not run. The review itself is clean: 326 page states, none with an accessibility finding; overflow only on the six known narrow Author Studio states (P7-7) |
+
+The Database workflow did not run: nothing under `supabase/` changed.
+
+**Fault A: the new protected-work test expects the wrong language.** Signing in opens the page in
+the reader's *saved* language (existing, intended behaviour, `reader-auth/actions.ts`). The test
+reader's is Nepali, so the link is `/ne/account/read/...`; the test expects `/en/...`. The older
+protected-work test accepts either language.
+
+**Fault B: my OI-S4 correction stops one Firefox test.** The menu helper now waits with
+Playwright's `waitForFunction`, which never returns in Firefox when JavaScript is off (reproduced on
+the laptop on an empty page; Chromium and WebKit are not affected). The test "works without
+JavaScript" therefore ran out of time in all three attempts, before it opened the menu. It passed
+before that correction.
+
+**Proposed correction (two test files, no site code, no check removed):** A, take the language from
+the address the reader lands on and require every link to keep it; B, ask the same question with
+`expect.poll` and `evaluate`, which worked in all three browsers with JavaScript on and off.
+
+### What is confirmed, and what is not
+
+- **Continue reading in WebKit: confirmed.** Start, Continue and Start from the beginning pass on
+  desktop and phone in WebKit, Chromium and Firefox, each at the first attempt. This is one CI run
+  per browser. The late start seen in WebKit on the laptop did not appear; its cause is still not
+  proven.
+- **Protected works: partly confirmed.** Passed in all three browsers: a visitor sees no time,
+  chapters, membership or text of the work; and the existing journey (protect, unlock, revoke,
+  change the key, make public). **Not confirmed in a browser**, because the test stopped first: that
+  a reader with access sees no reading time or membership, and that the chapter list stays inside
+  the protected address. The code builds those links from the protected address.
+- **Accessibility: confirmed in Chromium only.** The design review found nothing on the new pages in
+  both languages and themes, and the 14-state test passed in Chromium on the laptop. In CI that test
+  **did not run in any browser**, because it follows the test stopped by fault A.
+- **Performance: within the limits, no script added.** CI figures (limit 164,351 B): openings
+  164,030 to 164,035 B (E3: 164,076); first chapter 164,055 to 164,060 B (E3: 164,057; the few bytes
+  vary between builds); a middle chapter 162,970 B; listings and collections 161,692 to 161,693 B
+  (E3: 161,693). The new pages show their main content in 0.90 to 0.92 s (simulated phone), with no
+  layout shift.
+- **OI-S4: not closed.** The phone WebKit menu tests passed without a retry, but the correction
+  caused fault B.
+- **Firefox finding 7: open, unchanged in kind.** This time the page crashed during the accessibility
+  scan in C3 (reactions), a place already on record; C2 and C4 did not run after it. `develop`
+  crashed at C2.
+
+### Integration (checked again)
+
+`develop` on GitHub is 22a2a33 and its files are identical to the accepted 330ccee. PRs #14 to #18
+are closed, not merged individually, and their branches exist. CI, Database, Repository guard, Backup
+restore test, and Chromium/WebKit pass on it; Firefox fails with finding 7 only. The first daily
+Backup after the integration had not run yet (the last, on 2026-12-24, was before it).
+
+## 7. Decision for the owner
+
+Approve one corrective, test-only push (with this report) so that the stopped checks can run. PR #19
+should not be merged before that. P7-6 has not begun.

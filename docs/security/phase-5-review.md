@@ -197,6 +197,11 @@ remain open and are release gates.
      row is not known.
      P7-4 changes nothing on the account pages except the shared stylesheet and the footer's
      Collections link.
+   - **P7-5 F (Admin auth 51663941574 on 6151d71, 2026-12-25):** "Page crashed" in C3's
+     accessibility scan (`reader-account.spec.ts:387`); C4 and C2 did not run after it. On
+     `develop` (51629167783, 22a2a33) it crashed at C2. **New:** the crash can be reproduced on the
+     owner's laptop, 12 of 12 on `develop` and 12 of 12 on this branch, with several page loads and
+     accessibility scans in one tab; the steps are kept with the P7-5 F evidence for Phase 8.
    - **Next:** further investigation is deferred to Phase 8, with the released-Firefox manual
      check. Firefox CI stays enabled; its failures are reported as they are.
 
