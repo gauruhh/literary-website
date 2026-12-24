@@ -50,8 +50,9 @@
     .site-header[data-returning] {
       transition: translate 200ms ease;
     }
-    /* Keyboard focus arriving in a hidden header shows it at once, never half-way. */
-    .site-header[data-returning]:has(:focus-visible) {
+    /* Keyboard focus arriving in a hidden header shows it at once, never half-way. The menu
+       opened during the slide too: a moving header would hold the full-screen menu inside it. */
+    .site-header[data-returning]:has(:focus-visible, details[open]) {
       transition: none;
     }
   }

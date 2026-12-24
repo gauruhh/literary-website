@@ -1,6 +1,14 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { NAV_ITEMS } from "./nav-items";
 
@@ -86,11 +94,8 @@ export function MobileMenu({
   arrow: ReactNode;
 }) {
   const pathname = usePathname();
-  // Open on the page where it was opened: any navigation (a row, Back or Forward) closes it.
-  const [openAt, setOpenAt] = useState<string | null>(null);
-  const open = openAt === pathname;
   const panelId = useId();
-  const summaryRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   // false during SSR and hydration, true once the enhancements (Escape, focus) are active.
   const hydrated = useSyncExternalStore(
     noopSubscribe,
@@ -98,36 +103,35 @@ export function MobileMenu({
     () => false,
   );
 
-  // Escape closes and returns focus to the toggle. (The open menu covers the whole screen, so
-  // there is no "outside" to press any more.)
-  useEffect(() => {
-    if (!open) return;
+  // The element itself holds the open state, so nothing can disagree with it. Any navigation (a
+  // row, Back or Forward) closes it, even one in the same instant as the opening. Escape closes
+  // it and returns focus to the toggle. (The open menu covers the whole screen, so there is no
+  // "outside" to press any more.)
+  useLayoutEffect(() => {
+    const menu = menuRef.current!;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpenAt(null);
-        summaryRef.current?.focus();
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")!.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      menu.open = false;
+    };
+  }, [pathname]);
 
   return (
     <details
+      ref={menuRef}
       className="site-menu group"
-      open={open}
-      onToggle={(event) => setOpenAt(event.currentTarget.open ? pathname : null)}
       // Following any link in it closes the menu, also one to the page already shown.
       onClick={(event) => {
-        if ((event.target as Element).closest("a")) setOpenAt(null);
+        if ((event.target as Element).closest("a")) event.currentTarget.open = false;
       }}
     >
-      <summary
-        ref={summaryRef}
-        aria-controls={panelId}
-        data-ready={hydrated ? "" : undefined}
-        className="site-tool"
-      >
+      <summary aria-controls={panelId} data-ready={hydrated ? "" : undefined} className="site-tool">
         {toggleIcons}
         {/* The name, read by screen readers; the open state is conveyed natively. */}
         <span className="sr-only">{labels.menu}</span>

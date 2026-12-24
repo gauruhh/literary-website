@@ -139,6 +139,34 @@ test.describe("phone menu (NAV-02)", () => {
     await expect(page.locator(".site-header")).toHaveAttribute("data-returning", "shown");
   });
 
+  test("opened while the header is still sliding in, the menu fills the window at once", async ({
+    page,
+  }, info) => {
+    test.skip(!isMobile(info.project.name), "the phone header's menu");
+    await openListing(page);
+    await glide(page, 500);
+    await expect(page.locator(".site-header")).toHaveAttribute("data-returning", "hidden");
+    await page.waitForTimeout(400);
+    const heights = await page.evaluate(async () => {
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const header = document.querySelector<HTMLElement>(".site-header")!;
+      while (header.dataset.returning === "hidden") {
+        window.scrollBy(0, -20);
+        await frame();
+      }
+      document.querySelector<HTMLElement>(".site-menu > summary")!.click();
+      const seen: number[] = [];
+      for (let i = 0; i < 12; i += 1) {
+        await frame();
+        const box = document.querySelector(".site-menu-panel")!.getBoundingClientRect();
+        seen.push(Math.round(box.height - window.innerHeight));
+      }
+      return seen;
+    });
+    expect(heights).toEqual(Array(12).fill(0));
+    await expectCovering(page);
+  });
+
   test("keyboard and assistive technology reach only the menu while it is open", async ({
     page,
   }, info) => {
@@ -196,6 +224,14 @@ test.describe("phone menu (NAV-02)", () => {
     await page.goForward();
     await expect(page).toHaveURL(/\/en\/collections$/, SLOW);
     await expect(menu(page)).not.toHaveAttribute("open", SLOW);
+    // Opened in the same instant as the page changes: it still closes.
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>(".site-menu > summary")!.click();
+      history.back();
+    });
+    await expect(page).toHaveURL(/\/en\/poetry$/, SLOW);
+    await expect(menu(page)).not.toHaveAttribute("open", SLOW);
+    await expect(page.locator("main")).toBeVisible();
     // A refresh starts closed.
     await tapToggle(page);
     await page.reload();

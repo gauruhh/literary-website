@@ -370,7 +370,11 @@ test("10d: navigating by header links, footer links and Back to top leaves the h
   // A header link followed by keyboard: focus stays on that link, so the header stays in view.
   if (!phone) {
     const link = page.locator("header nav a[href='/en/stories']").first();
-    await link.focus();
+    // Real Tab presses: focus set by a script after mouse use is not keyboard focus in Firefox.
+    await page.getByTestId("site-logo").focus();
+    for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i += 1)
+      await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/en\/stories$/);
     await arrived();

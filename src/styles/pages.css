@@ -785,6 +785,12 @@
       font-size: 0.9375rem;
     }
   }
+  /* 320 px: some systems draw the English words a few pixels wider. */
+  @media (max-width: 21.999rem) {
+    .search-field input::placeholder {
+      font-size: 0.875rem;
+    }
+  }
   .search-go {
     position: absolute;
     inset-inline-end: 0.375rem;
