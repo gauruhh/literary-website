@@ -550,6 +550,26 @@ any literary content:
       show how the phone menu and the search panel stay within the existing limits. The
       exception authorises no further increase.
     - E3 is not started.
+  - **E2 accepted by the owner 2026-12-18** (corrective push 8c6a405, corrections report
+    05a532d; K1, K2 and the closure of OI-S3 accepted). The Windows WebKit keyboard discrepancy
+    (returning-header test 11–12 fails under local Windows WebKit, passes in CI's WebKit) stays
+    documented for targeted verification in E3.
+  - **E3 authorised in full (owner, 2026-12-18)**, with the header decision below. Measured E2
+    figures are the E3 baseline: work 164,085 B, chapter 164,066 B, listing 161,711 B (limit
+    164,351 B; headroom 266/285 B). The 273 B exception was E2's only; no added script on text
+    reading pages. Efficient workflow from now on: compatible features together, one
+    consolidated report, representative pictures only.
+  - **Header decision (owner, 2026-12-18, supersedes every earlier phone-header rearrangement):**
+    the existing header stays exactly as built in P7-3. Phone order: **Logo · Search icon · Menu icon
+    · ने / EN · Theme icon · Account icon**, all directly in the header; desktop keeps its accepted
+    layout (the compact search pill is the one approved change). The theme and account controls are
+    **never** moved into or duplicated in the menu; the header is never rearranged to match an
+    earlier mockup. Only spacing adjustments that prevent clipping, overlap or accessibility problems
+    are allowed.
+  - **Desktop search decision update (owner, 2026-12-18, during E3; supersedes the search panel of
+    SEARCH-08):** no popover. The desktop Search pill and the phone's search icon behave the same:
+    both open the search page directly. The redesigned search page, its filters, results, recent
+    works and active states are kept; only the popover implementation is removed.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

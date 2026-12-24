@@ -56,7 +56,8 @@ standing rule forbids. The proposal therefore builds:
   done in CSS (`:has(.site-menu[open])`). Hidden content (`visibility: hidden`) also leaves the
   keyboard order and the screen-reader tree, so focus cannot wander behind the menu, without any
   script;
-- **the desktop search panel** with the browser's native popover. Opening, Escape, outside click,
+- ~~**the desktop search panel**~~ (SUPERSEDED by the owner 2026-12-18: no panel; the pill opens
+  the search page) with the browser's native popover. Opening, Escape, outside click,
   focusing the field (`autofocus`) and returning focus to the pill all come from the browser, with
   no script. Where a browser lacks popovers (for example Safari before 17), CSS
   (`@supports selector(:popover-open)`) shows a plain link to the search page instead;
@@ -111,7 +112,7 @@ push**, the required CI checks, pictures saved locally, a short report, then a s
 
 | What changes | Entries |
 |---|---|
-| Phone top bar becomes **Logo · ने/EN · Search · Menu**; theme and account move into the menu | NAV-01 |
+| ~~Phone top bar becomes Logo · ने/EN · Search · Menu; theme and account move into the menu~~ **SUPERSEDED (owner, 2026-12-18): the existing header stays as it is (Logo · Search · Menu · ने / EN · Theme · Account); theme and account are never moved into or duplicated in the menu** | NAV-01 |
 | Full-screen phone menu below the preview line: logo and close; large rows कविता, कथा, लेखन, चित्रकथा, सङ्ग्रह र शृङ्खला with scarlet outline icons, thin separators and scarlet arrows, the whole row tappable. Bottom area on a slightly different background: account (picture or initial) and theme. Scroll lock, focus kept inside, Escape and focus return, position kept, no-script fallback, 320 px, reduced motion. No nested menus | NAV-02 |
 | The search icon shows the scarlet active state on the search page (the page itself is unchanged as the phone's search destination) | SEARCH-01 |
 | One rounded field: magnifier, a short placeholder that is never cut off, clear button, round scarlet submit arrow inside with an accessible name; the separate large button is removed | SEARCH-02 |
@@ -119,7 +120,7 @@ push**, the required CI checks, pictures saved locally, a short report, then a s
 | "See all" only when more than six works of the chosen kind exist (All → Recently published; a form → its catalogue). Collections keeps showing all | SEARCH-05 |
 | Results: compact rows with covers or form icons, time or chapter count, thin separators, scarlet diagonal arrows, the result count, a helpful no-results state, less empty space. The existing collapsible tips are kept | SEARCH-06 |
 | The search introduction the owner chooses (OD-13) | SEARCH-07 |
-| Desktop: a cream pill (dark version in dark theme) with a magnifier and "Search" / "खोज". It opens a small panel with the focused field, shortcuts to the four forms and Collections & Series, and a close button. Escape, outside click and focus return work; Enter opens the results page; the plain link remains where popovers are not supported. No live results, history, popular searches or tracking | SEARCH-08 |
+| ~~Desktop: a cream pill (dark version in dark theme) with a magnifier and "Search" / "खोज". It opens a small panel with the focused field, shortcuts to the four forms and Collections & Series, and a close button. Escape, outside click and focus return work; Enter opens the results page; the plain link remains where popovers are not supported. No live results, history, popular searches or tracking~~ **SUPERSEDED (owner, 2026-12-18, E3 decision update):** the pill stays and opens the search page directly, like the phone's search icon; no popover panel | SEARCH-08 |
 | Phone theme persistence: reproduce the owner's observation (an icon tap with no effect; the device theme applied after a refresh). Fix it only if it is real and the fix is byte-neutral; otherwise report it | ACCT-05 |
 
 ## 3. What already exists and is preserved

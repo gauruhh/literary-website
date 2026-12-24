@@ -43,7 +43,7 @@ private material), the code and the tests.
   verification).
 - **Updated at every milestone** (section 2.2, step 10). CLAUDE.md stays short and points here.
 
-## 1. Current status (2026-12-18)
+## 1. Current status (2026-12-25)
 
 - **Phases 0–6:** functionally complete and accepted within their approved scope; every release
   gate stays open (section 9).
@@ -55,11 +55,26 @@ private material), the code and the tests.
   - **E2 (the returning header) authorised and built**, pushed 8a45741. CI found K1 (an E1 theme
     fade) and K2 (Firefox Back to top); the owner chose K1 option B and approved K2. The
     corrections went out in one corrective push (8c6a405); CI is green apart from Firefox finding
-    7 and the design review is clean. **E2 is done for review** (E2 corrections report).
+    7 and the design review is clean. **E2 accepted by the owner 2026-12-18** (8c6a405, report
+    05a532d).
+  - **E3 authorised 2026-12-18** (navigation and search, full scope). The existing header stays
+    as built (NAV-01, owner's superseding decision). Baseline: work 164,085 B, chapter 164,066 B
+    (headroom 266/285 B); no added script on text reading pages.
   - E2 runs under the owner's **E2-only JavaScript exception** (section 3.10, HDR-01;
     `phase-7-plan.md` section 9b).
-  - **E3 not started.** Its plan must first show how it stays within the remaining
-    JavaScript headroom.
+  - **E3 built, done for review (2026-12-19;** report `docs/status/2026-12-19-phase-7-p7-5-e3-report.md`):
+    full-screen phone menu (NAV-02), search page S2 (SEARCH-01 to -03, -05 to -07), desktop pill
+    opening the search page (SEARCH-08, owner's update: no popover), ACCT-05 (development-only
+    cause). No script added: every page 11 B smaller than the E2 baseline.
+  - **HDR-01 regression corrected inside E3 (owner's observation, 2026-12-24; authorised
+    2026-12-25):** after Back to top, or a header link chosen by mouse or touch, the header stayed
+    shown for good. Cause, reproduced in Chromium, Firefox and WebKit: the header's own focus (the
+    `#top` target) or a mouse-focused header link counted as "focus inside". Now only keyboard
+    focus on a header control (`:focus-visible`) or the open menu keeps it in view; regression
+    tests 10c and 10d. E3 and the correction go out in one push; E3 waits for the owner's
+    acceptance.
+- **Not merged:** no Phase 7 work is in `develop` yet (PRs #14–#18 are stacked drafts); the
+  integration recommendation is in the E3 report.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -103,7 +118,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 done for review** (corrections 8c6a405; `2026-12-18-phase-7-p7-5-e2-corrections-report.md`); E3 not started; E3's plan must show it stays within the remaining JavaScript headroom | — |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 built 2026-12-19, HDR-01 regression corrected 2026-12-25, done for review** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
@@ -278,28 +293,28 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | NAV-00 | Desktop header (logo, four forms, Search, ने/EN, theme, account/avatar); `<details>` menu that works without script, Escape, outside click | ACCEPTED | P7-3 (`SiteNav.tsx`) | Preserve | — | — | — |
-| NAV-01 | Phone top bar: Logo · ने/EN · Search · Menu; theme and account move into the menu | PARTIAL | Today: logo, search, menu, ने/EN, theme, account | New order | P7-5 E (Part 3) | P2 | — |
-| NAV-02 | Full-screen phone menu below the preview line: logo, close, large rows (कविता, कथा, लेखन, चित्रकथा, सङ्ग्रह र शृङ्खला), scarlet outline icons, thin separators, scarlet arrows, whole row actionable; bottom area with account/avatar and theme on a slightly different background | PARTIAL | Small `<details>` panel with the four forms | Built per reference; scroll lock, focus, Escape, focus return, position kept, no-script fallback, 320 px, reduced motion; no nested menus | P7-5 E (Part 3) | P2 | — |
+| NAV-01 | Phone top bar | **ACCEPTED AS BUILT (owner, 2026-12-18; supersedes the earlier "Logo · ने/EN · Search · Menu" plan)** | Logo · Search · Menu · ने / EN · Theme · Account, all in the header (P7-3) | Keep exactly; never move theme or account into the menu; spacing changes only against clipping, overlap or accessibility problems; usable from 320 px | — | P1 | — |
+| NAV-02 | Full-screen phone menu: logo, close, large rows (कविता, कथा, लेखन, चित्रकथा, सङ्ग्रह र शृङ्खला), scarlet outline icons, thin separators, scarlet arrows, whole row actionable. **No account, theme or search controls in it and no filler bottom area** (owner, 2026-12-18, superseding the reference's bottom area) | BUILT, FOR REVIEW (E3, 2026-12-19) | Small `<details>` panel with the four forms | Built per reference; scroll lock, background hidden from keyboard and assistive technology, Escape, focus return, position kept, scrollable on short screens and landscape, 200% zoom, no-script fallback, 320 px, reduced motion; no nested menus; works with the returning header | P7-5 E3 | P2 | — |
 
 ### 3.8 Returning header
 
 | ID | Item | Status | Remaining / done when | Phase | Pri |
 |---|---|---|---|---|---|
-| HDR-01 | Header slides away on scroll down, returns after a deliberate scroll up (threshold > 10 px, chosen and reported), 200 ms ease; preview line scrolls away; never hides with menu/search open or focus inside; never covers focus or anchors; overscroll handled; no flicker, layout shift or render per scroll event. **Only:** home, four catalogues, collections index and pages, Recently published, Search. **Excluded pages download none of its script** | **DONE FOR REVIEW** (E2, corrections 8c6a405; CI and design review green apart from Firefox finding 7): the behaviour is a separate module loaded only on the listing pages; every other route's own scripts are byte-identical. **Owner's E2-only exception (2026-12-18):** non-listing pages, reading pages included, download about 273 B more, the loader inside the listing chunks that header links prefetch (measured by the unchanged method; limits unchanged; CI splits the total; stop if materially larger). **E3 constraint:** the remaining headroom (work page limit 164,351 B) must cover E3, assessed before E3 starts; no further increase is authorised | P7-5 E (Part 2) | P2 |
+| HDR-01 | Header slides away on scroll down, returns after a deliberate scroll up (threshold > 10 px, chosen and reported), 200 ms ease; preview line scrolls away; never hides with menu/search open or focus inside; never covers focus or anchors; overscroll handled; no flicker, layout shift or render per scroll event. **Only:** home, four catalogues, collections index and pages, Recently published, Search. **Excluded pages download none of its script** | **ACCEPTED 2026-12-18** (E2, corrections 8c6a405; CI and design review green apart from Firefox finding 7): the behaviour is a separate module loaded only on the listing pages; every other route's own scripts are byte-identical. **Owner's E2-only exception (2026-12-18):** non-listing pages, reading pages included, download about 273 B more, the loader inside the listing chunks that header links prefetch (measured by the unchanged method; limits unchanged; CI splits the total; stop if materially larger). **E3 constraint:** the remaining headroom (work page limit 164,351 B) must cover E3, assessed before E3 starts; no further increase is authorised **Correction (E3, 2026-12-25; owner's observation):** "focus inside" now means keyboard focus on a header control (`:focus-visible`) or the open menu; the header's own Back to top focus and mouse- or touch-focused links no longer pin it (tests 10c, 10d) | P7-5 E (Part 2) | P2 |
 
 ### 3.9 Search (FR-22; owner's second mockup)
 
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | SEARCH-00 | Engine: catalogue metadata, Unicode, ranking, protected rules; no logging of queries | ACCEPTED | FR-22, `docs/security/fr-22-search-review.md` | Preserve | — | — | — |
-| SEARCH-01 | Phone search opens the existing page (no overlay) | PARTIAL | The icon already links to `/search` (accepted) | Missing: the scarlet active state of the header icon on the search page | P7-5 E | P3 | — |
-| SEARCH-02 | One rounded field: magnifier left, short placeholder never cut, clear button, round submit arrow inside with an accessible name; remove the separate large button | MISSING | Field plus a separate button | As listed | P7-5 E (Part 3) | P2 | — |
-| SEARCH-03 | Remove the language row; search both languages; old `lang` links open without error | MISSING | Two filter rows (`show`, `lang`), accepted in P7-4 | `lang` ignored (or redirected without it); stated in the report | P7-5 E (Part 3) | P2 | — |
+| SEARCH-01 | Phone search opens the existing page (no overlay) | BUILT, FOR REVIEW (E3) | The icon already links to `/search` (accepted) | Missing: the scarlet active state of the header icon on the search page | P7-5 E | P3 | — |
+| SEARCH-02 | One rounded field: magnifier left, short placeholder never cut, clear button, round submit arrow inside with an accessible name; remove the separate large button | BUILT, FOR REVIEW (E3) | Field plus a separate button | As listed | P7-5 E (Part 3) | P2 | — |
+| SEARCH-03 | Remove the language row; search both languages; old `lang` links open without error | BUILT, FOR REVIEW (E3) | Two filter rows (`show`, `lang`), accepted in P7-4 | `lang` ignored (or redirected without it); stated in the report | P7-5 E (Part 3) | P2 | — |
 | SEARCH-04 | One sideways row All · Poetry · Stories · Writings · Manga · Collections, selected in view, query kept | ACCEPTED (row) | P7-5 B | Preserve | — | — | — |
-| SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | PARTIAL | Six newest and Collections-all exist (accepted) | Missing: the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
-| SEARCH-06 | Results: compact rows, covers or form icons, time or chapters, thin separators, scarlet diagonal arrows, count, helpful no-results, less empty space, discreet collapsible tips | DESIGN ONLY | Result list exists | Per reference | P7-5 E (Part 3) | P3 | — |
-| SEARCH-07 | Introduction, decorative line, Browse by form on the search page | **Decided: S2** (owner, 2026-12-18) | Present | Keep heading and introduction; remove the scarlet rule and the repeated Browse by form; keep Browse by form in the no-results state | P7-5 E3 | P3 | — |
-| SEARCH-08 | Desktop pill (cream, dark version, plain magnifier, "Search"/"खोज") opening a small panel: focused box, form and collection shortcuts, Escape, outside click, close, focus return; Enter opens the results page; GET-form and link fallback | MISSING | Text link with icon | As listed; no live results, history, popular searches or tracking | P7-5 E (Part 3) | P2 | — |
+| SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | BUILT, FOR REVIEW (E3) | Six newest and Collections-all exist (accepted) | Missing: the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
+| SEARCH-06 | Results: compact rows, covers or form icons, time or chapters, thin separators, scarlet diagonal arrows, count, helpful no-results, less empty space, discreet collapsible tips | BUILT, FOR REVIEW (E3) | Result list exists | Per reference | P7-5 E (Part 3) | P3 | — |
+| SEARCH-07 | Introduction, decorative line, Browse by form on the search page | **Decided: S2** (owner, 2026-12-18); BUILT, FOR REVIEW (E3) | Present | Keep heading and introduction; remove the scarlet rule and the repeated Browse by form; keep Browse by form in the no-results state | P7-5 E3 | P3 | — |
+| SEARCH-08 | Desktop pill (cream, dark version, plain magnifier, "Search"/"खोज") that **opens the search page directly**, exactly like the phone's search icon (owner 2026-12-18, E3 decision update: no popover panel; ~~opening a small panel: focused box, form and collection shortcuts, Escape, outside click, close, focus return~~ SUPERSEDED); scarlet outline on the search page | BUILT, FOR REVIEW (E3) | Text link with icon | As listed; no live results, history, popular searches or tracking | P7-5 E (Part 3) | P2 | — |
 | SEARCH-09 | Heading "Find something to read." with italic emphasis | VERIFICATION ONLY | Present | Nepali in wording review | 8 A | P3 | Yes |
 
 ### 3.10 Interaction polish (Part 1)
@@ -357,7 +372,7 @@ are resolved.
 | ACCT-02 | Protected works: valid grants only vs today's "(ended)" entries | OWNER DECISION | Ended grants listed with "(ended)" | OD-10 | P7-7 B | P3 | Yes |
 | ACCT-03 | Deliberately expanded deletion section | DESIGN ONLY | Deletion form always visible | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
 | ACCT-04 | Avatar consistency (header, phone menu, account, comments, replies) | PARTIAL | Header and account | With COMMENT-01 to 05 | P7-7 B | P2 | — |
-| ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | INVESTIGATION | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
+| ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | RESOLVED, FOR REVIEW (E3): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
 | ACCT-06 | No public profiles, followers, messaging | Rule (OUTSIDE V1) | — | — | — | — | — |
 
 ### 3.15 About, Contact, Privacy, Terms, footer (D8)
@@ -482,7 +497,7 @@ nothing accepted but needs a proposal, not a fix.
 | Tested | pgTAP and E2E in CI | pgTAP 180; E2E for the pre-migration fallback **to confirm before activation** |
 | Reviewed | P7-4 report section 4 (security) | `docs/security/migration-18-review.md` |
 | Order | First | After 17 |
-| Before applying | Owner approval; a current verified Backup (49803667549 valid only if nothing changed on dev since); compatibility check | The same; fallback coverage confirmed |
+| Before applying | Owner approval; a fresh verified Backup taken just before applying (49803667549 no longer qualifies: daily Backups have run since); compatibility check | The same; fallback coverage confirmed |
 | After applying | Permissions, dashboard, public presentation, regression, audit records, post-migration Backup | The same |
 | Status | **ACTIVATION PENDING** | **ACTIVATION PENDING** |
 
@@ -556,7 +571,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-14 | Dev-server "Could not validate instant" warning | Known, dev only | 8 C review |
 | OI-10/19/20 | Dependabot #6 held, #9 and Next 16.5 deferred, TypeScript 7 blocked | OWNER DECISION when relevant | 8 C |
 | OI-23/24 | Advisor warnings accepted (leaked-password check needs Pro; unused indexes) | Accepted | 8 C re-check |
-| ACCT-05 | Phone theme persistence | INVESTIGATION | P7-5 E |
+| ACCT-05 | Phone theme persistence | RESOLVED, FOR REVIEW (E3): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | P7-5 E |
 | STUDIO-12 | Editor toolbar band near the end of chaptered works | OPEN | P7-7 E |
 | AUTH-01, AUTH-03 | Registration return path; D7 wrong-email correction | OPEN DEFECT; MISSING | P7-6 B (first item) |
 | Skips | 10 documented `skip(` calls in e2e and e2e-auth; each must keep its written justification | VERIFICATION ONLY | 8 F |
@@ -626,7 +641,7 @@ kind, fewer reported as insufficient data); post-launch corrections.
 | Full-screen phone search overlay (Open Decisions, 2026-12-17 proposal) | The search icon opens the existing search page (owner, 2026-12-17) |
 | Search language-filter row (accepted P7-4) | Removed; both languages searched; old `lang` links still open |
 | Search empty state: four category cards and four recent works (reference) | Six newest of the chosen kind, with conditional See all |
-| Phone header: logo, search, menu, language, theme, account | Logo, ने/EN, Search, Menu; theme and account in the menu |
+| Phone header: logo, search, menu, language, theme, account → planned "Logo, ने/EN, Search, Menu; theme and account in the menu" (P7-5 E proposal) | **Reversed (owner, 2026-12-18): the existing header stays (Logo · Search · Menu · ने / EN · Theme · Account); theme and account never move into the menu** |
 | Author Studio paused indefinitely | Part of V1 (P7-7 C–F) |
 | No About route (D8 pending) | Placeholder routes authorised (Batch C) |
 | Soft delete for 30 days | Trash, explicit permanent deletion (M4, 2026-12-03) |
@@ -759,8 +774,8 @@ the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and
 | 25–29 | Locked work, key form, unlocked, protected chapter, protected manga/PDF | Security flow (PROT-00, PROT-02) | Return to the work after registration (AUTH-01); key show/hide (PROT-01) | All access states (PROT-01) | Hosted positive path, revocation, key change (PROT-03) | — |
 | 30 | Search, initial | Six newest per kind, Collections all, filter row | Conditional See all (SEARCH-05) | Rounded field (SEARCH-02); results (SEARCH-06) | — | Introduction trim (OD-13) |
 | 31–33 | Search results, filtered, no results | Engine, filters, counts, no-results help | Language row removal and old `lang` links (SEARCH-03); header icon active state (SEARCH-01) | Rows, arrows, spacing, tips (SEARCH-06) | — | — |
-| 34 | Phone menu | `<details>` menu with the four forms, Escape, outside click | Full-screen menu with Collections & Series, account and theme inside (NAV-02); new top-bar order (NAV-01) | Rows, icons, arrows, separators (NAV-02) | — | — |
-| 35 | Desktop search panel | — | Whole panel (SEARCH-08) | Pill (SEARCH-08) | — | — |
+| 34 | Phone menu | `<details>` menu with the four forms, Escape, outside click | Full-screen menu with Collections & Series (NAV-02; no account, theme or search inside, owner 2026-12-18); header order unchanged (NAV-01) | Rows, icons, arrows, separators (NAV-02) | — | — |
+| 35 | ~~Desktop search panel~~ (removed by the owner 2026-12-18: the pill opens the search page) | — | — | Pill (SEARCH-08) | — | — |
 | 36–38 | Reactions, comments and replies, guest prompt | Reactions, newest-first comments, replies, reporting, moderation, guest prompt | Avatars beside comments and replies (COMMENT-01–03); guest sign-up keeps the work (AUTH-01) | Reaction acknowledgement (POL-06) | Avatar updates and delivery (COMMENT-04–06) | Nepali strings (COMMENT-07) |
 | 39–40 | Sign-in, registration | Forms, validation, generic errors, safe `next` on sign-in | Return address on registration (AUTH-01); password show/hide and Continue as guest (AUTH-02) | Literary introduction, phone layout (AUTH-02) | — | Keep email after failure (OD-09) |
 | 41–42 | Registration confirmation, wrong-email correction | Generic anti-enumeration message | D7 correction (AUTH-03); resend to assess (AUTH-04) | — | — | — |
