@@ -23,6 +23,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /**
  * Phase 3 M5 checkpoint 2 against the LOCAL stack: the upload pipeline (validation, derived
@@ -672,6 +673,39 @@ test.describe("with the admin session", () => {
     // Downloads are off unless the work allows them (pdf_download_allowed, default false).
     await expect(visitor.getByTestId("pdf-download")).toHaveCount(0);
 
+    // P7-5 Batch C: the reader is named as a PDF reader; the cover is a thumbnail, so the
+    // reader starts on the first screen of a phone; the page fits the screen's height.
+    await expect(visitor.getByRole("region", { name: "PDF reader" })).toBeVisible();
+    expect((await cover.boundingBox())!.width).toBeLessThanOrEqual(128 + 1);
+    const desktopPage = (await firstPage.boundingBox())!;
+    expect(desktopPage.height).toBeLessThanOrEqual(visitor.viewportSize()!.height - 96 + 2);
+    await visitor.setViewportSize({ width: 390, height: 844 });
+    await visitor.reload();
+    expect((await cover.boundingBox())!.width).toBeLessThanOrEqual(96 + 1);
+    const toolbar = visitor.getByTestId("pdf-reader").getByTestId("reader-toolbar");
+    await expect(toolbar).toBeVisible();
+    expect((await toolbar.boundingBox())!.y).toBeLessThan(844);
+    await visitor.setViewportSize({ width: 1280, height: 720 });
+    // An unusually tall cover stays a thumbnail: the compact cover is at most 12rem tall with both
+    // sizes automatic (so any shape keeps its proportions, nothing cropped), and the real cover
+    // shows at its own proportions.
+    const fit = await cover.evaluate((img: HTMLImageElement) => {
+      const style = getComputedStyle(img);
+      const box = img.getBoundingClientRect();
+      return {
+        maxHeight: style.maxHeight,
+        objectFit: style.objectFit,
+        shown: box.width / box.height,
+        natural: img.naturalWidth / img.naturalHeight,
+        height: box.height,
+      };
+    });
+    expect(fit.maxHeight).toBe("192px");
+    expect(fit.objectFit).toBe("fill");
+    expect(fit.height).toBeLessThanOrEqual(192 + 1);
+    expect(fit.shown).toBeCloseTo(fit.natural, 1);
+    await visitor.reload();
+
     // Neither original is ever named in the page.
     const html = await visitor.content();
     expect(html).not.toContain(state.photo.id);
@@ -705,8 +739,58 @@ test.describe("with the admin session", () => {
     expect(result.cls, "CLS").toBeLessThanOrEqual(V1_LIMITS.cls);
     expect(result.lcpMs, "LCP").toBeLessThanOrEqual(V1_LIMITS.lcpMs);
     expect(result.fontKb, "fonts").toBeLessThanOrEqual(fontLimitKb(`/en/works/${work.slug}`));
+    // Phase 7 P7-0 (design-review workflow only): a work with a cover and the PDF reader.
+    await captureBaseline(browser, "pdf-work", `/en/works/${work.slug}`);
     // JS is reported, not asserted, here: the viewer fetches pdf.js on demand to show the PDF,
     // which is this page's content. Text pages assert that none of it loads (publishing.spec).
+    await visitorContext.close();
+  });
+
+  test("cards show the cover through the media route only, and lose it when unpublished (P7-4)", async ({
+    page,
+    browser,
+  }) => {
+    // The cover set above, on the Recently published tiles (all forms, and the work's form).
+    const forms: Record<string, string> = {
+      poem: "poetry",
+      story: "stories",
+      manga: "manga",
+      illustrated: "manga",
+    };
+    const form =
+      forms[sql(`select kind from public.works where id = ${quote(work.id)}`)] ?? "writings";
+    const served = state.photo.variants.map((variant) => `/media/${variant.id}`);
+    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await visitorContext.newPage();
+    const tile = visitor
+      .getByTestId("work-tile")
+      .filter({ has: visitor.locator(`a[href$="/works/${work.slug}"]`) });
+    for (const path of ["/en/latest", `/ne/latest?show=${form}`]) {
+      await visitor.goto(path);
+      const img = tile.locator("img");
+      await expect(img).toHaveCount(1);
+      expect(served).toContain(await img.getAttribute("src"));
+      for (const candidate of (await img.getAttribute("srcset"))!.split(", ")) {
+        expect(served).toContain(candidate.split(" ")[0]);
+      }
+      await img.scrollIntoViewIfNeeded(); // tiles load their covers lazily
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+        .toBeGreaterThan(0);
+      // The original is never named, on any page that lists the work.
+      expect(await visitor.content()).not.toContain(state.photo.id);
+    }
+    expect((await anonymous(`/media/${state.photo.id}`)).status).toBe(404);
+
+    // Unpublished: the card is gone at once and every copy it showed is refused.
+    await setPublished(page, false);
+    await visitor.goto("/en/latest");
+    await expect(visitor.getByTestId("latest")).toBeVisible();
+    await expect(tile).toHaveCount(0);
+    for (const src of served) expect((await anonymous(src)).status, src).toBe(404);
+    await setPublished(page, true);
+    await visitor.goto("/en/latest");
+    await expect(tile.locator("img")).toHaveCount(1);
     await visitorContext.close();
   });
 

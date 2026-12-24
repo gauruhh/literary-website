@@ -1,0 +1,971 @@
+/*
+ * Phase 7 P7-4: the home page, the four catalogues, the Collections & Series index and search,
+ * reproduced from the approved specimens (src/app/specimen/_specimen/specimen.css: sp-hero,
+ * sp-tiles, sp-favourites, sp-browse, sp-collection-bar, sp-feature, sp-books, sp-entries,
+ * sp-covers, sp-search). Tokens only; phone values first, then 48rem and 64rem.
+ */
+@layer components {
+  /* ── Shared page parts ───────────────────────────────────────────────────────────────── */
+
+  .page {
+    padding-block: clamp(1.75rem, 1rem + 2vw, 3.5rem) 0;
+  }
+  .page > * + * {
+    margin-block-start: var(--space-section);
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding-block-end: 0.75rem;
+    margin-block-end: 1.5rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .section-head h2 {
+    font-family: var(--font-display);
+    font-size: var(--fs-section);
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: var(--target);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .text-link:focus-visible {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .text-link .site-icon {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+  .page-intro {
+    font-family: var(--font-display);
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+    color: var(--muted);
+  }
+  .page-intro:lang(en) {
+    font-style: italic;
+  }
+  .card-kicker-accent {
+    color: var(--signature-text);
+  }
+  .rule-accent {
+    display: block;
+    inline-size: 3rem;
+    block-size: 2px;
+    margin-block-start: 1rem;
+    background: var(--signature);
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: var(--target);
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button .site-icon {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+  /* About (P7-5 Batch C): a placeholder is marked as one until the owner's text exists. */
+  .about-placeholder {
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--rule);
+    border-radius: 0.5rem;
+    color: var(--muted);
+    font-style: normal;
+  }
+  .empty-state {
+    padding-block: 1rem;
+    color: var(--muted);
+  }
+  .clamp-2,
+  .clamp-3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .clamp-2 {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .clamp-3 {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  /* ── Home: introduction ─────────────────────────────────────────────────────────────── */
+
+  .home-hero {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .home-hero .card-kicker {
+    letter-spacing: 0.3em;
+  }
+  .home-hero .card-kicker:lang(ne) {
+    letter-spacing: 0;
+  }
+  .home-hero-title {
+    font-family: var(--font-display);
+    font-size: var(--fs-hero);
+    line-height: 1.05;
+    margin-block: 0.75rem 0.5rem;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+  .home-hero-tagline {
+    font-family: var(--font-display);
+    font-size: var(--fs-hero-tagline);
+    color: var(--muted);
+  }
+  .home-hero-tagline:lang(en) {
+    font-style: italic;
+  }
+
+  /* ── Home: recently published (a swipeable row on phones) ───────────────────────────── */
+
+  .tile-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(72%, 17rem);
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    padding-block-end: 0.75rem;
+  }
+  .tile-row > li {
+    min-inline-size: 0;
+    scroll-snap-align: start;
+  }
+  .row-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    margin-block-start: 0.25rem;
+  }
+  .row-controls button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .row-controls button:disabled {
+    color: var(--muted);
+    border-color: var(--rule);
+    cursor: default;
+  }
+  @media (min-width: 48rem) {
+    .tile-row {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem 1.5rem;
+      overflow: visible;
+      padding-block-end: 0;
+    }
+    .row-controls {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .tile-row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    }
+  }
+
+  /* ── Recently published (/latest): every listed work as tiles, in a wrapping grid ─────── */
+
+  .tile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1rem;
+    margin-block-start: 1.5rem;
+  }
+  .tile-grid > li {
+    min-inline-size: 0;
+  }
+  @media (min-width: 48rem) {
+    .tile-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem 1.5rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .tile-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2.5rem clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    }
+  }
+
+  /* ── Home: the author's favourites (D3) ─────────────────────────────────────────────── */
+
+  .favourites {
+    display: grid;
+    gap: 1.5rem 3rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+    background: var(--surface);
+    border-inline-start: 3px solid var(--signature);
+  }
+  .favourites-title {
+    max-inline-size: 14ch;
+    margin-block: 0.5rem 0.75rem;
+    font-family: var(--font-display);
+    font-size: var(--fs-display-2);
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .favourites-title:lang(ne) {
+    max-inline-size: none;
+  }
+  .favourites-title em {
+    font-style: italic;
+  }
+  @media (min-width: 64rem) {
+    .favourites {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+  }
+
+  /* An index of works: number, title, metadata, arrow. */
+  .index-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    padding-block: 1rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .favourites .index-row {
+    border-block-end-color: var(--rule-strong);
+  }
+  .index-n {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .index-n:lang(ne) {
+    font-size: 0.9375rem;
+  }
+  .index-row .card-title {
+    font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.75rem);
+  }
+  .index-row .card-meta {
+    grid-column: 2;
+  }
+  /* A poem's first lines (P7-5 Batch B): verse as authored, under the title, quieter. */
+  .index-preview {
+    grid-column: 2;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .index-row .card-arrow {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+  }
+  @media (min-width: 64rem) {
+    .index-row {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 0.5rem 1.5rem;
+    }
+    .index-row .card-meta {
+      grid-column: 3;
+      grid-row: 1;
+      justify-content: flex-end;
+    }
+    .index-row .card-arrow {
+      grid-column: 4;
+    }
+  }
+
+  /* ── Collection or series page (P7-5 Batch B: the approved specimen's opening) ──────── */
+
+  .collection-landing {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 2.5rem 2rem;
+    border-block-end: 1px solid var(--rule-strong);
+  }
+  .collection-cover {
+    inline-size: min(55%, 12rem);
+  }
+  .collection-info {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+  .collection-title {
+    font-size: var(--fs-work-title);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  .collection-desc {
+    max-inline-size: 38rem;
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+  .collection-works {
+    padding-block: 1.5rem 3rem;
+  }
+  @media (min-width: 48rem) {
+    .collection-landing {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: 2.5rem;
+      padding-block-start: 3.5rem;
+    }
+    .collection-cover {
+      inline-size: 100%;
+    }
+  }
+
+  /* ── Browse by form ──────────────────────────────────────────────────────────────────── */
+
+  .browse-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block-end: 1px solid var(--rule);
+    margin-block-start: -1.5rem;
+  }
+  .browse-list li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    padding: 1.25rem 1rem;
+  }
+  .browse-list li:nth-child(even) {
+    border-inline-start: 1px solid var(--rule);
+  }
+  .browse-list li:nth-child(n + 3) {
+    border-block-start: 1px solid var(--rule);
+  }
+  .browse-list a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+    min-inline-size: 0;
+  }
+  .browse-icon {
+    grid-row: span 2;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    color: var(--muted);
+  }
+  .browse-name {
+    font-family: var(--font-display);
+    font-size: var(--fs-browse);
+    color: var(--ink);
+  }
+  .browse-other {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--muted);
+  }
+  @media (min-width: 64rem) {
+    .browse-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .browse-list li {
+      padding-inline: 1.5rem;
+    }
+    .browse-list li + li {
+      border-inline-start: 1px solid var(--rule);
+    }
+    .browse-list li:nth-child(n + 3) {
+      border-block-start: 0;
+    }
+  }
+  .browse-list-compact {
+    margin-block-start: 1rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  /* In the reading column four cells are narrow: less padding, so the arrow keeps its gap. */
+  .browse-list-compact li {
+    gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+  .browse-list-compact .browse-name {
+    font-size: 1.25rem;
+  }
+  .browse-list-compact a {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .browse-list-compact .browse-icon {
+    grid-row: auto;
+  }
+
+  /* ── Collections & Series: full-width bars in the collection's cover colour (R2) ────── */
+
+  .collection-bars {
+    display: grid;
+    gap: 1rem;
+  }
+  .collection-bar {
+    --cover: var(--cover-1);
+    --cover-ink: var(--cover-ink-light);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 2px;
+    /* Artwork colours, the same in both themes (contrast tested: tests/unit/contrast.test.ts). */
+    background: var(--cover);
+    color: var(--cover-ink);
+  }
+  .collection-bar-2 {
+    --cover: var(--cover-2);
+  }
+  .collection-bar-3 {
+    --cover: var(--cover-3);
+    --cover-ink: var(--cover-ink-dark);
+  }
+  .collection-bar .card-title {
+    font-size: var(--fs-tile);
+    color: inherit;
+  }
+  .collection-bar .card-link:focus-visible::after {
+    outline-color: var(--cover-ink);
+    outline-offset: 3px;
+  }
+  .collection-bar p {
+    grid-column: 1;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+  }
+  .collection-bar p:lang(ne) {
+    font-size: 1rem;
+  }
+  .collection-bar .collection-bar-desc {
+    font-family: var(--font-display);
+    font-size: 1rem;
+  }
+  .collection-bar-book {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    inline-size: 2rem;
+    block-size: 2.75rem;
+    border: 1.5px solid currentColor;
+    border-inline-start-width: 4px;
+    border-radius: 2px;
+    opacity: 0.75;
+  }
+  @media (min-width: 64rem) {
+    .collection-bars {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+    .collection-bar {
+      min-block-size: 8rem;
+      padding: 1.5rem 1.75rem;
+    }
+  }
+
+  /* ── Catalogue pages ────────────────────────────────────────────────────────────────── */
+
+  .form-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: start;
+  }
+  .form-icon {
+    inline-size: clamp(2.25rem, 1.8rem + 1.5vw, 3.25rem);
+    block-size: auto;
+    aspect-ratio: 1;
+    margin-block-start: 0.4rem;
+    color: var(--muted);
+  }
+  .form-heading h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.5rem + 2.8vw, 4rem);
+    line-height: 1.05;
+    color: var(--ink);
+  }
+  .form-other {
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    color: var(--signature-text);
+  }
+  .form-heading .page-intro,
+  .form-heading .rule-accent {
+    grid-column: 1 / -1;
+  }
+  .form-heading .page-intro {
+    margin-block-start: 1rem;
+    max-inline-size: 40rem;
+  }
+
+  /* The latest work of a form: one dedicated feature. */
+  .feature {
+    position: relative;
+    display: grid;
+    background: var(--surface);
+  }
+  .feature-none,
+  .feature-end {
+    border-inline-start: 3px solid var(--signature);
+  }
+  .feature-art {
+    display: grid;
+    place-items: center;
+    min-block-size: 11rem;
+    padding: 1.25rem;
+  }
+  .feature-art img {
+    inline-size: 100%;
+    max-block-size: 26rem;
+    object-fit: contain;
+  }
+  .feature-art .type-cover {
+    inline-size: min(60%, 14rem);
+  }
+  /* Portrait artwork (manga) never takes the whole phone width. */
+  .feature-portrait .feature-art img {
+    inline-size: auto;
+    max-inline-size: min(100%, 16rem);
+    max-block-size: 22rem;
+  }
+  .feature-text {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 0.6rem;
+    min-inline-size: 0;
+    padding: clamp(1.5rem, 1rem + 2.5vw, 4rem);
+  }
+  .feature-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+    line-height: 1.15;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+  .feature-desc {
+    max-inline-size: 36em;
+    font-family: var(--font-display);
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.375rem);
+    color: var(--muted);
+  }
+  .feature-desc:lang(en) {
+    font-style: italic;
+  }
+  .feature .button {
+    margin-block-start: 0.5rem;
+  }
+  @media (min-width: 48rem) {
+    .feature-start,
+    .feature-end {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .feature-end {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .feature-end .feature-art {
+      order: 2;
+    }
+    .feature-art {
+      min-block-size: 16rem;
+    }
+    .feature-portrait .feature-art img {
+      max-inline-size: 100%;
+      max-block-size: 28rem;
+    }
+  }
+
+  /* Stories: book cards. */
+  .book-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.5rem;
+  }
+  .book-card {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    background: var(--surface);
+  }
+  .book-card-art {
+    aspect-ratio: 3 / 4;
+  }
+  .book-card .card-title {
+    font-size: 1.375rem;
+    margin-block: 0.25rem;
+  }
+  .book-card .card-arrow {
+    align-self: end;
+  }
+
+  /* Writings: entries in two columns. */
+  .entry-list {
+    display: grid;
+    gap: 0 3rem;
+  }
+  .entry {
+    display: grid;
+    gap: 0.35rem;
+    padding-block: 1.25rem;
+    padding-inline-end: 2.5rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .entry .card-title {
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 2rem);
+  }
+  .entry-desc {
+    font-family: var(--font-display);
+    color: var(--muted);
+  }
+  .entry-desc:lang(en) {
+    font-style: italic;
+  }
+  .entry .card-arrow {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 1.25rem;
+  }
+  @media (min-width: 48rem) {
+    .entry-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Manga: artwork-led cover grid; two columns on phones, so one cover never fills the width. */
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1rem;
+  }
+  @media (min-width: 48rem) {
+    .cover-grid {
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      gap: 2rem 1.5rem;
+    }
+  }
+  /* A single row of covers keeps its card width instead of stretching. */
+  .cover-grid-few {
+    grid-template-columns: repeat(auto-fill, minmax(min(45%, 13rem), 15rem));
+  }
+
+  /* ── Collections & Series index (D9) ────────────────────────────────────────────────── */
+
+  .collection-group + .collection-group {
+    margin-block-start: var(--space-section);
+  }
+  .collection-group .section-head h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .collection-group .section-head .site-icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    color: var(--muted);
+  }
+}
+
+/* ── Search (FR-22, D10; the approved search specimens) ───────────────────────────────── */
+@layer components {
+  .search-title {
+    font-family: var(--font-display);
+    font-size: var(--fs-display-1);
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .search-title em {
+    font-style: italic;
+  }
+  .search-head .page-intro {
+    margin-block-start: 0.75rem;
+  }
+  .search-form {
+    margin-block-start: 1.5rem;
+  }
+  /*
+   * One rounded box (P7-5 E3, SEARCH-02): the magnifier, the
+   * field, a clear control while there is text, and the round scarlet submit arrow, all inside.
+   */
+  .search-field {
+    position: relative;
+    min-inline-size: 0;
+  }
+  .search-field-icon {
+    position: absolute;
+    inset-inline-start: 1rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search-field input {
+    inline-size: 100%;
+    min-block-size: 3.25rem;
+    padding-inline: 3rem 6.25rem;
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    text-overflow: ellipsis;
+  }
+  .search-field input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  /* The site's own clear control replaces the browser's (it also works without JavaScript). */
+  .search-field input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+  .search-clear {
+    position: absolute;
+    inset-inline-end: 3.25rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  /* Only while there is text (it stays while it has focus, so the keyboard never loses its
+     place after clearing). */
+  .search-field:has(input:placeholder-shown) .search-clear:not(:focus) {
+    display: none;
+  }
+  /* Empty field: only the arrow takes room, and on the narrowest phones the placeholder is a
+     little smaller (the typed text keeps its size), so the whole placeholder fits at 320 px in
+     both languages (E3, SEARCH-02). */
+  .search-field:not(:has(.search-clear:focus)) input:placeholder-shown {
+    padding-inline-end: 3rem;
+  }
+  @media (max-width: 23.999rem) {
+    .search-field input::placeholder {
+      font-size: 0.9375rem;
+    }
+  }
+  /* 320 px: some systems draw the English words a few pixels wider. */
+  @media (max-width: 21.999rem) {
+    .search-field input::placeholder {
+      font-size: 0.875rem;
+    }
+  }
+  .search-go {
+    position: absolute;
+    inset-inline-end: 0.375rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--signature-text);
+    color: var(--paper);
+    cursor: pointer;
+  }
+  .search-go .site-icon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 1rem;
+  }
+  .chips a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .chips a:lang(ne) {
+    font-size: 0.9375rem;
+  }
+  .chips a[aria-current="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .chips-quiet {
+    margin-block-start: 0.5rem;
+  }
+  /*
+   * Search filters (P7-5 Batch B): each group is one row that scrolls sideways when it does not
+   * fit (only the row, never the page). The hint that there is more: the cut-off filter fades
+   * out at the row's end edge. The fade is static (no animation, so nothing moves for readers
+   * who prefer reduced motion), and it is exactly as wide as the row's end padding, so once the
+   * row is scrolled to its end the last filter sits fully clear of it.
+   */
+  .filter-row {
+    flex-wrap: nowrap;
+    padding: 0.25rem 2rem 0.25rem 0.125rem;
+    margin-inline-start: -0.125rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 2rem;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+  }
+  .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-row li {
+    flex: none;
+  }
+  .filter-row a {
+    white-space: nowrap;
+  }
+  .search-tips {
+    margin-block-start: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .search-tips summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: var(--target);
+    cursor: pointer;
+  }
+  .search-tips p {
+    max-inline-size: 40rem;
+    padding-block-end: 0.5rem;
+  }
+  .search-outcome {
+    display: grid;
+    gap: 1.5rem;
+    margin-block-start: 1rem;
+  }
+  .search-see-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: var(--target);
+    margin-block-start: 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+  .search-see-all .site-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    color: var(--signature);
+  }
+  .search-count {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--ink);
+  }
+  .search-summary {
+    margin-block-start: 0.25rem;
+  }
+  .section-head-small {
+    margin-block-end: 0.5rem;
+  }
+  .section-head-small h2 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .result-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding-block: 1rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .result-icon {
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  /* A permitted cover, shown whole (never cropped or recoloured) on the same small tile. */
+  .result-cover {
+    overflow: hidden;
+  }
+  .result-cover img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+  .result-row .card-title {
+    font-size: 1.25rem;
+    margin-block: 0.15rem;
+  }
+  .result-desc {
+    font-family: var(--font-display);
+    color: var(--muted);
+  }
+  .search-none {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding-block: 1.5rem;
+    text-align: center;
+  }
+  .search-none .browse-list {
+    justify-self: stretch;
+    text-align: start;
+  }
+  .search-none-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--ink);
+  }
+}

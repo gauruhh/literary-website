@@ -50,9 +50,11 @@ export function describeMeasure(path: string, m: PageMeasure): string {
   return (
     `[measure] ${path}: LCP ${m.lcpMs} ms, CLS ${m.cls}, ` +
     `TBT ${m.tbtMs} ms${gap(m.tbtMs, LONG_TERM_TARGETS.tbtMs)}, ` +
-    `JS ${m.jsKb} KB${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
+    `JS ${m.jsKb} KB (${m.jsBytes} B)${gap(m.jsKb, LONG_TERM_TARGETS.jsKb)}, ` +
     `fonts ${m.fontKb} KB in ${m.fontFiles} files${gap(m.fontKb, LONG_TERM_TARGETS.fontKb)}` +
     (m.lazyChunks.length ? `, lazy chunks loaded: ${m.lazyChunks.join(" ")}` : "") +
+    ` [JS split: other ${m.jsSplit.other} B, listing chunks with the returning-header loader ` +
+    `${m.jsSplit.listingWithLoader} B, returning-header behaviour ${m.jsSplit.behaviour} B]` +
     ` [fonts: ${m.fontNames.join(" ")}]` +
     (m.cls > 0.05 ? ` [shifts: ${m.shifts.join(" | ")}]` : "")
   );
@@ -64,6 +66,8 @@ export type PageMeasure = {
   /** Long-task time beyond 50 ms each, from First Contentful Paint (Lighthouse's TBT, lab). */
   tbtMs: number;
   jsKb: number;
+  /** The same, exact: compressed bytes of every script of the first load. */
+  jsBytes: number;
   fontKb: number;
   fontFiles: number;
   /** Font file names (hashed), to tell which family or subset a breach comes from. */
@@ -72,6 +76,13 @@ export type PageMeasure = {
   shifts: string[];
   /** On-demand code (pdf.js, the reader) that came with the first load. */
   lazyChunks: string[];
+  /**
+   * The same exact total, split by content (P7-5 E2, owner 2026-12-18): the returning header's
+   * behaviour (listing pages only), the listing pages' chunks that carry its small loader
+   * (prefetched through the header's links), and everything else. Reporting only: the total
+   * and the limits are measured exactly as before.
+   */
+  jsSplit: { behaviour: number; listingWithLoader: number; other: number };
 };
 
 export async function throttle(page: Page) {
@@ -168,26 +179,33 @@ export async function measure(page: Page, path: string): Promise<PageMeasure> {
       cls: Math.round(store.__cls * 1000) / 1000,
       tbtMs: Math.round(tbt),
       jsKb: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname))),
+      jsBytes: Math.round(sum((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname)) * 1024),
       fontKb: Math.round(fonts.reduce((t, r) => t + r.encodedBodySize, 0) / 1024),
       fontFiles: fonts.length,
       shifts: (window as unknown as { __shifts: string[] }).__shifts,
       fontNames: fonts.map((r) => new URL(r.name).pathname.split("/").pop() ?? ""),
       scripts: resources
-        .map((r) => r.name)
-        .filter((name) => /\.m?js($|\?)/.test(new URL(name).pathname)),
+        .filter((r) => /\.m?js($|\?)/.test(new URL(r.name).pathname))
+        .map((r) => ({ url: r.name, bytes: r.encodedBodySize })),
     };
   });
   // Which on-demand code arrived with the first load, recognised by content (chunk names are
   // hashed): pdf.js and the manga/PDF reader belong only to pages that show them.
   const { scripts, ...rest } = measured;
   const lazyChunks: string[] = [];
-  for (const url of scripts) {
+  const jsSplit = { behaviour: 0, listingWithLoader: 0, other: 0 };
+  for (const { url, bytes } of scripts) {
     const text = await (await page.request.get(url)).text();
     for (const [name, marker] of LAZY_MARKERS) {
       if (text.includes(marker) && !lazyChunks.includes(name)) lazyChunks.push(name);
     }
+    // The behaviour module holds its CSS variable's name; the loader only calls its export,
+    // whose name survives minification as a property name.
+    if (text.includes("--returning-header")) jsSplit.behaviour += bytes;
+    else if (text.includes("startReturningHeader")) jsSplit.listingWithLoader += bytes;
+    else jsSplit.other += bytes;
   }
-  return { ...rest, lazyChunks };
+  return { ...rest, lazyChunks, jsSplit };
 }
 
 /** Strings found only in on-demand code. */

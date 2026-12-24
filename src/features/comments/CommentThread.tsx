@@ -11,6 +11,8 @@ import {
   type MyComments,
 } from "./actions";
 import { COMMENT_MAX, commentLang, type CommentError } from "./schema";
+import { GUEST_PROMPT_ID } from "@/features/reading/guest";
+import { arrangeThreads, ThreadList } from "./thread";
 
 /*
  * Comments island (Phase 5 C4). The public comments arrive with the cached page (text only,
@@ -48,6 +50,8 @@ export type CommentLabels = {
   empty: string;
   website: string;
   limit: string;
+  /** "Show all comments" with the total, already in the page's digits. */
+  showAll: string;
   errors: Record<CommentError, string>;
 };
 
@@ -73,13 +77,11 @@ export function CommentThread({
   workId,
   enabled,
   comments,
-  signInHref,
   labels,
 }: {
   workId: string;
   enabled: boolean;
   comments: ThreadComment[];
-  signInHref: string;
   labels: CommentLabels;
 }) {
   const [mine, setMine] = useState<Mine | null>(null);
@@ -132,10 +134,10 @@ export function CommentThread({
       current && id ? { ...current, own: new Set(current.own).add(id) } : current,
     );
 
-  const topLevel = comments.filter(
-    (comment) => !comment.parentId || !comments.some((parent) => parent.id === comment.parentId),
-  );
-  const replies = (id: string) => comments.filter((comment) => comment.parentId === id);
+  // Newest first, the newest three shown (owner, 2026-12-17), as in the visitors' thread. The
+  // disclosure is uncontrolled: once a reader opens it, it stays open while their own new
+  // comment, reply or edit arrives with the refreshed page.
+  const { shown, rest } = arrangeThreads(comments);
   const canWrite = enabled && mine?.signedIn === true;
 
   const ctx: ThreadContext = {
@@ -155,33 +157,17 @@ export function CommentThread({
     run,
     addOwn,
   };
+  const item = (comment: ThreadComment, isReply: boolean) => (
+    <Comment ctx={ctx} comment={comment} isReply={isReply} />
+  );
 
+  // The writing controls come before the comments (owner, 2026-12-17).
   return (
-    <div data-testid="comments" data-ready={mine ? "" : undefined} className="space-y-8">
-      {topLevel.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
-      <ol className="space-y-8">
-        {topLevel.map((comment) => (
-          <li key={comment.id} className="space-y-6">
-            <Comment ctx={ctx} comment={comment} isReply={false} />
-            {replies(comment.id).length > 0 ? (
-              <ol className="space-y-6 border-l border-parchment pl-5">
-                {replies(comment.id).map((reply) => (
-                  <li key={reply.id}>
-                    <Comment ctx={ctx} comment={reply} isReply />
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-      <p role="status" className="min-h-6 text-sm font-medium" data-testid="comment-status">
-        {error ? <span className="text-danger">{labels.errors[error]}</span> : notice}
-      </p>
+    <div data-testid="comments" data-ready={mine ? "" : undefined} className="comment-thread">
       {!enabled ? (
         <p className="text-ink-muted">{labels.closed}</p>
       ) : canWrite ? (
-        <section aria-label={labels.write}>
+        <section aria-label={labels.write} data-testid="comment-compose">
           <CommentForm
             labels={labels}
             heading={labels.write}
@@ -200,11 +186,28 @@ export function CommentThread({
           />
         </section>
       ) : mine && !mine.signedIn ? (
-        <p>
-          <a href={signInHref} className="inline-flex min-h-6 items-center underline">
-            {labels.signIn}
-          </a>
-        </p>
+        <button
+          type="button"
+          className="comment-start"
+          popoverTarget={GUEST_PROMPT_ID}
+          aria-haspopup="dialog"
+        >
+          {labels.write}
+        </button>
+      ) : (
+        // While the reader's state loads: the field's space, so the list does not move.
+        <div className="comment-start-placeholder" aria-hidden="true" />
+      )}
+      <p role="status" className="min-h-6 text-sm font-medium" data-testid="comment-status">
+        {error ? <span className="text-danger">{labels.errors[error]}</span> : notice}
+      </p>
+      {shown.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
+      <ThreadList threads={shown} item={item} />
+      {rest.length > 0 ? (
+        <details className="comments-more" data-testid="comments-more">
+          <summary className="comments-more-toggle">{labels.showAll}</summary>
+          <ThreadList threads={rest} item={item} />
+        </details>
       ) : null}
     </div>
   );
@@ -239,18 +242,18 @@ function Comment({
   const own = mine?.own.has(comment.id) ?? false;
   return (
     <article
-      className="space-y-2"
+      className="comment"
       data-testid="comment"
       data-own={own ? "" : undefined}
       aria-labelledby={`comment-${comment.id}`}
     >
-      <header className="flex flex-wrap items-baseline gap-x-3 text-sm">
-        <span id={`comment-${comment.id}`} className="font-medium">
+      <header className="comment-by">
+        <span id={`comment-${comment.id}`} className="comment-author">
           {comment.author}
         </span>
-        <span className="text-ink-muted">{comment.date}</span>
+        <span className="comment-date">{comment.date}</span>
         {comment.edited ? (
-          <span className="text-ink-muted" data-testid="comment-edited">
+          <span className="comment-date" data-testid="comment-edited">
             {labels.edited}
           </span>
         ) : null}

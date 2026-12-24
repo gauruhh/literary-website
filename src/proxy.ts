@@ -28,6 +28,7 @@ const handleLocale = createMiddleware(routing);
  * Admin area (`/admin`, English-only, not localised): see handleAdmin.
  */
 export default async function proxy(request: NextRequest) {
+  if (isSpecimenPath(request.nextUrl.pathname)) return handleSpecimen();
   if (isAdminPath(request.nextUrl.pathname)) return handleAdmin(request);
   if (request.nextUrl.pathname === BEACON_PATH) return handleBeacon(request);
   if (ACCOUNT_PATH.test(request.nextUrl.pathname)) return handleAccount(request);
@@ -156,6 +157,25 @@ async function handleBeacon(request: NextRequest): Promise<NextResponse> {
   // refreshSession has already written any refreshed cookies into the request headers.
   const response = NextResponse.next({ request: { headers: new Headers(request.headers) } });
   for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
+  return response;
+}
+
+/**
+ * Phase 7 design specimens (P7-1): a development-only route that exists only when the app was
+ * built and started with DESIGN_SPECIMENS=1 (next.config.ts). Without the flag this never
+ * matches, and /specimen is locale-routed like any unknown address (then 404).
+ */
+function isSpecimenPath(pathname: string): boolean {
+  return (
+    process.env.DESIGN_SPECIMENS === "1" &&
+    (pathname === "/specimen" || pathname.startsWith("/specimen/"))
+  );
+}
+
+function handleSpecimen(): NextResponse {
+  const response = NextResponse.next();
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

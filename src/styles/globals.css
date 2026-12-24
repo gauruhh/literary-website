@@ -1,56 +1,184 @@
 @import "tailwindcss";
+@import "./chrome.css";
+@import "./pages.css";
+@import "./reading.css";
+@import "./interaction.css";
 
 /* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ── Colour tokens (DESIGN.md §2; contrast verified in tests/unit/contrast.test.ts) ───────── */
+/* ── Design tokens (Phase 7 P7-2; owner-approved direction 2026-12-16, plan sections 9a/9b) ──
+   One source for colour, type, spacing and sizing. Contrast of every text pair is verified in
+   tests/unit/contrast.test.ts, which reads this file.
+
+   Colour. The approved palette: paper, ink, a quiet surface, an accessible muted ink, rules and
+   the signature scarlet. Scarlet #FF0018 is for rules, icons, indicators and large text only
+   (3.63:1 on paper); small scarlet text uses --signature-text (5.50:1 light, 5.95:1 dark).
+   The earlier token names stay as aliases so every existing component takes the new palette
+   without being rebuilt; P7-3 to P7-7 move components to the semantic names.
+   The manga reader can take its own theme (P7-5 Batch C): its Light uses these values even when
+   the site is dark, and its Dark the block below even when the site is light. */
+.manga-reader[data-theme="light"],
 :root {
   color-scheme: light;
-  --paper: #f5f0e6;
-  --surface: #efe8da;
-  --parchment: #d8cebc;
-  --ink: #302c28;
-  --ink-muted: #5e554b;
-  --sepia: #8a7054;
-  --sepia-text: #76603f;
+  --paper: #f7f4ec;
+  --surface: #ede7db;
+  --ink: #292620;
+  /* The reference's muted #71695F is 4.39:1 on the surface (fails AA): accessible variant. */
+  --muted: #685f56;
+  --rule: #d5cdc0;
+  --rule-strong: #b9ae9d;
+  /* Form-field and control boundaries: 3.53:1 on paper (WCAG 1.4.11). */
+  --control-border: #8a8073;
+  --signature: #ff0018;
+  --signature-text: #c8001a;
   --night: #141414;
   --on-night: #e9e2d4;
-  --danger: #9b1c1c; /* form errors (admin area) */
+  --danger: #9b1c1c; /* form errors */
+  /* Typographic covers of works and collections without artwork (P7-3): artwork colours, the
+     same in both themes, so they are not redefined for dark. */
+  --cover-1: #3f3a33;
+  --cover-2: #7a6650;
+  --cover-3: #cdbca0;
+  --cover-ink-light: #f2ede3;
+  --cover-ink-dark: #2a2620;
+
+  /* Aliases of the earlier palette (DESIGN.md before Phase 7). */
+  --ink-muted: var(--muted);
+  --parchment: var(--rule);
+  --sepia: var(--signature); /* accents: ornaments, active underlines, large text */
+  --sepia-text: var(--muted); /* small accent text: labels and kickers read as muted ink */
+  --focus: var(--signature-text);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --paper: #141414;
-  --surface: #1c1b19;
-  --parchment: #3a352e;
-  --ink: #e9e2d4;
-  --ink-muted: #b3a894;
-  --sepia: #c4a27e;
-  --sepia-text: #c4a27e;
+  --paper: #161616;
+  --surface: #24221f;
+  --ink: #efe9de;
+  --muted: #b3aa9c;
+  --rule: #49443d;
+  --rule-strong: #6a6359;
+  --control-border: #7d756a; /* 3.99:1 on paper */
+  --signature: #ff0018;
+  --signature-text: #ff5a66;
   --danger: #f2a7a7;
+  /* Aliases resolve where they are declared; repeated so a nested dark reader follows them. */
+  --ink-muted: var(--muted);
+  --parchment: var(--rule);
+  --sepia: var(--signature);
+  --sepia-text: var(--muted);
+  --focus: var(--signature-text);
+}
+
+/* Type, spacing and sizing. Two independent type scales (owner, 2026-12-16): a COMPACT
+   browsing scale (navigation, home, catalogues, cards, footer) and a COMFORTABLE reading scale
+   (literary text). Phones and desktops have their own values, switched at 64rem; there is no
+   fluid scaling across both. Reading: option B (D12), English prose 18 px on phones and 21 px on
+   desktops on a 40rem measure; Nepali one step larger (19 / 22 px) with more leading for matras
+   and conjuncts. Verse keeps the full reading column and its authored lines. */
+:root {
+  /* Browsing scale */
+  --fs-ui-sm: 0.875rem;
+  --fs-ui: 1rem;
+  --fs-base: 1.0625rem;
+  --fs-hero: 2.5rem;
+  --fs-hero-tagline: 1.0625rem;
+  --fs-display-1: 1.75rem;
+  --fs-display-2: 1.375rem;
+  --fs-section: 1.375rem;
+  --fs-tile: 1.125rem;
+  --fs-browse: 1.25rem;
+  /* Reading scale */
+  --fs-work-title: 1.875rem;
+  --fs-prose: 1.125rem;
+  --fs-prose-ne: 1.1875rem;
+  --lh-prose: 1.7;
+  --lh-prose-ne: 1.8;
+  --prose-measure: 100%;
+  /* Spacing */
+  --space-section: 2.5rem;
+  --space-block: 1.5rem;
+  --space-inline: 1rem;
+  /* Sizing and components */
+  --target: 2.75rem; /* comfortable touch target (44 px) */
+  --target-min: 1.5rem; /* WCAG 2.5.8 minimum (24 px) */
+  --icon: 1.25em;
+  --icon-stroke: 1.5;
+  --radius-sm: 2px;
+  --radius: 4px;
+  --rule-width: 1px;
+  --accent-rule-width: 2px;
+  --control-height: 2.75rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --fs-hero: 4.25rem;
+    --fs-hero-tagline: 1.25rem;
+    --fs-display-1: 2.5rem;
+    --fs-display-2: 1.625rem;
+    --fs-section: 1.75rem;
+    --fs-tile: 1.25rem;
+    --fs-browse: 1.5rem;
+    --fs-work-title: 2.75rem;
+    --fs-prose: 1.3125rem;
+    --fs-prose-ne: 1.375rem;
+    --prose-measure: 40rem;
+    --space-section: 3.5rem;
+    --space-block: 2rem;
+  }
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
-  --color-parchment: var(--parchment);
   --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-sepia: var(--sepia);
-  --color-sepia-text: var(--sepia-text);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-control-border: var(--control-border);
+  --color-signature: var(--signature);
+  --color-signature-text: var(--signature-text);
+  --color-focus: var(--focus);
   --color-night: var(--night);
   --color-on-night: var(--on-night);
   --color-danger: var(--danger);
+  /* Earlier names (aliases above). */
+  --color-parchment: var(--parchment);
+  --color-ink-muted: var(--ink-muted);
+  --color-sepia: var(--sepia);
+  --color-sepia-text: var(--sepia-text);
 
-  /* Latin faces first; Devanagari glyphs fall through to Noto Serif Devanagari. */
-  --font-display: var(--font-playfair), var(--font-deva), Georgia, "Times New Roman", serif;
-  /* Latin falls back to a system serif before the Devanagari web font (Phase 4 R6): otherwise,
-     when Lora is not used (font-display: optional), English text took Noto Serif Devanagari's
-     Latin subset (+28 KB, wrong face). Devanagari characters skip these Latin-only fonts. */
+  /* Gelasio (Georgia metrics, true italic) for English, display and text alike; Devanagari
+     characters fall through to Noto Serif Devanagari. Latin falls back to system serifs before
+     the Devanagari web font (Phase 4 R6: otherwise English could take its Latin subset). */
+  --font-display:
+    var(--font-gelasio), Georgia, "Times New Roman", "Liberation Serif", "Noto Serif",
+    var(--font-deva), serif;
   --font-body:
-    var(--font-lora), Georgia, "Times New Roman", "Liberation Serif", "Noto Serif",
+    var(--font-gelasio), Georgia, "Times New Roman", "Liberation Serif", "Noto Serif",
     var(--font-deva), serif;
   --font-deva: var(--font-noto-deva), serif;
+  /* Interface labels: the system sans (no download), Devanagari from the web font. */
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--font-deva),
+    sans-serif;
+
+  /* Type-scale utilities: text-hero, text-display-1, text-prose, ... */
+  --text-ui-sm: var(--fs-ui-sm);
+  --text-ui: var(--fs-ui);
+  --text-hero: var(--fs-hero);
+  --text-hero-tagline: var(--fs-hero-tagline);
+  --text-display-1: var(--fs-display-1);
+  --text-display-2: var(--fs-display-2);
+  --text-section: var(--fs-section);
+  --text-tile: var(--fs-tile);
+  --text-browse: var(--fs-browse);
+  --text-work-title: var(--fs-work-title);
+  --text-prose: var(--fs-prose);
+
+  --radius-sm: var(--radius-sm);
+  --radius: var(--radius);
 
   --breakpoint-xs: 26rem;
 }
@@ -66,7 +194,7 @@
   --gutter: clamp(1rem, 0.4rem + 2.6vw, 3rem);
   --gutter-slim: clamp(0.5rem, 0.2rem + 1.2vw, 1.5rem);
   --width-wide: 160rem;
-  --width-reading: 48rem;
+  --width-reading: 46rem; /* verse and figures; prose is narrower (--prose-measure) */
 }
 
 @utility layout-full {
@@ -105,25 +233,36 @@
 
   body {
     font-family: var(--font-body);
-    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-    line-height: 1.65;
+    font-size: var(--fs-base);
+    line-height: 1.55;
     font-kerning: normal;
     font-variant-ligatures: common-ligatures;
+    font-optical-sizing: auto;
+    /* Never a fake italic, bold or small capital, in either script (Devanagari has no italic). */
+    font-synthesis: none;
     text-rendering: optimizeLegibility;
     min-height: 100dvh;
-    /* Paper grain (light theme only): a tiny SVG noise tile at ~3% opacity. */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.19 0 0 0 0 0.17 0 0 0 0 0.16 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  [data-theme="dark"] body {
-    background-image: none;
   }
 
   /* Devanagari: slightly larger with more leading for matras and conjuncts (DESIGN.md §3). */
   body:lang(ne),
   .text-body:lang(ne) {
-    font-size: clamp(1.125rem, 1.06rem + 0.27vw, 1.25rem);
-    line-height: 1.75;
+    font-size: calc(var(--fs-base) + 0.0625rem);
+    line-height: 1.7;
+  }
+  /* Emphasis in Nepali: no italic exists, so it is shown by a change of ink (the text and its
+     marks are unchanged). */
+  em:lang(ne),
+  :lang(ne) em,
+  i:lang(ne),
+  :lang(ne) i {
+    font-style: normal;
+    color: var(--muted);
+  }
+  /* An English phrase inside Nepali text keeps its true italic. */
+  :lang(ne) :is(em, i):lang(en) {
+    font-style: italic;
+    color: inherit;
   }
   :lang(ne) {
     hyphens: manual; /* never auto-hyphenate Devanagari */
@@ -134,7 +273,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.15;
     text-wrap: balance;
     letter-spacing: -0.005em;
@@ -153,40 +292,34 @@
 
   a {
     color: inherit;
-    text-decoration-color: var(--sepia);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--sepia) 30%, transparent);
+    background-color: color-mix(in srgb, var(--signature) 22%, transparent);
     color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--sepia-text);
+    outline: 2px solid var(--focus);
     outline-offset: 3px;
     border-radius: 2px;
   }
 
   hr {
-    border-color: var(--parchment);
+    border-color: var(--rule);
+  }
+
+  /* Form controls: a visible boundary (3:1) unless a component sets its own. */
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+    border-color: var(--control-border);
   }
 }
 
 /* ── Literary components ────────────────────────────────────────────────────────────────── */
 @layer components {
-  /* Small capitals used for form labels, folios and running heads. */
-  .smallcaps {
-    font-variant-caps: all-small-caps;
-    letter-spacing: 0.08em;
-    font-feature-settings: "c2sc", "smcp";
-  }
-  .smallcaps:lang(ne) {
-    font-variant-caps: normal;
-    letter-spacing: 0;
-    font-size: 0.95em;
-  }
+  /* Labels (.smallcaps) are declared at the end of this file, in the utilities layer. */
 
   /* Hairline + thick rule, as in a magazine masthead. */
   .rule-double {
@@ -236,6 +369,18 @@
   .literary-text {
     white-space: break-spaces;
     tab-size: 4;
+    font-size: var(--fs-prose);
+    line-height: var(--lh-prose);
+  }
+  .literary-text:lang(ne) {
+    font-size: var(--fs-prose-ne);
+    line-height: var(--lh-prose-ne);
+  }
+  /* Option B measure: prose, headings and notes keep a comfortable line (about 60 characters on
+     desktops); verse, figures and section breaks keep the full reading column, so an authored
+     line is never wrapped by the measure. */
+  .literary-text > :not(.doc-verse, .doc-figure, .doc-section-break, .doc-dedication) {
+    max-inline-size: var(--prose-measure);
   }
   .literary-text > * + * {
     margin-top: 1em;
@@ -271,7 +416,7 @@
     font-family: var(--font-display);
     font-size: 1.25em;
     padding-block: 0.75rem;
-    border-block: 1px solid var(--parchment);
+    border-block: 1px solid var(--rule);
   }
   .literary-text .doc-section-break {
     border: 0;
@@ -326,12 +471,19 @@
       float: right;
       clear: right;
       inline-size: 15rem;
-      margin-inline-end: -18rem;
+      /* The note floats inside a paragraph, which keeps the prose measure (40rem) inside the
+         46rem reading column: it moves out by that difference too, so it sits in the margin,
+         clear of the column. */
+      margin-inline-end: calc(-18rem - (var(--width-reading) - var(--prose-measure)));
       margin-block: 0.25rem;
       font-size: 0.85rem;
       line-height: 1.5;
       color: var(--ink-muted);
       white-space: normal;
+    }
+    /* Verse, figures and other full-column blocks already reach the column edge. */
+    .literary-text > :is(.doc-verse, .doc-figure, .doc-dedication) .doc-sidenote {
+      margin-inline-end: -18rem;
     }
   }
 
@@ -488,13 +640,18 @@
   }
 }
 
+/* Reduced motion: nothing moves. Transitions are 0s, not 0.01ms: a 0.01 ms transition still holds
+   the old value until the next frames, and because every element transitions every property by
+   default, a theme change left the page in the old colours for about two frames while controls
+   without colour transitions had already switched (K1, 2026-12-18). Nothing listens for
+   transition events. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -502,5 +659,26 @@
 @media print {
   body {
     background: none;
+  }
+}
+
+/* ── Labels (P7-2) ─────────────────────────────────────────────────────────────────────────
+   Small labels (form names, kickers, running heads) in the approved kicker style: the
+   interface sans in tracked capitals. Gelasio has no true small capitals, and synthesised ones
+   spaced unevenly. Declared in the utilities layer after Tailwind's own utilities, so the
+   label size wins over a component's text-sm or text-[…] (an earlier version lost to them and
+   full-size capitals overflowed narrow screens). English capitals take about the size of the
+   small capitals they replace; Devanagari has no case, so Nepali labels stay near text size. */
+@layer utilities {
+  .smallcaps {
+    font-family: var(--font-sans);
+    font-size: 0.72em;
+    font-variant-caps: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .smallcaps:lang(ne) {
+    letter-spacing: 0;
+    font-size: 0.95em;
   }
 }

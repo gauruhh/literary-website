@@ -1,404 +1,729 @@
 # Phase 7 plan: artistic design and refinement (for the owner's review)
 
-**Status: revision 2, 2026-12-14. Proposed, not approved.** Revision 1 (2026-12-13) was written
-before FR-07 and FR-19 existed. This revision reviews the site as merged (`develop` 25eb13d).
+**Status: revision 3, 2026-12-16. Proposed, not approved.**
+- Revision 2 (2026-12-14, commit 7f84e41) proposed three directions.
+- Since then, the owner has chosen a direction in a separate design review. The owner's pack is
+  `docs/design/` (local only, not committed: its screenshots contain work titles and admin
+  information).
+  - It holds `Phase_7_Design_Master_Reference.md` and about 30 reference images.
+  - It **supersedes** revision 2's three-direction exploration where they conflict.
+- This revision reconciles the two:
+  - it keeps everything in revision 2 that still applies, especially the constraints, the
+    objective fixes and the acceptance rules;
+  - it retires what the owner's choice replaced;
+  - it lists every decision that is still open.
 
-**Authorised now (owner, 2026-12-14):** Phase 7 planning and assessment only.
-- No artistic redesign starts before the owner approves the creative direction (section 13).
-- Examples and demonstrations use fabricated content only.
-- No valuable original work is accessed, modified or uploaded.
+**Authorised (owner):** P7-0 (baseline) and P7-1 (dev-only specimens) only.
+- No live visual change happens before the owner's creative approval.
+- Nothing in the design pack is an implementation authorisation by itself.
 
-**Scope:** make the existing site beautiful and coherent.
-- It adds no new features, **no dependencies**, no paid services and no external accounts.
-- It keeps the owner-approved **hybrid full-width layout** (four width primitives).
+**Scope:** the existing site, made beautiful and coherent.
+- No dependencies, paid services, accounts or migrations without separate approval.
+- The hybrid full-width layout (four width primitives) stays.
 
-Every proposal below is marked as one of two kinds:
-- **Objective:** it follows from a defect, a standard or a budget. No taste is involved.
-- **Creative:** it is a matter of taste, so the owner decides.
+Each item is marked as one of two kinds:
+- **Objective:** follows from a defect, a standard or a budget; no taste involved.
+- **Creative:** the owner decides.
 
 ---
 
-## 1. Evidence
+## 1. What changed since revision 2
 
-| Source | What it shows |
+| Revision 2 | Revision 3 |
 |---|---|
-| CI screenshots (Admin auth, fabricated content) | Home at 1920 and 390 px, menu open at 390, Poetry listing at 1920, series at 1920, Nepali poem and story at 1280, essay at 1600, chapter at 390 |
-| CI performance log, Admin auth 49143179932 on 25eb13d (merged FR-07 and FR-19) | Work pages: JS **159 KB** (limit 160), fonts 199 KB (Nepali work pages 227 KB of 230), LCP 0.83–0.93 s, CLS ≤ 0.003. Home and listings: JS 156 KB. Manga: fonts 229 KB in 5 files, reported only (the work's own approved fonts, D6). PDF: JS 338 KB after pdf.js loads lazily, TBT 313 ms |
-| Hosted check, 2026-12-14 | Image-only work page: one `<figure>` with three WebP copies (480, 960 and 1600 px) and alt text. Translation lines "Translated from Nepali:" and "मा पनि:" sit between the title block and the cover |
-| Code | `DESIGN.md` (still "Proposed"), `src/styles/globals.css`, `src/styles/fonts.ts`, `src/components/literary`, `src/features/reading` (`TranslationLinks`, `WorkView`), `src/lib/content/doc/render.tsx` |
-| Not yet seen as images | Dark theme, 320 and 3440 px, manga in both modes, PDF frame, the protected landing page, account and admin pages, and **figures and translation links in a screenshot**. Milestone P7-0 captures all of these before any creative decision |
+| C1: choose between (a) refined library, (b) Nepali letterpress, (c) modern quarterly | **Retired.** The owner selected one direction (section 2). The specimens show only that direction; no three-way comparison is rebuilt |
+| C4: accent among sindoor, indigo, green, ochre | **Replaced** by the signature scarlet `#FF0018`, with accessible text variants (section 3) |
+| C3: keep Playfair, Lora and Noto Serif Devanagari | **Reopened.** The references use a Georgia-like serif. Proposal: Gelasio, Georgia-metric with a true italic, through the existing `next/font`. The current trio stays shown for comparison (section 4) |
+| C5 dark theme: warm night ink | **Replaced** by the reference dark tokens (`#161616`, `#EFE9DE`, `#24221F`) |
+| C6, C8: homepage and catalogue objects | **Mostly decided** by the references (section 5); a few details remain |
+| C13 reactions: typographic | **Replaced:** five emoji with counts; existing ids and data unchanged (section 6) |
+| C17–C19: figures, image-only works, translation line | Kept. The references do not cover them, so the specimens propose them in the chosen style |
+| O1–O18 | Kept; restated with purpose, benefit, risk and evidence (section 9) |
+| P7-1 "three directions side by side" | Now **one direction in depth**: every page type, both languages, both themes, mobile to ultrawide |
 
-**FR-07 and FR-19 added no client JavaScript.** The figure renderer and translation links are
-server-rendered. The 1 KB of JavaScript headroom on work pages is unchanged.
+## 2. The selected direction (from the master reference)
 
-## 2. The site today
-
-### Strengths, worth keeping
-
-- **A coherent identity.** "A book, a magazine, a library":
-  - a masthead with an issue line and double rules;
-  - a numbered index of recent works with dotted leaders;
-  - a "browse by form" contents table;
-  - spines on a shelf for collections;
-  - a fleuron in the footer.
-- **Quiet chrome.** Reactions and comments come after the text, never inside it.
-- **Hybrid full-width layout.** It holds from 360 to 3440 px; the width tests guard it.
-- **Verse fidelity.** Indentation is preserved, wrapped lines hang, and Devanagari is never
-  justified. Golden tests protect this.
-- **Two scripts.** Nepali is the default interface, with Devanagari numerals and dates.
-- **Contrast.** Body text is AAA in both themes, and axe is clean on every template.
-- **Fast pages.** LCP is under 1 s in lab conditions on every page type.
-- **New features are already correct in structure:**
-  - figures have alt text, real dimensions (no layout shift) and responsive `srcset`;
-  - translation links name each title's own language, and the JSON-LD
-    (`translationOfWork` and `workTranslation`) is in place.
-
-### Weaknesses
-
-*Creative assessment by Claude: the owner decides whether each matters.*
-
-- **A familiar look.** Cream paper, a serif display face, hairline rules, small-caps labels and
-  middle-dot metadata are elegant but generic. Nothing yet says *this* author, *this* library or
-  Nepal.
-- **Large screens feel empty.**
-  - At 1920 px the shelf holds three thin spines in a wide band.
-  - A series shows two works far apart.
-  - The lead "Selected" work has a large title over almost nothing.
-- **Unequal scripts.** In mixed titles such as "नमुना कविता (placeholder poem)", Devanagari in Noto
-  Serif looks heavier and larger than the Playfair beside it.
-- **Inconsistent catalogue objects.**
-  - Collections are spines on the home page and cards on the Poetry page.
-  - Works are rows on the home page and large tiles on listings.
-- **Generic reactions.** The pill buttons are the most "app-like" element on reading pages.
-- **Plain reading pages.** There is no end ornament, drop cap, chapter title page, "page N of
-  M" or styled contents yet; all were deferred here.
-- **Figures are bare.** An image sits in the 48rem column at full measure, with a small muted
-  caption. There is no frame, no rhythm with the text around it and no treatment for dark
-  theme, where a light image on near-black can glare.
-- **An image-only work has no presence in the catalogue.** Its card shows a title and "1 min
-  read" with no opening lines, and nothing tells a reader that the work is an image.
-- **The translation line is easy to miss, and easy to confuse.**
-  - It is a plain sentence between the title block and the cover.
-  - It sits on a page whose header also offers "नेपाली / English". That control switches the
-    *interface* language, not the work. Two different language controls look alike.
-
-### Defects found (objective)
-
-| # | Defect | Fix |
+| Area | Status in the reference | Summary |
 |---|---|---|
-| D1 | The note back-link `↩` draws as a colour emoji on some systems (`render.tsx`) | Text presentation selector (U+FE0E) or an inline SVG |
-| D2 | Synthetic italic on Devanagari (the form label "कविता" under "Poetry") | `font-synthesis: none` under `:lang(ne)`; emphasis by colour or size |
-| D3 | Prose excerpts wrap with the verse hanging indent (listing cards use `VerseBlock` for all) | Set prose excerpts as prose (owner confirms, O2) |
-| D4 | Synthetic Lora italic (OI-03) | A real italic if its bytes fit, otherwise limit italics |
-| D5 | Two "language" controls look alike: the interface switch in the header and the translation link in the page | Label the translation line as being about *the work*, styled differently from the interface switch (O15) |
+| Visual system: palette, fonts, icons, compact mobile home | **Approved** | Paper, ink, surface and rules, signature scarlet, Georgia-like serif with a true italic, simple outline icons |
+| Navigation | **Approved** | Desktop: mark, four forms, Search (text and icon), language, theme, account. Mobile: mark, search, menu, language, theme, account. Avatar for signed-in readers |
+| Footer | **Approved (Option C)** | Centred signature, italic tagline, Explore links, About/Contact/Privacy/Terms, copyright. Not shown in immersive readers |
+| Engagement | **Approved direction** | Five emoji with counts and accessible names; a guest prompt only on interaction; only after completed works |
+| Stories catalogue, story chapter, collection or series page, search | **Explicitly approved**, desktop and mobile | — |
+| Poetry reading | **Approved direction** | — |
+| Home (desktop), poetry, writings and manga catalogues, writing page, story landing, manga landing and reader, protected work, sign-in, account | **Reviewed** | Shown and discussed; no separate acceptance |
+| PDF reader, remaining reader screens, Nepali and dark refinements | **Delegated** | Claude designs them within the system, with screenshots for review |
+| Author Studio | **Reviewed concepts, paused** | Nothing before the reader experience is accepted |
 
-## 3. Fixed constraints (not up for redesign)
+## 3. Colour: reference tokens and accessible variants (computed, objective)
 
-| Constraint | Source | Effect on Phase 7 |
-|---|---|---|
-| Hybrid full-width layout (four primitives) | Owner 2026-12-09; DESIGN.md 5a | Refine within the primitives; no global container returns |
-| Verse rules | Hard rule 2; DESIGN.md 3 | No justification, hyphenation or Nepali quote substitution; hanging indent for verse only; golden tests unchanged |
-| JavaScript ≤ 160 KB on first load | V1 limits | **Work pages are at 159 KB.** No new client JavaScript on reading pages: ornaments, drop caps, contents, page counts, figure frames and translation styling are HTML, CSS and inline SVG |
-| Fonts ≤ 205 KB (≤ 230 KB on Nepali work pages) | V1 limits; OI-41 | Today 199 and 227 KB. A new face only if bytes are removed first (O6, O7) |
-| LCP ≤ 2.5 s, CLS ≤ 0.1 (Slow 4G, 4× CPU) | V1 limits | Measured on every milestone. Ornaments and grain must be tiny and never the LCP element. An image-only work's LCP is its figure, so frames must not delay it |
-| WCAG 2.2 AA in both themes | DESIGN.md 7 | Every colour pair computed; 24 px targets; visible focus; 320 px reflow; reduced motion |
-| Security | CSP with nonces; no `dangerouslySetInnerHTML`; allow-listed renderer | No external fonts, images or CDNs; ornaments as inline SVG components; no new inline scripts |
-| Media privacy | SR-04, FR-27, OI-22; migration 16 | Styling never changes which file is served. Originals are never shown. Figure copies stay behind `/media/<id>` and its per-request check |
-| Protected works and caching | Phase 5 C7, Phase 6, OI-42 | Catalogue cards of protected works show the description only, with no figure or opening. No per-visitor HTML; caching unchanged |
-| Translation links | FR-19, T1–T4 | Drafts, Trash and unpublished partners are never shown. `hreflang` keeps listing only the page's own locales |
-| No dependencies, services or accounts | Owner | Fonts only through the existing self-hosted `next/font`; no icon or animation libraries |
-| Literary content | Hard rule 1 | Specimens use fabricated, labelled placeholders. The owner may preview their own works privately, in their own session |
+The reference values are kept as the identity. Where a pair fails WCAG 2.2 AA, a semantic
+variant is used for that purpose only.
 
-## 4. Artistic directions (creative, decision C1)
-
-All three keep the same structure: masthead, index, contents, shelf, reading column. They differ
-in signature.
-
-| Area | **(a) Refined library** | **(b) Nepali letterpress** (recommended, built on (a)) | **(c) Modern literary quarterly** |
+| Pair | Light | Dark | Result |
 |---|---|---|---|
-| Idea | Today's identity, perfected: balance, spacing, ornament. No new motifs | The same structure, with a Nepal-rooted signature: lokta-paper warmth, ornaments drawn from Devanagari calligraphy and traditional borders, Devanagari leading in the masthead | A contemporary magazine: bolder contrast, larger type, fewer rules and ornaments |
-| Typography | The three current families, tuned | The same families; optionally one Devanagari **display** face for large Nepali titles, only if bytes allow | The same families at a larger scale; heavier display weights |
-| Colour | Paper, ink, sepia | Paper, ink, sepia **plus one accent**: sindoor red, indigo or deep green | Near-white and near-black, with one strong accent |
-| Ornament | Fleurons and rules | A custom fleuron and border motifs (inline SVG, a few hundred bytes each) | Almost none; whitespace and scale |
-| Risk | Stays familiar | Must stay restrained, not folkloric | Can feel like any modern magazine |
+| Ink on paper / on surface | 13.72 / 12.25 | 14.98 / 13.13 | AAA |
+| Reference muted `#71695F` on paper | 4.91 | `#B3AA9C`: 7.88 | AA |
+| Reference muted `#71695F` on **surface** | **4.39 ✗** | 6.91 | **Fails in light** → muted text uses `#685F56` (5.69 on paper, 5.08 on surface) |
+| Signature `#FF0018` on paper | **3.63** | 4.54 | Rules, icons, indicators and text ≥ 24 px only. "Do not use bright red for all small text" |
+| Signature on surface | 3.24 | 3.98 | Non-text only (≥ 3:1) |
+| Scarlet **text** variant | `#C8001A`: 5.50 (4.91 on surface) | `#FF5A66`: 5.95 (5.22) | Small red labels such as "Personally selected" |
+| Rules `#D5CDC0` / `#49443D` | 1.43 | 1.88 | Decorative only; never the only boundary of a control |
 
-**Recommendation: (b).** It keeps every structure the owner has accepted, and it gives the site
-a signature no template has. The specimen shows all three side by side.
+**Artwork keeps its own colours in both themes.** Covers and placeholder art in the specimens
+use fixed colours.
 
-## 5. Typography and bilingual presentation
+## 4. Typography and bilingual presentation
 
-**Objective:**
-- **O3:** no synthetic Devanagari italic.
-- **O4:** a real Lora italic, only within the font limit.
-- **O5:** a metric-adjusted Devanagari fallback (OI-39).
-- **O6:** stop loading the Latin subset of Noto Serif Devanagari on Nepali work pages (OI-41,
-  about 28 KB back).
-- **O7:** subsetting and an axis review (OI-02).
-- **O8:** optical balance of Devanagari beside Latin in mixed titles: per-script `size-adjust`
-  and line-height.
+**Mapping (proposed):**
 
-**Creative (C3):**
-- Keep Playfair Display, Lora and Noto Serif Devanagari and refine them (recommended).
-- Or test one Devanagari display face for large Nepali titles, **with its byte cost shown**,
-  adopted only if O6 and O7 pay for it.
-- Or change the English pair.
+| Role | Proposal | Reason |
+|---|---|---|
+| English display and text | **Gelasio** (Google Fonts, OFL, self-hosted at build like today's fonts) | Drawn to Georgia's metrics, which matches the references' Georgia-like serif. It has a true italic, which Option C's italic tagline needs |
+| Devanagari | Noto Serif Devanagari (unchanged) | Natural Devanagari, already approved and measured |
+| Interface labels and metadata | System sans (Segoe UI, San Francisco, Roboto) | The references set metadata in a sans; it costs no download |
+| Alternatives on the specimen's system sheet | The current Playfair and Lora; Source Serif 4; Georgia with no download | So the choice and its byte cost are visible |
+
+**Font bytes:**
+- Measured per specimen page in the design-review run 49682275905:
+  - English and listing pages: **198 KB in 3 files** (file sizes from the browser; the
+    composition per file is in the run log). Today's site: 199 KB.
+  - Pages with Devanagari text: **226 KB in 4 files**. Today: 227 KB.
+  - System sheet only, with the comparison families loaded: 350–441 KB. These families are
+    never preloaded and are not part of the proposal.
+- The proposal must stay within the V1 limits: 205 KB, or 230 KB on Nepali work pages.
+- Gelasio would replace Playfair and Lora, not add to them.
 
 **Bilingual rules kept:**
-- Devanagari body text is set 6% larger, with line-height 1.75.
+- No synthetic italic or bold: `font-synthesis: none`, and Devanagari emphasis uses colour, not
+  italic.
+- No letter-spacing on Devanagari labels, because it breaks the headline stroke.
+- Devanagari body text is set slightly larger.
+- Small Nepali interface text (labels, metadata, captions) is one step larger than English
+  (0.875–0.9375 rem instead of 0.75–0.875 rem). Added after the first P7-1 screenshots, where
+  Devanagari labels at the Latin sizes were hard to read.
 - Each title carries its own `lang`.
-- Devanagari numerals and dates appear in the Nepali interface.
-- Mixed titles are balanced, never merely adjacent.
+- Interface numbers use Devanagari digits in Nepali.
+- Works keep their own language whatever the interface language.
 
-## 6. Colour and light/dark themes
+**Open (creative): D1.** Gelasio (recommended), keep the current trio, or Georgia only (no
+download, but no Georgia on Android or Linux).
 
-The base stays as it is (paper `#F5F0E6`, ink `#302C28`, night `#141414`). Candidate accents
-were computed today with the WCAG formula. The accent is for ornaments, rules, the selected state
-and large text; **never for body text** (C4).
+## 5. Page-by-page reconciliation
 
-| Accent | Light | On paper | On surface | Dark-theme form | On night |
-|---|---|---|---|---|---|
-| Sindoor red | `#9E2A1E` | 6.59:1 | 6.14:1 | `#E0806F` | 6.57:1 |
-| Indigo | `#2E3F73` | 8.91:1 | 8.30:1 | `#9DB0E8` | 8.61:1 |
-| Deep green | `#2F5D46` | 6.66:1 | 6.21:1 | `#8CC3A2` | 9.16:1 |
-| Lokta ochre | `#8C5A17` | 5.15:1 | 4.80:1 | `#D9A45A` | 8.25:1 |
-| *Current sepia-text* | `#76603F` | 5.26:1 | 4.90:1 | `#C4A27E` | 7.73:1 |
+The **Impact** column says what a page needs:
+- **CSS/markup:** layout and styling only.
+- **Logic:** new behaviour in the app, without a database change.
+- **Feature:** new data or a new route, which needs its own approval.
 
-All of them pass AA even at body size.
-
-**Themes (C5):**
-- Dark as today's warm "night ink" (recommended).
-- Or a neutral charcoal (`#E6E3DD` on `#1E1F22`, 12.87:1).
-- A paper grain (≤ 8 KB SVG) in the light theme only, kept only if the specimen shows it is
-  worth it.
-
-**Objective:**
-- **O9:** a token audit. No raw colours; every pair re-computed in both themes; the contrast
-  table regenerated in DESIGN.md.
-
-## 7. Homepage and catalogue
-
-**Objective:**
-- **O11:** empty and sparse states (no items, one, two) at 1920 and 3440 px.
-- **O16:** an image-only work's card states its form in text, for example "Illustrated · 1
-  image", so a work with no opening lines is not mistaken for an empty one.
-
-**Creative:**
-- **C6, homepage.** A magazine cover with a stronger lead, its opening lines visible
-  (recommended); or the index first; or "issue" framing.
-- **C8, catalogue objects.** One collection object (spines on the shelf, the same object
-  enlarged on listings) and one work object for each density.
-- **C17, image-only works in the catalogue:**
-  - **(i)** a typographic treatment only: the title and the text marker (recommended for V1; no
-    data change);
-  - **(ii)** a small thumbnail of the first figure.
-  - **(ii) is a functional change:** the catalogue query would have to return a served copy,
-    never for protected works. It needs its own reviewed plan, so it is not proposed for
-    Phase 7.
-
-## 8. Reading layouts
-
-| Form | Objective | Creative (recommendation) |
-|---|---|---|
-| Poem | D1; verse golden tests unchanged | **C9:** a page frame with a running head, "page N of M" inside a collection, and a custom fleuron at the end (inline SVG) |
-| Story and chapter | — | **C10:** a chapter title page (number in small caps); a drop cap for Latin and a larger first line for Devanagari; contents as a book-style `<details>` drawer. All HTML and CSS |
-| Essay | — | **C11:** quiet side notes in the margin from 90 rem (already built); restyle only |
-| All | **O12:** a print stylesheet (text and verse, no chrome), if wanted | **C7:** a CSS-only progress hairline and a quieter header on reading pages where the browser supports scroll-driven CSS. No JavaScript |
-
-## 9. Illustrated works, figures, captions and translation links (new in revision 2)
-
-**Figures, objective:**
-- **O14, dark theme.** A light image on near-black glares. Proposal: a 1 px rule-coloured frame
-  and a slightly reduced image brightness in dark theme only (`filter: brightness(.92)`, never
-  on manga, never changing the file).
-- **O17, LCP.** The first figure already loads eagerly. Add `fetchpriority="high"` only when it
-  is the first element of the text, which helps image-only works. Measured before and after.
-- **O18, spacing.** Figures follow the vertical rhythm of the text: the same baseline unit as
-  stanza and paragraph gaps, and no orphaned caption at a page break in print.
-
-**Figures, creative (C18):**
-- **Caption style:**
-  - small text below the image, left-aligned with the text (recommended);
-  - or centred, in small caps;
-  - or in the margin on wide screens.
-- **Frame:**
-  - none (light) with the dark-theme frame from O14 (recommended);
-  - or a thin paper mat in both themes;
-  - or a hairline rule above and below.
-- **Image-only work page:**
-  - the title page as for a poem, then the image centred, then the end fleuron (recommended);
-  - or the image first, with the title below as a caption-like plate.
-- **Not proposed:** a "wide" figure breaking out of the 48rem column. Per-figure widths would
-  need a document-model change, which is a feature, not styling. If wanted, it would be planned
-  separately after V1.
-
-**Translation links, objective:**
-- **O15:** set the translation line apart from the interface language switch:
-  - its own small heading or label ("This work in other languages" / "यो रचना अन्य भाषामा", the
-    wording going to the Nepali review);
-  - the partner's language name written in that language;
-  - a style distinct from the header control.
-
-**Translation links, creative (C19):**
-- **Placement:**
-  - a quiet line under the byline (recommended);
-  - or a small "also in" plate after the text, before the reactions;
-  - or both.
-- **Form:**
-  - text links (recommended);
-  - or a typographic "language pair" marker, for example "नेपाली ⇄ English".
-- **Not proposed:** a side-by-side parallel reading view. It is a new feature.
-
-## 10. Manga and PDF
-
-**Objective:**
-- Keep the dark canvas in both themes.
-- Keep the 24 px targets and visible focus on all reader controls.
-- No new JavaScript. The PDF page's TBT (313 ms after pdf.js loads) is a Phase 8 INP topic,
-  not styling.
-
-**Creative (C12):**
-- Restyle the reader chrome (bars, page counter, mode switch) to the chosen identity.
-- A thin paper frame for PDF pages.
-- The protected landing page in the same identity as a book's title page.
-
-## 11. Desktop and mobile responsiveness
-
-**Objective:**
-- The width tests from 360 to 3440 px stay green.
-- 320 px reflow is checked in P7-0.
-- No horizontal scroll except manga spreads, which have an alternative.
-- Touch targets are at least 24 px.
-- Reading pages keep the 48rem measure.
-
-**Creative:**
-- How the home grid and the shelf use width at 1920 and 3440 px (C6, C8).
-- Whether ornaments scale down or drop out at 390 px.
-- The mobile menu's styling (it stays a native `<details>`).
-
-## 12. Technical refinements (objective; no taste involved)
-
-| # | Refinement | Why |
-|---|---|---|
-| O1 | Note back-link as text, not emoji | D1 |
-| O2 | Prose excerpts set as prose | D3 (owner confirms) |
-| O3 | No synthetic Devanagari italic | D2 |
-| O4 | Real Lora italic, only within the font limit | D4, OI-03 |
-| O5 | Metric-adjusted Devanagari fallback | OI-39, less layout shift |
-| O6 | Drop the Latin subset of Noto Serif Devanagari on Nepali work pages | OI-41, about 28 KB |
-| O7 | Font subsetting and axis review | OI-02, room for typography |
-| O8 | Per-script optical balance in mixed titles | Equal visual weight |
-| O9 | Token audit and contrast table | AA proof, DESIGN.md accuracy |
-| O10 | Reduced-motion and focus audit of any motion | WCAG 2.3.3, 2.4.11, 2.4.13 |
-| O11 | Empty and sparse states at wide widths | Pages never look broken |
-| O12 | Print stylesheet for reading pages | Readers print poems (owner may decline) |
-| O13 | P7-0 screenshots as the visual-regression baseline | Proof of no unintended change |
-| O14 | Dark-theme figure frame and brightness | Glare on near-black |
-| O15 | Translation line distinct from the interface language switch | D5 |
-| O16 | Text marker on image-only work cards | Clarity in the catalogue |
-| O17 | `fetchpriority` for a leading figure | LCP of image-only works |
-| O18 | Figure spacing on the text's rhythm; print keeps caption with image | Typographic consistency |
-
-## 13. Creative decisions for the owner
-
-| # | Decision | Recommendation |
-|---|---|---|
-| **C1** | **Direction:** (a) refined library, (b) Nepali letterpress, (c) modern quarterly | **(b)**, built on (a) |
-| C2 | Name and wordmark (the site name is still TBD) | Design the masthead system now; set the wordmark when the name is chosen |
-| C3 | Typography | Keep the three families; evaluate one Devanagari display face with its byte cost |
-| C4 | Accent colour | One accent: sindoor red, indigo or deep green (section 6) |
-| C5 | Dark theme and grain | Warm night ink; grain in light only, if worth it |
-| C6 | Homepage | Magazine cover with a stronger lead; index kept; shelf redesigned |
-| C7 | Header and progress | CSS-only progress hairline and a quieter header on reading pages |
-| C8 | Catalogue objects | One collection object and one work object per density |
-| C9 | Poem page | Running head, "page N of M", custom fleuron |
-| C10 | Story page | Chapter title page, drop cap or larger first line, contents drawer |
-| C11 | Essay page | Restyle the existing side notes |
-| C12 | Manga and PDF | Dark canvas kept; chrome restyled; paper frame for PDFs |
-| C13 | Reactions | Typographic (words with a small mark), Nepali labels pending the wording review |
-| C14 | Reader and admin pages | Reader pages fully styled; admin lightly themed, still dense |
-| C15 | Motion | State-change fades only; page turn optional, shown in the specimen |
-| C16 | Ornament and covers | Fleurons and typographic covers (also for social images); no stock imagery |
-| C17 | Image-only works in the catalogue | Typographic treatment only (no thumbnail, no data change) |
-| C18 | Figures: caption, frame, image-only page | Caption below, left-aligned; dark-theme frame only; title page, then the image, then the fleuron |
-| C19 | Translation links: placement and form | A labelled line under the byline; text links |
-| C20 | Specimen review mode | Screenshots from CI (recommended, no local browser), or a dev-only route the owner opens locally |
-
-## 14. Milestones and acceptance criteria
-
-| Milestone | Content | Owner | Live change |
+| Page | Reference | Existing support | Impact |
 |---|---|---|---|
-| **P7-0** Baseline | CI screenshots: both themes and languages; 320, 390, 1280, 1920 and 3440 px; manga (both modes); PDF; protected landing; account; admin; **a figure, an image-only work, a translation link**. Byte and timing measurements per template | Results reported | None (test-only) |
-| **P7-1** Specimens | Development and CI-only specimen route (`noindex`, excluded from production builds): directions (a), (b) and (c); both themes and scripts; placeholder text and the fabricated placeholder image; byte costs; contrast tables | **Decide C1–C20** | None |
-| P7-2 Foundations | Tokens, typography (O3–O8), objective fixes (O1, O2, O9) | Screenshot review in the PR | Global |
-| P7-3 Navigation, home, catalogue | Header, footer, masthead, home, listings, collections and series, search, empty states, O11, O16 | Screenshot review | Browsing pages |
-| P7-4 Reading | Poem, story, chapter, essay; ornaments; running heads; drop caps; contents; **figures (O14, O17, O18, C18)**; **translation line (O15, C19)**; print (O12) | Screenshot review; **owner previews their own works privately** | Reading pages |
-| P7-5 Manga and PDF | Reader chrome, PDF frame, protected landing | Screenshot review | Manga and PDF |
-| P7-6 Reader and admin | Sign-in, account, reactions and comments (C13), admin theme (C14) | Screenshot review | Account and admin |
-| P7-7 Motion and details | Fades, optional page turn, grain, typographic covers and social images | Screenshot review | Small |
-| P7-8 Acceptance | Full screenshot set against P7-0; all gates; DESIGN.md "Approved" with the final tokens | **Artistic approval** | — |
+| Header and footer | Approved | Header, nav, language and theme switches exist. Avatar in the header: profile images exist | CSS/markup. Avatar in the header and beside comments: logic, reusing the existing derived avatar |
+| Footer links About/Contact/Privacy/Terms | Approved layout | **No such routes** | **Feature or owner text.** Not linked until pages exist; the specimen shows them as unlinked text |
+| Home | Reviewed | Recent works, form contents, shelf | CSS/markup, plus **favourites = feature** (manual curation needs storage). Without approval the section is hidden |
+| Poetry, Stories, Writings, Manga catalogues: one latest work, then the rest | Latest rule approved | Catalogue queries exist (`catalogue_works`) | Logic: split the first item, no duplication. Empty sections hidden |
+| "Explore all collections" | — | **No collections index route** (only `/collections/[slug]`) | **Feature** if wanted; otherwise the link is omitted |
+| Poem, essay or writing, standalone story | Approved / reviewed | Reading pages, figures, notes, translation links | CSS/markup; the ending order changes (logic) |
+| Chaptered story landing and chapters | Approved (chapter) | Chapters, local resume (`RememberChapter`), prev/next | CSS/markup. Sidebar on desktop, disclosure on mobile |
+| **Engagement only after a *completed* chaptered work** | Approved | **No completion status exists** (no column; "latest chapter" is not "final") | **Feature (D5).** Until decided, chaptered works keep engagement where it is today, and the plan never labels a work complete |
+| Continue reading (two other works of the same form) | Approved direction | Catalogue data exists | Logic: up to two eligible works, hidden if none; never "unread" claims |
+| Collection or series page | Explicitly approved | Collection page, owner order | CSS/markup. Total read time: logic (sum of known times) |
+| Manga catalogue, landing, reader | Reviewed | All exist, with modes, RTL, zoom, fullscreen, resume | CSS/markup for the chrome. **No change to reader functions or artwork.** Final-chapter ending needs D5 |
+| PDF | Delegated | Lazy pdf.js, download permission, ranges | CSS/markup for the controls only |
+| Search | Explicitly approved | Metadata search on `q` only | **Form filters (All/Poetry/…/Collections) = logic** (new parameter, same engine). Tips and browse cards: markup. No logging change |
+| Protected work | Reviewed | Landing, key form, grants | CSS/markup; the security flow is unchanged |
+| Sign-in, sign-up, reset | Reviewed | All exist | CSS/markup; validation unchanged |
+| Email correction ("use a different email") | Approved | Generic confirmation exists | **Logic (D7):** a client-side return to the form with the email kept; resend only through existing auth support |
+| Reader account | Reviewed (avatar approved) | Profile, preferences, protected works, security, privacy all exist | CSS/markup; sections reorganised, no new controls |
+| Reactions | Approved | Enum `loved, heartbreaking, thought_provoking, beautiful, emotional` | Mapping to ❤️ 💔 🤔 ✨ 🥹 matches the enum's order. **Owner verifies (D4).** Ids and data unchanged |
+| Not found and errors | Delegated | Localised 404 | CSS/markup; true 404 kept |
+| Author Studio | Paused | — | Nothing in Phase 7 until the reader work is accepted |
 
-**Every milestone keeps, checked in CI:**
-- axe clean in both themes and languages;
-- the width tests from 360 to 3440 px;
-- the verse golden tests;
-- JavaScript ≤ 160 KB, fonts ≤ 205/230 KB, LCP ≤ 2.5 s and CLS ≤ 0.1;
-- the protected-work, media-privacy (originals never served), translation, privacy, analytics
-  and search suites;
-- unit coverage ≥ 80% lines;
-- no new dependencies.
+### Discrepancies resolved as the pack's README instructs
 
-Firefox finding 7 stays open and is reported as it is.
+- The earlier story-landing mockup puts engagement above the end. The later rule applies:
+  engagement only after completed works.
+- The earlier poetry catalogue has no separate latest work. The later rule applies: one latest
+  work per form, not repeated below.
+- "Both" as a work language in the new-work mockup is **not** adopted. The per-work language
+  and the manual translation links stay.
+- Mockup works, statistics and dates are illustrative. The specimens use their own fabricated
+  placeholders.
+- The handwritten smiley and signature in the references belong to the owner. **No mark is
+  drawn or reconstructed:** the specimens show a dashed placeholder ring. The final name and
+  mark are owner decisions (D2).
 
-**Each milestone's PR shows:**
-- before and after screenshots;
-- the byte and timing table;
-- the contrast table for any new colour.
+## 6. Figures, image-only works and translation links (C17–C19, now in the chosen style)
 
-## 15. Accessibility, security and performance constraints (summary)
+- **Figures:**
+  - in the reading column;
+  - caption below in the sans, muted, left-aligned;
+  - no frame in either theme;
+  - artwork colours unchanged.
+- **O14 dark-theme treatment:** the system sheet shows the same artwork unchanged, at 92%
+  brightness and with a 1 px rule frame. **Nothing is applied to real artwork until the owner
+  chooses (D6).**
+- **Image-only works:**
+  - the title block, then the image, then the shared ending;
+  - in catalogues the meta says "Illustrated · 1 image" (O16);
+  - no thumbnail, so there is no data change (C17).
+- **Translation line (O15):**
+  - a quiet sans line under the byline: "This work in another language:", then a language tag,
+    then the title in its own `lang`;
+  - it is styled unlike the header's interface-language switch (`ने/EN`).
+
+## 7. Accessibility, security, performance (unchanged constraints)
 
 - **Accessibility:**
-  - WCAG 2.2 AA in both themes;
-  - alt text unchanged, and decorative images stay empty;
-  - captions are real `<figcaption>`;
-  - no information by colour alone;
-  - 24 px targets, visible focus, 320 px reflow, reduced motion.
-- **Security:**
+  - WCAG 2.2 AA in both themes and both languages;
+  - 24 px minimum targets (44 px used for main controls);
+  - visible focus (scarlet-text outline);
+  - 320 px reflow;
+  - reduced motion;
+  - emoji reactions carry accessible names and counts;
+  - identity is never conveyed by colour alone.
+- **Security and privacy:**
   - CSP unchanged;
   - no external assets;
   - no `dangerouslySetInnerHTML`;
-  - ornaments as inline SVG components;
-  - no new inline script.
-- **Privacy:**
-  - no change to what is served, cached or recorded;
-  - protected works expose nothing new;
-  - originals never shown.
+  - protected works expose only public catalogue metadata;
+  - originals never served;
+  - no new tracking ("unread" is claimed only from existing local progress).
 - **Performance:**
-  - zero new client JavaScript on reading pages;
-  - fonts only within the limits, paid for by O6 and O7;
-  - every milestone measured.
+  - zero new client JavaScript on reading pages (1 KB of headroom);
+  - mobile menu, chapter list and search tips are native `<details>`;
+  - fonts within the V1 limits;
+  - LCP ≤ 2.5 s and CLS ≤ 0.1.
+- **Content fidelity:**
+  - verse spacing, indentation, authored line breaks and blank paragraphs preserved;
+  - no ornament inserted inside literary content.
 
-## 16. Risks
+## 8. O2 and O12 (approved in principle), O14 (demonstrated)
 
-- **JavaScript headroom of 1 KB on work pages.** Everything must be CSS or HTML.
-- **Font budget.** A new face is affordable only through O6 and O7; costs are shown beside each
-  option.
-- **Taste drift.** Before and after screenshots at every PR; the owner can stop or redirect.
-- **Placeholders hide real texture.** The owner judges P7-4 with their own works, privately.
-  Claude never reads them.
-- **Laptop limits.** Screenshots and measurements run in CI; no local browsers.
-- **Progressive CSS features** (scroll-driven effects, view transitions). Unsupported browsers
-  get today's behaviour, never a broken page.
+- **O2:** prose excerpts are set as prose, without the verse hanging indent.
+- **O12, print:**
+  - a print stylesheet for **readable** pages only: text and verse, no navigation or engagement;
+  - protected text prints only for a reader who has already unlocked it, exactly as it shows on
+    screen;
+  - PDFs keep their separate download permission.
+  - **Limits of browser printing:**
+    - a website cannot prevent printing, screenshots or "save as PDF" of what it displays;
+    - a print stylesheet is styling, not protection, and is never presented as access control;
+    - browsers also differ in margins, headers and footers, and page breaks.
+- **O14:** see section 6. The owner chooses unchanged (the reference's "preserve original
+  artwork colours"), dimmed or framed.
 
-## 17. Decisions requested now
+## 9. Objective refinements O1–O18
 
-1. Approve this **process and the milestones**, P7-0 to P7-8.
-2. Allow **P7-0 (baseline screenshots, test-only) and P7-1 (dev-only specimen route)** to start.
-   Neither changes the live site; both use fabricated content only.
-3. Approve the **objective refinements O1–O18** for implementation within P7-2 to P7-4 once the
-   direction is chosen. Confirm O2 (prose excerpts), O12 (print) and O14 (dark-theme figure
-   brightness).
-4. Optionally, an early preference on **C1** (a, b or c) and **C4** (accent), to focus the
-   specimens.
+| # | Refinement | Purpose and benefit | Risk | Acceptance evidence |
+|---|---|---|---|---|
+| O1 | Note back-link as text, not emoji | Consistent glyph on all systems | None | Renderer unit test; screenshot |
+| O2 | Prose excerpts as prose | Correct form; no verse indent on prose | Must not touch verse | Golden verse tests unchanged; card screenshot |
+| O3 | No synthetic Devanagari italic | Correct Devanagari | None | `font-synthesis` in CSS; screenshot of Nepali labels |
+| O4 | True italic (Gelasio or Lora italic) | Option C italic is real | Font bytes | Byte table within limits |
+| O5 | Metric-adjusted Devanagari fallback | Less layout shift | Small | CLS ≤ 0.1 on Nepali pages |
+| O6 | No Latin subset of Noto Serif Devanagari on Nepali work pages | About 28 KB back | Shaping of ASCII inside Nepali | Nepali work page fonts ≤ 205 KB; fidelity tests |
+| O7 | Subsetting and axis review | Room in the font budget | Missing glyphs | Glyph-coverage check on fixtures |
+| O8 | Optical balance of Devanagari beside Latin | Equal weight in mixed titles | Taste | Specimen screenshots |
+| O9 | Token audit and contrast table | AA proven in both themes | None | Section 3 table regenerated in DESIGN.md |
+| O10 | Reduced motion and focus audit | WCAG 2.3.3, 2.4.11, 2.4.13 | None | axe; keyboard walk-through |
+| O11 | Empty and sparse states | Pages never look broken | None | P7-0 empty captures; hidden empty sections |
+| O12 | Print stylesheet | Printable reading pages | Must not imply protection | Print-emulation screenshot |
+| O13 | P7-0 screenshots as the regression baseline | Proof of intended change only | Artifact retention | design-review run per milestone |
+| O14 | Dark-theme artwork treatment (owner's choice) | Glare control or fidelity | Altering artwork | Owner choice recorded; screenshots |
+| O15 | Translation line distinct from the language switch | No confusion between work and interface language | None | Screenshot; axe |
+| O16 | "Illustrated · 1 image" on image-only cards | Clarity | None | Catalogue screenshot |
+| O17 | `fetchpriority` for a leading figure | LCP of image-only works | None | Lab LCP before and after |
+| O18 | Figure spacing on the text rhythm; captions kept with images in print | Consistency | None | Screenshots |
 
-The outstanding release gates are unchanged (CLAUDE.md; ROADMAP Phase 8;
-`docs/status/2026-12-13-phase-0-6-completion-audit.md`, "Official closure").
+## 9a. Owner's artistic decisions (2026-12-16)
+
+The owner **approved the established literary design direction, subject to final technical
+verification.** Formal P7-0/P7-1 acceptance and P7-2 authorisation remain pending.
+
+| # | Decision |
+|---|---|
+| D1 | **Gelasio** for English. **Noto Serif Devanagari** is kept for Nepali |
+| D2 | **Open.** The temporary branding (placeholder ring, "Untitled") stays until the owner supplies the original artwork and the final name |
+| D3, D5, D9, D10 | **Desired features**, to be assessed and planned (`phase-7-feature-proposals.md`). No migration and no production feature is authorised |
+| D4 | The five reaction emoji are kept: ❤️ 💔 🤔 ✨ 🥹 |
+| D6 | Original artwork is unchanged in both themes |
+| D7 | The email-correction experience is approved, subject to the existing authentication safeguards: the anti-enumeration message and rate limits stay unchanged |
+| D8 | **Desired**, but the informational content and new routes need approval. No invented legal text and no dead links: the items stay unlinked until then |
+| D11 | Subject to the final bilingual wording review |
+| D12 | **Option B:** English prose 21 px on desktop and 18 px on phones; prose measure 40 rem on desktop. The Nepali optical-size adjustment is kept (22 px desktop, 19 px phones) |
+| Scales | The **compact browsing scale** is approved. **Work titles** start at 44 px on desktop and 30 px on phones. Verse keeps its wider column, authored whitespace, line breaks and Unicode text exactly |
+| Colour | Signature scarlet **#FF0018** and the accessible interface variants (#C8001A light, #FF5A66 dark; scarlet never for body-size text on paper) are approved |
+| Structure | The approved navigation, the four literary category icons and the Option C footer are kept |
+
+**Minor refinements at professional discretion.** These are applied inside the relevant
+implementation milestones, not in another specimen iteration, and never change the direction or
+any literary content:
+- fewer redundant tracked-capital labels;
+- less repetitive dotted metadata;
+- the scarlet vertical bar mainly for the home favourites;
+- a visually quieter translation line that keeps its accessible name and meaning;
+- consistent typography, spacing and alignment on desktop and phones.
+
+## 9b. Formal acceptance and authorisation (owner, 2026-12-16)
+
+- **P7-0 and P7-1 formally accepted** on the verified results of ae2a67b (design review
+  49719037762, CI 49719046431, Admin auth 49719046496). The direction, typography, palette,
+  navigation, layouts, the reference-alignment corrections and the CI efficiency changes are
+  accepted.
+- **No further exploratory design round.** The design pack, the specimens and the recorded owner
+  decisions are the authoritative visual foundation.
+- **P7-2 authorised.** P7-3 onwards needs the next authorisation.
+- **P7-2 accepted (owner, 2026-12-16)** on code f6f20f7 and report 4107a18. **P7-3 authorised**:
+  - desktop header: mark; Poetry, Stories, Writings, Manga; Search; ने/EN; theme; account or
+    the signed-in reader's avatar;
+  - mobile header: mark, then Search, menu, language, theme and account as icons;
+  - Option C footer: mark, tagline, Explore links, copyright. No dead links and no invented
+    legal pages (D8); Collections after D9;
+  - shared cards: work, cover/artwork and collection cards; form indicators; short dates;
+    reading time; protected-work locks.
+
+  No new dependency, migration or paid service. Firefox finding 7, the manga sandbox finding,
+  the documented skips and every pre-launch gate stay open.
+- **P7-3 accepted (owner, 2026-12-16)** on code f67f0cc and report 6ebba96. **P7-4
+  authorised**:
+  - home: introduction, the four newest works, the author's favourites (D3), browse by form,
+    collection cards linking to a new Collections & Series index;
+  - catalogues: compact heading, one latest-published feature, responsive listings, the form's
+    collections, useful empty states; manga stays artwork-led;
+  - the Collections & Series index (D9) and the search page with filters (D10);
+  - real cover images on cards, by the minimum secure change;
+  - D3 favourites: migration prepared and tested; the hosted migration needs separate approval,
+    reviewed SQL, security verification and a verified Backup.
+
+  The header, Option C footer, shared cards and foundations are preserved; Nepali stays the
+  default. D5 stays in P7-5. Not P7-5, no merge, no deployment without further authorisation.
+- **P7-4 final acceptance preparation (owner, 2026-12-17):**
+  - Firefox: option 1 accepted provisionally. The P7-4 observations are recorded under finding 7;
+    the root cause is not claimed; further investigation in Phase 8 with the released-Firefox
+    manual check; Firefox CI stays enabled.
+  - **Recently published page** (`/ne/latest`, `/en/latest`), the home page's "View all": every
+    listed work, newest first; filters All, Poetry, Stories, Writings, Manga; shared tiles and
+    real covers; protected works show only their catalogue fields; metadata and sitemap; no
+    migration, no dependency; search stays separate.
+  - Accepted decisions: search's two filter rows; empty collections hidden from browsing (still
+    found by search); covers through the access-checked media lookup.
+  - Migration 17: security review only; not applied.
+  - CI retention (e8f3dc9): design screenshots are kept 2 days and skipped above 300 MB of
+    artifacts; accepted evidence is saved outside the repository.
+  - **Author Studio editor `target-size` (corrected 2026-12-17):** first seen in the efa2008
+    design review and carried to P7-7. It then failed Admin auth 49814449302 (Chromium,
+    `editor.spec.ts:100`), so the owner authorised one small fix:
+    - Save was covered by the sticky toolbar when the scroll position restored after a reload
+      put the toolbar in the window's bottom ~65 px band;
+    - fixed by giving the status bar its own sticky box below the toolbar, with a focused check
+      (P7-4 report, section 6.3).
+  - **Carried to P7-7:** the mirror-image band at the end of a chaptered work's editor, where
+    the toolbar stuck at the top meets the status bar.
+- **P7-4 accepted (owner, 2026-12-17)** on code 49a96db and report f2654e7. Firefox finding 7
+  stays open, not passed; migration 17 stays unapplied (Backup 49803667549 may serve as its
+  pre-migration Backup only if nothing changes on the dev project first).
+- **P7-5 and selected reader-facing items authorised (owner, 2026-12-17).** Goal: readers start
+  quickly, stay in the text and always know what to read next. Author Studio redesign is
+  excluded, except the small D5 control. Three batches; each stops for the owner's review.
+
+  | Batch | Items |
+  |---|---|
+  | A: reading pages | 1. Title opening, quiet reading area, small closing mark (verse untouched). 2. Read Next after the ending, before reactions and comments: next chapter, next work in the series or collection, up to two others of the same form; never drafts, unpublished or Trash; protected works catalogue-only; never "unread". 3. Intermediate chapters: navigation only. 4. D4 reactions: ❤️ loved, 💔 heartbreaking, 🤔 thought-provoking, ✨ beautiful, 🥹 emotional, with counts and accessible names; ids and data unchanged. 5. Compact comments; the guest prompt only when a guest tries to react or comment. 6. Translation links, distinct from the site language switch. 7. Day-month-year Nepali dates on every reader page. 8. D5 completion (ongoing, complete, not set): migration, pgTAP and security review prepared separately, with a minimal admin control; not applied; until applied, today's ending placement and no label; pages work before and after |
+  | B: browsing pages | 9. Poetry list openings (one or two authored lines; never protected text). 10. Series and collection pages: cover, the author's description, numbered order, Start reading. 11. Cards: real covers; no title shown twice. 12. Phone search filters: one sideways-scrolling row per group, keyboard and screen-reader usable, a visible hint |
+  | C: manga, PDF, About | 13. Manga and PDF: page first, compact controls, every function kept; disclosures on narrow screens; a PDF cover never pushes the reader far down. 14. About at `/ne/about` and `/en/about`: labelled placeholders only, noindex and out of the sitemap |
+
+  **Scope comparison (specimens, D1–D12, `docs/design` including
+  `Open_Decisions_2026-12-17.md`):**
+  - **Agrees with the newest owner decisions:** the ending order (text, closing mark, Read Next,
+    reactions, comments, Explore and Search) intentionally replaces the specimens' order, which
+    put reactions and comments before "Continue reading". D4 is the reaction emoji only; the
+    closing mark is separate. The Batch B and C items are all listed there.
+  - **D12 kept:** work titles stay 44 px desktop and 30 px phones; prose stays 21/18 px (Nepali
+    22/19) on a 40 rem measure. The "more generous title opening" is spacing, order and the
+    accent rule, not larger type.
+  - **Today's placement (before D5 is applied):** reactions and comments are on the work page;
+    chapter pages already have reading navigation only, so item 3 needs no move.
+  - **D8:** the About route (Batch C) is a labelled placeholder, noindex and out of the sitemap;
+    the footer item stays unlinked until the owner's text exists.
+  - **Read Next** reuses the cached catalogue and the existing collection neighbours; no
+    reading-history tracking and no "unread" claims (master reference).
+  - **No dependency is needed** for any item.
+  - **Decision for the owner (not built):** after D5 is applied, where engagement goes on an
+    *ongoing* or *not set* chaptered work. The master reference says "no engagement on the
+    manga landing"; the owner's rule keeps today's placement (the work page). Until the owner
+    decides, Batch A keeps today's placement for anything not marked complete, so no reactions
+    or comments become unreachable.
+- **P7-5 Batch A done for review (2026-12-17):** PR #18 (draft, `design/p7-5-reading`), code
+  9b30b95; report `docs/status/2026-12-17-phase-7-p7-5-batch-a-report.md`. Migration 18 (D5)
+  prepared, pgTAP 180, security review `docs/security/migration-18-review.md`; not applied.
+  Required checks green except Firefox (finding 7 at C2, and a new flaky Firefox crash in
+  the E2E job). A cosmetic fix (fed3994) waits for the next push. Batches B and C wait for the
+  owner's approval.
+- **Owner's Batch A review (2026-12-17): Batch A pending final acceptance; limited corrections
+  authorised.** Decisions:
+  - **D5 placement confirmed:** a complete chaptered work has its ending, Read next, reactions
+    and comments on the final chapter; ongoing or not set keeps them on the work's page;
+    intermediate chapters carry navigation only; standalone works keep their ending; never
+    two engagement sections for one work; behaviour before the migration unchanged.
+  - **Comments:** the guest field and the readers' form go above the comments. Order:
+    literary ending, closing mark, Read next, reactions, write a comment, the comments. The
+    guest prompt stays interaction-based.
+  - **Dates:** "16 Dec 2026" and "१६ डिसेम्बर २०२६" on every reader-facing surface.
+  - **Read next:** each work offered once when it is in several series or collections (each
+    keeps its link to all its works); series and collection names keep the author's letter
+    case, never capitals.
+  - **Screenshots:** the existing design-review-batch upload (about 4 MB, kept 2 days, same
+    300 MB check) is approved for the corrected pages; no other upload. Evidence is saved in
+    the Batch A review folder on the owner's laptop.
+  - **Baseline:** between 3dc40d4 and the accepted 49a96db only the Author Studio editor
+    changed (`src/features/editor/LiteraryEditor.tsx`; verified with `git diff --stat`), so
+    the existing "before" screenshots stand.
+  - **Performance:** exact bytes measured in GitHub Actions (or one local build at a time),
+    never by raising a limit.
+  - **Firefox:** finding 7 stays open; the admin sign-in scan crash is tracked separately
+    (`docs/security/phase-5-review.md`, finding 11).
+- **P7-5 Batch A accepted by the owner (2026-12-17)** (code dd1e92f, report 1d73f69). Firefox
+  findings 7 and 11 stay open, not passed; both are investigated in Phase 8 (option a).
+  Migrations 17 and 18 stay unapplied; the Nepali wording stays pending the owner's review.
+- **Batch B authorised (2026-12-17); Batch C not.** Reuse P7-4 and change only what is
+  missing:
+  1. poetry list: one or two authored lines (the excerpt's, else the first stanza's), exactly
+     as written; never protected text;
+  2. series and collection pages: cover, description, numbered order, Start reading; empty
+     parts hidden;
+  3. cards: real covers, no title shown twice;
+  4. search on phones: one sideways row per filter group, with a hint; the selected filter
+     always in view.
+
+  No script on work or chapter pages; exact bytes compared with Batch A.
+  - **Storage:** artifact 17005754911 (design-review, 3dc40d4) deleted with the owner's
+    approval, after its ID, name, commit and SHA-256 (953e639d…de1d, equal to the evidence
+    zip) were confirmed. No other artifact was deleted.
+- **Owner's Batch B decisions (2026-12-17):**
+  - **Collection covers: option (c).** Collections keep the designed typographic covers for
+    now. Showing an author-chosen collection cover needs a narrow database function and a
+    cover picker in the collection editor (option a). This is recorded as a later idea, not
+    authorised.
+  - **Protected poems in the poetry list:** show the author's public description when one was
+    written; never any of the poem.
+  - Batch B is not accepted yet; Batch C is not authorised.
+- **P7-5 Batch B accepted by the owner (2026-12-17)** (code 51884bf, tests c95ae02, report
+  bb1c959). Firefox findings 7 and 11 stay open for Phase 8; migrations 17 and 18 stay
+  unapplied.
+- **One small change before Batch C (owner, 2026-12-17):**
+  1. **New ending order** (replaces Batch A's), on poems and other single works, the main page
+     of chaptered stories and a completed story's final chapter:
+     1. the text or chapter list, with the closing mark where it exists now;
+     2. reactions;
+     3. comments;
+     4. Read next (next and previous, and "All works in …");
+     5. more of the same form;
+     6. all of this form, and Search all works.
+
+     The chapter placement (D5) and chapter navigation are unchanged.
+  2. **Comments:**
+     - the writing box first, then the comments, newest first;
+     - the newest 3 with their replies, and the rest behind "Show all comments" with the
+       total, hidden at 3 or fewer;
+     - replies under their comment, oldest first;
+     - native HTML where possible;
+     - a reader's own new comment, reply or edit shown at once;
+     - load the newest comments, not the oldest 300, without losing a visible reply's parent.
+  3. **Limits:** work pages keep their JavaScript limit (about 532 B left); if it does not fit,
+     stop and give options. No migration, dependency, or moderation, sign-in or
+     protected-work change.
+  4. **Done for review (2026-12-17):** code 17e3525, final head 88bc36f; report
+     `docs/status/2026-12-17-phase-7-p7-5-ending-comments-report.md`.
+  5. **Accepted by the owner (2026-12-17)** (code 17e3525, final commit 88bc36f, report
+     d1a8544). Firefox findings 7 and 11 and OI-28 stay open; migrations 17 and 18 stay
+     unapplied. Owner's decisions:
+     - **Pictures:** nothing deleted and no separate rerun; the ending and comments pages are
+       included in Batch C's design review and saved on the owner's laptop.
+     - **"Show all comments"** keeps its label when open.
+     - **Nepali strings** `Comments.showAll` and `Comments.olderNotShown` may be used now; they
+       stay on the list for the owner's final wording review.
+     - **OI-28:** the smallest test change only. Save requests are blocked for the whole browser
+       context from the moment it goes offline and unblocked before the reopened tab must save;
+       the check itself is kept; the editor is not changed.
+- **P7-5 Batch C authorised (owner, 2026-12-17; items 13 and 14):**
+  - **Manga and PDF readers:** the page comes first; compact controls, the secondary ones behind
+    a disclosure on narrow screens. Every function is kept: page, direction, layout, zoom,
+    theme, keyboard, swipe, saved place, alt text, and PDF download only where the owner allows
+    it. A cover must not push a PDF reader far down the page. The known dark-theme speech
+    bubble finding is checked and fixed only if the artwork is not changed; otherwise options.
+    Protected-work rules, the manga sandbox and private originals are unchanged; pdf.js stays
+    out of first-load files.
+  - **About:** `/ne/about` and `/en/about` with clearly labelled placeholders only (no
+    biography); noindex, not in the sitemap, not linked from the footer until the owner
+    provides the text.
+  - **Limits:** no migration, dependency, raised limit, Author Studio redesign, merge,
+    deployment or deletion; no script added to text work or chapter pages; interaction polish
+    comes later.
+  - **Tests:** compare with the current pages first and change only what is needed; phone and
+    desktop, both languages and themes, keyboard, touch, 320 px and accessibility; format,
+    lint, typecheck, unit and targeted browser checks before the push. One push, with the held
+    report commit, once older artifacts have expired and storage allows the pictures (after
+    2026-12-18 00:36 UTC). Exact JavaScript bytes and before/after pictures in the report, then
+    stop for the owner's review.
+  - **Manga reader fixes before the push (owner, 2026-12-17; replaces any earlier manga-fix
+    message), found with imported HTML pages 1,200–1,600 px tall in a 487 px window:**
+    - side arrows reachable along the whole page at every zoom, never covering the artwork;
+      Previous/Next page buttons after the page in reading order, the next chapter on the last
+      page;
+    - every page turn shows the top of the new page with the counter; no jump on opening or
+      when settings change;
+    - Light, Dark and As the device correct whatever the site's theme; the artwork keeps its
+      colours;
+    - zoom scales the whole page evenly without reflow, keeping the place in view: 50%, 75%,
+      100% and the larger steps; the percentage button returns to 100%; the same steps for
+      buttons, keys, pinch, image and PDF pages; centred when smaller, reachable when larger.
+  - **Final reader changes (owner, 2026-12-17):**
+    - **Full screen:** real full screen as it is; where it is missing, refused or has not started
+      within a short time, the reader fills the browser window (page behind not scrolling). The
+      same button and Escape close it; page, zoom, theme, place, focus and screen-reader
+      behaviour kept; never both when real full screen starts late.
+    - **Where a chapter opens:** Previous/Next chapter links and the way on after the last page
+      open a manga chapter at page 1; a finished chapter opens at page 1 from the chapter list;
+      an unfinished one keeps its place (chapter list, Continue reading, refresh); a direct page
+      link still works; text chapters unchanged, no script.
+    - **The owner's artwork:** the cut "J"/"j" letters and the grey band around the page number
+      are taken to be in the original file and stay as they are; no check and no fix.
+    - Left to right stays the default for new and existing works unless the owner sets a work
+      otherwise; saved works unchanged.
+  - **Independent review concerns A–F (owner's reconciliation message, 2026-12-17, section 4):**
+    checked within Batch C. A (late full-screen answer), B (clean-up on leaving), C (scroll
+    layout jumps) and E (tall PDF covers) were genuine and are fixed with tests; D (finished
+    chapter rule) explained, unchanged, for the owner; F (PDF blocking time) open.
+  - **Batch C done for review (2026-12-18):** head 39cd2b1; report
+    `docs/status/2026-12-18-phase-7-p7-5-batch-c-report.md`.
+  - **Batch C accepted by the owner (2026-12-18)** within its authorised scope (code 39cd2b1,
+    report 7f84aa6). Decisions:
+    - **Concern D (P7-6 item):** the completion rule stays as it is for now. In P7-6, propose
+      (before implementing) completion on unusually tall final manga pages: when the whole final
+      page fits on screen, showing it may count; when it is taller than the screen, consider
+      requiring its bottom to be visible; leaving halfway keeps the chapter unfinished; review the
+      two-page and scroll layouts; keep direct links, Continue reading, refresh and saved
+      settings; review the effect on estimated-read analytics. No change to the rule or to
+      analytics now.
+    - **Part-list test race:** the smallest test-only fix (wait for the stored order; the same
+      assertion and order) goes with the next authorised code push; no push of its own; no change
+      to the editor, administration, publishing or database.
+    - **Temporary branch** `diag/p75-batch-c-249fffb`: kept for a later housekeeping review.
+    - **Open:** Firefox findings 7 and 11, OI-28, concern F, physical-device checks,
+      screen-reader listening, hosted verification and the other release gates. Migrations 17
+      and 18 unapplied.
+  - **Next (owner, 2026-12-18):** the master reconciliation, a documentation and planning
+    milestone (the owner's private 26-section brief, kept locally), after the owner's
+    additional reader-facing audit and phase-by-phase planning instructions. No interaction-polish
+    implementation before it is done and the next phase is approved.
+  - **P7-5 D master reconciliation done for review (2026-12-18):**
+    `docs/plans/master-project-checklist.md` is now the authoritative record of the remaining
+    work (working roadmap P7-5 E to P7-8 B, register IDs, owner decisions OD-06 to OD-22).
+    Confirmed by code inspection: AUTH-01 (registration ignores the return address) and AUTH-03
+    (D7 wrong-email correction missing). Next proposed: P7-5 E interaction polish.
+  - **P7-5 D accepted by the owner 2026-12-18**, with documentation clarifications (checklist
+    status consistency; the private brief kept on the owner's laptop and never published). The
+    owner approved scheduling AUTH-01 and AUTH-03 together at the start of P7-6 B (P7-7 A
+    verifies). **P7-5 E proposed** (`docs/plans/p7-5-e-interaction-polish-proposal.md`), awaiting
+    approval with decisions OD-06 (link hover) and OD-13 (search introduction).
+  - **P7-5 E approved 2026-12-18**; E1 done for review (9d9d720).
+  - **E1 accepted by the owner 2026-12-18, conditionally; conditions met:**
+    - the review's hover findings fixed (1c869e4): account links, the 404 link, one mark on the
+      current header link;
+    - OI-S3 reproduced and settled as a check-timing race with a test-only fix (2675ce6);
+    - the missing evidence records added;
+    - E1 report section 10.
+  - **E2 authorised** in the same message (the returning header on the listing pages only).
+  - **E2 JavaScript exception (owner, 2026-12-18), for E2 only.**
+    - **What is allowed:** every non-listing page, reading pages included, may download about
+      273 B more, the loader that the prefetched listing-page chunks now carry.
+    - **Conditions:**
+      - header prefetching is kept;
+      - the behaviour is never downloaded or run on excluded pages, client-side navigation
+        included;
+      - those pages' own scripts stay byte-identical, with no added listeners or observers;
+      - limits unchanged, measured by the same method;
+      - CI breaks the total down on real work and chapter pages;
+      - stop if the increase is materially larger.
+    - **Not a precedent:** the remaining headroom is a constraint for E3 planning, which must
+      show how the phone menu and the search panel stay within the existing limits. The
+      exception authorises no further increase.
+    - E3 is not started.
+  - **E2 accepted by the owner 2026-12-18** (corrective push 8c6a405, corrections report
+    05a532d; K1, K2 and the closure of OI-S3 accepted). The Windows WebKit keyboard discrepancy
+    (returning-header test 11–12 fails under local Windows WebKit, passes in CI's WebKit) stays
+    documented for targeted verification in E3.
+  - **E3 authorised in full (owner, 2026-12-18)**, with the header decision below. Measured E2
+    figures are the E3 baseline: work 164,085 B, chapter 164,066 B, listing 161,711 B (limit
+    164,351 B; headroom 266/285 B). The 273 B exception was E2's only; no added script on text
+    reading pages. Efficient workflow from now on: compatible features together, one
+    consolidated report, representative pictures only.
+  - **Header decision (owner, 2026-12-18, supersedes every earlier phone-header rearrangement):**
+    the existing header stays exactly as built in P7-3. Phone order: **Logo · Search icon · Menu icon
+    · ने / EN · Theme icon · Account icon**, all directly in the header; desktop keeps its accepted
+    layout (the compact search pill is the one approved change). The theme and account controls are
+    **never** moved into or duplicated in the menu; the header is never rearranged to match an
+    earlier mockup. Only spacing adjustments that prevent clipping, overlap or accessibility problems
+    are allowed.
+  - **Desktop search decision update (owner, 2026-12-18, during E3; supersedes the search panel of
+    SEARCH-08):** no popover. The desktop Search pill and the phone's search icon behave the same:
+    both open the search page directly. The redesigned search page, its filters, results, recent
+    works and active states are kept; only the popover implementation is removed.
+- **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
+  `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
+  milestones. Applying a migration to the hosted database needs separate owner approval,
+  reviewed SQL, security verification and a verified Backup.
+- **Author Studio is restored to the implementation scope (P7-7):**
+  - dashboard, works management, editor, distraction-free writing, media, collections,
+    comments, and the presentation of analytics;
+  - all existing functionality and the draft-safety guarantees are preserved;
+  - reader-facing work keeps priority.
+- **Not affected by this acceptance:**
+  - Firefox finding 7, the intermittent manga sandbox finding and every pre-launch gate stay
+    open;
+  - this is not production release approval;
+  - temporary branding stays until the owner supplies the logo, the signature and the name.
+
+## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
+
+**Recommendations come first.** The impact column uses the same terms as section 5:
+**CSS** (styling only), **logic** (app behaviour, no database change), **feature** (new data,
+route or migration, which needs its own plan and approval).
+
+| # | Decision | Options (recommendation first) | Implementation implications |
+|---|---|---|---|
+| D1 | English typeface | **Gelasio** · current Playfair and Lora · Georgia only | **Gelasio:** CSS and `src/styles/fonts.ts`; replaces two families with one; bytes measured in the design-review run; metric fallback configured (O5). **Current:** no font work. **Georgia only:** saves the Latin font bytes, but Android and Linux readers get a different serif |
+| D2 | Site name, mark and signature asset | Owner supplies the original smiley and signature files; until then the placeholder ring | Owner-provided SVG (preferred) or PNG, self-hosted. CSS and markup only. The name goes into `{{SITE_NAME}}`, metadata, social images and the email templates (Phase 8). **Claude draws nothing** |
+| D3 | Homepage favourites | **Hide until a separately approved feature** · approve a favourites feature | **Feature:** a table or column (migration with RLS and pgTAP), an ordered list, an admin screen (Author Studio reference), and never a draft or protected text. Own plan, security review, owner-applied migration. **Hidden:** CSS and markup only |
+| D4 | Reaction emoji mapping | **❤️ loved · 💔 heartbreaking · 🤔 thought-provoking · ✨ beautiful · 🥹 emotional** · another mapping | Presentation only. Enum and data unchanged; accessible names come from the existing labels, and the Nepali labels go to the wording review. Emoji glyphs differ by platform (system emoji fonts) |
+| D5 | Completion status for chaptered works and manga | **Keep today's engagement placement until a completion feature is approved** · approve a "complete / ongoing" flag | **Feature:** a column on `works` (migration), an admin control, and the engagement moved to the final chapter only when complete; existing reactions and comments stay on the work, with no data move. Without it, Phase 7 changes only the style |
+| D6 | Artwork in dark mode (O14) | **Unchanged** · 92% brightness · 1 px frame | CSS only; applies to figures and covers, never to manga or PDF pages. Shown side by side on the system sheet |
+| D7 | Sign-up "use a different email" | **Client-side return to the form, email kept, password cleared** · also a resend action | **Logic** in the sign-up island only; the anti-enumeration message is unchanged. Resend: only through the existing Supabase auth call with its rate limits; otherwise not offered |
+| D8 | Footer About/Contact/Privacy/Terms | **Unlinked until the owner provides the text** · approve the pages | **Feature:** four static localised routes, the owner's own text (no invented policy), sitemap entries. Unlinked: markup only |
+| D9 | Collections index ("Explore all collections") | **Omit the link** · approve an index route | **Feature:** a new listing route that reuses the collection queries, plus sitemap and cache tags |
+| D10 | Search form filters | **Approve as logic within the existing engine** · keep `q` only | **Logic:** a validated `form` parameter (zod), filtering the same metadata index, plus Unicode and ranking tests. No logging, no history, no body text |
+| D11 | Interface wording, both languages | The specimen's English and Nepali strings go to the Nepali wording review (gate) | The strings move into `messages/{en,ne}.json` during implementation; `scripts/ne-review.mjs` regenerates the review file |
+| D12 | Reading typography (owner's direction 2026-12-16: compact browsing, comfortable reading, independent desktop and mobile scales) | **B: prose 21 px on a 40 rem line (desktop), 18 px on phones** · A: 19 px on 46 rem (first run) · C: 22 px on 37 rem (closest to the reference). Work titles on reading pages: 44 px desktop (recommended) or the reference's 60 px | CSS tokens only (`--fs-prose`, `--prose-measure`, `--fs-work-title`), each with a phone and a desktop value. Verse always keeps the full column and its authored lines. Shown side by side on the `typography` specimen |
+
+**What is not needed for any recommended option:** a new dependency, paid service, account or
+architecture change. Three of the non-recommended options need a migration: D3 favourites, D5
+completion, and D8 and D9 if approved as routes (no migration, but new routes).
+
+## 11. P7-0 and P7-1 deliverables (this checkpoint)
+
+- **Workflow** `.github/workflows/design-review.yml`, on `design/**` branches and on demand:
+  - local stack, fabricated works only;
+  - Chromium suite plus captures;
+  - artifact `design-review`, containing `index.html` (a gallery to open offline),
+    `summary.md`, and JPEGs at 390, 820, 1440 and 3440 px in both languages and both themes.
+- **P7-0:** the current site:
+  - empty states;
+  - home and the four catalogues;
+  - poem, story, chapter and essay;
+  - a series;
+  - a figure with a caption and translation links;
+  - an image-only work;
+  - the protected landing and the key form;
+  - a PDF work;
+  - manga reader, landing and catalogue;
+  - search results and no results;
+  - 404;
+  - sign-in, sign-up and the reader account;
+  - nine admin pages.
+  - Each is recorded with its axe findings, overflow at 320 px and font bytes, plus lab
+    measurements.
+- **P7-1:** `/specimen`:
+  - 19 page types in both languages and themes: home; poetry, stories, writings and manga
+    catalogues; poem; story landing; chapter; writing with figure, note and translation line;
+    image-only work; collection; manga landing; search (results and empty); protected; sign-in;
+    account; 404; system sheet;
+  - exists only in `DESIGN_SPECIMENS=1` builds, and `ci.yml` checks that a normal build has
+    none;
+  - server-rendered HTML, CSS and inline SVG, with no client JavaScript.
+- **Reviewing the specimens:**
+  1. **From CI (recommended, nothing to run locally):**
+     - open the latest "Design review" run on GitHub (Actions → Design review);
+     - download the `design-review` artifact (kept 14 days) and unzip it;
+     - open `index.html` in a browser. It is an offline gallery: P7-1 specimens first, then the
+       P7-0 current site; each page in both languages and themes at 390, 820, 1440 and 3440 px.
+       Select an image to open it at full size.
+     - `summary.md` lists axe findings, overflow, font bytes and lab timings.
+  2. **Locally (optional; about 1 GB of RAM while running):**
+     - stop the usual dev server first, as only one may run;
+     - in **one** PowerShell window (the variable applies only to that window):
+       `$env:DESIGN_SPECIMENS = "1"` and then `npm.cmd run dev`;
+     - open `http://localhost:3000/specimen` (no language prefix) for the index of every page,
+       language and theme;
+     - `/ne/specimen` is always 404. If the browser still lands there, it remembered a redirect
+       from a server started without the flag: use a private window or a hard reload
+       (Ctrl+Shift+R);
+     - the header's theme and language buttons switch between specimen pages;
+     - resize the window, or use the browser's device toolbar, for mobile and tablet;
+     - stop with Ctrl+C, then close PowerShell or run `Remove-Item Env:DESIGN_SPECIMENS`.
+  - The specimens need no sign-in and no database; all content is fabricated.
+
+Results of the run: `docs/status/2026-12-16-phase-7-p7-0-p7-1-review.md`.
+
+## 12. Reference coverage
+
+All 31 images of the owner's pack and the master reference were reviewed on 2026-12-16 (the
+images are not committed). How each is reflected:
+
+| Reference | In the P7-1 specimen | Notes and gaps |
+|---|---|---|
+| Palette and typography | System sheet, all pages | Accessible variants (section 3); Georgia-like → Gelasio (D1) |
+| Poetry heading fragment | Catalogue headings | Bilingual pair, Devanagari secondary |
+| Navigation and footer (Option C) | Every page | Mark is a placeholder (D2); footer pages unlinked (D8) |
+| Avatar placement | Comments, account | **Gap:** the avatar in the header for a signed-in state is not shown (planned for P7-7) |
+| Reactions and comments, guest prompt | Poem, writing, image-only endings | Guest prompt shown open on the writing page |
+| Continue reading | Endings | Two works, then Explore all and Search |
+| Homepage (desktop) | Home | Favourites marked as needing D3 |
+| Poetry catalogue (earlier concept) | Poetry | Later rule applied: one latest work, then the index |
+| Stories catalogue | Stories | Latest with artwork, book cards, collections |
+| Writings catalogue | Writings | Latest with artwork at the end, two-column entries |
+| Poem reading | Poem | Plus the translation line (FR-19) |
+| Story chapter | Chapter | Sidebar on desktop, disclosure on mobile |
+| Story landing (earlier concept) | Story | Later rule applied: no engagement on the landing |
+| Writing reading (top and ending) | Writing | **Gap:** "From [collection]" under the byline and a "Part of a collection" box at the end are not in the specimen yet |
+| Collection | Collection | Cover left, contents, more collections |
+| Search with collection results | Search, search-empty | Form chips need D10 |
+| Sign-in (mobile) | Sign-in | **Gap:** no sign-up specimen with the password rules yet (the reference has one) |
+| Create account (desktop) | — | As above |
+| Profile, privacy | Account | **Gap:** the reference's "Your *account*." heading, the avatar card and icons in the sidebar, and a sign-out item are simplified in the specimen |
+| Protected (guest) | Protected | Lock motif in scarlet |
+| Not found | Not found | **Gap:** the reference uses a small icon and "404"; the specimen's large numeral is to be aligned |
+| Author Studio (seven images) | Not specified | **Paused** by the owner; considered for P7 scope only. Existing admin pages are in the P7-0 baseline. Favourites admin screen: D3. "Both" language option: not adopted (section 5) |
+| Manga catalogue, reader, final chapter; PDF; dark, mobile and Nepali variants | Manga catalogue and landing; all pages in dark, mobile and Nepali | No reference image exists for these. Designed within the system, as the README instructs; **not claimed as approved**. The manga and PDF readers themselves are unchanged (P7-0 shows them) |
+
+Display headings with one italic word ("Continue *reading*.", "Your *account*.", "Find
+something *to read*.") are a recurring signature of the references. Specimen refinement
+adds it in English only, since Devanagari has no italic.
+
+The gaps above are specimen refinements, batched into one further design-review run after the
+current results are reviewed, so the screenshot workflow is not re-run for each fix.
+
+## 13. Milestones (after creative approval)
+
+| Milestone | Content |
+|---|---|
+| P7-0 ✓, P7-1 ✓ | This checkpoint (direction approved 2026-12-16; formal acceptance pending final verification) |
+| P7-2 Foundations | Tokens, the two type scales (D12), fonts (D1), icons, O1–O9 |
+| P7-3 Shared chrome | Header, footer (D2, D8), buttons, cards, empty states (O11) |
+| P7-4 Catalogues and home | Latest-work rule, catalogues, collection cards, home. The D9 index and the D10 filters only if separately authorised (no migration); D3 favourites only after its migration is approved and applied by the owner |
+| P7-5 Reading | Poem, story, chapter, essay, figures (O14, O17, O18), translation line (O15), endings (D4). The D5 completion label and "The story ends here." only after its migration; until then, today's ending placement |
+| P7-6 Manga, PDF, protected | Chrome only; reader functions untouched |
+| P7-7 Reader accounts and Author Studio | Sign-in, sign-up (D7), account, avatar placement. Author Studio: dashboard (D3 favourites panel), works management, editor and distraction-free writing, media, collections, comments, analytics presentation; all functionality and draft safety preserved |
+| P7-8 Acceptance | Full design-review run against P7-0; DESIGN.md "Approved"; owner's artistic approval |
+| (Later) Author Studio | Only after the reader work is accepted and separately authorised |
+
+**Every milestone:**
+- axe clean in both themes and languages;
+- width tests from 360 to 3440 px;
+- verse golden tests;
+- JavaScript ≤ 160 KB, fonts ≤ 205/230 KB, LCP ≤ 2.5 s and CLS ≤ 0.1;
+- the protected-work, media, translation, privacy, analytics and search suites;
+- coverage ≥ 80% lines;
+- no new dependency.
+
+Firefox finding 7 stays open and is reported as it is. **All Phase 8 release gates stay open.**

@@ -315,15 +315,18 @@ test("works without JavaScript; Back returns to the previous results", async ({ 
   });
   const page = await context.newPage();
   await page.goto("/en/search");
-  const field = page.getByLabel("Search the works");
+  // The page's own form (its round arrow is the submit button, E3).
+  const form = page.getByTestId("search");
+  const field = form.getByLabel("Search the works");
   await field.fill(`guarded ${run}`);
   await field.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/en/search\\?q=guarded(\\+|%20)${run}$`));
   await expect(page.getByTestId("search-count")).toHaveText(`1 result for “guarded ${run}”.`);
   await expect(page.getByRole("link", { name: guarded.title })).toBeVisible();
 
-  await page.getByLabel("Search the works").fill(`lantern ${run}`);
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await field.fill(`lantern ${run}`);
+  // The round arrow (E3, SEARCH-03) is the form's submit button, named "Search".
+  await form.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByTestId("search-count")).toHaveText(`1 result for “lantern ${run}”.`);
 
   await page.goBack();
@@ -335,10 +338,15 @@ test("works without JavaScript; Back returns to the previous results", async ({ 
 test("the header links to search; accessible in both languages and themes; reflows at 320 px", async ({
   page,
 }) => {
+  // The header's search pill (wide) or icon (phones) opens the page (E3, SEARCH-01 and -08).
   await page.goto("/en");
   await page.getByTestId("search-link").click();
   await expect(page).toHaveURL(/\/en\/search$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeVisible();
+  // P7-4: the approved heading; the page title stays "Search".
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Find something to read." }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/^Search/);
   await expect(page.getByRole("search")).toBeVisible();
 
   for (const theme of ["light", "dark"] as const) {
@@ -356,15 +364,22 @@ test("the header links to search; accessible in both languages and themes; reflo
   await page.goto(searchPath("en", "a"));
   await expect(page.getByText("Type at least two letters or digits.")).toBeVisible();
 
-  // Narrow screens: the link is in the Contents menu, and nothing overflows.
+  // Narrow screens (P7-3): the search icon stays in the header, inside the window, named and
+  // marked as the current page; nothing overflows.
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(searchPath("ne", run));
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.locator("header summary").click();
-  await expect(page.getByTestId("menu-search-link")).toBeVisible();
+  const link = page.getByTestId("search-link");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAccessibleName("खोज");
+  await expect(link).toHaveAttribute("aria-current", "page");
+  const box = (await link.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  // 44 px (2.75rem); Firefox reports sub-pixel sizes such as 43.999996.
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
 });
 
 test("search pages are not cached or indexed, and are not in the sitemap", async () => {

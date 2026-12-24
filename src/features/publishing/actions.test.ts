@@ -35,6 +35,8 @@ let slugRow: { slug: string } | null = null;
 /** Whether the chapter asked for belongs to the work asked for. */
 let chapterMatches = true;
 let listedIn: { collection_id: string }[] = [];
+/** The current favourites, in rank order (D3). */
+let favouriteRows: { id: string }[] = [];
 const rpc = vi.fn<(name: string, args: Record<string, unknown>) => Promise<Result>>(
   async () => rpcResult,
 );
@@ -42,11 +44,16 @@ function from(table: string) {
   const builder = {
     select: () => builder,
     eq: () => builder,
+    not: () => builder,
+    order: () => builder,
     maybeSingle: async () => ({
       data: table === "works" ? slugRow : table === "work_sections" && chapterMatches ? {} : null,
     }),
-    then: (resolve: (value: { data: unknown }) => unknown) =>
-      resolve({ data: table === "collection_items" ? listedIn : [] }),
+    then: (resolve: (value: { data: unknown; error: null }) => unknown) =>
+      resolve({
+        data: table === "collection_items" ? listedIn : table === "works" ? favouriteRows : [],
+        error: null,
+      }),
   };
   return builder;
 }
@@ -55,7 +62,10 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 const {
+  addFavourite,
   moveChapter,
+  moveFavourite,
+  removeFavourite,
   publishChapter,
   publishWork,
   purgeWork,
@@ -80,6 +90,7 @@ beforeEach(() => {
   slugRow = { slug: "placeholder-work" };
   chapterMatches = true;
   listedIn = [];
+  favouriteRows = [];
 });
 
 describe("publishWork", () => {
@@ -271,6 +282,88 @@ describe("chapters belong to the work in the form", () => {
     expect(await moveChapter({}, form({ workId, sectionId, direction: "1" }))).toEqual({
       moved: false,
       done: "The chapter is already last.",
+    });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("home favourites (D3)", () => {
+  const [a, b, c, d] = ["a", "b", "c", "d"].map(
+    (n) => `${n.repeat(8)}-1111-4111-8111-111111111111`,
+  ) as [string, string, string, string];
+  const saved = () => rpc.mock.calls.map(([name, args]) => [name, args.p_work_ids]);
+
+  it("refuses without an administrator session and saves nothing", async () => {
+    requireAdmin.mockImplementation(async () => {
+      throw new AuthorizationError("aal1");
+    });
+    expect(await addFavourite({}, form({ workId: a }))).toEqual({
+      error: "Your session has ended. Sign in again.",
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("adds at the end, saving the whole order in one call and expiring the catalogue", async () => {
+    favouriteRows = [{ id: a }, { id: b }];
+    expect(await addFavourite({}, form({ workId: c }))).toEqual({ done: "Added at the end." });
+    expect(saved()).toEqual([["set_featured_works", [a, b, c]]]);
+    expect(tags()).toEqual(["catalogue"]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("refuses a fourth, a duplicate or a malformed id without calling the database", async () => {
+    favouriteRows = [{ id: a }, { id: b }, { id: c }];
+    expect((await addFavourite({}, form({ workId: d }))).error).toMatch(/already three/);
+    expect((await addFavourite({}, form({ workId: a }))).error).toMatch(/already a favourite/);
+    expect((await addFavourite({}, form({ workId: "not-a-uuid" }))).error).toBe(
+      "Choose a work to add.",
+    );
+    expect(rpc).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("moves by swapping neighbours, and says when a favourite is already at that end", async () => {
+    favouriteRows = [{ id: a }, { id: b }, { id: c }];
+    expect(await moveFavourite({}, form({ workId: c, direction: "-1" }))).toEqual({
+      done: "Moved up.",
+      moved: true,
+    });
+    expect(saved()).toEqual([["set_featured_works", [a, c, b]]]);
+    rpc.mockClear();
+    expect(await moveFavourite({}, form({ workId: a, direction: "-1" }))).toEqual({
+      moved: false,
+      done: "The favourite is already first.",
+    });
+    expect((await moveFavourite({}, form({ workId: a, direction: "2" }))).error).toBe(
+      "The request could not be read.",
+    );
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("removes one and keeps the others in order", async () => {
+    favouriteRows = [{ id: a }, { id: b }, { id: c }];
+    expect((await removeFavourite({}, form({ workId: b }))).done).toMatch(/^Removed/);
+    expect(saved()).toEqual([["set_featured_works", [a, c]]]);
+    rpc.mockClear();
+    expect((await removeFavourite({}, form({ workId: d }))).error).toBe(
+      "That work is no longer a favourite.",
+    );
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("passes only the database's own favourites explanations through", async () => {
+    rpcResult = {
+      data: null,
+      error: { code: "22023", message: "Only published works can be favourites." },
+    };
+    expect(await addFavourite({}, form({ workId: a }))).toEqual({
+      error: "Only published works can be favourites. Nothing was changed.",
+    });
+    rpcResult = { data: null, error: { code: "22023", message: "relation detail (internal)" } };
+    expect((await addFavourite({}, form({ workId: a }))).error).not.toMatch(/internal/);
+    rpcResult = { data: null, error: { code: "42501", message: "permission denied" } };
+    expect(await addFavourite({}, form({ workId: a }))).toEqual({
+      error: "Your session has ended. Sign in again.",
     });
     expect(updateTag).not.toHaveBeenCalled();
   });

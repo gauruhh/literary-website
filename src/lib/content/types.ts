@@ -29,6 +29,8 @@ export type PublicationSummary = {
   isPlaceholder: boolean;
   /** C7: readable with the work's key only; the card shows a lock and no opening text. */
   isProtected?: boolean;
+  /** D5 (migration 18): set by the author for stories and manga; absent when not set. */
+  completion?: "ongoing" | "complete";
 };
 
 export type CollectionTone = "ink" | "sepia" | "parchment" | "night";
@@ -40,6 +42,8 @@ export type CollectionSummary = {
   form: LiteraryForm;
   lang: ContentLang;
   title: string;
+  /** The owner-written description, as published (shown as a two-line excerpt, D9 Q10). */
+  description?: string;
   workCount: number;
   tone: CollectionTone;
   href?: string;

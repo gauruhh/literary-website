@@ -2,9 +2,9 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { docToPlainText } from "@/lib/content/doc/model";
-import { CollectionNav } from "@/features/reading/CollectionNav";
-import { Reactions } from "@/features/engagement/Reactions";
-import { Comments } from "@/features/comments/Comments";
+import { loadCatalogue } from "@/features/catalogue/queries";
+import { estimateReadingMinutes } from "@/lib/content/reading-time";
+import { WorkEnding } from "@/features/reading/WorkEnding";
 import {
   loadFigureSources,
   loadTranslationPartners,
@@ -20,13 +20,15 @@ import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, schemaType, translationLd } from "@/lib/seo/metadata";
 import { TranslationLinks } from "@/features/reading/TranslationLinks";
-import { ReadingHeader } from "@/features/reading/ReadingHeader";
+import { EndMark, ReadingHeader } from "@/features/reading/ReadingHeader";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 /**
- * A work's reading view: header, cover, text, chapters, PDF, reactions, comments and
- * collections. Shared by the public page (cached data, `/works`) and, for protected works, the
+ * A work's reading view: the title opening, cover, text, chapters or PDF, the closing mark and
+ * the ending (Read next, reactions, comments, explore; P7-5). For a chaptered work the author
+ * marked complete (D5, migration 18), the ending follows its final chapter instead; until the
+ * owner applies the migration no work has a status and the ending stays here. Shared by the public page (cached data, `/works`) and, for protected works, the
  * reader's per-request page under the account pages (`/account/read`, Phase 5 C7), where
  * engagement is read with the reader's own session and never cached.
  */
@@ -48,6 +50,13 @@ export async function WorkView({
   perRequest: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "Reading" });
+  const workT = await getTranslations({ locale, namespace: "Work" });
+  // The cached catalogue: this work's card facts and status, and Read next. A failed read only
+  // leaves those out.
+  const catalogue = await loadCatalogue();
+  const listing = catalogue?.works.find((entry) => entry.id === work.id);
+  const completion = work.chapters.length > 0 ? (listing?.completion ?? null) : null;
+  const endingOnFinalChapter = completion === "complete";
   const hasIntro =
     docToPlainText(work.doc).trim().length > 0 ||
     work.doc.content?.some((n) => n.type === "figure");
@@ -55,7 +64,15 @@ export async function WorkView({
   const pdf = media.pdf;
   const partners = await loadTranslationPartners(work.id, work.translationGroup);
   const workUrl = (slug: string) => new URL(`/${locale}/works/${slug}`, siteConfig.url).toString();
-  const pdfLabels = pdf ? await readerLabelsFor(locale) : null;
+  const pdfLabels = pdf ? await readerLabelsFor(locale, "pdf") : null;
+  // One quiet line of facts under the title (as on the cards).
+  const facts: string[] = [];
+  if (work.chapters.length > 0) facts.push(workT("chapters", { count: work.chapters.length }));
+  else if (pdf) facts.push(workT("pages", { count: pdf.pages }));
+  else if (listing && !listing.wordCount && (listing.figureCount ?? 0) > 0)
+    facts.push(workT("images", { count: listing.figureCount! }));
+  else if (listing && estimateReadingMinutes(listing) > 0)
+    facts.push(workT("minutes", { minutes: estimateReadingMinutes(listing) }));
   // Phase 6: an estimated read is the end of the text coming into view, on a work without
   // chapters (chapters count on their own pages), or the PDF reader's last page (D2).
   const textEnd = hasIntro && work.chapters.length === 0 && !pdf;
@@ -92,11 +109,14 @@ export async function WorkView({
         title={work.title}
         subtitle={work.subtitle}
         publishedAt={work.publishedAt}
-      />
-      <TranslationLinks partners={partners} locale={locale} />
-      <WorkCover cover={media.cover} locale={locale} />
+        facts={facts}
+        completion={completion}
+      >
+        <TranslationLinks partners={partners} locale={locale} />
+      </ReadingHeader>
+      <WorkCover cover={media.cover} locale={locale} compact={Boolean(pdf)} />
       {hasIntro ? (
-        <div className="py-10 text-lg">
+        <div className="reading-body text-lg">
           <WorkText
             doc={work.doc}
             lang={work.lang}
@@ -179,9 +199,18 @@ export async function WorkView({
           ) : null}
         </section>
       ) : null}
-      <Reactions workId={work.id} slug={work.slug} locale={locale} perRequest={perRequest} />
-      <Comments workId={work.id} slug={work.slug} locale={locale} perRequest={perRequest} />
-      <CollectionNav collections={collections} locale={locale} />
+      {work.chapters.length === 0 ? <EndMark locale={locale} /> : null}
+      {endingOnFinalChapter ? null : (
+        <WorkEnding
+          work={work}
+          locale={locale}
+          perRequest={perRequest}
+          collections={collections}
+          catalogue={catalogue}
+          exclude={new Set(partners.map((partner) => partner.id))}
+          returnPath={`${basePath}/${work.slug}`}
+        />
+      )}
     </article>
   );
 }

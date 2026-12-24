@@ -1,20 +1,35 @@
 import { useLocale, useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { CollectionCard } from "@/components/literary/CollectionCard";
-import { MangaCard } from "@/components/literary/MangaCard";
-import { PublicationCard } from "@/components/literary/PublicationCard";
-import { SectionHeading } from "@/components/literary/SectionHeading";
+import { BookCard } from "@/components/literary/BookCard";
+import { BrowseForms } from "@/components/literary/BrowseForms";
+import { CollectionBar } from "@/components/literary/CollectionBar";
+import { CoverCard } from "@/components/literary/CoverCard";
+import { EntryCard } from "@/components/literary/EntryCard";
+import { FeatureWork } from "@/components/literary/FeatureWork";
+import { IndexRow } from "@/components/literary/IndexRow";
+import { SectionHead } from "@/components/literary/SectionHead";
+import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import type { LiteraryForm } from "@/lib/content/types";
-import { CatalogueNotice } from "./CatalogueNotice";
-import { loadCatalogue } from "./queries";
-import { VerseSpecimen } from "./VerseSpecimen";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
+import { browsableCollections, poemPreview } from "./catalogue";
+import { CatalogueNotice } from "./CatalogueNotice";
+import { cardArts } from "./covers";
+import { loadCatalogue } from "./queries";
+
+/** Where the latest work's artwork sits (the approved catalogue specimens). */
+const ART_SIDE: Record<LiteraryForm, "start" | "end" | "none"> = {
+  poetry: "none",
+  stories: "start",
+  writings: "end",
+  manga: "start",
+};
 
 /**
- * Shared template for the four form landing pages (poetry, stories, writings, manga). The
- * heading is static; the works and collections are read at request time from the cached
- * catalogue (Phase 4 R2).
+ * The four catalogue pages (Phase 7 P7-4, the approved specimens): a compact heading with the
+ * form's icon and its name in the other language, then, read at request time from the cached
+ * catalogue (Phase 4 R2), the latest work as a feature, the other works in the form's own
+ * listing, and the form's collections and series. No reactions or comments on cards.
  */
 export function FormPage({ form }: { form: LiteraryForm }) {
   const t = useTranslations("Forms");
@@ -22,23 +37,23 @@ export function FormPage({ form }: { form: LiteraryForm }) {
   const otherLocale = locale === "ne" ? "en" : "ne";
 
   return (
-    <div className="layout-wide">
+    <div className="page">
       <AnalyticsBeacon kind="listing" locale={locale === "en" ? "en" : "ne"} />
-      <header className="border-b border-ink pt-12 pb-10 sm:pt-16">
-        <h1 className="text-[clamp(3rem,1.8rem+5.5vw,6.5rem)] leading-none text-ink">
-          {t(`${form}.title`)}
-        </h1>
-        <p lang={otherLocale} className="mt-3 font-display text-3xl text-sepia italic">
-          {t(`${form}.otherName`)}
-        </p>
-        <p className="mt-6 max-w-xl text-lg text-ink-muted">{t(`${form}.description`)}</p>
+      <header className="layout-wide form-heading">
+        <Icon name={FORM_ICON[form]} className="form-icon" />
+        <div>
+          <h1>{t(`${form}.title`)}</h1>
+          <p lang={otherLocale} className="form-other">
+            {t(`${form}.otherName`)}
+          </p>
+        </div>
+        <p className="page-intro">{t(`${form}.description`)}</p>
+        <span aria-hidden="true" className="rule-accent" />
       </header>
 
       <Suspense fallback={<CatalogueNotice state="loading" />}>
         <FormCatalogue form={form} />
       </Suspense>
-
-      {form === "poetry" && <VerseSpecimen />}
     </div>
   );
 }
@@ -46,47 +61,77 @@ export function FormPage({ form }: { form: LiteraryForm }) {
 async function FormCatalogue({ form }: { form: LiteraryForm }) {
   const catalogue = await loadCatalogue();
   const page = await getTranslations("FormPage");
-  const home = await getTranslations("Home");
+  const locale = await getLocale();
   if (!catalogue) return <CatalogueNotice state="unavailable" />;
   const works = catalogue.works.filter((work) => work.form === form);
-  const collections = catalogue.collections.filter((collection) => collection.form === form);
+  const collections = browsableCollections(catalogue.collections).filter(
+    (collection) => collection.form === form,
+  );
+  const [latest, ...rest] = works;
+  // Artwork only where the listing shows it: the feature, story books and manga covers.
+  const art = await cardArts(form === "poetry" || form === "writings" ? works.slice(0, 1) : works);
 
   return (
     <>
-      <section aria-labelledby="works" className="mt-14">
-        <SectionHeading id="works" aside={home("worksInForm", { count: works.length })}>
-          {page("works")}
-        </SectionHeading>
+      {latest ? (
+        <section aria-label={page(`latest.${form}`)} className="layout-wide">
+          <FeatureWork work={latest} art={art.get(latest.id)} artSide={ART_SIDE[form]} />
+        </section>
+      ) : (
+        <section className="layout-wide" data-testid="form-empty">
+          <p className="empty-state">{page("empty")}</p>
+          <p className="empty-state">{page("emptyBrowse")}</p>
+          <BrowseForms compact except={form} />
+        </section>
+      )}
 
-        {works.length === 0 ? (
-          <p className="text-ink-muted">{page("empty")}</p>
-        ) : form === "manga" ? (
-          <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[120rem]:grid-cols-5">
-            {works.map((work) => (
-              <MangaCard key={work.id} work={work} />
-            ))}
-          </div>
-        ) : (
-          <div className="grid gap-x-14 md:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4">
-            {works.map((work) => (
-              <div key={work.id} className="border-t border-parchment py-10">
-                <PublicationCard work={work} variant="feature" showForm={false} />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      {rest.length > 0 ? (
+        <section aria-labelledby="works" className="layout-wide" data-testid="form-works">
+          <SectionHead id="works">{page(`explore.${form}`)}</SectionHead>
+          {form === "poetry" ? (
+            <ol>
+              {rest.map((work, index) => (
+                <IndexRow
+                  key={work.id}
+                  work={work}
+                  n={index + 1}
+                  locale={locale}
+                  preview={poemPreview(work)}
+                />
+              ))}
+            </ol>
+          ) : form === "stories" ? (
+            <div className="book-list">
+              {rest.map((work) => (
+                <BookCard key={work.id} work={work} art={art.get(work.id)} />
+              ))}
+            </div>
+          ) : form === "writings" ? (
+            <div className="entry-list">
+              {rest.map((work) => (
+                <EntryCard key={work.id} work={work} />
+              ))}
+            </div>
+          ) : (
+            <div className={`cover-grid ${rest.length < 3 ? "cover-grid-few" : ""}`}>
+              {rest.map((work) => (
+                <CoverCard key={work.id} work={work} art={art.get(work.id)} testId="manga-card" />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
 
-      {collections.length > 0 && (
-        <section aria-labelledby="form-collections" className="mt-16">
-          <SectionHeading id="form-collections">{page("collections")}</SectionHeading>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {collections.map((collection, index) => (
-              <CollectionCard key={collection.id} collection={collection} index={index} />
+      {collections.length > 0 ? (
+        <section aria-labelledby="form-collections" className="layout-wide">
+          <SectionHead id="form-collections">{page("collections")}</SectionHead>
+          <div className="collection-bars">
+            {collections.map((collection) => (
+              <CollectionBar key={collection.id} collection={collection} />
             ))}
           </div>
         </section>
-      )}
+      ) : null}
     </>
   );
 }

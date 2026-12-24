@@ -5,6 +5,7 @@ import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
 import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /**
  * Phase 3 milestone 4 in a real browser against the local stack: preview and version-checked
@@ -190,7 +191,11 @@ test.describe("with the admin session", () => {
     }
     {
       const { visitor, close } = await publicPage(page, "/en");
-      const row = visitor.getByTestId("index-row").filter({ hasText: story.title });
+      // P7-4: "Recently published" shows the newest works as tiles.
+      const row = visitor
+        .getByTestId("home-recent")
+        .getByTestId("work-tile")
+        .filter({ hasText: story.title });
       await expect(row.getByRole("link", { name: story.title })).toHaveAttribute(
         "href",
         `/en/works/${story.slug}`,
@@ -539,7 +544,10 @@ test.describe("with the admin session", () => {
     await close();
   });
 
-  test("screenshots of the placeholder pages for the owner's visual review", async ({ page }) => {
+  test("screenshots of the placeholder pages for the owner's visual review", async ({
+    page,
+    browser,
+  }) => {
     // Fabricated works on the local CI stack only; uploaded as the placeholder-screenshots artifact.
     mkdirSync(SHOTS, { recursive: true });
     const shots: [string, string, number][] = [
@@ -568,6 +576,20 @@ test.describe("with the admin session", () => {
     await visitor.locator("header summary").click();
     await visitor.screenshot({ path: `${SHOTS}/menu-open-390.png` });
     await close();
+
+    // Phase 7 P7-0 (design-review workflow only): browsing and reading pages, both languages
+    // and themes, mobile to ultrawide.
+    await captureBaseline(browser, "home", "/ne", { measure: true });
+    await captureBaseline(browser, "poetry", "/ne/poetry");
+    await captureBaseline(browser, "stories", "/ne/stories");
+    await captureBaseline(browser, "writings", "/ne/writings");
+    await captureBaseline(browser, "series", `/ne/collections/${series.slug}`);
+    await captureBaseline(browser, "poem", `/ne/works/${poem.slug}`, { measure: true });
+    await captureBaseline(browser, "story", `/ne/works/${story.slug}`);
+    await captureBaseline(browser, "chapter", `/ne/works/${story.slug}/chapter-one`, {
+      measure: true,
+    });
+    await captureBaseline(browser, "essay", `/en/works/${essay.slug}`, { measure: true });
   });
 
   test("reading pages stay within the V1 performance limits (Phase 4 R6)", async ({

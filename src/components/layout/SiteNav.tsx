@@ -1,10 +1,30 @@
 "use client";
 
-import { useLocale } from "next-intl";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Link, usePathname } from "@/i18n/navigation";
-import { toLocaleDigits } from "@/lib/i18n/digits";
 import { NAV_ITEMS } from "./nav-items";
+
+/*
+ * The header's interactive parts (Phase 7 P7-3), in one client module so they share one chunk.
+ * Strings come as props from the server (OI-02). Everything is a plain link or a native
+ * <details>, so navigation works before hydration and without JavaScript (OI-17); scripts add
+ * the current-page marks, Escape and outside-click dismissal, focus return, and the signed-in
+ * reader's picture. Icons are drawn by the server and passed in, so this chunk carries no icon
+ * data (the JavaScript budget, TESTING.md section 5).
+ */
+
+export type SiteNavLabels = Record<
+  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account" | "search",
+  string
+>;
 
 const noopSubscribe = () => () => {};
 
@@ -12,23 +32,70 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/**
- * Desktop: inline form links. Mobile: a "Contents" disclosure styled like a book's contents
- * page. The disclosure is a native <details>, so it opens before hydration and without
- * JavaScript (OI-17); the script adds Escape to close, focus return and closing on navigation.
- */
-export type SiteNavLabels = Record<
-  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account" | "search",
-  string
->;
-
-export function SiteNav({ labels }: { labels: SiteNavLabels }) {
-  const t = (key: keyof SiteNavLabels) => labels[key];
-  const locale = useLocale();
+/** Wide screens: the four forms, the current one underlined in scarlet. */
+export function DesktopNav({ labels }: { labels: SiteNavLabels }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  return (
+    <nav aria-label={labels.primary} className="site-nav">
+      <ul>
+        {NAV_ITEMS.map((item) => (
+          <li key={item.key}>
+            <Link
+              href={item.href}
+              aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            >
+              {labels[item.key]}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** FR-22: a plain link to the search page; the word shows on wide screens only. */
+export function SearchLink({ label, icon }: { label: string; icon: ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <Link
+      href="/search"
+      className="site-tool site-tool-search"
+      aria-current={isActive(pathname, "/search") ? "page" : undefined}
+      data-testid="search-link"
+    >
+      {icon}
+      <span className="site-tool-text">{label}</span>
+    </Link>
+  );
+}
+
+/** One row of the phone menu; label and icon come from the server. */
+export type MenuItem = { href: string; label: string; icon: ReactNode };
+
+/**
+ * Below 64rem: the Contents menu (P7-5 E3, NAV-02). Opened, it fills the screen (CSS, from the
+ * native open state): the mark, the close button (the same toggle) and one large row per form
+ * plus Collections & Series. The page behind is hidden from sight, the keyboard and screen
+ * readers, and does not scroll, all in CSS, so this adds no script to any page.
+ */
+export function MobileMenu({
+  labels,
+  toggleIcons,
+  items,
+  mark,
+  arrow,
+}: {
+  labels: SiteNavLabels;
+  /** The menu and close icons; CSS shows one or the other from the <details> open state. */
+  toggleIcons: ReactNode;
+  items: readonly MenuItem[];
+  /** The brand mark at the top of the open menu (a link home, drawn by the server). */
+  mark: ReactNode;
+  arrow: ReactNode;
+}) {
+  const pathname = usePathname();
   const panelId = useId();
-  const summaryRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   // false during SSR and hydration, true once the enhancements (Escape, focus) are active.
   const hydrated = useSyncExternalStore(
     noopSubscribe,
@@ -36,125 +103,129 @@ export function SiteNav({ labels }: { labels: SiteNavLabels }) {
     () => false,
   );
 
-  // Close on Escape and return focus to the toggle.
-  useEffect(() => {
-    if (!open) return;
+  // The element itself holds the open state, so nothing can disagree with it. Any navigation (a
+  // row, Back or Forward) closes it, even one in the same instant as the opening. Escape closes
+  // it and returns focus to the toggle. (The open menu covers the whole screen, so there is no
+  // "outside" to press any more.)
+  useLayoutEffect(() => {
+    const menu = menuRef.current!;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-        summaryRef.current?.focus();
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")!.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      menu.open = false;
+    };
+  }, [pathname]);
 
   return (
-    <>
-      <nav aria-label={t("primary")} className="hidden md:block">
-        <ul className="flex items-center gap-1 lg:gap-3">
-          {NAV_ITEMS.map((item) => {
-            const active = isActive(pathname, item.href);
-            return (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`smallcaps block px-2 py-2 text-[1.05rem] no-underline transition-colors ${
-                    active
-                      ? "text-ink underline decoration-sepia decoration-2 underline-offset-8"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {t(item.key)}
-                </Link>
-              </li>
-            );
-          })}
+    <details
+      ref={menuRef}
+      className="site-menu group"
+      // Following any link in it closes the menu, also one to the page already shown.
+      onClick={(event) => {
+        if ((event.target as Element).closest("a")) event.currentTarget.open = false;
+      }}
+    >
+      <summary aria-controls={panelId} data-ready={hydrated ? "" : undefined} className="site-tool">
+        {toggleIcons}
+        {/* The name, read by screen readers; the open state is conveyed natively. */}
+        <span className="sr-only">{labels.menu}</span>
+      </summary>
+      <nav id={panelId} aria-label={labels.primary} className="site-menu-panel">
+        {mark}
+        <ul>
+          {items.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive(pathname, item.href) ? "page" : undefined}
+              >
+                {item.icon}
+                {item.label}
+                {arrow}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
+    </details>
+  );
+}
 
-      <details
-        className="md:hidden"
-        open={open}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-      >
-        <summary
-          ref={summaryRef}
-          aria-controls={panelId}
-          data-ready={hydrated ? "" : undefined}
-          className="smallcaps inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink sm:gap-2 sm:px-3 [&::-webkit-details-marker]:hidden"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            {open ? (
-              <path d="M5 5l10 10M15 5 5 15" strokeLinecap="round" />
-            ) : (
-              <path d="M3 6h14M3 10h14M3 14h9" strokeLinecap="round" />
-            )}
-          </svg>
-          {/* Constant label; the open state is conveyed natively by <details>. */}
-          <span>{t("menu")}</span>
-        </summary>
+type Badge = { initial: string | null; avatarUrl: string | null };
 
-        <nav
-          id={panelId}
-          aria-label={t("primary")}
-          className="absolute inset-x-0 top-full z-40 border-b border-parchment bg-paper px-5 pt-4 pb-8 shadow-[0_12px_24px_-18px_rgb(0_0_0/0.35)]"
-        >
-          <p className="smallcaps mb-2 text-sm text-sepia-text">{t("menu")}</p>
-          <ol className="divide-y divide-parchment">
-            {NAV_ITEMS.map((item, index) => {
-              const active = isActive(pathname, item.href);
-              return (
-                <li key={item.key}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className="flex items-baseline gap-4 py-3 no-underline"
-                  >
-                    <span aria-hidden="true" className="w-6 text-sm text-ink-muted tabular-nums">
-                      {toLocaleDigits(index + 1, locale)}
-                    </span>
-                    <span
-                      className={`font-display text-2xl ${active ? "text-ink underline decoration-sepia underline-offset-4" : "text-ink"}`}
-                    >
-                      {t(item.key)}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-          {/* On narrow screens the header has no room for the search and account links; they
-              live here. */}
-          <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-parchment pt-4">
-            <Link
-              href="/search"
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-6 items-center text-lg text-ink underline underline-offset-4"
-              data-testid="menu-search-link"
-            >
-              {t("search")}
-            </Link>
-            <Link
-              href="/account"
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-6 items-center text-lg text-ink underline underline-offset-4"
-              data-testid="menu-account-link"
-            >
-              {t("account")}
-            </Link>
-          </p>
-        </nav>
-      </details>
-    </>
+/** Whether this browser holds a Supabase session cookie (readable: the session is not HttpOnly). */
+const AUTH_COOKIE = /(?:^|;\s*)(sb-[^=]*-auth-token[^=]*=[^;]*)/;
+
+// One answer per session cookie for the life of the tab, so navigating does not ask again.
+let cached: { cookie: string; badge: Badge | null } | null = null;
+
+async function readBadge(): Promise<Badge | null> {
+  const cookie = AUTH_COOKIE.exec(document.cookie)?.[1];
+  if (!cookie) return null;
+  if (cached?.cookie === cookie) return cached.badge;
+  const response = await fetch("/api/reader-badge", { cache: "no-store" });
+  const data: unknown = response.status === 200 ? await response.json() : null;
+  const badge =
+    data && typeof data === "object"
+      ? {
+          initial: typeof (data as Badge).initial === "string" ? (data as Badge).initial : null,
+          avatarUrl:
+            typeof (data as Badge).avatarUrl === "string" &&
+            /^https?:\/\//.test((data as Badge).avatarUrl!)
+              ? (data as Badge).avatarUrl
+              : null,
+        }
+      : null;
+  cached = { cookie, badge };
+  return badge;
+}
+
+/**
+ * The account link: an outline figure, or the signed-in reader's picture (or initial). The page
+ * itself is the same for everyone; only a browser with a session cookie asks for the reader's
+ * badge (a private, uncached request), so visitors send nothing and download nothing more.
+ */
+export function AccountLink({ label, icon }: { label: string; icon: ReactNode }) {
+  const pathname = usePathname();
+  const [badge, setBadge] = useState<Badge | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    readBadge()
+      .then((next) => {
+        if (current) setBadge(next);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [pathname]);
+
+  return (
+    <Link
+      href="/account"
+      className="site-tool"
+      aria-current={isActive(pathname, "/account") ? "page" : undefined}
+      data-testid="account-link"
+      data-signed-in={badge ? "" : undefined}
+    >
+      {badge?.avatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- the reader's own 256 px WebP
+        <img src={badge.avatarUrl} alt="" width={28} height={28} className="site-avatar" />
+      ) : badge?.initial ? (
+        <span aria-hidden="true" className="site-avatar">
+          {badge.initial}
+        </span>
+      ) : (
+        icon
+      )}
+      <span className="sr-only">{label}</span>
+    </Link>
   );
 }

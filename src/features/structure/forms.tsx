@@ -9,9 +9,11 @@ import {
   deletePart,
   setChapterDetails,
   setReadingDirection,
+  setWorkCompletion,
   updatePart,
 } from "./actions";
 import type { CoverOption, PartRow } from "./queries";
+import type { Completion } from "@/features/completion/completion";
 
 function Outcome({ state }: { state: ActionState }) {
   return state.error ? (
@@ -263,6 +265,62 @@ export function ReadingDirectionForm({
         {pending ? "Saving…" : "Save reading direction"}
       </button>
       <Outcome state={state} />
+    </form>
+  );
+}
+
+/**
+ * D5: whether readers are told the work is ongoing or complete (stories, manga and
+ * illustrated works). Complete moves the ending (Read next, reactions and comments) to the
+ * final chapter. Before migration 18 is applied it is shown as not yet available.
+ */
+export function CompletionForm({
+  workId,
+  state,
+  available,
+}: {
+  workId: string;
+  state: Completion | null;
+  available: boolean;
+}) {
+  const [result, action, pending] = useActionState(setWorkCompletion, {});
+  const hydrated = useHydrated();
+  const id = useId();
+  if (!available) {
+    return (
+      <p
+        className="rounded border border-parchment p-4 text-sm text-ink-muted"
+        data-testid="completion"
+      >
+        Completion status (ongoing or complete) becomes available once migration 18 is applied.
+      </p>
+    );
+  }
+  return (
+    <form
+      action={action}
+      className="space-y-2 rounded border border-parchment p-4"
+      data-testid="completion"
+    >
+      <input type="hidden" name="workId" value={workId} />
+      <div className="flex flex-col gap-1 text-sm">
+        <label htmlFor={id} className="font-medium">
+          Completion status
+        </label>
+        <select id={id} name="state" defaultValue={state ?? "unset"} className={adminStyles.field}>
+          <option value="unset">Not set (nothing is shown)</option>
+          <option value="ongoing">Ongoing</option>
+          <option value="complete">Complete</option>
+        </select>
+        <p className="text-ink-muted">
+          Shown to readers on the work&apos;s page. When complete, Read next, reactions and comments
+          follow the final chapter instead of the work&apos;s page.
+        </p>
+      </div>
+      <button type="submit" className={adminStyles.secondary} disabled={pending || !hydrated}>
+        {pending ? "Saving…" : "Save completion status"}
+      </button>
+      <Outcome state={result} />
     </form>
   );
 }

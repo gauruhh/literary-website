@@ -16,6 +16,7 @@ import {
 } from "../tests/support/manga-fixtures";
 import { buildPdf } from "../tests/support/media-fixtures";
 import { publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /**
  * Phase 3 M5 checkpoint 3 against the LOCAL stack: the HTML/SVG manga importer. Inert parsing
@@ -715,7 +716,10 @@ test.describe("with the admin session", () => {
     await expect(page).toHaveURL(/#p-2$/);
     await page.keyboard.press("End");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
-    await expect(reader.getByRole("button", { name: "Next page" })).toBeDisabled();
+    await expect(
+      reader.getByTestId("page-frame").getByRole("button", { name: "Next page" }),
+    ).toBeDisabled();
+    await expect(reader.getByTestId("turn-next")).toBeDisabled();
     await page.keyboard.press("Home");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
     // Right to left: the left arrow key and the left control go forward.
@@ -723,7 +727,10 @@ test.describe("with the admin session", () => {
     await unfocus();
     await page.keyboard.press("ArrowLeft");
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
-    const forward = (await reader.getByRole("button", { name: "Next page" }).boundingBox())!;
+    const forward = (await reader
+      .getByTestId("page-frame")
+      .getByRole("button", { name: "Next page" })
+      .boundingBox())!;
     const pageBox = (await reader.getByTestId("manga-page").boundingBox())!;
     expect(forward.x + forward.width).toBeLessThanOrEqual(pageBox.x + 1);
     await reader.getByLabel("Reading direction").selectOption("ltr");
@@ -744,12 +751,20 @@ test.describe("with the admin session", () => {
     await expect(reader.locator("[data-reader-page]")).toHaveCount(3);
     await expect(reader.getByTestId("manga-page")).toHaveCount(3);
     await reader.getByLabel("Layout").selectOption("single");
-    // Progress is remembered on the device.
+    // Progress is remembered on the device: an unfinished chapter reopens at its place.
+    await reader.getByLabel("Page", { exact: true }).selectOption({ label: "2" });
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
     await page.goto(previewUrl);
-    // The remembered page (3) shows once the reader has started; only then is the address
+    // The remembered page (2) shows once the reader has started; only then is the address
     // changed, so the jump is a hash change the started reader follows, not a race with it.
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+    await expect(page).toHaveURL(/#p-2$/);
+    // A chapter read to its end opens again at page 1 (P7-5 Batch C, owner 2026-12-17).
+    await reader.getByLabel("Page", { exact: true }).selectOption({ label: "3" });
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
-    await expect(page).toHaveURL(/#p-3$/);
+    await page.goto(previewUrl);
+    await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
+    await expect(page).toHaveURL(/#p-1$/);
     await page.goto(`${previewUrl}#p-2`);
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
 
@@ -803,6 +818,142 @@ test.describe("with the admin session", () => {
       .analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 
+    // P7-5 Batch C: text the file leaves uncoloured keeps the file's own default in the dark
+    // theme, so the white speech and thought bubbles stay readable. The artwork is unchanged:
+    // the bubbles look as they do in the light theme, and the reader page is axe-clean.
+    const bubbleColours = async (scheme: "light" | "dark") => {
+      const context = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+        colorScheme: scheme,
+      });
+      const themed = await context.newPage();
+      await themed.goto(`/en/works/${work.slug}/four`);
+      const pageTree = themed.getByTestId("manga-reader").getByTestId("manga-page");
+      await expect(pageTree).toContainText("Placeholder page 1");
+      const colours = await pageTree.evaluate((root) =>
+        [...root.querySelectorAll(".say, .think")].map((bubble) => {
+          const style = getComputedStyle(bubble);
+          return `${style.color} on ${style.backgroundColor}`;
+        }),
+      );
+      const scan = await new AxeBuilder({ page: themed })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .include("[data-testid=manga-reader]")
+        .analyze();
+      await context.close();
+      return { colours, violations: scan.violations.map((v) => `${scheme} ${v.id}`) };
+    };
+    const light = await bubbleColours("light");
+    const dark = await bubbleColours("dark");
+    expect(light.colours.length).toBeGreaterThan(0);
+    expect(dark.colours).toEqual(light.colours);
+    expect([...light.violations, ...dark.violations]).toEqual([]);
+
+    // P7-5 Batch C, phone: the page selector and "Reading options" in one row; the other
+    // settings open below it (keyboard too) and every function still works; touch swipes.
+    await reading.setViewportSize({ width: 390, height: 844 });
+    // This visitor read page 3 above; the reader would rightly reopen there.
+    await reading.goto(`/en/works/${work.slug}/four#p-1`);
+    const phone = reading.getByTestId("manga-reader");
+    await expect(phone.getByTestId("manga-page")).toContainText("Placeholder page 1");
+    const toggle = phone.getByRole("button", { name: "Reading options" });
+    await expect(phone.getByLabel("Page", { exact: true })).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const secondary = [
+      phone.getByLabel("Layout"),
+      phone.getByLabel("Reading direction"),
+      phone.getByLabel("Theme"),
+      phone.getByRole("button", { name: "Zoom in" }),
+      phone.getByRole("button", { name: "Full screen" }),
+    ];
+    for (const control of secondary) await expect(control).toBeHidden();
+    expect((await phone.getByTestId("reader-toolbar").boundingBox())!.height).toBeLessThan(48);
+    await toggle.focus();
+    await reading.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    for (const control of secondary) await expect(control).toBeVisible();
+    await phone.getByLabel("Layout").selectOption("vertical");
+    await expect(phone).toHaveAttribute("data-mode", "vertical");
+    await phone.getByLabel("Layout").selectOption("single");
+    await phone.getByLabel("Theme").selectOption("dark");
+    await expect(phone).toHaveAttribute("data-theme", "dark");
+    await phone.getByLabel("Theme").selectOption("system");
+    await phone.getByRole("button", { name: "Zoom in" }).click();
+    await expect(phone).toHaveAttribute("data-zoom", "1.25");
+    await phone.getByRole("button", { name: "Zoom out" }).click();
+    await expect(phone).toHaveAttribute("data-zoom", "1");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    for (const control of secondary) await expect(control).toBeHidden();
+    // A left swipe turns forward (left to right reading).
+    await phone.getByTestId("manga-page").scrollIntoViewIfNeeded();
+    const art = (await phone.getByTestId("manga-page").boundingBox())!;
+    const y = art.y + Math.min(art.height / 2, 200);
+    await reading.mouse.move(art.x + art.width * 0.8, y);
+    await reading.mouse.down();
+    await reading.mouse.move(art.x + art.width * 0.2, y, { steps: 5 });
+    await reading.mouse.up();
+    await expect(phone.getByTestId("page-counter")).toHaveText("Page 2 of 3");
+    // 320 px: nothing scrolls sideways, open or closed; the open settings are axe-clean.
+    await reading.setViewportSize({ width: 320, height: 640 });
+    await toggle.click();
+    expect(
+      await reading.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    const narrow = await new AxeBuilder({ page: reading })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .include("[data-testid=reader-toolbar]")
+      .analyze();
+    expect(narrow.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    // Desktop: no disclosure; every control in one row.
+    await reading.setViewportSize({ width: 1280, height: 720 });
+    await expect(toggle).toBeHidden();
+    for (const control of secondary) await expect(control).toBeVisible();
+    expect((await phone.getByTestId("reader-toolbar").boundingBox())!.height).toBeLessThan(48);
+
+    // OI-S3 (2026-12-18): from very wide to desktop, the design review's resize. Once the layout
+    // has stopped changing (a bounded wait on the sizes, not on the overflow), nothing scrolls
+    // sideways inside the reader at 100% and the reader is axe-clean.
+    await reading.setViewportSize({ width: 3440, height: 1000 });
+    await expect(phone.getByTestId("reader-pages")).toHaveAttribute("data-measured", "");
+    await reading.setViewportSize({ width: 1440, height: 900 });
+    const steady = await reading.evaluate(async () => {
+      const sizes = () => {
+        const area = document.querySelector("[data-testid=reader-viewport]")!;
+        const boxes = [...document.querySelectorAll("[data-reader-page]")];
+        return [area.clientWidth, area.scrollWidth, ...boxes.map((b) => b.clientWidth)].join();
+      };
+      const start = performance.now();
+      let last = sizes();
+      let same = 0;
+      while (same < 5 && performance.now() - start < 3_000) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const now = sizes();
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+      return same >= 5;
+    });
+    expect(steady).toBe(true);
+    await expect(phone).toHaveAttribute("data-zoom", "1");
+    expect(
+      await phone
+        .getByTestId("reader-viewport")
+        .evaluate((area) => area.scrollWidth - area.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    const resized = await new AxeBuilder({ page: reading })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .include("[data-testid=manga-reader]")
+      .analyze();
+    expect(resized.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // Phase 7 P7-0 (design-review workflow only): the manga reader, landing and catalogue.
+    await captureBaseline(browser, "manga-chapter", `/en/works/${work.slug}/four`);
+    await captureBaseline(browser, "manga-work", `/en/works/${work.slug}`);
+    await captureBaseline(browser, "manga-catalogue", "/en/manga");
+
     // Phase 4 AC: a manga chapter within the V1 limits for LCP and CLS (mobile, Slow 4G, 4x
     // CPU). JS (the reader) and fonts (the work's own approved fonts, D6) are this page's
     // content: reported, as on the PDF page.
@@ -825,10 +976,16 @@ test.describe("with the admin session", () => {
         sql(`select status from public.work_sections where id = ${quote(chapters.four!)}`),
       )
       .toBe("draft");
+    // A new visitor (its own connections): the earlier visitor's pooled connection has been
+    // idle since the measurement, and Node closes an idle connection after 6 s (5 s keep-alive
+    // plus 1 s buffer). Reusing it at that moment reset it (Admin auth 49960576415, idle
+    // 5,993.8 ms). The check itself is unchanged: every page file must answer 404.
+    const after = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     for (const id of [...trees, d.doc.style]) {
-      expect(await visitorStatus(id)).toBe(404);
+      expect((await after.request.get(`/media/${id}`)).status()).toBe(404);
       expect(await direct(id)).toBeGreaterThanOrEqual(400);
     }
+    await after.close();
     await reading.goto(`/en/works/${work.slug}/four`);
     await expect(reading.getByTestId("manga-reader")).toHaveCount(0);
     // The administrator still previews the draft.
@@ -855,7 +1012,9 @@ test.describe("with the admin session", () => {
       sql(
         `select string_agg(slug, ',' order by position) from public.work_parts where work_id = ${quote(work.id)}`,
       );
-    expect(order()).toBe("part-one,part-two");
+    // Wait for the stored result: the form still shows the first "Part added." while the second
+    // part saves (owner-authorised test-only correction, 2026-12-18; Batch C report section 3.1).
+    await expect.poll(order).toBe("part-one,part-two");
     await expect(page.locator('[data-testid="part-list"][data-ready]')).toBeVisible();
     await parts.getByRole("button", { name: "Move “Placeholder part two” up" }).click();
     await expect.poll(order).toBe("part-two,part-one");
@@ -1114,6 +1273,81 @@ test.describe("with the admin session", () => {
       "ready",
       { timeout: 30_000 },
     );
+    // P7-5 Batch C: in the one-page layout the PDF page fits the screen's height (the whole
+    // page in view) and sits in the middle; zoom enlarges it from there.
+    const view = reading.viewportSize()!;
+    const area = (await publicReader.getByTestId("reader-viewport").boundingBox())!;
+    const middle = area.x + area.width / 2;
+    const pdfBox = (await publicReader.getByTestId("manga-pdf-page").boundingBox())!;
+    expect(pdfBox.height).toBeLessThanOrEqual(view.height - 96 + 2);
+    await publicReader.getByLabel("Page", { exact: true }).selectOption({ label: "1" });
+    await expect
+      .poll(() => publicImage.evaluate((img: HTMLImageElement) => img.complete))
+      .toBe(true);
+    const fitted = (await publicImage.boundingBox())!;
+    expect(fitted.height).toBeLessThanOrEqual(view.height - 96 + 2);
+    expect(Math.abs(fitted.x + fitted.width / 2 - middle)).toBeLessThanOrEqual(2);
+    await publicReader.getByRole("button", { name: "Zoom in" }).click();
+    await expect(publicReader).toHaveAttribute("data-zoom", "1.25");
+    await expect
+      .poll(async () => Math.round((await publicImage.boundingBox())!.width))
+      .toBe(Math.round(fitted.width * 1.25));
+    // The zoomed page stays in view (centred in the scrolling area).
+    const zoomed = (await publicImage.boundingBox())!;
+    expect(Math.abs(zoomed.x + zoomed.width / 2 - middle)).toBeLessThanOrEqual(2);
+    await publicReader.getByRole("button", { name: /Actual size/ }).click();
+    // The same steps down to 50%: the whole image scales and stays centred.
+    await publicReader.getByRole("button", { name: "Zoom out" }).click();
+    await publicReader.getByRole("button", { name: "Zoom out" }).click();
+    await expect(publicReader).toHaveAttribute("data-zoom", "0.5");
+    const half = (await publicImage.boundingBox())!;
+    expect(Math.abs(half.width - fitted.width * 0.5)).toBeLessThanOrEqual(2);
+    expect(Math.abs(half.x + half.width / 2 - middle)).toBeLessThanOrEqual(2);
+    await publicReader.getByTestId("zoom-level").click();
+    await expect(publicReader).toHaveAttribute("data-zoom", "1");
+    // A page turn after the page shows the next page's top with the counter.
+    await publicReader.getByTestId("turn-next").click();
+    await expect(publicReader.getByTestId("page-counter")).toHaveText("Page 2 of 4");
+    const counterBox = (await publicReader.getByTestId("page-counter").boundingBox())!;
+    expect(counterBox.y).toBeGreaterThanOrEqual(0);
+    expect(counterBox.y).toBeLessThanOrEqual(view.height / 2);
+    // The PDF page at 200%: twice the size, drawn at the size shown (sharp).
+    await publicReader.getByLabel("Page", { exact: true }).selectOption({ label: "4" });
+    const pdfPage = publicReader.getByTestId("manga-pdf-page");
+    await expect(pdfPage).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+    const pdfAt100 = (await pdfPage.boundingBox())!;
+    for (let i = 0; i < 3; i += 1) {
+      await publicReader.getByRole("button", { name: "Zoom in" }).click();
+    }
+    await expect(publicReader).toHaveAttribute("data-zoom", "2");
+    await expect
+      .poll(async () => Math.round((await pdfPage.boundingBox())!.width))
+      .toBe(Math.round(pdfAt100.width * 2));
+    await expect
+      .poll(() => pdfPage.locator("canvas").evaluate((c: HTMLCanvasElement) => c.width))
+      .toBeGreaterThanOrEqual(Math.floor(pdfAt100.width * 2) - 1);
+    expect(
+      await reading.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await publicReader.getByTestId("zoom-level").click();
+    await publicReader.getByLabel("Page", { exact: true }).selectOption({ label: "1" });
+    // Two pages (from 64rem): they meet in the middle, whichever way the work reads.
+    await publicReader.getByLabel("Layout").selectOption("spread");
+    await expect(publicReader).toHaveAttribute("data-mode", "spread");
+    const pair = publicReader.getByTestId("manga-image-page");
+    await expect(pair).toHaveCount(2);
+    const [a, b] = [(await pair.nth(0).boundingBox())!, (await pair.nth(1).boundingBox())!];
+    const [left, right] = a.x < b.x ? [a, b] : [b, a];
+    expect(right.x - (left.x + left.width)).toBeLessThanOrEqual(10);
+    expect(left.height).toBeLessThanOrEqual(view.height - 96 + 2);
+    // Scroll keeps the full width.
+    await publicReader.getByLabel("Layout").selectOption("vertical");
+    const column = (await publicReader.getByTestId("reader-viewport").boundingBox())!;
+    const full = (await publicReader.getByTestId("manga-image-page").first().boundingBox())!;
+    expect(Math.abs(full.width - column.width)).toBeLessThanOrEqual(2);
+    await publicReader.getByLabel("Layout").selectOption("single");
     expect((await visitor.request.get(`/media/${variant}`)).status()).toBe(200);
     expect((await visitor.request.get(`/media/${pdfCopy}`)).status()).toBe(200);
     expect((await visitor.request.get(`/media/${original}`)).status()).toBe(404);
@@ -1123,6 +1357,9 @@ test.describe("with the admin session", () => {
       .include("[data-testid=manga-reader]")
       .analyze();
     expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // Phase 7 P7-0 (design-review workflow only): image and PDF pages in the manga reader.
+    await captureBaseline(browser, "manga-image-pdf-pages", `/en/works/${work.slug}/five`);
 
     // Unpublishing revokes the image and PDF files on the next request.
     await page.goto(chapterUrl);

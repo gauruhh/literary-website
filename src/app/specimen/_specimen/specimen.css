@@ -1,0 +1,2357 @@
+/*
+ * P7-1 specimen styles: the owner's selected direction (docs/design, 2026-12-14).
+ * Scoped to the specimen route, which exists only in DESIGN_SPECIMENS=1 builds; the live site's
+ * globals.css is untouched. Raw colours appear only here, as tokens.
+ */
+
+/* ── Tokens ─────────────────────────────────────────────────────────────────────────────── */
+
+.sp-root,
+.sp-index-page {
+  --paper: #f7f4ec;
+  --ink: #292620;
+  --surface: #ede7db;
+  /* Reference muted #71695F is 4.39:1 on the surface (fails AA): accessible variant. */
+  --muted: #685f56;
+  --rule: #d5cdc0;
+  --rule-strong: #b9ae9d;
+  /* Signature scarlet: rules, icons, indicators and large text only (3.63:1 on paper). */
+  --signature: #ff0018;
+  /* Scarlet for small text (5.50:1 on paper, 4.91:1 on the surface). */
+  --signature-text: #c8001a;
+  --button-bg: var(--ink);
+  --button-fg: var(--paper);
+  --focus: var(--signature-text);
+
+  --serif: var(--sp-gelasio), var(--sp-deva), Georgia, "Times New Roman", serif;
+  --sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--sp-deva),
+    sans-serif;
+
+  --gutter: clamp(1rem, 0.4rem + 3vw, 4.5rem);
+  --wide-max: 120rem;
+  --reading-max: 46rem;
+  /* Two type scales (owner, P7-1 review): a COMPACT browsing scale for navigation, home,
+     catalogues, cards and footer, and a COMFORTABLE reading scale for literary text. Each has
+     its own phone and desktop values (no fluid scaling across both), set below. */
+  --fs-hero: 2.5rem;
+  --fs-hero-tagline: 1.0625rem;
+  --fs-display-1: 1.75rem;
+  --fs-display-2: 1.375rem;
+  --fs-section: 1.375rem;
+  --fs-tile: 1.125rem;
+  --fs-browse: 1.25rem;
+  --space-section: 2.5rem;
+  --fs-work-title: 1.875rem;
+  --fs-prose: 1.125rem;
+  --fs-prose-ne: 1.1875rem;
+  --prose-measure: 100%;
+
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sp-root[data-theme="dark"] {
+  --paper: #161616;
+  --ink: #efe9de;
+  --surface: #24221f;
+  --muted: #b3aa9c;
+  --rule: #49443d;
+  --rule-strong: #6a6359;
+  --signature: #ff0018;
+  --signature-text: #ff5a66;
+  color-scheme: dark;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────────────────────── */
+
+.sp-body {
+  margin: 0;
+}
+.sp-root {
+  min-height: 100vh;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-synthesis: none; /* Never a fake italic or bold, in either script. */
+  -webkit-text-size-adjust: 100%;
+}
+.sp-root *,
+.sp-root *::before,
+.sp-root *::after {
+  box-sizing: border-box;
+}
+.sp-root :where(h1, h2, h3, p, ol, ul, figure, blockquote) {
+  margin: 0;
+}
+.sp-root :where(ol, ul) {
+  list-style: none;
+  padding: 0;
+}
+.sp-root :where(h1, h2, h3) {
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.sp-root a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.sp-root :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.sp-root em:lang(ne),
+.sp-root :lang(ne) em {
+  font-style: normal; /* Devanagari has no italic: emphasis by colour instead. */
+  color: var(--muted);
+}
+.sp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sp-skip {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -4rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--sans);
+}
+.sp-skip:focus {
+  inset-block-start: 1rem;
+}
+
+.sp-icon {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.25em;
+}
+.sp-arrow {
+  color: var(--signature);
+}
+
+/* ── Width primitives (hybrid full-width layout) ───────────────────────────────────────── */
+
+.sp-wide {
+  inline-size: min(100% - 2 * var(--gutter), var(--wide-max));
+  margin-inline: auto;
+}
+@media (min-width: 64rem) {
+  .sp-root {
+    --fs-hero: 4.25rem;
+    --fs-hero-tagline: 1.25rem;
+    --fs-display-1: 2.5rem;
+    --fs-display-2: 1.625rem;
+    --fs-section: 1.75rem;
+    --fs-tile: 1.25rem;
+    --fs-browse: 1.5rem;
+    --space-section: 3.5rem;
+    --fs-work-title: 2.75rem;
+    --fs-prose: 1.3125rem;
+    --fs-prose-ne: 1.375rem;
+    /* About 60 characters of Gelasio at 21 px: a shorter line for sustained prose. Verse keeps
+       the full reading column, so authored lines never wrap because of this. */
+    --prose-measure: 40rem;
+  }
+}
+.sp-reading {
+  inline-size: min(100% - 2 * var(--gutter), var(--reading-max));
+  margin-inline: auto;
+}
+.sp-main > * + * {
+  margin-block-start: var(--space-section);
+}
+.sp-main {
+  padding-block: clamp(1.75rem, 1rem + 2vw, 3.5rem) var(--space-section);
+}
+
+/* ── Type roles ─────────────────────────────────────────────────────────────────────────── */
+
+.sp-kicker {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sp-kicker:lang(ne) {
+  letter-spacing: 0; /* Spacing would break the Devanagari headline. */
+  font-size: 0.8125rem;
+}
+/* Devanagari sets visibly smaller than Latin at the same size: small interface text in Nepali is
+   a step larger, so labels stay legible (proposal, P7-1 review). */
+.sp-root
+  :is(
+    .sp-meta,
+    .sp-translation,
+    .sp-reaction,
+    .sp-chips a,
+    .sp-small-link,
+    .sp-footer-small,
+    .sp-footer-copy,
+    .sp-figure figcaption,
+    .sp-index-n
+  ):lang(ne) {
+  font-size: 0.9375rem;
+}
+.sp-kicker:lang(ne) {
+  font-size: 0.875rem;
+}
+.sp-kicker-accent {
+  color: var(--signature-text);
+}
+.sp-meta {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.sp-intro {
+  font-style: italic;
+  color: var(--muted);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+}
+.sp-display-1 {
+  font-size: var(--fs-display-1);
+}
+.sp-display-2 {
+  font-size: var(--fs-display-2);
+}
+.sp-work-title {
+  font-size: var(--fs-work-title);
+  margin-block: 0.35rem 0.5rem;
+}
+.sp-rule-short {
+  display: block;
+  inline-size: 3rem;
+  block-size: 2px;
+  margin-block-start: 1rem;
+  background: var(--signature);
+}
+.sp-rule-center {
+  margin-inline: auto;
+}
+
+/* ── Controls ───────────────────────────────────────────────────────────────────────────── */
+
+.sp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--button-bg);
+  border-radius: 4px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sp-root .sp-button {
+  color: var(--button-fg);
+}
+.sp-root .sp-button-quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+.sp-button-block {
+  inline-size: 100%;
+}
+.sp-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sp-text-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.sp-explore-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.75rem;
+}
+.sp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+  margin-block-end: 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sp-card-link {
+  text-decoration: none;
+}
+.sp-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sp-card-link:focus-visible {
+  outline: none;
+}
+.sp-card-link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sp-card-link:hover {
+  text-decoration: underline;
+}
+.sp-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: 0.6rem;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────────────────────── */
+
+.sp-header {
+  border-block-end: 1px solid var(--rule);
+  position: relative;
+}
+.sp-header-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 4.5rem;
+  padding-inline: clamp(1rem, 0.5rem + 2vw, 3rem);
+}
+.sp-logo {
+  display: inline-flex;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  align-items: center;
+}
+.sp-mark svg {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  fill: none;
+  stroke: var(--signature);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 3;
+}
+.sp-mark-lg svg {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+}
+.sp-nav {
+  margin-inline-start: auto;
+}
+.sp-nav ul {
+  display: flex;
+  gap: clamp(1.25rem, 0.5rem + 2vw, 3rem);
+}
+.sp-nav a {
+  display: inline-block;
+  padding-block: 0.6rem;
+  font-size: 1.1875rem;
+  text-decoration: none;
+  border-block-end: 2px solid transparent;
+}
+.sp-nav a:hover {
+  border-block-end-color: var(--rule-strong);
+}
+.sp-nav a[aria-current="page"],
+.sp-tool-search[aria-current="page"] {
+  border-block-end-color: var(--signature);
+}
+.sp-tools {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.25rem, 0.1rem + 1vw, 1.5rem);
+  margin-inline-start: clamp(1rem, 0.5rem + 3vw, 4rem);
+}
+.sp-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1875rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sp-tool .sp-icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.sp-lang {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.sp-menu {
+  display: none;
+}
+.sp-menu > summary {
+  list-style: none;
+}
+.sp-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.sp-menu[open] > ul {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  z-index: 5;
+  padding: 0.5rem var(--gutter) 1rem;
+  background: var(--paper);
+  border-block-end: 1px solid var(--rule);
+}
+.sp-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3rem;
+  font-size: 1.25rem;
+  text-decoration: none;
+  border-block-end: 1px solid var(--rule);
+}
+
+@media (max-width: 63.99rem) {
+  .sp-nav,
+  .sp-tool-text {
+    display: none;
+  }
+  .sp-menu {
+    display: block;
+  }
+  .sp-tools {
+    margin-inline-start: auto;
+    gap: 0;
+  }
+  .sp-header-row {
+    min-block-size: 3.5rem;
+  }
+  .sp-mark svg {
+    inline-size: 2.125rem;
+    block-size: 2.125rem;
+  }
+}
+
+/* ── Footer (Option C) ──────────────────────────────────────────────────────────────────── */
+
+.sp-footer {
+  background: var(--surface);
+  border-block-start: 1px solid var(--rule);
+  padding: 2.5rem var(--gutter) 2rem;
+  text-align: center;
+}
+.sp-footer-inner {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+.sp-footer-name {
+  font-style: italic;
+  font-size: 1.5rem;
+  color: var(--signature-text);
+  margin-block-start: 0.25rem;
+}
+.sp-footer-name:lang(ne) {
+  font-style: italic; /* Latin site name. */
+}
+.sp-footer-tagline {
+  font-style: italic;
+  color: var(--muted);
+}
+.sp-footer hr {
+  border: 0;
+  border-block-start: 1px solid var(--rule);
+  margin-block: 1.25rem 1rem;
+}
+.sp-footer-links,
+.sp-footer-small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.25rem;
+  font-family: var(--sans);
+  margin-block-start: 0.5rem;
+}
+.sp-footer-links a {
+  display: inline-block;
+  padding: 0.35rem 0.25rem;
+}
+/* The explore links are separated by space only (as in the reference), so a wrapped line never
+   starts with a stray dot; the small legal line keeps its dots and does not wrap in practice. */
+.sp-footer-links {
+  gap: 0 1rem;
+}
+.sp-footer-small li + li::before {
+  content: "·";
+  margin-inline-end: 0.35rem;
+  color: var(--muted);
+}
+.sp-footer-small {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.sp-footer-copy {
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin-block-start: 0.75rem;
+}
+
+/* ── Section heads ──────────────────────────────────────────────────────────────────────── */
+
+.sp-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 0.75rem;
+  margin-block-end: 1.5rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-section-head h2 {
+  font-size: var(--fs-section);
+}
+.sp-section-head-small h2 {
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ── Home ───────────────────────────────────────────────────────────────────────────────── */
+
+.sp-hero {
+  text-align: center;
+  padding-inline: var(--gutter);
+}
+.sp-hero .sp-kicker {
+  letter-spacing: 0.3em;
+}
+.sp-hero .sp-kicker:lang(ne) {
+  letter-spacing: 0;
+}
+.sp-hero-title {
+  font-size: var(--fs-hero);
+  line-height: 1.05;
+  margin-block: 0.75rem 0.5rem;
+}
+.sp-hero-tagline {
+  font-style: italic;
+  color: var(--muted);
+  font-size: var(--fs-hero-tagline);
+}
+
+.sp-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+}
+.sp-tile {
+  position: relative;
+}
+.sp-tile-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  margin-block-end: 1rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.sp-tile-art .sp-art {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.sp-tile-type {
+  display: grid;
+  justify-items: center;
+  padding: 1rem;
+  font-style: italic;
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+  text-align: center;
+  color: var(--muted);
+}
+.sp-tile-type:lang(ne) {
+  font-style: normal;
+}
+.sp-tile-title {
+  font-size: var(--fs-tile);
+  margin-block: 0.25rem;
+}
+
+.sp-favourites {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 2rem 3rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+  background: var(--surface);
+  border-inline-start: 3px solid var(--signature);
+}
+.sp-favourites-intro .sp-display-2 {
+  margin-block: 0.5rem 1rem;
+}
+
+.sp-index-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-index-n {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sp-index-title {
+  font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.75rem);
+  text-decoration: none;
+}
+.sp-index-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sp-index-title:hover {
+  text-decoration: underline;
+}
+.sp-index-title:focus-visible {
+  outline: none;
+}
+.sp-index-title:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sp-index-boxed .sp-index-row {
+  padding-inline: 1.25rem;
+  background: var(--surface);
+  border-block-end-color: var(--paper);
+}
+
+.sp-browse {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block-end: 1px solid var(--rule);
+  margin-block-start: -1.5rem;
+}
+.sp-browse li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+}
+.sp-browse li + li {
+  border-inline-start: 1px solid var(--rule);
+}
+.sp-browse a {
+  display: grid;
+}
+.sp-browse-name {
+  font-size: var(--fs-browse);
+}
+.sp-browse-other {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.sp-browse-compact {
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-browse-compact a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.sp-browse-compact .sp-browse-name {
+  font-size: 1.25rem;
+}
+
+/* Collections: book-like covers (the cover colours are artwork: the same in both themes). */
+.sp-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+}
+.sp-shelf-item,
+.sp-collection-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+.sp-shelf-item h3,
+.sp-collection-card h3 {
+  font-size: 1.375rem;
+  margin-block: 0.2rem;
+}
+.sp-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 3rem;
+}
+.sp-collection-card {
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+}
+
+.sp-cover {
+  --cover: #3f3a33;
+  --cover-ink: #f2ede3;
+  display: grid;
+  aspect-ratio: 3 / 4;
+  padding: 0.6rem;
+  border-radius: 2px 4px 4px 2px;
+  background: var(--cover);
+  color: var(--cover-ink);
+  box-shadow:
+    inset 0.4rem 0 0 rgb(0 0 0 / 0.18),
+    0 1px 2px rgb(0 0 0 / 0.15);
+}
+.sp-cover-2 {
+  --cover: #7a6650;
+}
+.sp-cover-3 {
+  --cover: #cdbca0;
+  --cover-ink: #2a2620;
+}
+.sp-cover-frame {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--cover-ink) 45%, transparent);
+  text-align: center;
+}
+.sp-cover-title {
+  font-style: italic;
+  font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
+  line-height: 1.15;
+}
+.sp-cover-title:lang(ne) {
+  font-style: normal;
+}
+.sp-cover-rule {
+  inline-size: 2rem;
+  block-size: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+.sp-cover-sm .sp-cover-frame {
+  padding: 0.25rem;
+}
+/* Small covers on a shelf: the title must fit inside the cover, never spill onto the text. */
+.sp-cover,
+.sp-cover-frame {
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.sp-shelf-item .sp-cover-title {
+  font-size: 1.05rem;
+}
+
+/* ── Catalogue pages ────────────────────────────────────────────────────────────────────── */
+
+.sp-form-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: start;
+}
+.sp-form-icon {
+  inline-size: clamp(2.25rem, 1.8rem + 1.5vw, 3.25rem);
+  block-size: auto;
+  aspect-ratio: 1;
+  color: var(--muted);
+  stroke-width: 1.25;
+  margin-block-start: 0.4rem;
+}
+.sp-form-heading h1 {
+  font-size: clamp(2.25rem, 1.5rem + 2.8vw, 4rem);
+  line-height: 1.05;
+}
+.sp-form-other {
+  color: var(--muted);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+}
+.sp-form-heading .sp-intro,
+.sp-form-heading .sp-rule-short {
+  grid-column: 1 / -1;
+}
+.sp-form-heading .sp-intro {
+  margin-block-start: 1rem;
+}
+
+.sp-feature {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--surface);
+}
+.sp-feature-none {
+  grid-template-columns: minmax(0, 1fr);
+  border-inline-start: 3px solid var(--signature);
+}
+.sp-feature-end {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  border-inline-start: 3px solid var(--signature);
+}
+.sp-feature-end .sp-feature-art {
+  order: 2;
+  margin: 1.25rem;
+}
+.sp-feature-art {
+  display: grid;
+  min-block-size: 16rem;
+}
+.sp-feature-art .sp-art {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.sp-feature-art .sp-cover {
+  margin: 2rem auto;
+  inline-size: min(60%, 14rem);
+}
+.sp-feature-text {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: clamp(1.5rem, 1rem + 2.5vw, 4rem);
+}
+.sp-feature-title {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+}
+.sp-feature-desc {
+  font-style: italic;
+  color: var(--muted);
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.375rem);
+  max-inline-size: 36em;
+}
+.sp-feature-desc:lang(ne) {
+  font-style: normal;
+}
+.sp-feature .sp-button {
+  margin-block-start: 0.5rem;
+}
+
+.sp-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1.5rem;
+}
+.sp-book {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: var(--surface);
+}
+.sp-book-title {
+  font-size: 1.375rem;
+  margin-block: 0.25rem;
+}
+.sp-book .sp-arrow {
+  align-self: end;
+}
+
+.sp-entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 3rem;
+}
+.sp-entry {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  padding-block: 1.25rem;
+  padding-inline-end: 2.5rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-entry h3 {
+  font-size: clamp(1.375rem, 1.1rem + 0.8vw, 2rem);
+}
+.sp-entry-desc {
+  font-style: italic;
+  color: var(--muted);
+}
+.sp-entry-desc:lang(ne) {
+  font-style: normal;
+}
+.sp-entry .sp-arrow {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 1.25rem;
+}
+
+.sp-covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 2rem 1.5rem;
+}
+.sp-covers-2 {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 15rem));
+}
+.sp-cover-card {
+  position: relative;
+}
+.sp-cover-art {
+  display: grid;
+  aspect-ratio: 5 / 7;
+  margin-block-end: 0.75rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+.sp-cover-art .sp-art,
+.sp-cover-art .sp-cover {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.sp-cover-card h3 {
+  font-size: 1.25rem;
+}
+
+/* ── Reading pages ──────────────────────────────────────────────────────────────────────── */
+
+.sp-work-head {
+  padding-block-end: 1.75rem;
+  margin-block-end: 2.25rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-translation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-block-start: 0.75rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.sp-translation a {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+.sp-translation-lang {
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+}
+
+.sp-text + .sp-text {
+  margin-block-start: 2.5rem;
+  padding-block-start: 2.5rem;
+  border-block-start: 1px dashed var(--rule);
+}
+.sp-text .literary-text {
+  white-space: break-spaces;
+  tab-size: 4;
+  font-size: var(--fs-prose);
+  line-height: 1.7;
+  hyphens: none;
+}
+.sp-text .literary-text:lang(ne) {
+  font-size: var(--fs-prose-ne);
+  line-height: 1.8;
+}
+.sp-text .literary-text > * + * {
+  margin-block-start: 1em;
+}
+.sp-text .verse {
+  white-space: pre-wrap;
+  text-align: start;
+  hyphens: none;
+  /* Wrapped continuation lines hang (each authored line is its own paragraph of text). */
+  padding-inline-start: 2em;
+  text-indent: -2em;
+}
+.sp-text .doc-footnote-ref a {
+  display: inline-block;
+  min-inline-size: 1.5em;
+  line-height: 1;
+  text-align: center;
+  color: var(--signature-text);
+}
+.sp-text .doc-sidenote {
+  display: none;
+}
+.sp-text .doc-notes {
+  margin-block-start: 2.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--rule);
+  font-size: 0.9em;
+}
+.sp-text .doc-notes h2 {
+  font-size: 1.1em;
+  margin-block-end: 0.5rem;
+}
+.sp-text .doc-note-back {
+  display: inline-block;
+  min-inline-size: 1.5rem;
+  text-align: center;
+}
+.sp-text .doc-note-back,
+.sp-text .doc-note-number {
+  font-family: var(--sans);
+}
+
+.sp-figure {
+  margin-block: 2.25rem;
+}
+.sp-figure .sp-art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 400 / 260;
+}
+.sp-figure figcaption {
+  margin-block-start: 0.6rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.sp-figure-only {
+  margin-block: 0;
+}
+
+.sp-ending {
+  margin-block-start: 3rem;
+}
+.sp-end-mark {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  font-style: italic;
+  color: var(--muted);
+  margin-block-end: 2.5rem;
+}
+.sp-end-mark::after {
+  content: "";
+  inline-size: 3rem;
+  block-size: 2px;
+  background: var(--signature);
+}
+.sp-end-mark span::before,
+.sp-end-mark span::after {
+  content: " — ";
+}
+.sp-end-mark-plain span::before,
+.sp-end-mark-plain span::after {
+  content: none;
+}
+.sp-reactions {
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--rule);
+}
+.sp-reactions ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-block-start: 0.75rem;
+}
+.sp-reaction {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: 0.4rem 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.sp-reaction:hover {
+  background: var(--surface);
+}
+.sp-reaction[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--signature);
+}
+.sp-emoji {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.sp-comments {
+  padding-block: 1.5rem;
+}
+.sp-comments-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.sp-comments-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.5rem;
+}
+.sp-comment-field textarea,
+.sp-root input {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  margin-block-start: 0.9rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  resize: vertical;
+}
+.sp-root ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.sp-guest {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: stretch;
+  margin-block-start: 1rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  text-align: center;
+}
+.sp-guest h3 {
+  font-size: 1.375rem;
+}
+.sp-comment-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem;
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.sp-avatar-lg {
+  inline-size: 5rem;
+  block-size: 5rem;
+  font-size: 1.75rem;
+}
+.sp-comment-by {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.sp-series-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-block-start: 1rem;
+  background: var(--surface);
+}
+.sp-series-nav > div {
+  padding: 1.25rem 1.5rem;
+}
+.sp-series-nav > div + div {
+  border-inline-start: 1px solid var(--rule);
+}
+.sp-series-nav a {
+  font-size: 1.375rem;
+  text-decoration: none;
+}
+.sp-continue {
+  padding-block-start: 2.5rem;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-continue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-block: 1.75rem 2rem;
+}
+.sp-continue-card {
+  position: relative;
+  padding: 1.25rem 3.5rem 1.25rem 1.5rem;
+  background: var(--surface);
+}
+.sp-continue-card h3 {
+  font-size: clamp(1.375rem, 1.15rem + 0.7vw, 1.875rem);
+  margin-block: 0.2rem;
+}
+.sp-continue-card .sp-arrow {
+  position: absolute;
+  inset-inline-end: 1.5rem;
+  inset-block-start: 50%;
+}
+
+/* Landings: chaptered story, collection, manga */
+.sp-landing {
+  display: grid;
+  grid-template-columns: minmax(10rem, 18rem) minmax(0, 46rem);
+  gap: clamp(1.5rem, 1rem + 3vw, 4rem);
+  justify-content: center;
+}
+.sp-landing-cover .sp-art,
+.sp-landing-cover .sp-cover {
+  inline-size: 100%;
+  aspect-ratio: 5 / 7;
+  block-size: auto;
+}
+.sp-landing-info {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.5rem;
+}
+.sp-landing-info .sp-button {
+  margin-block: 0.75rem 1rem;
+}
+.sp-parent-body {
+  inline-size: 100%;
+  padding-block: 1rem;
+  border-block: 1px solid var(--rule);
+}
+.sp-toc {
+  inline-size: 100%;
+}
+.sp-toc li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.85rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-toc a {
+  font-size: 1.25rem;
+}
+
+/* Chapter: contents sidebar on wide screens, a disclosure on small ones */
+.sp-chapter-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 46rem);
+  gap: clamp(2rem, 1rem + 3vw, 4rem);
+  justify-content: center;
+}
+.sp-chapters {
+  padding-inline-end: 2rem;
+  border-inline-end: 1px solid var(--rule);
+}
+.sp-chapters h2 {
+  font-size: 1.875rem;
+  margin-block: 0.25rem 1rem;
+}
+.sp-chapters a {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  text-decoration: none;
+  font-size: 1.1875rem;
+  border-inline-start: 3px solid transparent;
+}
+.sp-chapters a[aria-current="page"] {
+  background: var(--surface);
+  border-inline-start-color: var(--signature);
+}
+.sp-chapters-mobile {
+  display: none;
+}
+.sp-chapter-top {
+  margin-block-end: 1rem;
+}
+.sp-chapter .sp-work-title {
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3.25rem);
+}
+.sp-chapter .sp-text {
+  margin-block-start: 2rem;
+  padding-block-start: 2rem;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-chapter .sp-end-mark {
+  margin-block: 2.5rem 1.5rem;
+}
+.sp-chapter-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  text-decoration: none;
+}
+.sp-next .sp-kicker {
+  grid-column: 1 / -1;
+}
+.sp-next-title {
+  font-size: 1.5rem;
+}
+.sp-next .sp-icon {
+  color: var(--signature);
+  align-self: center;
+}
+
+/* ── Search ─────────────────────────────────────────────────────────────────────────────── */
+
+.sp-search .sp-intro {
+  margin-block-start: 0.75rem;
+}
+.sp-search-form {
+  display: flex;
+  gap: 0.75rem;
+  margin-block-start: 2rem;
+}
+.sp-search-field {
+  position: relative;
+  flex: 1;
+}
+.sp-search-field .sp-icon {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.sp-root .sp-search-field input {
+  margin: 0;
+  min-block-size: 3.25rem;
+  padding-inline-start: 3rem;
+}
+.sp-search-form .sp-button {
+  min-block-size: 3.25rem;
+}
+.sp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+.sp-chips a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.25rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.sp-chips a[aria-current="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.sp-tips {
+  margin-block: 0.75rem 1.5rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.sp-tips summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+.sp-results li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-result-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.sp-result-title {
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+.sp-result-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sp-empty {
+  padding-block: 2rem;
+  text-align: center;
+}
+.sp-empty-title {
+  font-size: 1.5rem;
+}
+
+/* ── Protected ──────────────────────────────────────────────────────────────────────────── */
+
+.sp-meta-split {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sp-locked {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  margin-block-start: 2rem;
+  padding: clamp(1.5rem, 1rem + 3vw, 3rem);
+  background: var(--surface);
+  text-align: center;
+}
+.sp-locked-art {
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  padding: 0.6rem;
+  border-radius: 50%;
+  background: var(--paper);
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.sp-locked-art .book {
+  stroke: var(--ink);
+}
+.sp-locked-art .lock {
+  stroke: var(--signature);
+}
+.sp-locked p {
+  max-inline-size: 30em;
+}
+.sp-elsewhere {
+  display: grid;
+  justify-items: center;
+  margin-block-start: 2rem;
+  color: var(--muted);
+}
+
+/* ── Sign-in and account ────────────────────────────────────────────────────────────────── */
+
+.sp-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  gap: clamp(2rem, 1rem + 4vw, 6rem);
+  align-items: center;
+  max-inline-size: 72rem;
+}
+.sp-auth-intro .sp-display-2 {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+  margin-block-end: 1rem;
+}
+.sp-auth-form {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  background: var(--surface);
+}
+.sp-auth-form label > span:first-child {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.sp-root .sp-auth-form input {
+  margin-block-start: 0.4rem;
+}
+.sp-password {
+  position: relative;
+  display: block;
+}
+.sp-password .sp-tool {
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  margin-block-start: 0.2rem;
+}
+.sp-small-link {
+  justify-self: end;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  min-block-size: 1.5rem;
+}
+.sp-auth-form hr {
+  inline-size: 100%;
+  border: 0;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-auth-form .sp-meta {
+  text-align: center;
+}
+.sp-plain-form {
+  background: none;
+  padding: 0;
+  max-inline-size: 28rem;
+}
+.sp-account {
+  display: grid;
+  grid-template-columns: minmax(10rem, 15rem) minmax(0, 46rem);
+  gap: 3rem;
+  justify-content: center;
+}
+.sp-account-nav a {
+  display: block;
+  padding: 0.75rem 1rem;
+  font-family: var(--sans);
+  text-decoration: none;
+  border-inline-start: 3px solid transparent;
+}
+.sp-account-nav a[aria-current="page"] {
+  background: var(--surface);
+  border-inline-start-color: var(--signature);
+}
+.sp-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2rem;
+  margin-block-start: 1.5rem;
+}
+.sp-not-found {
+  text-align: center;
+}
+.sp-not-found .sp-hero-title {
+  color: var(--muted);
+}
+.sp-not-found p {
+  margin-block: 1rem 2rem;
+}
+
+/* ── Specimen notes and the system sheet ───────────────────────────────────────────────── */
+
+.sp-note {
+  margin-block-start: 1rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed var(--rule-strong);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.sp-note::before {
+  content: "Specimen note · ";
+  font-weight: 600;
+}
+.sp-system > * + * {
+  margin-block-start: 1.5rem;
+}
+.sp-system h2 {
+  margin-block-start: 3rem;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--rule);
+}
+.sp-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+}
+.sp-swatches li {
+  display: grid;
+  gap: 0.2rem;
+}
+.sp-swatch {
+  block-size: 4.5rem;
+  border: 1px solid var(--rule);
+  margin-block-end: 0.4rem;
+}
+.sp-swatch-paper {
+  background: var(--paper);
+}
+.sp-swatch-ink {
+  background: var(--ink);
+}
+.sp-swatch-surface {
+  background: var(--surface);
+}
+.sp-swatch-muted {
+  background: var(--muted);
+}
+.sp-swatch-rule {
+  background: var(--rule);
+}
+.sp-swatch-signature {
+  background: var(--signature);
+}
+.sp-swatch-signature-text {
+  background: var(--signature-text);
+}
+.sp-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+}
+.sp-table caption {
+  text-align: start;
+  font-weight: 600;
+  padding-block-end: 0.5rem;
+}
+.sp-table :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--rule);
+  text-align: start;
+  font-weight: 400;
+}
+.sp-table thead th {
+  font-weight: 600;
+}
+.sp-type-sample {
+  padding: 1.5rem;
+  background: var(--surface);
+}
+.sp-type-sample > * + * {
+  margin-block-start: 0.75rem;
+}
+.sp-type-display {
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  line-height: 1.15;
+}
+.sp-type-title {
+  font-size: 1.75rem;
+}
+.sp-type-body {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  max-inline-size: 46rem;
+}
+.sp-type-body:lang(ne) {
+  font-size: 1.25rem;
+  line-height: 1.8;
+}
+.sp-type-current {
+  font-family: var(--sp-lora), var(--sp-deva), serif;
+}
+.sp-type-current :is(.sp-type-display, .sp-type-title) {
+  font-family: var(--sp-playfair), var(--sp-deva), serif;
+}
+.sp-type-source {
+  font-family: var(--sp-source), var(--sp-deva), serif;
+}
+.sp-type-system {
+  font-family: Georgia, var(--sp-deva), serif;
+}
+.sp-icon-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+}
+.sp-icon-list li {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+.sp-icon-list .sp-icon {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.sp-o14 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1.5rem;
+}
+.sp-o14 .sp-art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 400 / 260;
+}
+.sp-o14 figcaption {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-block-start: 0.5rem;
+}
+.sp-root[data-theme="dark"] .sp-dimmed {
+  filter: brightness(0.92);
+}
+.sp-framed {
+  outline: 1px solid var(--rule);
+}
+
+/* Placeholder artwork colours: artwork keeps its own colours in both themes. */
+.sp-art .a0 {
+  fill: #c3c8bb;
+}
+.sp-art .a1 {
+  fill: #8e9a88;
+}
+.sp-art .a2 {
+  fill: #6c7868;
+}
+.sp-art .a3 {
+  fill: #eeeadb;
+}
+.sp-art .a4 {
+  fill: #dcd5c0;
+}
+.sp-art .a5 {
+  fill: #c25b3f;
+}
+.sp-art .line {
+  fill: none;
+  stroke: #3d3a33;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sp-art-circle .a0 {
+  fill: #e4dfcd;
+}
+.sp-art-window .a0 {
+  fill: #d8c7a8;
+}
+.sp-art-panels .a0 {
+  fill: #2f2c28;
+}
+
+/* The specimen index */
+.sp-index-page {
+  padding: 2rem;
+  font-family: var(--sans);
+}
+.sp-index-page table {
+  border-collapse: collapse;
+  margin-block-start: 1.5rem;
+}
+.sp-index-page :is(th, td) {
+  padding: 0.4rem 0.9rem;
+  border-block-end: 1px solid var(--rule);
+  text-align: start;
+}
+
+/* ── Responsive: tablet and mobile are arranged, not scaled ────────────────────────────── */
+
+@media (max-width: 63.99rem) {
+  .sp-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-favourites {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-browse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-browse li:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .sp-browse li:nth-child(n + 3) {
+    border-block-start: 1px solid var(--rule);
+  }
+  .sp-chapter-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-chapters {
+    display: none;
+  }
+  .sp-chapters-mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .sp-root {
+    font-size: 1rem;
+  }
+  .sp-meta {
+    font-size: 0.8125rem;
+  }
+  /* Recently published: a swipeable row of compact cards. */
+  .sp-tiles,
+  .sp-shelf {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(72%, 17rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-block-end: 0.75rem;
+  }
+  .sp-tiles > *,
+  .sp-shelf > * {
+    scroll-snap-align: start;
+  }
+  .sp-shelf-item {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+  .sp-feature,
+  .sp-feature-end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-feature-end .sp-feature-art {
+    order: 0;
+    margin: 0;
+  }
+  .sp-feature-art {
+    min-block-size: 11rem;
+  }
+  .sp-entries,
+  .sp-collection-grid,
+  .sp-continue-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-books {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-index-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .sp-index-row .sp-meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .sp-index-row .sp-arrow {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sp-landing {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .sp-landing-cover {
+    inline-size: 9rem;
+  }
+  .sp-landing-info {
+    justify-items: stretch;
+    inline-size: 100%;
+  }
+  .sp-landing-info .sp-button {
+    justify-self: stretch;
+  }
+  .sp-series-nav,
+  .sp-chapter-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-series-nav > div + div {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rule);
+  }
+  .sp-reactions ul {
+    gap: 0.25rem;
+  }
+  .sp-auth,
+  .sp-account,
+  .sp-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-auth-intro {
+    text-align: center;
+  }
+  .sp-account-nav ul {
+    display: flex;
+    overflow-x: auto;
+  }
+  .sp-account-nav a {
+    border-inline-start: 0;
+    border-block-end: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .sp-account-nav a[aria-current="page"] {
+    border-block-end-color: var(--signature);
+  }
+  .sp-search-form {
+    flex-direction: column;
+  }
+  .sp-continue-card {
+    padding-inline-end: 3rem;
+  }
+}
+
+/* Chapter list disclosure on small screens (the sidebar is hidden there). */
+.sp-chapters-mobile {
+  margin-block: 0 1.5rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+}
+.sp-chapters-mobile summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3rem;
+  padding-inline: 1rem;
+  font-family: var(--sans);
+  cursor: pointer;
+}
+@media (max-width: 63.99rem) {
+  .sp-chapters.sp-chapters-mobile {
+    display: block;
+    border-inline-end: 1px solid var(--rule);
+    padding-inline-end: 0;
+  }
+}
+
+/* System sheet: wide tables scroll inside their own region instead of widening the page. */
+.sp-table-wrap {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.sp-table-wrap:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* ── P7-1 refinements: reference gaps closed after the first review ─────────────────────── */
+
+/* Writing page: "From [collection]" under the byline, "Part of a collection" at the end. */
+.sp-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.35rem;
+}
+.sp-part-of {
+  margin-block-start: 1.5rem;
+}
+.sp-part-of-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  text-decoration: none;
+}
+.sp-part-of-link:hover .sp-part-of-title {
+  text-decoration: underline;
+}
+.sp-part-of-title {
+  display: block;
+  font-size: 1.25rem;
+}
+
+/* Sign-up: the password rules as a list, linked to the field. */
+.sp-rules {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--muted);
+  list-style: none;
+}
+.sp-rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sp-rules li::before {
+  content: "";
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.sp-rules:lang(ne) {
+  font-size: 0.9375rem;
+}
+
+/* Account: the reader's card above the sections, icons in the section list. */
+.sp-account-side {
+  display: grid;
+  /* One shrinkable column: on phones the section list scrolls inside it instead of widening
+     the page. */
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  align-content: start;
+  gap: 1rem;
+}
+.sp-account-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+.sp-account-card strong,
+.sp-account-card .sp-meta {
+  display: block;
+}
+.sp-account-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.sp-profile-picture {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+/* Signed-in header: the avatar replaces the account icon. */
+.sp-avatar-sm {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  font-size: 0.875rem;
+}
+
+/* Not found: a small icon and number, as in the reference. */
+.sp-not-found-icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--muted);
+}
+.sp-not-found > .sp-meta {
+  margin-block: 0.25rem 0.5rem;
+}
+
+@media (max-width: 47.99rem) {
+  .sp-account {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .sp-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Field hints sit under their field, aligned with it (the form's other notes stay centred). */
+.sp-auth-form .sp-field-hint {
+  margin-block-start: -0.5rem;
+  text-align: start;
+}
+
+/* ── Reading and browsing scales: prose measure, browse icons, endings, comparison page ─── */
+
+.sp-text-prose {
+  max-inline-size: var(--prose-measure);
+}
+.sp-browse a {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: center;
+}
+.sp-browse-icon {
+  grid-row: span 2;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--muted);
+}
+.sp-complete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-block-start: 1.5rem;
+  font-family: var(--sans);
+  color: var(--muted);
+}
+.sp-manga-frame {
+  display: grid;
+  place-items: center;
+  margin-block-start: 1.5rem;
+  background: var(--surface);
+}
+.sp-manga-frame .sp-art {
+  inline-size: min(100%, 32rem);
+  block-size: auto;
+}
+.sp-type-option {
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--rule);
+}
+.sp-type-option h3 {
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.sp-type-option .sp-meta {
+  margin-block-end: 1rem;
+}
+/* Reading options: phone values first, desktop values from 64rem. */
+.sp-type-a {
+  --fs-prose: 1.0625rem;
+  --fs-prose-ne: 1.125rem;
+  --prose-measure: 100%;
+}
+.sp-type-b {
+  --fs-prose: 1.125rem;
+  --fs-prose-ne: 1.1875rem;
+  --prose-measure: 100%;
+}
+.sp-type-c {
+  --fs-prose: 1.1875rem;
+  --fs-prose-ne: 1.25rem;
+  --prose-measure: 100%;
+}
+@media (min-width: 64rem) {
+  .sp-type-a {
+    --fs-prose: 1.1875rem;
+    --fs-prose-ne: 1.25rem;
+    --prose-measure: 46rem;
+  }
+  .sp-type-b {
+    --fs-prose: 1.3125rem;
+    --fs-prose-ne: 1.375rem;
+    --prose-measure: 40rem;
+  }
+  .sp-type-c {
+    --fs-prose: 1.375rem;
+    --fs-prose-ne: 1.4375rem;
+    --prose-measure: 37rem;
+  }
+}
+.sp-scale-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem;
+  margin-block-start: 1rem;
+}
+.sp-scale-sample {
+  padding: 1.25rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.sp-scale-sample .sp-hero-title,
+.sp-scale-sample .sp-section-sample,
+.sp-scale-sample .sp-tile-title {
+  margin: 0;
+  line-height: 1.1;
+}
+
+/* ── Final P7-1 refinement batch (defects C2–C8, reference deviations R1–R8) ───────────── */
+.sp-nowrap {
+  white-space: nowrap;
+}
+/* C3: even spacing in the phone header's tool group. */
+.sp-tools {
+  gap: 0.5rem;
+}
+/* Below 360 px the header keeps the original phone values (no gap, tools pushed to the end):
+   five 44 px targets, the logo and the paddings use the full 320 px. */
+@media (max-width: 22.49rem) {
+  .sp-tools {
+    gap: 0;
+    margin-inline-start: auto;
+  }
+}
+@media (min-width: 64rem) {
+  .sp-tools {
+    gap: 1.25rem;
+  }
+}
+/* C4: the current Search link gets the same underline as the current form link. */
+.sp-tool-search[aria-current="page"] {
+  border-block-end: 2px solid var(--signature);
+}
+/* C5: the comment count sits on the heading's centre line. */
+.sp-comments-head {
+  align-items: center;
+}
+/* C6: helper text is left-aligned with the fields and labels. */
+.sp-auth-form .sp-meta {
+  text-align: start;
+}
+/* C8: no doubled rule and no empty band between the comments and "Continue reading". */
+.sp-comment-list li:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.sp-comments {
+  padding-block-end: 0.5rem;
+}
+.sp-ending + .sp-continue {
+  margin-block-start: 1.5rem;
+}
+.sp-end-mark-plain {
+  margin-block-end: 2rem;
+}
+
+/* R1: the favourites heading in two lines with an italic word, and a one-line introduction. */
+.sp-root h1 em,
+.sp-root h2 em {
+  font-style: italic;
+}
+.sp-fav-title {
+  max-inline-size: 12ch;
+}
+.sp-favourites-intro .sp-intro {
+  margin-block: 0.5rem 1.25rem;
+}
+
+/* R2: full-width collection cards in the collection's cover colour (artwork colours, the same
+   in both themes), title inside, count below, a book outline at the end. */
+.sp-collection-bars {
+  display: grid;
+  gap: 1rem;
+}
+.sp-collection-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 2px;
+  /* The covers' colours (#3f3a33, #7a6650, #cdbca0): contrast 9.65, 4.68 and 8.09 to 1. */
+  background: var(--cover, #3f3a33);
+  color: var(--cover-ink, #f2ede3);
+}
+.sp-collection-bar h3 {
+  font-size: var(--fs-tile);
+  font-weight: 400;
+}
+.sp-collection-bar h3 a {
+  color: inherit;
+}
+.sp-collection-bar p {
+  grid-column: 1;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.sp-collection-bar-book {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  inline-size: 2rem;
+  block-size: 2.75rem;
+  border: 1.5px solid currentColor;
+  border-inline-start-width: 4px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+@media (min-width: 64rem) {
+  .sp-collection-bars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .sp-collection-bar {
+    min-block-size: 8rem;
+    padding: 1.5rem 1.75rem;
+  }
+}
+
+/* R5: "View all n poems" under the series name. */
+.sp-series-nav .sp-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-block-start: 0.4rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+
+/* R6: chapter top row ("← story" and "All chapters") and "View all chapters" at the end. */
+.sp-chapter-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.sp-all-chapters,
+.sp-chapter-top .sp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+}
+.sp-view-all-chapters {
+  margin-block-start: 1.5rem;
+  text-align: center;
+  font-family: var(--sans);
+}
+/* On phones the "All chapters" disclosure already sits under the back link. */
+@media (max-width: 63.99rem) {
+  .sp-all-chapters {
+    display: none;
+  }
+}
+
+/* R7: decorative icons inside the sign-in and sign-up fields. */
+.sp-field {
+  position: relative;
+  display: block;
+}
+.sp-field > .sp-icon:first-child {
+  position: absolute;
+  inset-inline-start: 0.85rem;
+  inset-block-start: calc(50% + 0.2rem);
+  translate: 0 -50%;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sp-root .sp-field > input {
+  padding-inline-start: 2.6rem;
+}
+.sp-auth-form .sp-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* R8: plain footer links ("Collections"), smaller on phones; underline on hover and focus.
+   They are a navigation list, not links inside running text, so WCAG 1.4.1 is met. */
+.sp-footer-links a {
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+.sp-footer-links a:hover,
+.sp-footer-links a:focus-visible {
+  text-decoration: underline;
+}
+@media (min-width: 64rem) {
+  .sp-footer-links a {
+    font-size: 1rem;
+  }
+}

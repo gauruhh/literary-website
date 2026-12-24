@@ -100,6 +100,44 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
   expect(axe.violations.map((violation) => violation.id)).toEqual([]);
   expect(cspViolations).toEqual([]);
 
+  // The two sticky bars never overlap (WCAG 2.5.8; Admin auth 49814449302). The failure came
+  // from the scroll position the reload restored: the toolbar in its place at the bottom of the
+  // window, the status bar stuck to the window's bottom edge over it, Save 10 px visible.
+  // Reproduce that band deterministically: the toolbar's top 5 to 60 px above the bottom edge.
+  const toolbar = page.getByRole("toolbar", { name: "Formatting" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const toolbarTop = await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const bar = document.querySelector('[role="toolbar"][aria-label="Formatting"]')!;
+    return bar.getBoundingClientRect().top + window.scrollY;
+  });
+  const viewport = page.viewportSize()!;
+  // The band exists on this page: the editor starts below the first screen (the panels above).
+  expect(toolbarTop).toBeGreaterThan(viewport.height);
+  for (const above of [5, 20, 40, 60]) {
+    await page.evaluate((y) => window.scrollTo(0, y), toolbarTop - viewport.height + above);
+    const [bar, button] = [await toolbar.boundingBox(), await save.boundingBox()];
+    const label = `toolbar ${above}px above the bottom edge`;
+    // Save, wherever it is visible, is not under the toolbar, and its centre is Save itself.
+    if (bar && button && button.y < viewport.height) {
+      expect(button.y + button.height <= bar.y || button.y >= bar.y + bar.height, label).toBe(true);
+      expect(
+        await save.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return hit === el || el.contains(hit);
+        }),
+        label,
+      ).toBe(true);
+    }
+    const targets = await new AxeBuilder({ page }).withRules(["target-size"]).analyze();
+    expect(
+      targets.violations.map((violation) => violation.id),
+      label,
+    ).toEqual([]);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+
   await adminNav(page, "Works").click();
   await expect(page.getByTestId("works")).toContainText(title);
 });

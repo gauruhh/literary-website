@@ -2,6 +2,7 @@ import { auditLabel } from "@/features/publishing/audit-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { FavouritesPanel } from "@/features/publishing/FavouritesPanel";
 import { requireAdminPage } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -69,6 +70,13 @@ export default async function AdminDashboardPage() {
             <dt className="text-ink-muted">Sign-in methods</dt>
             <dd data-testid="session-amr">{authMethods(claims)}</dd>
           </dl>
+        </section>
+
+        <section aria-labelledby="favourites-heading" className="space-y-3">
+          <h2 id="favourites-heading" className="font-display text-xl">
+            Home favourites
+          </h2>
+          <FavouritesPanel />
         </section>
 
         <section aria-labelledby="audit-heading" className="space-y-3">

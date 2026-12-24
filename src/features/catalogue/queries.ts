@@ -32,7 +32,9 @@ export async function getCatalogue(): Promise<Catalogue> {
     supabase.rpc("catalogue_works", {}).limit(MAX_WORKS),
     supabase
       .from("collections")
-      .select("id, slug, kind, lang, title, collection_items(work_id, works(kind, title))")
+      .select(
+        "id, slug, kind, lang, title, description, collection_items(work_id, works(kind, title))",
+      )
       .order("published_at", { ascending: false }),
   ]);
   if (works.error || collections.error) throw new Error("Could not load the catalogue");
@@ -49,6 +51,8 @@ export async function getCatalogue(): Promise<Catalogue> {
     published_doc: work.access_level === "public" ? work.opening_doc : null,
     chapter_count: work.access_level === "public" ? (work.chapter_count ?? 0) : null,
     access_level: work.access_level,
+    // D5: present once migration 18 is applied (undefined before it: "not set").
+    completion: work.completion,
   }));
   const listed = new Map(rows.map((row) => [row.id, { kind: row.kind, title: row.title }]));
   // Newest first, by the full publication time (the query's order).

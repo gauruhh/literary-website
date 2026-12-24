@@ -353,3 +353,48 @@ export async function getCollection(id: string): Promise<CollectionDetail | null
       })),
   };
 }
+
+/* ── Home favourites (D3, migration 17) ──────────────────────────────────────────────── */
+
+export type FavouriteWork = {
+  id: string;
+  slug: string;
+  title: string;
+  kind: WorkKind;
+  lang: WorkLang;
+};
+
+/**
+ * The author's favourites in rank order, and the published works that could join them.
+ * Only listed works (published, released, not in Trash) can be chosen; the database checks
+ * again when the selection is saved.
+ */
+export async function getHomeFavourites(): Promise<{
+  favourites: FavouriteWork[];
+  candidates: FavouriteWork[];
+}> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("works")
+    .select("id, slug, kind, lang, title, featured_rank")
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .lte("published_at", new Date().toISOString())
+    .order("published_at", { ascending: false })
+    .limit(500);
+  if (error) throw new Error("Could not load the published works");
+  const toWork = (row: (typeof data)[number]): FavouriteWork => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title ?? row.slug,
+    kind: row.kind,
+    lang: row.lang,
+  });
+  return {
+    favourites: data
+      .filter((row) => row.featured_rank !== null)
+      .sort((a, b) => a.featured_rank! - b.featured_rank!)
+      .map(toWork),
+    candidates: data.filter((row) => row.featured_rank === null).map(toWork),
+  };
+}

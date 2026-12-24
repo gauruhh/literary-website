@@ -187,27 +187,96 @@ test.describe("literary content", () => {
     await expect(page.getByRole("note")).toContainText("placeholder");
   });
 
-  test("verse keeps authored indentation and line breaks", async ({ page }) => {
-    await page.goto("/en/poetry");
-    const specimen = page.getByTestId("verse-specimen");
-    const lines = specimen.locator('[lang="en"] .verse-line');
-    await expect(lines.nth(1)).toHaveText("    consectetur adipiscing elit,", {
-      useInnerText: false,
-    });
-    const whiteSpace = await lines.nth(1).evaluate((el) => getComputedStyle(el).whiteSpace);
-    expect(whiteSpace).toBe("pre-wrap");
-    await expect(specimen.locator('[lang="ne"] .verse-line').first()).toHaveText("नमुना पङ्क्ति एक।");
-  });
+  // The poetry page's placeholder typesetting specimen was development material and is not in
+  // the approved catalogue design (P7-4). Verse fidelity is tested where readers meet verse,
+  // with published placeholder works in all three browsers: e2e-auth/verse-paste.spec.ts
+  // (white-space pre-wrap, indentation, line breaks) and e2e-auth/site-pages.spec.ts
+  // (the poetry feature's opening lines).
 });
 
 test.describe("responsive layout (FR-20)", () => {
-  for (const path of ["/ne", "/en", "/ne/poetry", "/en/stories", "/ne/writings", "/en/manga"]) {
+  for (const path of [
+    "/ne",
+    "/en",
+    "/ne/poetry",
+    "/en/stories",
+    "/ne/writings",
+    "/en/manga",
+    "/ne/collections",
+    "/en/latest",
+  ]) {
     test(`${path} has no horizontal overflow`, async ({ page }) => {
       await page.goto(path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+/**
+ * The compact header (Phase 7 P7-3, approved specimens): every control inside the window and a
+ * 44 px target at every width from 320 px; the four forms inline from 64rem (1024 px), the
+ * Contents menu below it; the language switch compact (ने / EN) with the full names as names.
+ */
+test.describe("header (P7-3)", () => {
+  for (const width of [320, 360, 390, 440, 768, 820, 1024, 1280, 1920]) {
+    test(`at ${width} px: compact, complete, nothing outside the window`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chromium", "viewport set explicitly");
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of ["/ne", "/en/poetry"]) {
+        await page.goto(path);
+        const header = page.getByRole("banner");
+        const wide = width >= 1024;
+        await expect(header.getByRole("link", { name: /Untitled|शीर्षक बाँकी/ })).toBeVisible();
+        // E3 (SEARCH-08): the same link to the search page everywhere; from 64rem it is drawn as
+        // a pill with the word (owner 2026-12-18: no panel).
+        await expect(page.getByTestId("search-link")).toBeVisible();
+        await expect(page.getByTestId("theme-toggle")).toBeVisible();
+        await expect(page.getByTestId("account-link")).toBeVisible();
+        await expect(header.getByRole("link", { name: "English" })).toBeVisible();
+        await expect(header.getByRole("link", { name: "नेपाली" })).toBeVisible();
+        await expect(header.locator(".site-nav")).toBeVisible({ visible: wide });
+        await expect(header.locator("summary")).toBeVisible({ visible: !wide });
+        const report = await page.evaluate(() => {
+          const viewport = document.documentElement.clientWidth;
+          const controls = [
+            ...document.querySelectorAll<HTMLElement>(
+              "header .site-logo, header .site-tool, header .site-nav a",
+            ),
+          ].filter((element) => element.offsetParent !== null);
+          return {
+            overflow: document.documentElement.scrollWidth - viewport,
+            outside: controls
+              .map((element) => element.getBoundingClientRect())
+              .filter((box) => box.left < 0 || box.right > viewport + 0.5).length,
+            small: controls
+              .filter((element) => !element.closest(".site-nav"))
+              .map((element) => element.getBoundingClientRect())
+              .filter((box) => Math.min(box.width, box.height) < 43.5).length,
+            height: document.querySelector("header")!.getBoundingClientRect().height,
+          };
+        });
+        expect(report.overflow, `${path} overflow`).toBeLessThanOrEqual(0);
+        expect(report.outside, `${path} controls outside the window`).toBe(0);
+        expect(report.small, `${path} targets under 44 px`).toBe(0);
+        // Compact: one row (56 px on phones, 72 px from 1024 px, plus the rule).
+        expect(report.height, `${path} header height`).toBeLessThanOrEqual(wide ? 74 : 58);
+      }
+      if (width < 1024) {
+        // The menu (E3, NAV-02): full screen, the four forms and Collections and Series, closed
+        // by its own close button (the menu covers the page, so there is no "outside").
+        const menu = page.locator("header details");
+        await expect(menu.locator("summary")).toHaveAttribute("data-ready", "");
+        await menu.locator("summary").click();
+        const links = page.locator("header details nav li a");
+        await expect(links).toHaveCount(5);
+        await menu.locator("summary").click();
+        await expect(menu).not.toHaveAttribute("open");
+      }
     });
   }
 });

@@ -105,7 +105,14 @@ export function DraftPreview({
         />
       </section>
       <article className="layout-reading rounded border border-parchment" data-testid="preview">
-        <ReadingHeader locale="en" kind={kind} lang={lang} title={title} above={above} />
+        <ReadingHeader
+          locale="en"
+          kind={kind}
+          lang={lang}
+          title={title}
+          above={above}
+          back={false}
+        />
         <div className="py-10 text-lg">
           <WorkText
             doc={doc}

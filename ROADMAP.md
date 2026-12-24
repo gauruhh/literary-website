@@ -328,6 +328,13 @@ Beacon endpoint, daily hashing, bot filtering, DNT/GPC, the `analytics_daily` ag
 
 ## Phase 7: Artistic design and refinement
 
+> **Reconciled 2026-12-18 (P7-5 D):** the description below is the original proposal of
+> 2026-12-13. Since then: the plan was approved; P7-0 to P7-5 C are accepted
+> (`docs/plans/phase-7-plan.md` sections 9a and 9b); Gelasio with its true italic replaced Lora
+> (D1), which resolves OI-03; the remaining Phase 7 and Phase 8 work, the working subdivisions
+> (P7-5 E to P7-8 B, Phase 8 A to H) and every open item are in
+> **`docs/plans/master-project-checklist.md`**, which is authoritative.
+
 **Plan:** `docs/plans/phase-7-plan.md`, **proposed 2026-12-13, awaiting the owner's approval** of the process, milestones P7-0 to P7-8 and creative decisions C1–C16. No artistic implementation before that approval.
 
 The visual and typographic refinement deferred from earlier phases (owner, 2026-12-02: no major redesign until the core features are done; OI-12). Scope is what was deferred, not new features:

@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { photoLike } from "../tests/support/media-fixtures";
 import { quote, signInWithCode, sql } from "./support";
+import { captureBaseline } from "./design-baseline";
 
 /**
  * FR-07 (image with caption) and FR-19 (translation links) against the LOCAL stack, with
@@ -281,6 +282,12 @@ test.describe("with the admin session", () => {
       original.title,
     );
     await ne.context.close();
+
+    // Phase 7 P7-0 (design-review workflow only): a figure with a caption, and translation links.
+    await captureBaseline(browser, "figure-and-translation", `/en/works/${original.slug}`, {
+      measure: true,
+    });
+    await captureBaseline(browser, "translation-partner", `/ne/works/${translation.slug}`);
   });
 
   test("FR-19: Trash keeps the link but hides the partner; the link can be removed (T2)", async ({

@@ -57,8 +57,9 @@ export async function ProtectedLanding({
         title={listing.title}
         subtitle={listing.subtitle}
         publishedAt={listing.publishedAt}
-      />
-      <TranslationLinks partners={partners} locale={locale} />
+      >
+        <TranslationLinks partners={partners} locale={locale} />
+      </ReadingHeader>
       <WorkCover cover={media.cover} locale={locale} />
       {listing.excerpt ? (
         <p className="py-6 text-lg" lang={textLang(listing.lang)} data-testid="work-description">

@@ -1,38 +1,37 @@
 # Design
 
-> Status: **Proposed** · Last updated: 2026-12-02
+> Status: **Approved direction** (owner, 2026-12-16; Phase 7 P7-0/P7-1 accepted) · Foundations implemented in P7-2 · Last updated: 2026-12-16
+>
+> The owner's design pack (`docs/design/`, local only), the P7-1 specimens and the recorded owner decisions (`docs/plans/phase-7-plan.md` sections 9a and 9b) are the authoritative visual foundation. Sections 2 and 3 describe the implemented tokens; `src/styles/globals.css` is their single source.
 
 ## 1. Principles
 
 1. **The work comes first.** Titles and text carry the page; the author's name is a quiet byline. No hero portraits, skill bars or "about me" above the fold.
 2. **A book, a magazine, a library.** The magazine is the editorial grid of the homepage and listings. The book is the reading pages: measure, margins, running heads, ornaments. The library is the shelves of collections and series, browsing by form.
 3. **Quiet chrome.** Navigation recedes while reading: the header hides on scroll down and returns on scroll up; there's a progress hairline, no sticky clutter.
-4. **Restraint.** No gradients beyond a subtle paper grain, no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change.
+4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change. **One exception (owner, 2026-12-17):** the short movement of a reaction being pressed may take 300 ms.
 5. **Two scripts, one voice.** Latin and Devanagari get equal typographic care, each with its own metrics.
 
 Anti-patterns to avoid: SaaS cards with drop shadows everywhere, icon grids, gradient buttons, emoji-heavy UI, full-bleed stock photography, portfolio "hero + skills + contact".
 
 ## 2. Colour tokens
 
-Proposed palette (from the brief) with contrast checked against WCAG 2.2 AA.
+The approved palette (P7-2). Every text pair is checked in `tests/unit/contrast.test.ts`, which reads `globals.css`.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | `#F5F0E6` | `#141414` (Night) | Page background |
-| `--surface` | `#EFE8DA` | `#1C1B19` | Cards, editor panels |
-| `--parchment` | `#D8CEBC` | `#3A352E` | Rules, borders, quiet fills |
-| `--ink` | `#302C28` | `#E9E2D4` | Body text |
-| `--ink-muted` | `#5E554B` | `#B3A894` | Metadata, captions |
-| `--sepia` | `#8A7054` | `#C4A27E` | Accents, ornaments, large text |
-| `--sepia-text` | `#76603F` | `#C4A27E` | Body-size link text |
-| `--focus` | `#8A7054` 2px + 2px paper offset | `#C4A27E` | Focus rings |
+| `--paper` | `#F7F4EC` | `#161616` | Page background (flat; the earlier paper grain is gone) |
+| `--surface` | `#EDE7DB` | `#24221F` | Panels, cards, footer |
+| `--ink` | `#292620` | `#EFE9DE` | Text (13.72:1 and 14.98:1 on paper) |
+| `--muted` | `#685F56` | `#B3AA9C` | Metadata, captions, labels (5.69:1 / 5.08:1 on paper / surface; the reference's #71695F fails on the surface) |
+| `--rule` / `--rule-strong` | `#D5CDC0` / `#B9AE9D` | `#49443D` / `#6A6359` | Rules and quiet borders (decorative only) |
+| `--control-border` | `#8A8073` | `#7D756A` | Form-field boundaries (3.53:1 / 3.99:1, WCAG 1.4.11) |
+| `--signature` | `#FF0018` | `#FF0018` | Signature scarlet: rules, icons, indicators, large text only (3.63:1 / 4.54:1) |
+| `--signature-text` | `#C8001A` | `#FF5A66` | Small scarlet text (5.50:1 / 5.95:1) |
+| `--focus` | `--signature-text` | `--signature-text` | 2 px focus ring, 3 px offset |
+| `--danger` | `#9B1C1C` | `#F2A7A7` | Form errors |
 
-Contrast (computed with the WCAG 2.x relative-luminance formula on 2026-12-02):
-- Ink `#302C28` on Paper `#F5F0E6` = **12.19:1**, so body text passes AAA.
-- Ink-muted `#5E554B` on Paper = 6.43:1, and on Surface `#EFE8DA` = 5.99:1, so it passes AA.
-- Sepia `#8A7054` on Paper = **4.08:1**, which **fails** AA for normal text. Use it only for large text (≥ 24 px, or ≥ 18.66 px bold; needs 3:1), ornaments and borders. Text links use **`--sepia-text` `#76603F` (5.26:1)** or ink with a sepia underline.
-- Dark mode: `#E9E2D4` on `#141414` = 14.29:1; sepia `#C4A27E` on `#141414` = 7.73:1; muted `#B3A894` = 7.85:1.
-- Parchment `#D8CEBC` on Paper = 1.37:1, so it is **decorative only**. It never carries text and is never the sole boundary of a control (WCAG 1.4.11 requires 3:1), so inputs use `--ink-muted` borders.
+The earlier names remain as aliases until P7-3 to P7-7 move the components: `--ink-muted` → `--muted`, `--parchment` → `--rule`, `--sepia` → `--signature`, `--sepia-text` → `--muted`.
 
 Theme mechanics: the default is `prefers-color-scheme`. The choice is stored in `localStorage` and a `theme` cookie, and in `profiles.preferred_theme` when signed in. A tiny blocking inline script sets `data-theme` on `<html>` before first paint (no flash), and its hash is allow-listed in the CSP.
 
@@ -40,15 +39,30 @@ Theme mechanics: the default is `prefers-color-scheme`. The choice is stored in 
 
 | Role | Font | Notes |
 |---|---|---|
-| English display / headings | **Playfair Display** (variable, 400–700) | High contrast suits titles; not used below 20 px |
-| English body | **Lora** (variable, 400–600, italic) | Reading text |
-| Nepali (all roles) | **Noto Serif Devanagari** (variable, 400–600) | Applied via `:lang(ne)` and per-work `lang` |
-| UI microcopy | Lora at small sizes, or the system UI stack for dense admin tables | Admin may use the system stack for density |
+| English: display, headings, text | **Gelasio** (variable 400–700, true italic) | Georgia metrics; `display: optional` with a metric-matched fallback (Phase 4 R6) |
+| Nepali, all roles | **Noto Serif Devanagari** (variable) | No italic exists: `font-synthesis` never fakes one; Nepali emphasis is shown by a change of ink |
+| Interface labels | System sans (`--font-sans`) | No download |
 
-All fonts are self-hosted through `next/font/google` (downloaded at build time, so no runtime Google requests), with subsets `latin`, `latin-ext` and `devanagari`, `display: swap` and metric-adjusted fallbacks to keep CLS ≈ 0.
+All fonts are self-hosted through `next/font/google` (build time, no runtime requests to Google).
 
-Scale (fluid with `clamp`): body 1.0625–1.1875 rem; Devanagari body is +6% size and +0.1 line-height (`1.75` vs `1.65`) because of the taller glyphs and matras.
-Measure: 60–70 characters for prose, auto-width for verse (the longest line sets the column, max 80ch), 66ch for essays.
+**Two independent scales** (owner, 2026-12-16): *compact browsing* for navigation, home, catalogues, cards and footer, and *comfortable reading* for literary text. Phones and desktops have their own values, switched at 64rem, with no fluid scaling across both. Tailwind utilities `text-hero`, `text-display-1`, `text-display-2`, `text-section`, `text-tile`, `text-browse`, `text-work-title` and `text-prose` use them.
+
+| Token | Phone | Desktop |
+|---|---|---|
+| `--fs-base` (interface body) | 17 px | 17 px |
+| `--fs-hero` | 40 px | 68 px |
+| `--fs-display-1` / `--fs-display-2` | 28 / 22 px | 40 / 26 px |
+| `--fs-section` | 22 px | 28 px |
+| `--fs-tile` / `--fs-browse` | 18 / 20 px | 20 / 24 px |
+| `--fs-work-title` | 30 px | 44 px |
+| `--fs-prose` (English, option B, D12) | 18 px | 21 px |
+| `--fs-prose-ne` (Nepali) | 19 px | 22 px |
+| `--prose-measure` | full column | 40 rem (about 60 characters) |
+| `--space-section` | 40 px | 56 px |
+
+Leading: prose 1.7, Nepali prose 1.8; interface 1.55. Prose, headings and notes keep the measure; **verse, figures and section breaks keep the full 46 rem reading column**, so an authored line is never wrapped by the measure.
+
+Sizing and components: `--target` 44 px (comfortable touch target), `--target-min` 24 px (WCAG 2.5.8), `--icon` 1.25 em with a 1.5 stroke, `--radius-sm` 2 px, `--radius` 4 px, `--control-height` 44 px. Icons: `src/components/ui/Icon.tsx`, a single outline set on a 24 px grid (the four literary forms: feather, book, pen, panels).
 
 ### Verse rules (non-negotiable)
 - Verse renders inside `<div class="verse" lang="…">`, with each line a block and stanzas separated by vertical space, **not** by `<br><br>`.
@@ -126,6 +140,18 @@ All interactive components are keyboard operable, use native elements first (`<b
 - Alt text required on publish for every image (the publish check blocks otherwise).
 - No information conveyed by colour alone (reaction states use icon + text).
 - `prefers-reduced-motion` disables the page-turn transition and auto-hiding chrome animation.
+- **Interaction feedback (P7-5 E1, owner 2026-12-18; `src/styles/interaction.css`, CSS only):**
+  - links show a thin scarlet underline on hover (OD-06 option A). The text keeps its colour, and
+    the line fades in over 150 ms;
+  - hover applies only where a real pointer hovers (`(hover: hover) and (pointer: fine)`), so
+    touch screens never keep a stuck hover;
+  - pressed buttons and icons scale to 0.98, and disabled buttons dim;
+  - cards: the arrow moves 3 px and the cover rises 2 px; no zoom and no new shadows;
+  - the footer mark tilts 4° on hover;
+  - the reaction being pressed gives one short movement (300 ms), tied to the press, so it never
+    plays on page load;
+  - with reduced motion nothing moves, and the underline appears at once;
+  - focus rings and current-page marks are unchanged.
 
 ## 8. Imagery & ornament
 
