@@ -122,7 +122,7 @@ with the right limit, nothing failed; this is noted in `MATRIX.txt`.
 | CI: build, E2E, accessibility (Chromium, Firefox, WebKit, phone) | 50229741443 | ✅ 369 passed, 51 skipped, 0 failed (Batch C: 341 and 51; +28 = the 7 new checks in 4 projects) |
 | Admin auth, Chromium and WebKit | 50229741553 | ✅ 219 passed, 8 skipped, 0 failed (Batch C 218; +1 = the new E1 check: card hover, Read next arrow, reactions never moving on load, the pressed emoji) |
 | Admin auth, Firefox | 50229741553 | ❌ **finding 7** only: "Page crashed" at `reader-account.spec.ts:87`, the location recorded since P7-4; 24 passed, 1 failed, 3 skipped, 8 did not run (the prerequisites step: 18 passed). Not new, not skipped |
-| Design review | 50229736274 | ✅ 191 passed; 312 page states (as in Batch C). One new axe row on the manga chapter (section 5); the Author Studio's narrow-width overflows are unchanged since Batch C (outside this milestone) |
+| Design review | 50229736274 | ✅ 191 passed; 310 page states (corrected 2026-12-25; this report first said 312. The run holds 218 site and 92 specimen states, as in Batch C). One new axe row on the manga chapter (section 5); the Author Studio's narrow-width overflows are unchanged since Batch C (outside this milestone) |
 
 ## 4. JavaScript, exact
 

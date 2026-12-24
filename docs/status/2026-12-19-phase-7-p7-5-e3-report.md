@@ -4,9 +4,8 @@
 **Authorisation:** the owner's E2 acceptance and E3 authorisation (2026-12-18), plus the owner's
 decision update during E3: no desktop search popover. The navigation correction (section 1a) and
 the one push were authorised on 2026-12-25.
-**Status:** done for the owner's review and acceptance. Final code 04f19c1, pushed as 330ccee with
-the approved corrective push. All required checks pass except Firefox finding 7 (section 4b).
-P7-5 F is not started.
+**Status: accepted by the owner 2026-12-25** (pushed 330ccee, code 04f19c1; report d182838). All
+required checks pass except Firefox finding 7 (section 4b). P7-5 F is not started.
 
 ## 1. What was built
 
@@ -303,17 +302,20 @@ Each was reproduced or measured before it was changed.
     closed in 76 of 80 tries, as in CI. A tap that lands on the button opened it 240 of 240 times.
   - So the likely cause is the test, not the menu. CI's own recording was not kept, so this rests on
     the reproduction.
-  - Proposed: the test waits for the slide to end before it measures. Not made: no further push is
-    authorised. It can go with the next one.
+  - **Test-only correction (approved 2026-12-25):** the tap helper waits for the slide to end before
+    it measures. No assertion changed; the menu opened during the slide keeps its own test, which
+    does not wait. Local: the affected test 30 of 30 (phone WebKit and Chromium, 15 each), then the
+    whole menu and search spec in both: 25 passed, 11 skipped, 0 failed. It goes with the next
+    authorised implementation push, and stays open until CI has run it.
 
 **Design review coverage: 310, not reduced**
 - The first version of this report gave 218. That is only the pages of the current site; the 92
   specimen states were left out. 218 + 92 = 310.
 - Compared state by state, the E1, E2 and E3 runs hold the same 310. E2 and the final E3 run are
   identical in every row: overflow, accessibility result and fonts.
-- Two earlier reports need reading with this in mind: E1 says 312, but its run also holds 310; E2 says
-  "no overflow", but its run has the same six narrow Author Studio states as now (dashboard, works
-  and collections at 320 or 390 px, both themes; P7-7).
+- Earlier reports corrected (2026-12-25): E1 said 312, but its run also holds 310. E2 and Batch C said
+  "no overflow", but their runs have the same six narrow Author Studio states as now (dashboard,
+  works and collections at 320 or 390 px, both themes; P7-7).
 
 ## 5. Evidence
 
@@ -369,7 +371,7 @@ Not authorised, nothing built. Proposed as **one milestone, one push, one review
 | F2 Chapter list on chapter pages | CHAPTER-01 to -04, -07 | Previous and next only | Server-rendered list: a sidebar on wide screens, a native `<details>` on phones, the current chapter marked; prose width unchanged; no script. Links must not prefetch dozens of chapters; checked with a fabricated 60-chapter work |
 | F3 Reading times | CHAPTER-05, STORY-04, COL-01 | An estimate on text-work cards. `reading_minutes` columns exist, but nothing writes them | Calculated on the server from the published text with the existing estimator, so no migration. A total appears only when every part is reliable; nothing is calculated or shown for protected text |
 | F4 Collections | COL-02 to -05, -07, -08 | Collection pages, index, Read next | A quiet membership line near the title, "More collections", "Explore all"; public fields only; nothing shown when empty |
-| F5 Manga landing | MANGA-LANDING-03 to -06 | The shared landing | Cover beside the information, chapter cards; pictures only from authorised public chapter covers |
+| F5 Manga landing | MANGA-LANDING-03 to -06 | The shared landing | Cover beside the information, chapter cards without pictures. **Corrected 2026-12-25:** chapter pictures need a migration. A chapter cover's public copy may be served, but nothing readers may call says which copy belongs to which chapter |
 
 - **Main constraint:** reading pages have under 300 B of JavaScript headroom, so F1 to F3 must be
   server-rendered HTML and CSS. The exact bytes are measured after F2, before going on.
@@ -378,31 +380,38 @@ Not authorised, nothing built. Proposed as **one milestone, one push, one review
 
 ## 10. Planning only: merging the accepted Phase 7 stack
 
-**Recommendation:** after E3 is accepted and before P7-5 F starts, merge the whole stack into
-`develop` once, through PR #18, with a **merge commit**. Nothing was merged.
+**Recommendation (revised 2026-12-25):** before P7-5 F starts, bring the accepted stack into
+`develop` once, through PR #18 at 330ccee, as **one squashed commit**. Nothing was merged.
+
+**Why the first version was wrong.** It recommended a merge commit and overlooked the reason
+recorded on 2026-12-18 for squashing: eight earlier commits of the stack contain the laptop's folder
+path (nine lines), and the repository is public. The current files are clean. A merge commit would
+make those lines part of `develop` for good; a squash keeps them out. They stay visible on the
+design branches either way.
 
 **What was checked (read-only, 2026-12-25)**
 - PRs #14 to #18 form one straight line; #18 contains all the others.
-- `develop` has not moved since the stack began, so there is nothing to conflict, and the merged
-  files would be identical to the tested head of #18.
-- 199 files changed; no dependency change; migrations 17 and 18 are included as files only.
+- `develop` has not moved since the stack began, so nothing conflicts and the merged files would be
+  identical to the tested 330ccee.
+- No dependency change; migrations 17 and 18 are included as files only.
 
 **Steps**
-1. Mark #18 ready, change its base to `develop`, merge with a merge commit. Not a squash: the
-   reports and the checklist name individual commits.
-2. Point #15, #16 and #17 at `develop` so that they show as merged, or close them with a link to
-   #18. Keep every branch.
-3. Start P7-5 F from `develop` on a `design/...` branch: the design review runs only on those.
+1. Run the backup restore test by hand on the design branch: it normally runs on `develop` only, so
+   it has never run with migrations 17 and 18 in the repository. Stop if it fails.
+2. Change the base of #18 to `develop` and squash. The message lists the accepted milestones.
+3. Compare the files of `develop` with 330ccee: they must be identical.
+4. Let every check run on `develop`, then the next daily Backup.
+5. Close #14 to #17 with a link to #18. Keep every branch: the reports name their commits.
+6. Start P7-5 F from `develop` on a new `design/...` branch and carry over the local commits
+   (reports, acceptance, OI-S4). They go out with F's own push.
 
 **Risks**
 
 | Risk | Handling |
 |---|---|
-| The backup restore test runs on `develop` only, so it has never run with migrations 17 and 18 in the repository | Run it by hand on the E3 branch before merging |
-| `develop` then holds two migrations the hosted database does not have | Nothing applies migrations automatically and nothing is deployed. Confirm the pre-migration fallbacks (checklist section 7) before anyone relies on them |
+| `develop` then holds two migrations the hosted database does not have | Nothing applies migrations automatically and nothing is deployed; the pre-migration fallbacks are in the checklist, section 7 |
 | Admin auth on `develop` shows red because of Firefox finding 7 | Known and open; never reported as passed |
+| The single commit hides the steps | The design branches and reports keep them |
 | Dependabot #6 and #9 may need a rebase | They stay held or deferred |
 
-**Verification:** all required checks on the final #18 head; the restore test by hand; after the
-merge, CI, Database, Admin auth, the repository guard and the restore test on `develop`, then the
-next daily Backup. **Undo:** revert the merge commit; no database change is involved.
+**Undo:** revert the one commit; no database change is involved.
