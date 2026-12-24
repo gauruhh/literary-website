@@ -60,8 +60,14 @@ const toggle = (page: Page) => menu(page).locator("summary");
 const panel = (page: Page) => page.locator(".site-menu-panel");
 const rows = (page: Page) => panel(page).locator("li a");
 /** Opens or closes the menu with a tap where the button is, as a person does (a locator click
- *  first scrolls the button "into view", which a sticky header with scroll padding does not need). */
+ *  first scrolls the button "into view", which a sticky header with scroll padding does not need).
+ *  The button is measured once the header has stopped sliding: a position measured during the
+ *  slide is out of date by the time of the tap, which then lands beside the button (OI-S4). The
+ *  menu opened during the slide has its own test below, which does not wait. */
 async function tapToggle(page: Page) {
+  await page.waitForFunction(
+    () => document.querySelector(".site-header")!.getAnimations().length === 0,
+  );
   const box = (await toggle(page).boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
