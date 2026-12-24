@@ -37,7 +37,9 @@ export async function ChapterList({
     <ol className="chapter-list" start={from + 1}>
       {work.chapters.slice(from, to).map((chapter, offset) => {
         const index = from + offset;
-        const part = chapter.part?.slug !== work.chapters[index - 1]?.part?.slug && chapter.part;
+        // The part's title above its first chapter, and at the top of a shown group.
+        const starts = offset === 0 || chapter.part?.slug !== work.chapters[index - 1]?.part?.slug;
+        const part = starts ? chapter.part : null;
         return (
           <li key={chapter.slug}>
             {part ? (
