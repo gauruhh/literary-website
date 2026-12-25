@@ -1,6 +1,7 @@
 # P7-6 A: manga and PDF refinements (proposal)
 
-**Status (2026-12-25): planning only, not authorised.** Requirements: checklist 3.6 (MANGA-02,
+**Status (2026-12-25): approved by the owner and built** (OD-07 and OD-08 as recommended; report
+`docs/status/2026-12-25-phase-7-p7-6-a-report.md`). Kept as the proposal it was. Requirements: checklist 3.6 (MANGA-02,
 MANGA-03, PDF-08, reader verification). Everything in MANGA-00 and PDF-00 stays as accepted. No
 migration or dependency is needed. The reader is loaded only where it is shown, so text pages
 should gain no script (to be measured).

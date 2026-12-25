@@ -577,6 +577,16 @@ any literary content:
   chapters is compact (logo, tagline, Back to top, copyright), the completed work's ending stays.
   No migration, dependency, raised limit or script on reading pages. Report:
   `docs/status/2026-12-25-phase-7-p7-5-f-report.md`.
+- **P7-6 A authorised (owner, 2026-12-25), one milestone, one implementation push, one review**,
+  after PR #19 was squash-merged into `develop` (edd1aaf):
+  - OD-07: one page on computers and tablets; phones scroll image and HTML manga; PDFs one page on
+    every device; an explicit choice always wins.
+  - OD-08: a chapter is finished when the bottom of its last page has genuinely been on screen;
+    separate from the author's completion status; analytics stays inactive.
+  - Also: layout and theme carried between a manga's chapters, a discreet page number with the way
+    to the controls, PDF drawing and memory, the 1:4 cover, blocking time (200 ms target kept).
+  - No hosted migration, dependency, raised limit, weakened test, deployment or branch deletion.
+    No P7-6 B. Report: `docs/status/2026-12-25-phase-7-p7-6-a-report.md`.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

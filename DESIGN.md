@@ -83,6 +83,7 @@ Sizing and components: `--target` 44 px (comfortable touch target), `--target-mi
 **As built in Phase 4 R3 (V1).** The reading mechanics are in place; the ornaments wait for Phase 7.
 - **Poem:** previous and next work within each collection or series that lists it, plus a link back to the collection.
 - **Story:** chapter list on the work page. The browser stores the reader's last chapter and scroll position locally, never on the server, and the work page offers "Continue reading".
+- **Manga layouts (P7-6 A, 2026-12-25):** phones open image and HTML manga in the scroll layout, everything else one page at a time; a layout or theme the reader chooses is kept for the whole manga. While the pages scroll, a small page number appears in the corner and opens the controls where the reader is; it goes after 2 s.
 - **Essay:** a copy of each note in the right margin from 90 rem; the numbered notes list stays the accessible version, and the margin copy is hidden from assistive technology. On narrower screens the note number links to the list instead of opening inline.
 - **Contents menu:** the mobile menu is a native `<details>`, so it works before hydration and without JavaScript (OI-17).
 - **Deferred to Phase 7 (artistic refinement):** "page N of M", end ornaments, drop caps and a contents drawer styled as a book.
