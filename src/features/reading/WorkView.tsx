@@ -179,7 +179,7 @@ export async function WorkView({
         </div>
       ) : null}
       {work.chapters.length > 0 ? (
-        <nav aria-labelledby="chapters" className="border-t border-parchment py-10">
+        <nav aria-labelledby="chapters" className="work-contents">
           <h2 id="chapters" className="text-2xl">
             {t("chapters")}
           </h2>
