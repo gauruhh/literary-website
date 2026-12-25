@@ -1,7 +1,8 @@
 # Phase 7 design and implementation audit
 
-**Date:** 2026-12-26. **For:** the owner and the owner's technical lead. **Status: waiting for the owner's
-review.** An inventory only: nothing was built, pushed, merged, deployed or migrated for it.
+**Date:** 2026-12-26. **For:** the owner and the owner's technical lead. **Status: reviewed by
+the owner on 2026-12-26** (decisions in section 9.1). An inventory only: nothing was built, pushed, merged,
+deployed or migrated for it. The rules for the remaining mockups are in `phase-7-mockup-brief.md`.
 
 **Checked:** every route and screen component in the code, the master checklist, the Phase 7 plan
 (sections 9a, 9b, 13), the local design references and specimens, the accepted reports and the saved
@@ -16,10 +17,10 @@ pictures of the current site.
    them.
 3. **The whole Author Studio works, but none of it has an approved look.** Seven concept
    pictures exist, desktop and light theme only. They were reviewed, not approved.
-4. **P7-6 C has never been defined.** No plan, checklist or message says what it contains. It appears only as
-   "stop before P7-6 C". Section 5.2 has the choices.
-5. **System screens** (error, loading, offline, confirmation boxes) have no batch in which to be built. They
-   are listed only in the final review, P7-8 A.
+4. **P7-6 C had never been defined.** The owner has now defined it as the reader-facing system screens
+   (section 5.2).
+5. **System screens** (error, loading, offline, confirmation boxes) had no batch in which to be built. They
+   now belong to P7-6 C.
 
 ## 2. How to read the tables
 
@@ -38,9 +39,6 @@ pictures of the current site.
 **Desktop / phone** and **light / dark** say what *design* exists. "All" means both sizes and both themes
 were checked and accepted. Every existing screen already works in both themes, except where noted.
 
-"Delegated" means that the owner's design reference lets Claude design routine details and show working
-screenshots for review.
-
 ## 3. Inventory: reader side
 
 ### 3.1 Public pages
@@ -58,10 +56,10 @@ screenshots for review.
 | Completion labels ("Ongoing", "Complete") | Code only; migration 18 not applied | Specimens | Specimens | Specimens | When to apply migration 18 | 8 B |
 | Manga reader, PDF reader | Yes | **Approved** (P7-5 C, P7-6 A) | All | All, with own reader themes | — | Devices: 8 D |
 | Search and results | Yes | **Approved** (P7-5 E3) | All | All | — | — |
-| Protected work's public page | Yes | **Built, not approved** (P7-6 B) | Built for both | Built for both | Confirm the look | See 5.2 |
+| Protected work's public page | Yes | **Built, not approved** (P7-6 B) | Built for both | Built for both | Confirm the look | P7-6 C |
 | About | Placeholder | Placeholder accepted | Placeholder | Placeholder | The text, then the design | 8 A |
 | Contact, Privacy, Terms | **No** (no pages) | None | None | None | The texts, then the pages | 8 A |
-| Print version of reading pages | **No** | None (a short rule in the plan) | — | — | V1 or later: the records disagree (7, item 4) | Not assigned |
+| Print version of reading pages | **No** | None (a short rule in the plan) | — | — | **Decided: after V1** (2026-12-26) | After V1 |
 | Browser icon and link-preview picture | Placeholders in the old colours | None | — | — | Name and logo (D2) | 8 A |
 
 ### 3.2 Reader account and private profile
@@ -92,9 +90,9 @@ There is no public profile, by rule. The account is one long page with every sec
 | Sign in | Part: no show/hide password, no "Continue as guest" | Drawing (phone); specimen | Phone drawn; desktop specimen | Dark in the specimen only | Keep the email after a mistake (OD-09) | P7-7 A |
 | Create an account | Part: same two missing | Drawing (desktop); specimen | Desktop drawn; phone specimen | Dark in the specimen only | — | P7-7 A |
 | "Check your email" and "Use a different email" | Yes | **Built, not approved** (P7-6 B) | Built for both | Built for both | Confirm the look; resend button (AUTH-04) | P7-7 A |
-| Forgotten password: request and "sent" | Yes | None (delegated) | None | None | — | P7-7 A |
-| New password | Part: no show/hide, no second field | None (delegated) | None | None | — | P7-7 A |
-| Invalid or expired link; success message | Yes (a line of text) | None (delegated) | None | None | — | P7-7 A |
+| Forgotten password: request and "sent" | Yes | None | None | None | — | P7-7 A |
+| New password | Part: no show/hide, no second field | None | None | None | — | P7-7 A |
+| Invalid or expired link; success message | Yes (a line of text) | None | None | None | — | P7-7 A |
 | Emails (confirm address, reset password) | Yes, plain | None | None | — | Whether they need a design; sender name | 8 A / 8 E |
 
 To investigate in P7-7 A: account pages show nothing when JavaScript is off (OI-S8), and the language
@@ -107,7 +105,7 @@ switch forgets where the reader came from (OI-S9).
 | Five reactions | Yes | **Approved** | All | All | Nepali wording review | 8 A |
 | Comment form, list, replies, "Show all" | Yes | **Approved** (2026-12-17) | All | All | — | — |
 | Avatars beside comments and replies | **No** | Placement approved; drawing | Desktop drawn | Light drawn | See the note below | P7-7 B |
-| Edit, remove, report a comment | Yes | Accepted with the comments; removal uses the browser's own box | All | All | Confirmation box design (3.8) | See 5.2 |
+| Edit, remove, report a comment | Yes | Accepted with the comments; removal uses the browser's own box | All | All | Confirmation box design (3.8) | P7-6 C |
 | Prompt for guests | Yes | **Approved** (P7-5 A) | All | All | — | — |
 
 *Avatars in comments need no migration: the database already lets a comment show its writer's picture. The
@@ -120,8 +118,8 @@ confirmed as acceptable (COMMENT-06).*
 |---|---|---|---|---|---|---|
 | Start, Continue, Start from the beginning | Yes | **Approved** (P7-5 F) | All | All | — | — |
 | Reading times, Read next, previous and next | Yes | **Approved** | All | All | — | — |
-| Key form, wrong key, too many tries, paused, unlocked, ended access | Yes | **Built, not approved** (P7-6 B) | Built for both; one desktop drawing of the locked page | Built for both | Confirm the look | See 5.2 |
-| Comments and reactions on an unlocked protected work | Yes | The approved comment design; no separate review recorded | As above | As above | — | See 5.2 |
+| Key form, wrong key, too many tries, paused, unlocked, ended access | Yes | **Built, not approved** (P7-6 B) | Built for both; one desktop drawing of the locked page | Built for both | Confirm the look | P7-6 C |
+| Comments and reactions on an unlocked protected work | Yes | The approved comment design; no separate review recorded | As above | As above | — | P7-6 C |
 | Links to translations | Yes | **Approved** | All | All | — | — |
 
 ### 3.7 Navigation, menus and footer
@@ -137,14 +135,14 @@ confirmed as acceptable (COMMENT-06).*
 
 | Interface | Works | Look | Desktop / phone | Light / dark | Owner decisions | Batch |
 |---|---|---|---|---|---|---|
-| Page not found (404) | Yes, in an **older style**, with only a Home link | Drawing and specimen | Both | Specimen in both | — | See 5.2 |
-| 404 outside both languages | Yes, old colours, light only | None | None | Light only | — | See 5.2 |
-| General error page | Yes, plain; none for the account or the Studio | None (delegated) | None | None | — | See 5.2 |
-| Loading | Yes, a line of text | None (delegated) | None | None | — | See 5.2 |
+| Page not found (404) | Yes, in an **older style**, with only a Home link | Drawing and specimen | Both | Specimen in both | — | P7-6 C |
+| 404 outside both languages | Yes, old colours, light only | None | None | Light only | — | P7-6 C |
+| General error page | Yes, plain; none for the account or the Studio | None | None | None | — | P7-6 C |
+| Loading | Yes, a line of text | None | None | None | — | P7-6 C |
 | Empty catalogues, collections, search | Yes | **Approved** (P7-4, E3) | All | All | — | Final check P7-8 A |
-| Reader offline | **No** message | None | None | None | Whether V1 needs one | See 5.2 |
-| Picture that does not load | Browser's own behaviour | None | None | None | — | See 5.2 |
-| Confirmation boxes (14 places) | Yes, the browser's own box | None | None | None | Own design, or keep the browser's | See 5.2 |
+| Reader offline | **No** message | None | None | None | Whether V1 needs one | P7-6 C |
+| Picture that does not load | Browser's own behaviour | None | None | None | — | P7-6 C |
+| Confirmation boxes (14 places) | Yes, the browser's own box | None | None | None | Own design, or keep the browser's | P7-6 C |
 
 ## 4. Inventory: Author Studio
 
@@ -225,7 +223,7 @@ publishing, permanent deletion, removing parts and translations. One shared desi
 | # | Batch | Contains | Status | Needs from you first |
 |---|---|---|---|---|
 | 1 | P7-6 B and covers | Built | Accepted for progression; the next approved push carries four local commits (test corrections and records) | Approval of the push |
-| 2 | **P7-6 C** | **Undefined** | On hold | Choice in 5.2 |
+| 2 | **P7-6 C** | Reader-facing system screens (5.2) | **Defined 2026-12-26**; waits for approved mockups | Mockup set 1 |
 | 3 | P7-7 A | Sign in, registration, recovery; check AUTH-01 and AUTH-03; investigate OI-S8, OI-S9, resend | Planned | Mockup set 2; OD-09 |
 | 4 | P7-7 B | Account sections, avatar in comments, preferences, protected works, security, privacy | Planned | Mockup set 3; OD-10 |
 | 5 | Reader checkpoint | One review of the whole reader side | Planned | Your review |
@@ -238,15 +236,17 @@ publishing, permanent deletion, removing parts and translations. One shared desi
 
 Phase 8 (A to H: branding and texts, migrations, security, devices, hosting, final checks, launch) follows.
 
-### 5.2 P7-6 C: your choice
+### 5.2 P7-6 C: scope (owner, 2026-12-26)
 
-| Option | Contents | Effect |
-|---|---|---|
-| **1 (recommended)** | **Reader system screens**, all already on the state list (STATE-01): 404 in the approved drawing, error page, loading, failed picture, offline message if you want it, the confirmation box; plus your look at the P7-6 B protected screens | Gives these screens a place to be built. Today they are only in a final review |
-| 2 | Only your look at the protected screens, with any small corrections | Very small; system screens need another place |
-| 3 | Remove P7-6 C and go to P7-7 A | System screens then go into P7-7 A or before the reader checkpoint |
+1. 404 page
+2. General error pages
+3. Loading states
+4. Confirmation dialogs (reader side; today only the removal of a comment)
+5. Offline and reconnection messages
+6. Visual review of the protected-work screens
 
-Option 1 adds no feature beyond the recorded list. It is a suggestion, not an approved scope.
+Nothing is built before the owner provides approved designs. The Studio's confirmation boxes stay in P7-7 C
+to F and can use the same design.
 
 ## 6. Home cover tiles: 16:10 now, 4:3 compared
 
@@ -270,14 +270,14 @@ larger; empty space at their sides remains.
 
 ## 7. Disagreements found in the records
 
-1. **P7-6 C** has no scope (5.2).
+1. **P7-6 C** had no scope. *Defined by the owner (5.2).*
 2. **Avatar in the phone menu:** some older lines still ask for it. Your later decision (NAV-01) keeps the
    account out of the menu. *Corrected in the checklist: the newest decision wins.*
 3. **Checklist rows behind the facts** (P7-6 B "not pushed", P7-5 F and P7-6 A "owner review", covers).
    *Corrected.*
 4. **Print version:** "approved in principle" in the Phase 7 plan (O12), but listed as after V1 in the
-   checklist (BL-16). Not built, in no batch. **Your decision.**
-5. **System screens** are in the final review but in no building batch (5.2).
+   checklist (BL-16). *Decided 2026-12-26: after V1. Both records now say so.*
+5. **System screens** were in the final review but in no building batch. *Now P7-6 C.*
 6. **Old colours remain** in the address-bar colour, the browser icon, the link-preview picture and the
    global 404. Small; suggested with the 404 work, except the icon and picture, which wait for the logo.
 7. **Two out-of-date sentences in the Studio** say that collections, media, chapters, manga and PDF
@@ -285,12 +285,15 @@ larger; empty space at their sides remains.
 
 ## 8. Mockups needed from you
 
-**Every set: desktop and phone, light and dark.** Reader screens also with Nepali text. You may delegate any
-of them; Claude then designs in the approved system and shows screenshots before acceptance.
+The owner and the owner's technical lead create and approve them together (2026-12-26). References, visual
+rules and the delivery list: `phase-7-mockup-brief.md`.
+
+**Every set: desktop and phone, light and dark.** Reader screens also with Nepali text.
+Claude designs none of them alone, also where an earlier record says "delegated".
 
 | Set | For | Draw | Already available |
 |---|---|---|---|
-| 1 | P7-6 C (if option 1) | Error page · loading · confirmation box · offline message, if wanted | 404 drawing and specimen: use as they are |
+| 1 | P7-6 C | Error page · loading · confirmation box · offline and reconnected messages · review of the protected screens | 404 drawing and specimen: use as they are |
 | 2 | P7-7 A | Forgotten password · "email sent" · new password · expired link and success | Sign in (phone) and registration (desktop) drawings, and specimens of both: confirm them, or draw the missing size and dark theme |
 | 3 | P7-7 B | Account on a phone with its section selector · Preferences · Protected works · Security · dark theme · comments with avatars on a phone | Profile, Privacy and avatar-placement drawings (desktop, light) |
 | 4 | P7-7 C | Studio on a phone · dark theme | Dashboard concept (desktop, light): approve or change |
@@ -304,22 +307,73 @@ the others. In set 7, Media and the collection editor matter most; the rest can 
 **No mockup needed:** header, menu, footer, home, catalogues, collections, search, reading pages, manga and
 PDF readers, reactions and comments.
 
-## 9. Decisions waiting for you
+## 9. Owner decisions
 
-| Decision | Needed before | Suggestion |
+### 9.1 Decided on 2026-12-26
+
+1. **P7-6 C** is the reader-facing system screens (5.2).
+2. **Print layouts** come after V1.
+3. The order from **P7-7 A to P7-8 B** stays as in 5.1.
+4. The owner and the owner's technical lead design the remaining screens together. No remaining interface is
+   redesigned or built before approved designs exist. This replaces the earlier delegation of routine screens.
+5. The unpushed commits wait for the next authorised push. Firefox findings and release gates stay open.
+
+### 9.2 Needed with the mockups
+
+| # | Decision | Needed for | Suggestion |
+|---|---|---|---|
+| 1 | Look of the protected-work screens built in P7-6 B, and of "Check your email" | P7-6 C, P7-7 A | Review the saved pictures; approve or mark changes |
+| 2 | Offline: where the message appears | P7-6 C | Beside the action that failed. More needs added script or an offline service (brief, 3.7) |
+| 3 | OD-09: after a failed sign-in, keep the email or clear both fields | P7-7 A | Keep the email, clear the password |
+| 4 | AUTH-04: a "send the email again" button | P7-7 A | Decide after the assessment in P7-7 A |
+| 5 | OD-10: account list of protected works: valid only, or ended ones too | P7-7 B | Valid only |
+| 6 | COMMENT-06: an avatar beside a comment has the reader's internal account number (no name or email) in its web address | P7-7 B | Accept, or ask for a change before it is built |
+| 7 | OD-11: Studio layouts: dashboard, works, editor, focus mode; phone navigation; dark theme; theme button | P7-7 C to F | Approve or change the seven concepts, then the missing screens |
+| 8 | Where protection settings live: in the editor or on their own page | P7-7 E or F | Decide with the editor mockup |
+| 9 | STUDIO-13: which cover and media improvements to include: (a) upload in the editor; (b) preview; (c) current cover shown; (d) replace and remove; (e) thumbnails; (f) reuse of images; (g) safe deletion of unused images; (h) recommended sizes | P7-7 E and F | Decide with set 7. Shared images already work as covers (part of f) |
+
+### 9.3 Needed before the final Phase 7 review (P7-8)
+
+| # | Decision | Suggestion |
 |---|---|---|
-| P7-6 C contents | Any further implementation | Option 1 |
-| Look of the P7-6 B screens (protected work, key form, "Check your email") | End of P7-6 C, or P7-7 A | Review the saved pictures |
-| OD-09: after a failed sign-in | P7-7 A | Keep the email, clear the password |
-| AUTH-04: a "send again" button | P7-7 A | Decide after the assessment |
-| OD-10: ended access in the account | P7-7 B | Show valid works only |
-| OD-11: Studio layouts | P7-7 C | Sets 4 to 7 |
-| STUDIO-13: cover and media improvements | P7-7 E and F | Decide with set 7 |
-| Confirmation boxes: own design or the browser's | P7-6 C | Own design, one for all |
-| Reader's offline message | P7-6 C | Optional |
-| Print version: V1 or later | P7-8 A | — |
-| Cover tiles: 16:10 or 4:3 | P7-8 A | Decide with real covers |
-| Migrations 17 and 18 | Before favourites or completion labels can be seen on the hosted site | Separate approval |
-| Name, logo, signature, introduction, favourites, information pages, Nepali wording | Phase 8 A | — |
+| 10 | Home cover tiles: 16:10 or 4:3 | Decide with real covers |
+| 11 | Small visual points VIS-01 to VIS-04: long Continue labels, phone footer links, tall gaps, chapter sidebar | Look at them in P7-8 A |
+| 12 | OD-14: longer dates on reading pages (optional) | Keep short dates |
+| 13 | Final artistic acceptance | P7-8 B |
+
+### 9.4 Any time
+
+| # | Decision | Note |
+|---|---|---|
+| 14 | OD-15: apply migration 17 (favourites) and 18 (completion labels) | Two separate approvals, each with Backups. Until then neither can be seen on the hosted site |
+| 15 | The next push | Its content and date |
+| 16 | Test storage: upload only the 2 MB Firefox diagnostics by default (full report on request); artifact limit 200 MB instead of 300 MB | Proposed in the P7-6 B report, section 12; waits for your review |
+| 17 | Merging the draft pull requests #20 and #21 into `develop` | Not requested yet |
+| 18 | Old test branch `diag/p75-batch-c-249fffb`: keep or delete | Kept until you decide |
+| 19 | Software updates on hold (Dependabot #6 and #9, Next.js 16.5) | Only when needed |
+
+### 9.5 Material only you can supply (Phase 8 A; may come earlier)
+
+| # | Material |
+|---|---|
+| 20 | Website name |
+| 21 | Original smiley or logo; browser icon and link-preview picture made from it |
+| 22 | Signature |
+| 23 | Home introduction, in both languages |
+| 24 | Favourites heading and the three works (after migration 17) |
+| 25 | About text (author and site) |
+| 26 | Contact information; Privacy text; Terms; copyright wording |
+| 27 | Review of the Nepali wording (`docs/i18n/ne-ui-review.md`) and the remaining English wording |
+| 28 | Real works you approve for the final content check |
+| 29 | Whether the two account emails need a design, and the sender's name |
+
+### 9.6 Before launch (Phase 8)
+
+| # | Decision |
+|---|---|
+| 30 | OD-16 to OD-20: domain, hosting, email provider, Turnstile (spam protection), monitoring. Any cost needs its own approval |
+| 31 | Firefox: accept a documented test limitation, if a normal Firefox works and only the automated crash remains |
+| 32 | Content-fidelity sign-off |
+| 33 | OD-21: launch and its costs |
 
 Firefox findings 7, 11, 12 and 13 and every release gate stay open.

@@ -201,7 +201,8 @@ The **Impact** column says what a page needs:
 ## 8. O2 and O12 (approved in principle), O14 (demonstrated)
 
 - **O2:** prose excerpts are set as prose, without the verse hanging indent.
-- **O12, print:**
+- **O12, print: deferred until after V1 (owner, 2026-12-26; replaces the approval in principle).** Kept for
+  later:
   - a print stylesheet for **readable** pages only: text and verse, no navigation or engagement;
   - protected text prints only for a reader who has already unlocked it, exactly as it shows on
     screen;
@@ -228,7 +229,7 @@ The **Impact** column says what a page needs:
 | O9 | Token audit and contrast table | AA proven in both themes | None | Section 3 table regenerated in DESIGN.md |
 | O10 | Reduced motion and focus audit | WCAG 2.3.3, 2.4.11, 2.4.13 | None | axe; keyboard walk-through |
 | O11 | Empty and sparse states | Pages never look broken | None | P7-0 empty captures; hidden empty sections |
-| O12 | Print stylesheet | Printable reading pages | Must not imply protection | Print-emulation screenshot |
+| O12 | Print stylesheet (**after V1**, owner 2026-12-26) | Printable reading pages | Must not imply protection | Print-emulation screenshot |
 | O13 | P7-0 screenshots as the regression baseline | Proof of intended change only | Artifact retention | design-review run per milestone |
 | O14 | Dark-theme artwork treatment (owner's choice) | Glare control or fidelity | Altering artwork | Owner choice recorded; screenshots |
 | O15 | Translation line distinct from the language switch | No confusion between work and interface language | None | Screenshot; axe |
@@ -619,6 +620,14 @@ any literary content:
   4. **Before P7-6 C: a complete design and implementation audit**
      (`docs/plans/phase-7-design-audit-2026-12-26.md`). The owner and their technical lead design and approve
      the remaining interfaces before implementation. No P7-6 C, push, merge, deployment or migration.
+- **Audit reviewed (owner, 2026-12-26).** Decisions:
+  1. **P7-6 C = reader-facing system screens:** 404, general error pages, loading states, confirmation
+     dialogs, offline and reconnection messages, visual review of the protected-work screens.
+  2. Print layouts (O12) are deferred until after V1.
+  3. P7-7 A to P7-8 B stay as in the audit, section 5.1.
+  4. The owner and their technical lead design the remaining interfaces. Claude redesigns and builds none of
+     them until approved designs are given. Rules and references: `phase-7-mockup-brief.md`.
+  5. The unpushed commits wait for the next authorised push; findings and release gates stay open.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
