@@ -186,7 +186,7 @@ async function GuestPrompt({ locale, returnPath }: { locale: "ne" | "en"; return
       </p>
       <p className="guest-prompt-text">{t("text")}</p>
       <p className="guest-prompt-actions">
-        <a href={`/${locale}/account/sign-up`} className="button">
+        <a href={`/${locale}/account/sign-up?next=${next}`} className="button">
           {t("createAccount")}
         </a>
         <a href={`/${locale}/account/sign-in?next=${next}`} className="button button-quiet">

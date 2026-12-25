@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId, useRef, useState, type Ref } from "react";
+import { Glyph } from "@/components/ui/Glyph";
+import { mail } from "@/components/ui/icon-paths";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
   requestPasswordReset,
@@ -29,6 +31,12 @@ export type AccountFormLabels = {
   submit: string;
   submitting: string;
   messages: Record<AccountMessageKey, string>;
+};
+
+export type SignUpLabels = AccountFormLabels & {
+  enteredEmail: string;
+  checkSpam: string;
+  differentEmail: string;
 };
 
 const input =
@@ -73,15 +81,25 @@ function Honeypot({ label }: { label: string }) {
   );
 }
 
-function EmailField({ label }: { label: string }) {
+function EmailField({
+  label,
+  defaultValue,
+  inputRef,
+}: {
+  label: string;
+  defaultValue?: string;
+  inputRef?: Ref<HTMLInputElement>;
+}) {
   return (
     <label className="block">
       <span className="text-sm font-medium">{label}</span>
       <input
         className={input}
+        ref={inputRef}
         type="email"
         name="email"
         autoComplete="email"
+        defaultValue={defaultValue}
         required
         maxLength={254}
         spellCheck={false}
@@ -116,22 +134,60 @@ function NewPasswordField({
   );
 }
 
-export function SignUpForm({ locale, labels }: { locale: string; labels: AccountFormLabels }) {
+/** What the reader typed, kept in this form only (never sent back, stored or put in an address). */
+type Entered = { displayName: string; email: string };
+
+export function SignUpForm({
+  locale,
+  next,
+  labels,
+}: {
+  locale: string;
+  /** The reading page to return to after confirming (checked again on the server). */
+  next?: string | undefined;
+  labels: SignUpLabels;
+}) {
   const [state, action, pending] = useActionState<AccountFormState, FormData>(signUp, {});
+  const [entered, setEntered] = useState<Entered>({ displayName: "", email: "" });
+  // AUTH-03: the answer the reader went back from; the next answer is a new one.
+  const [left, setLeft] = useState<AccountFormState | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   const statusId = useId();
   const nameHint = useId();
   const passwordHint = useId();
 
-  if (state.ok) return <Status id={statusId} state={state} labels={labels} />;
+  useEffect(() => {
+    if (left) emailRef.current?.focus();
+  }, [left]);
+
+  if (state.ok && state !== left) {
+    return (
+      <SignUpSent
+        email={entered.email}
+        message={state.message ? labels.messages[state.message] : ""}
+        labels={labels}
+        back={withReturnAddress(`/${locale}/account/sign-up`, next)}
+        onBack={() => setLeft(state)}
+      />
+    );
+  }
   return (
     <form
       action={action}
+      onSubmit={(event) => {
+        const data = new FormData(event.currentTarget);
+        setEntered({
+          displayName: String(data.get("displayName") ?? ""),
+          email: String(data.get("email") ?? ""),
+        });
+      }}
       className="relative space-y-4"
       aria-describedby={statusId}
       data-ready={hydrated ? "" : undefined}
     >
       <input type="hidden" name="locale" value={locale} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <label className="block">
         <span className="text-sm font-medium">{labels.displayName}</span>
         <input
@@ -141,23 +197,83 @@ export function SignUpForm({ locale, labels }: { locale: string; labels: Account
           autoComplete="nickname"
           required
           maxLength={60}
+          defaultValue={entered.displayName}
           aria-describedby={nameHint}
         />
       </label>
       <p id={nameHint} className="text-sm text-ink-muted">
         {labels.displayNameHint}
       </p>
-      <EmailField label={labels.email} />
+      <EmailField label={labels.email} defaultValue={entered.email} inputRef={emailRef} />
       <NewPasswordField name="password" label={labels.password} hintId={passwordHint} />
       <p id={passwordHint} className="text-sm text-ink-muted">
         {labels.passwordHint}
       </p>
       <Honeypot label={labels.website} />
-      <Status id={statusId} state={state} labels={labels} />
-      <button type="submit" className={button} disabled={pending}>
+      <Status id={statusId} state={state === left ? {} : state} labels={labels} />
+      <button type="submit" className={button} disabled={pending} aria-busy={pending}>
         {pending ? labels.submitting : labels.submit}
       </button>
     </form>
+  );
+}
+
+const withReturnAddress = (href: string, next: string | undefined) =>
+  next ? `${href}?next=${encodeURIComponent(next)}` : href;
+
+/**
+ * The answer after registering (AUTH-03): the same words for every address, new or already used,
+ * with the address this reader typed and a way to correct it. Focus moves here, because the form
+ * it replaces is gone. The correction is also a plain link, so it opens in a new tab like any other.
+ */
+function SignUpSent({
+  email,
+  message,
+  labels,
+  back,
+  onBack,
+}: {
+  email: string;
+  message: string;
+  labels: SignUpLabels;
+  back: string;
+  onBack: () => void;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  const textId = useId();
+  useEffect(() => panel.current?.focus(), []);
+  return (
+    <section
+      ref={panel}
+      tabIndex={-1}
+      aria-labelledby={textId}
+      className="access-box"
+      data-testid="sign-up-sent"
+    >
+      <Glyph d={mail} className="access-box-icon" />
+      <p id={textId} role="status" className="font-medium" data-testid="account-message">
+        {message}
+      </p>
+      {email ? (
+        <p className="access-box-address" data-testid="entered-email">
+          {labels.enteredEmail} <strong>{email}</strong>
+        </p>
+      ) : null}
+      <p className="text-sm text-ink-muted">{labels.checkSpam}</p>
+      <a
+        href={back}
+        className="button button-quiet"
+        data-testid="different-email"
+        onClick={(event) => {
+          // A new tab or window still gets the plain link.
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          onBack();
+        }}
+      >
+        {labels.differentEmail}
+      </a>
+    </section>
   );
 }
 

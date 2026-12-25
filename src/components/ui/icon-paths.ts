@@ -27,6 +27,8 @@ export const info = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v6m0-9v.5";
 export const list = "M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5";
 export const eye =
   "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
+export const eyeOff =
+  "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4.5 4.5l15 15";
 /** Reading options (the manga and PDF reader's disclosure on narrow screens). */
 export const sliders = "M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4";
 /** Full screen. */

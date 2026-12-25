@@ -301,7 +301,11 @@
     "avatarSaved": "Picture saved.",
     "avatarRemoved": "Picture removed.",
     "avatarInvalid": "This picture could not be used. Choose a JPEG, PNG or WebP image.",
-    "accountDeleted": "Your account has been deleted."
+    "accountDeleted": "Your account has been deleted.",
+    "introProtected": "This work is protected. After you sign in, enter its key to read it.",
+    "enteredEmail": "Address entered:",
+    "checkSpam": "The email can take a few minutes. Look in your spam or junk folder too.",
+    "differentEmail": "Use a different email"
   },
   "Comments": {
     "title": "Comments",
@@ -353,15 +357,22 @@
     "unlock": "Unlock",
     "unlocking": "Checking…",
     "invalid": "That key did not work.",
-    "tooMany": "Too many attempts. Please try again later.",
+    "tooMany": "Too many attempts for now. Please wait a while, then try again.",
     "unavailable": "Unlocking is paused for this work. Please try again later.",
     "failed": "Something went wrong. Please try again.",
-    "confirmEmail": "Confirm your email address before entering a key.",
+    "confirmEmail": "Confirm your email address before entering a key. The link is in the email we sent when you registered; look in your spam folder too.",
     "about": "About this work",
     "chaptersHidden": "Chapter titles are shown to readers who have access.",
     "yourWorks": "Protected works you can read",
     "noWorks": "You have not unlocked any protected work.",
-    "ended": "Access ended (the key changed)"
+    "ended": "Access ended",
+    "landingTitle": "This work is protected.",
+    "landingText": "To read it, sign in to your account and enter the key provided by the author.",
+    "newHere": "New here?",
+    "showKey": "Show the key",
+    "hideKey": "Hide the key",
+    "accessEnded": "Your previous access has ended. Enter the current access key to continue reading.",
+    "unlocked": "The key was accepted. Your account now has access to this work."
   },
   "Search": {
     "nav": "Search",

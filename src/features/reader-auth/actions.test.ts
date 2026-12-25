@@ -96,6 +96,36 @@ describe("signUp", () => {
     authError = { code: "user_already_exists", message: "User already registered", status: 422 };
     const existing = await signUp({}, signUpForm());
     expect(existing).toEqual(fresh);
+    // Nothing the reader typed comes back from the server, for either address (AUTH-03).
+    expect(fresh).toEqual({ ok: true, message: "checkEmail" });
+  });
+
+  const emailLeadsTo = () => {
+    const [[sent]] = auth.signUp.mock.calls as unknown as [
+      [{ options: { emailRedirectTo: string } }],
+    ];
+    const url = new URL(sent.options.emailRedirectTo);
+    return `${url.pathname}${url.search}`;
+  };
+
+  it("carries the reading page inside the account address (AUTH-01)", async () => {
+    await signUp({}, signUpForm({ next: "/en/account/read/placeholder/c-2" }));
+    expect(emailLeadsTo()).toBe(
+      "/en/account?welcome=1&next=%2Fen%2Faccount%2Fread%2Fplaceholder%2Fc-2",
+    );
+  });
+
+  it("drops any other return address and still registers", async () => {
+    for (const next of [
+      "",
+      "//evil.example",
+      "https://evil.example/en/works/x",
+      "/en/works/x?k=1",
+    ]) {
+      auth.signUp.mockClear();
+      expect(await signUp({}, signUpForm({ next }))).toMatchObject({ ok: true });
+      expect(emailLeadsTo(), next).toBe("/en/account?welcome=1");
+    }
   });
 });
 

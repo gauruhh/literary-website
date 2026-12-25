@@ -1,84 +1,130 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { Glyph } from "@/components/ui/Glyph";
+import { eye, eyeOff } from "@/components/ui/icon-paths";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { redeemKey, type KeyFormState } from "./reader-actions";
 
 export type KeyFormLabels = {
-  title: string;
   label: string;
   help: string;
+  show: string;
+  hide: string;
   unlock: string;
   unlocking: string;
   messages: Record<NonNullable<KeyFormState["message"]>, string>;
 };
 
 /**
- * The key form on a protected work's reading address (Phase 5 C7). The field is a password
- * field so the key is not shown on screen; it is cleared after every attempt (the form state
- * never holds it).
+ * The key form on a protected work's reading address (Phase 5 C7; states and show/hide P7-6 B).
+ * The key is hidden unless the reader asks to see it, hidden again on sending, and cleared after
+ * every attempt (the form state never holds it). A wrong key puts the focus back in the field;
+ * the other answers are calm notices that say what to do, never how many attempts are left.
  */
 export function KeyForm({
   locale,
   workId,
   slug,
+  chapter,
+  labelledBy,
   labels,
 }: {
   locale: "ne" | "en";
   workId: string;
   slug: string;
+  /** The chapter to open once unlocked. */
+  chapter?: string | undefined;
+  /** The heading that names the form. */
+  labelledBy: string;
   labels: KeyFormLabels;
 }) {
   const [state, action, pending] = useActionState(redeemKey, {});
+  const [visible, setVisible] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   const id = useId();
+  const wrong = state.message === "invalid";
+
+  useEffect(() => {
+    if (state.message === "invalid") field.current?.focus();
+  }, [state]);
+
   return (
     <form
       action={action}
-      className="space-y-4"
+      onSubmit={(event) => {
+        // One attempt at a time: attempts are limited, so a double press must not use two.
+        if (pending) event.preventDefault();
+        setVisible(false);
+      }}
+      className="key-form"
       data-testid="key-form"
       data-ready={hydrated ? "" : undefined}
-      aria-describedby={`${id}-status`}
+      aria-labelledby={labelledBy}
     >
-      <h2 className="text-2xl">{labels.title}</h2>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="slug" value={slug} />
-      <div>
-        <label htmlFor={`${id}-key`} className="block text-sm font-medium">
-          {labels.label}
-        </label>
+      {chapter ? <input type="hidden" name="chapter" value={chapter} /> : null}
+      <label htmlFor={`${id}-key`} className="key-label">
+        {labels.label}
+      </label>
+      <div className="key-field">
         <input
+          ref={field}
           id={`${id}-key`}
           name="key"
-          type="password"
+          type={visible ? "text" : "password"}
           required
           autoComplete="off"
+          autoCorrect="off"
           spellCheck={false}
           autoCapitalize="none"
-          aria-describedby={`${id}-help`}
-          className="mt-1 block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+          aria-invalid={wrong || undefined}
+          aria-describedby={`${id}-status ${id}-help`}
           data-testid="key-input"
         />
-        <p id={`${id}-help`} className="mt-1 text-sm text-ink-muted">
-          {labels.help}
-        </p>
+        {/* Works only with script, so it is offered only then; its place is always kept. */}
+        {hydrated ? (
+          <button
+            type="button"
+            className="key-toggle"
+            aria-label={visible ? labels.hide : labels.show}
+            title={visible ? labels.hide : labels.show}
+            aria-controls={`${id}-key`}
+            onClick={() => setVisible(!visible)}
+            data-testid="key-toggle"
+          >
+            <Glyph d={visible ? eyeOff : eye} />
+          </button>
+        ) : null}
       </div>
       <p
         id={`${id}-status`}
-        role="status"
-        className="text-sm font-medium"
+        role="alert"
+        className="key-message"
+        data-kind={state.message}
         data-testid="key-message"
       >
-        {state.message ? labels.messages[state.message] : ""}
+        {state.message && !pending ? labels.messages[state.message] : ""}
       </p>
+      {/* aria-disabled, not disabled: the button keeps the focus while the key is checked. */}
       <button
         type="submit"
-        disabled={pending}
-        className="inline-flex min-h-11 items-center justify-center rounded bg-ink px-5 text-paper hover:opacity-90 disabled:opacity-60"
+        className="button"
+        aria-disabled={pending || undefined}
+        aria-busy={pending || undefined}
+        data-testid="key-submit"
       >
         {pending ? labels.unlocking : labels.unlock}
       </button>
+      <p role="status" className="sr-only">
+        {pending ? labels.unlocking : ""}
+      </p>
+      <p id={`${id}-help`} className="key-help">
+        {labels.help}
+      </p>
     </form>
   );
 }

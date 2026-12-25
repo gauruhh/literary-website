@@ -13,6 +13,17 @@ import { textLang } from "@/features/reading/WorkText";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, schemaType, translationLd } from "@/lib/seo/metadata";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
+import { withReturn } from "@/features/reader-auth/schema";
+
+/** The approved specimens' closed book with a lock (decorative). */
+function LockedArt() {
+  return (
+    <svg className="access-box-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M12 14h30v38H12zM42 14l6 4v38l-6-4M18 22h18M18 28h14" />
+      <path className="access-box-lock" d="M36 38h16v13H36zM39 38v-4a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
 
 /**
  * The public page of a protected work (Phase 5 C7): only the approved catalogue information
@@ -31,6 +42,7 @@ export async function ProtectedLanding({
 }) {
   const t = await getTranslations({ locale, namespace: "Protected" });
   const readPath = `/account/read/${listing.slug}`;
+  const beside = media.cover.length > 0;
   const partners = await loadTranslationPartners(listing.id, listing.translationGroup);
   const workUrl = (slug: string) => new URL(`/${locale}/works/${slug}`, siteConfig.url).toString();
   return (
@@ -50,43 +62,49 @@ export async function ProtectedLanding({
           ...translationLd(listing.translationGroup === listing.id, partners, workUrl),
         }}
       />
-      <ReadingHeader
-        locale={locale}
-        kind={listing.kind}
-        lang={listing.lang}
-        title={listing.title}
-        subtitle={listing.subtitle}
-        publishedAt={listing.publishedAt}
-      >
-        <TranslationLinks partners={partners} locale={locale} />
-      </ReadingHeader>
-      <WorkCover cover={media.cover} locale={locale} />
-      {listing.excerpt ? (
-        <p className="py-6 text-lg" lang={textLang(listing.lang)} data-testid="work-description">
-          {listing.excerpt}
-        </p>
-      ) : null}
-      <section
-        aria-labelledby="protected-notice"
-        className="my-8 space-y-4 rounded border border-parchment p-5"
-      >
-        <p id="protected-notice">{t("notice")}</p>
-        <p className="flex flex-wrap gap-x-6 gap-y-3">
+      <div className={beside ? "work-landing" : undefined}>
+        <ReadingHeader
+          locale={locale}
+          kind={listing.kind}
+          lang={listing.lang}
+          title={listing.title}
+          subtitle={listing.subtitle}
+          publishedAt={listing.publishedAt}
+        >
+          <TranslationLinks partners={partners} locale={locale} />
+        </ReadingHeader>
+        <WorkCover cover={media.cover} locale={locale} landing />
+        <div className="work-landing-body">
+          {listing.excerpt ? (
+            <p
+              className="work-description"
+              lang={textLang(listing.lang)}
+              data-testid="work-description"
+            >
+              {listing.excerpt}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <section aria-labelledby="protected-notice" className="access-box">
+        <LockedArt />
+        <h2 id="protected-notice" className="access-box-title">
+          {t("landingTitle")}
+        </h2>
+        <p className="access-box-text">{t("landingText")}</p>
+        <Link href={readPath} className="button" data-testid="read-with-key">
+          {t("readWithKey")}
+        </Link>
+        <p className="access-box-text">
+          {t("newHere")}{" "}
           <Link
-            href={readPath}
-            className="inline-flex min-h-11 items-center rounded bg-ink px-5 text-paper no-underline hover:opacity-90"
-            data-testid="read-with-key"
-          >
-            {t("readWithKey")}
-          </Link>
-          <Link
-            href={`/account/sign-up?next=${encodeURIComponent(`/${locale}${readPath}`)}`}
-            className="inline-flex min-h-11 items-center underline"
+            href={withReturn("/account/sign-up", `/${locale}${readPath}`)}
+            className="underline"
           >
             {t("register")}
           </Link>
         </p>
-        <p className="text-sm text-ink-muted">{t("chaptersHidden")}</p>
+        <p className="key-help">{t("chaptersHidden")}</p>
       </section>
     </article>
   );
