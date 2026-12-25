@@ -1,7 +1,8 @@
 # Phase 7 P7-6 A: manga and PDF refinements
 
-**Status (2026-12-25): built, waiting for the CI results and the owner's review.** Branch
-`design/p7-6-a-manga-pdf`, from `develop` edd1aaf. Decisions OD-07 and OD-08 as approved. No
+**Status (2026-12-25): built and pushed once (fa2eaf7, draft PR #20). CI is not green: two failures
+of this milestone's own (section 6). A correction is prepared as a local commit (00d4ccc) and waits
+for the owner's approval to push.** Branch `design/p7-6-a-manga-pdf`, from `develop` edd1aaf. Decisions OD-07 and OD-08 as approved. No
 migration, dependency, raised limit, weakened check, deployment or branch deletion; no change to
 literary content or artwork. Fabricated placeholder pages only. Migrations 17 and 18 stay
 unapplied; analytics stays inactive.
@@ -115,7 +116,46 @@ Local, fabricated files; "heavy" is a PDF with 12,000 lines drawn on each page.
 
 ## 6. CI results
 
-To be added after the push.
+Pushed fa2eaf7.
+
+| Check | Run | Result |
+|---|---|---|
+| CI (build, E2E, accessibility, types, lint, unit) | 51724785749 | Pass: 511 passed, 85 skipped |
+| Repository guard | 51724785641 | Pass |
+| Admin auth, Chromium and WebKit | 51724785687 | **Fails:** 245 passed, 2 failed (faults A and B), 8 skipped, 6 did not run |
+| Admin auth, Firefox | 51724785687 | **Fails:** fault A, and findings 7 and 12 at their documented places. 8 did not run |
+| Design review | 51724762318 | **Fails:** faults A and B; 201 passed, 6 did not run. The review itself: 322 page states, no accessibility finding, overflow only on the six known narrow Author Studio states |
+
+**Fault A, a real fault in protected manga and PDFs, older than this milestone.** The new test of a
+protected chapter reported that the private page's strict policy refuses two of the reader's own
+styles. My check meant to look only for refused *scripts*; it matched by accident. What it showed is
+real. Reproduced locally, with the same style rule, on `develop`'s build and on this one:
+
+- **A finger's swipe does not turn the page** in one-page layout (public pages: it does).
+  The rule that gives the swipe to the reader was refused. The older tests swipe with a mouse, which
+  never shows this.
+- Until the reader's code has arrived, the page stands as wide as the screen (1280 instead of 416 px),
+  then shrinks. Seen in WebKit on slow starts: 3 of 40 on `develop`, 4 of 60 here.
+
+**Fault B, in my test only.** The 1:4 cover is shown correctly; the test measured it with its 1 px
+border (192 / 49.5 = 3.88 instead of 190 / 47.5 = 4).
+
+**The correction (00d4ccc, local, not pushed).** The touch rule moves into the style sheet; the first
+width goes into a style element with the request's nonce. The policy is not loosened. Checked
+locally in Chromium, WebKit and Firefox under the same style rule: nothing refused, swipes turn the page
+(Chromium, real touch input), the size is right before the reader starts (WebKit 40 of 40). Reader
+tests: 18 of 18 and 10 of 10; unit tests 804. About 0.7 KB more script in the manga and PDF reader. The
+protected-manga test now requires that nothing at all is refused, swipes by touch and checks the early
+size. It needs the CI stack, so **only CI can confirm it**.
+
+**Not measured or run on fa2eaf7,** because an earlier step of the same test files failed: the PDF
+blocking time in CI (PDF-07) and six tests in `media.spec.ts` (covers on cards, PDF downloads, original
+downloads, the unused bucket, the media panel, Trash). They must pass before acceptance.
+
+**CI figures:** manga chapter script 179,447–179,452 B, blocking time 109 and 73 ms (137 ms before),
+layout shift 0.001 (0.08 before). Work pages 164,027–164,032 B, chapters 164,051–164,056 B (limit
+164,351 B): no script added. The oldest reports still hold 367 MB, above the 300 MB limit, so the design
+review's pictures were not uploaded; the local pictures stand in for them.
 
 ## 7. For the owner to know
 
