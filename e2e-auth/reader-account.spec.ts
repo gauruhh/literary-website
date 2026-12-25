@@ -10,6 +10,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { freshLoadInFirefox } from "./firefox-fresh-load";
 
 /*
  * Phase 5 C1: reader accounts against the LOCAL Supabase stack, with real emails caught by
@@ -43,6 +44,7 @@ async function fillSignIn(page: Page, locale: "ne" | "en", email: string, passwo
 }
 
 async function axe(page: Page) {
+  await freshLoadInFirefox(page); // workaround for findings 7 and 13, not a fix
   // After a Server Action the page's metadata may still be streaming in; check the page as a
   // reader finds it, with its title.
   await expect(page).toHaveTitle(/\S/);
@@ -50,6 +52,7 @@ async function axe(page: Page) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await freshLoadInFirefox(page);
 }
 
 test("account pages: strict nonce CSP, never cached, never indexed, accessible in both languages", async ({

@@ -9,6 +9,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { freshLoadInFirefox } from "./firefox-fresh-load";
 import { captureBaseline } from "./design-baseline";
 
 /*
@@ -51,10 +52,12 @@ async function visitorGet(path: string) {
 }
 
 async function axe(page: Page) {
+  await freshLoadInFirefox(page); // workaround for findings 7 and 13, not a fix
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await freshLoadInFirefox(page);
 }
 
 async function fillKeys(page: Page, scope: string, key: string) {
