@@ -608,13 +608,17 @@ test("a protected manga opens the same way, under the private page's script poli
     if (/content.security.policy/i.test(message.text())) refused.push(message.text());
   });
   const path = `/${saved}/account/read/${locked.slug}`;
-  await page.goto(path);
-  const form = page.locator("form[data-ready]");
+  // Signed in on a page of its own (the same session): `page` shows the reader's pages only, so
+  // every refusal reported on it is theirs. On one shared page a late report from the page after
+  // sign-in was counted against the manga (OI-S10); nothing is cleared or ignored any more.
+  const entry = await context.newPage();
+  await entry.goto(path);
+  const form = entry.locator("form[data-ready]");
   await form.locator('input[name="email"]').fill(env("E2E_READER_EMAIL"));
   await form.locator('input[name="password"]').fill(env("E2E_READER_PASSWORD"));
   await form.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(new RegExp(`${path}$`));
-  refused.length = 0; // only the chapter's own page is this test's subject
+  await expect(entry).toHaveURL(new RegExp(`${path}$`));
+  await entry.close();
   for (const chapter of ["normal", "html"] as const) {
     await open(`${path}/${chapter}`);
     await expect(reader(page)).toHaveAttribute("data-mode", "vertical");
