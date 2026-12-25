@@ -879,7 +879,7 @@
     inline-size: 1rem;
     block-size: 1rem;
   }
-  .work-actions {
+  .work-head-action {
     grid-area: actions;
   }
   .work-tabs {
@@ -1502,7 +1502,7 @@
         "title actions" auto
         "facts actions" auto / minmax(0, 1fr) auto;
     }
-    .work-actions {
+    .work-head-action {
       align-self: center;
     }
     .work-tabs {

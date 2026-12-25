@@ -106,7 +106,7 @@ export function WorkTabs({
         {back}
         <h1 lang={lang}>{title.trim() || "Untitled"}</h1>
         <div className="work-facts">{facts}</div>
-        <div className="work-actions">{actions}</div>
+        <div className="work-head-action">{actions}</div>
       </header>
       <div
         ref={list}
