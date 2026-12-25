@@ -37,6 +37,11 @@ async function signedIn(page: Page, name: string, next: string) {
   });
   expect(response.ok).toBe(true);
   sql(`update auth.users set email_confirmed_at = now() where email = ${quote(email)}`);
+  // An account made here opens in Nepali (the default); the original steps start in English.
+  sql(
+    `update public.profile_settings set preferred_locale = 'en'
+     where user_id = (select id from auth.users where email = ${quote(email)})`,
+  );
   await page.goto(`/en/account/sign-in?next=${encodeURIComponent(next)}`);
   const form = page.locator("form[data-ready]").filter({ visible: true });
   await form.locator('input[name="email"]').fill(email);
