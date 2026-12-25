@@ -136,6 +136,41 @@ for (const locale of ["en", "ne"] as const) {
     expect(await page.evaluate(() => !!document.activeElement?.closest(".site-header"))).toBe(true);
   });
 
+  test(`narrow phones (${locale}): no link is left alone in the footer, names clear of arrows`, async ({
+    page,
+  }) => {
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/${locale}`);
+      const rows = await page.locator(".site-footer nav a").evaluateAll((links) => {
+        const count: Record<number, number> = {};
+        for (const link of links) {
+          const top = Math.round(link.getBoundingClientRect().top);
+          count[top] = (count[top] ?? 0) + 1;
+        }
+        return Object.values(count);
+      });
+      expect(Math.min(...rows), `${width} px: footer rows ${rows}`).toBeGreaterThan(1);
+      const gaps = await page
+        .getByTestId("browse-forms")
+        .locator("li")
+        .evaluateAll((items) =>
+          items.map((item) => {
+            const range = document.createRange();
+            const names = [...item.querySelectorAll("span")].map((name) => {
+              range.selectNodeContents(name);
+              return range.getBoundingClientRect().right;
+            });
+            return (
+              item.querySelector(".card-arrow")!.getBoundingClientRect().left - Math.max(...names)
+            );
+          }),
+        );
+      expect(gaps).toHaveLength(4);
+      expect(Math.min(...gaps), `${width} px: name and arrow`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   test(`footer (${locale}) fits 320 px without sideways scrolling`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
     const page = await context.newPage();

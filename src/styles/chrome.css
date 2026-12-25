@@ -363,11 +363,16 @@
     border: 0;
     border-block-start: 1px solid var(--rule);
   }
-  /* Set as a line of words, so that two lines are of about equal length (no lonely last link). */
   .site-footer-links {
     margin-block-start: 0.25rem;
     font-family: var(--font-sans);
-    text-wrap: balance;
+  }
+  /* Phones: the English names need two lines; three and two, never a lonely last link. */
+  @media (max-width: 28rem) {
+    .site-footer-links:lang(en) {
+      max-inline-size: 16rem;
+      margin-inline: auto;
+    }
   }
   .site-footer-links li {
     display: inline-block;
