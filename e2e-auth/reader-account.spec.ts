@@ -3,12 +3,14 @@ import { expect, request as playwrightRequest, test, type Page } from "@playwrig
 import {
   accessTokenFromCookies,
   decodeJwt,
+  emailLink,
   env,
   publishableKey,
   quote,
   sql,
   supabaseUrl,
 } from "./support";
+import { freshLoadInFirefox } from "./firefox-fresh-load";
 
 /*
  * Phase 5 C1: reader accounts against the LOCAL Supabase stack, with real emails caught by
@@ -19,7 +21,6 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const MAILPIT = "http://127.0.0.1:54324";
 const stamp = Date.now();
 // Unique per run and browser: a run that stops before its account deletion must not leave a
 // comment that the next browser's deletion check would mistake for its own.
@@ -30,38 +31,6 @@ const reader = {
   newPassword: `Changed${stamp % 1000}Bb12`,
   name: "Placeholder reader (fabricated)",
 };
-
-type MailSummary = { ID: string; Created: string; To: { Address: string }[] };
-
-/** The newest email to `address` that arrived after `since`, waiting for it if needed. */
-async function emailLink(address: string, since: number, type: "signup" | "recovery") {
-  let link: string | null = null;
-  await expect
-    .poll(
-      async () => {
-        const search = await fetch(
-          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
-        );
-        if (!search.ok) return null;
-        const { messages } = (await search.json()) as { messages: MailSummary[] };
-        const fresh = messages.filter((message) => Date.parse(message.Created) >= since - 1000);
-        for (const message of fresh) {
-          const body = (await (await fetch(`${MAILPIT}/api/v1/message/${message.ID}`)).json()) as {
-            HTML: string;
-          };
-          const href = /href="([^"]*\/auth\/confirm\?[^"]*)"/.exec(body.HTML)?.[1];
-          if (href && href.includes(`type=${type}`)) {
-            link = href.replaceAll("&amp;", "&");
-            return link;
-          }
-        }
-        return null;
-      },
-      { timeout: 30_000, message: `no ${type} email for ${address}` },
-    )
-    .not.toBeNull();
-  return link as unknown as string;
-}
 
 const message = (page: Page) => page.getByTestId("account-message");
 
@@ -75,6 +44,7 @@ async function fillSignIn(page: Page, locale: "ne" | "en", email: string, passwo
 }
 
 async function axe(page: Page) {
+  await freshLoadInFirefox(page); // workaround for findings 7 and 13, not a fix
   // After a Server Action the page's metadata may still be streaming in; check the page as a
   // reader finds it, with its title.
   await expect(page).toHaveTitle(/\S/);
@@ -82,6 +52,7 @@ async function axe(page: Page) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await freshLoadInFirefox(page);
 }
 
 test("account pages: strict nonce CSP, never cached, never indexed, accessible in both languages", async ({
@@ -361,7 +332,8 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   );
   await expect(prompt.getByRole("link", { name: "Create an account" })).toHaveAttribute(
     "href",
-    "/en/account/sign-up",
+    // AUTH-01 (P7-6 B): registration keeps the work too.
+    `/en/account/sign-up?next=${encodeURIComponent(`/en/works/${slug}`)}`,
   );
   await visitor.keyboard.press("Escape");
   await expect(prompt).toBeHidden();

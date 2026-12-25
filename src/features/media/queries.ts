@@ -33,6 +33,8 @@ export type MediaItem = {
   derived: MediaVariant[];
   derivedBytes: number;
   usedAs: string[];
+  /** The works that have this image as their cover (a shared image can have several). */
+  coverOf: string[];
   /** For a work's PDF: whether readers may download it (FR-11). */
   downloadAllowed?: boolean;
 };
@@ -81,6 +83,7 @@ export async function listMedia(): Promise<MediaItem[]> {
       derived: [],
       derivedBytes: 0,
       usedAs: [],
+      coverOf: [],
     });
   }
   for (const row of rows) {
@@ -91,7 +94,11 @@ export async function listMedia(): Promise<MediaItem[]> {
     item.derivedBytes += row.bytes;
   }
   for (const work of works ?? []) {
-    if (work.cover_media_id) items.get(work.cover_media_id)?.usedAs.push(`cover of ${work.slug}`);
+    const cover = work.cover_media_id ? items.get(work.cover_media_id) : undefined;
+    if (cover) {
+      cover.usedAs.push(`cover of ${work.slug}`);
+      cover.coverOf.push(work.id);
+    }
     const pdf = work.pdf_media_id ? items.get(work.pdf_media_id) : undefined;
     if (pdf) {
       pdf.usedAs.push(`PDF of ${work.slug}`);

@@ -587,6 +587,28 @@ any literary content:
     to the controls, PDF drawing and memory, the 1:4 cover, blocking time (200 ms target kept).
   - No hosted migration, dependency, raised limit, weakened test, deployment or branch deletion.
     No P7-6 B. Report: `docs/status/2026-12-25-phase-7-p7-6-a-report.md`.
+- **P7-6 A accepted and P7-6 B authorised (owner, 2026-12-25).** Decisions:
+  1. Only an affected signed-in reader is told "Your previous access has ended. Enter the current
+     access key to continue reading." Never why.
+  2. After confirming the email, a reader goes straight to the work or chapter they came from, at
+     the key form where one is needed. Return addresses are strictly checked; a key is never in an
+     address.
+  3. "Use a different email": name and email kept, password cleared, the same answer for everyone.
+  4. The approved Phase 7 design on every protected-work screen, with show/hide on the key.
+  5. The protected-content leak checks repeated in both languages.
+  - No new dependency or migration; migrations 17 and 18 unapplied; no merge or deployment. No push
+    before the scheduled Backup succeeds and storage headroom is checked; eb62995 goes with it.
+    Stop for acceptance before P7-6 C. Report: `docs/status/2026-12-25-phase-7-p7-6-b-report.md`.
+- **P7-6 B accepted for development progression (owner, 2026-12-26), with finding 13 open.** Not production
+  release approval. Decisions:
+  1. Findings 7 and 13: the reload workaround may be investigated; the original failing steps stay as
+     separate diagnostic tests; no assertion removed, no check weakened, no failure hidden; workaround and
+     root cause are kept apart. Findings 7, 11, 12 and 13 stay open until verified and resolved.
+  2. Manual testing in a normal Firefox before launch includes unlocking a protected work and
+     accessibility interactions.
+  3. COVER-01, COVER-02 and COVER-03 next, locally; report before the next push and before P7-6 C.
+  4. The Firefox retention and 200 MB limit proposals wait for separate approval.
+  - Report: `docs/status/2026-12-26-cover-fixes-report.md`.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

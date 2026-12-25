@@ -1,6 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import type { AccountFormLabels } from "./forms";
+import type { AccountFormLabels, SignUpLabels } from "./forms";
 import type { ProfileFormLabels } from "./profile-forms";
 import type { ProfileMessageKey } from "./profile-schema";
 import type { AccountMessageKey } from "./schema";
@@ -43,6 +43,17 @@ export async function accountFormLabels(button: ButtonKey): Promise<AccountFormL
       AccountMessageKey,
       string
     >,
+  };
+}
+
+/** The sign-up form's strings, with those of its answer page (AUTH-03). */
+export async function signUpLabels(): Promise<SignUpLabels> {
+  const t = await getTranslations("Account");
+  return {
+    ...(await accountFormLabels("signUp")),
+    enteredEmail: t("enteredEmail"),
+    checkSpam: t("checkSpam"),
+    differentEmail: t("differentEmail"),
   };
 }
 

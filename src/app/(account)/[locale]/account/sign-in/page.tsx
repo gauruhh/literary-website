@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { SignInForm } from "@/features/reader-auth/forms";
 import { accountFormLabels } from "@/features/reader-auth/labels";
 import { AccountHeading, AccountLink } from "@/features/reader-auth/page-parts";
-import { nextPathSchema } from "@/features/reader-auth/schema";
+import {
+  isProtectedReading,
+  nextPathSchema,
+  readingReturn,
+  withReturn,
+} from "@/features/reader-auth/schema";
 import { getViewer } from "@/lib/auth/session";
 import { hasSupabaseEnv } from "@/lib/env";
 
@@ -19,13 +24,18 @@ export default async function SignInPage({
   const { locale } = await params;
   const query = await searchParams;
   const viewer = hasSupabaseEnv() ? await getViewer() : null;
-  if (viewer && !viewer.isAdmin) redirect(`/${locale}/account`);
+  const parsed = nextPathSchema.safeParse(query.next);
+  const next = parsed.success ? parsed.data : undefined;
+  // Already signed in (for example a confirmation link opened twice): straight to the page.
+  if (viewer && !viewer.isAdmin) redirect(readingReturn(next) ?? `/${locale}/account`);
 
   const t = await getTranslations("Account");
-  const next = nextPathSchema.safeParse(query.next);
   return (
     <section aria-labelledby="sign-in" className="max-w-md">
-      <AccountHeading title={t("signInTitle")} intro />
+      <AccountHeading
+        title={t("signInTitle")}
+        intro={isProtectedReading(next) ? "protected" : "free"}
+      />
       {query.deleted === "1" ? (
         <p role="status" className="mb-6 font-medium" data-testid="account-deleted">
           {t("accountDeleted")}
@@ -36,17 +46,15 @@ export default async function SignInPage({
           {t("linkInvalid")}
         </p>
       ) : null}
-      <SignInForm
-        locale={locale}
-        next={next.success ? next.data : undefined}
-        labels={await accountFormLabels("signIn")}
-      />
+      <SignInForm locale={locale} next={next} labels={await accountFormLabels("signIn")} />
       <ul className="mt-8 space-y-2">
         <li>
           <AccountLink href="/account/forgot-password">{t("toForgot")}</AccountLink>
         </li>
         <li>
-          <AccountLink href="/account/sign-up">{t("toSignUp")}</AccountLink>
+          <AccountLink href={withReturn("/account/sign-up", readingReturn(next))}>
+            {t("toSignUp")}
+          </AccountLink>
         </li>
       </ul>
     </section>

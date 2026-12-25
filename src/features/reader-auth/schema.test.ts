@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   afterConfirm,
+  carriedReturn,
   displayNameSchema,
   messageForAuthError,
   newPasswordFormSchema,
   newPasswordSchema,
   nextPathSchema,
+  readingReturn,
   signInSchema,
   emailAnswer,
   signUpSchema,
   THEME_SYNC_COOKIE,
   withLocale,
+  withReturn,
 } from "./schema";
 import { themeScript } from "@/components/layout/ThemeScript";
 
@@ -71,9 +74,85 @@ describe("nextPathSchema (no open redirect)", () => {
       "/fr/account",
       "javascript:alert(1)",
       "/ne/<script>",
+      "/en/../admin",
+      "/en/works/%2e%2e/%2E%2E/admin",
+      "/en/./account",
+      "/en/works/..",
     ]) {
       expect(nextPathSchema.safeParse(bad).success).toBe(false);
     }
+  });
+});
+
+describe("readingReturn (AUTH-01: only a work or a chapter)", () => {
+  it("accepts public and protected reading pages in both languages", () => {
+    for (const ok of [
+      "/ne/works/placeholder",
+      "/en/works/placeholder-work/c-1",
+      "/en/account/read/placeholder",
+      "/ne/account/read/placeholder/m-12",
+    ]) {
+      expect(readingReturn(ok), ok).toBe(ok);
+    }
+  });
+
+  it("drops everything else: other sites, pages, queries, fragments, encodings and types", () => {
+    for (const bad of [
+      "https://example.org/en/works/x",
+      "//example.org/en/works/x",
+      "/\\example.org",
+      "/en/works//example.org",
+      "/en/works/%2F%2Fexample.org",
+      "/en/works/..",
+      "/en/works/x/../../admin",
+      "/en/works/x?key=placeholder",
+      "/en/account/read/x?unlocked=1",
+      "/en/works/x#start",
+      "/en/works/x/y/z",
+      "/en/works/x/",
+      "/en/works/",
+      "/en/works/X",
+      "/en/works/x\n",
+      "/fr/works/x",
+      "/admin/works/x",
+      "/en/account",
+      "/en/account/export",
+      "/en/search",
+      "javascript:alert(1)",
+      `/en/works/${"x".repeat(121)}`,
+      "",
+      undefined,
+      null,
+      ["/en/works/x"],
+    ]) {
+      expect(readingReturn(bad), String(bad)).toBeUndefined();
+    }
+  });
+
+  it("travels inside the account address, and is read from nowhere else", () => {
+    const inside = withReturn("/en/account?welcome=1", "/en/works/x/c-1");
+    expect(inside).toBe("/en/account?welcome=1&next=%2Fen%2Fworks%2Fx%2Fc-1");
+    expect(nextPathSchema.safeParse(inside).success).toBe(true);
+    expect(carriedReturn(inside)).toBe("/en/works/x/c-1");
+    expect(withReturn("/account/sign-in", undefined)).toBe("/account/sign-in");
+    for (const other of [
+      undefined,
+      "/en/account?welcome=1",
+      "/en/account/sign-in?next=%2Fen%2Fworks%2Fx",
+      "/en/account?next=%2Fen%2Fworks%2Fx&next=%2Fen%2Fworks%2Fy",
+      "/en/account?next=%2Fen%2Faccount",
+    ]) {
+      expect(carriedReturn(other), String(other)).toBeUndefined();
+    }
+  });
+
+  it("is short enough to pass the outer rule with the longest addresses", () => {
+    const slug = "x".repeat(120);
+    const inside = withReturn(
+      "/en/account?welcome=1",
+      readingReturn(`/en/account/read/${slug}/${slug}`),
+    );
+    expect(nextPathSchema.safeParse(inside).success).toBe(true);
   });
 });
 
@@ -120,6 +199,37 @@ describe("afterConfirm", () => {
   it("sends recovery links to the new-password form", () => {
     expect(afterConfirm("recovery", "en")).toBe("/en/account/new-password");
     expect(afterConfirm("signup", "ne")).toBe("/ne/account?welcome=1");
+    const carrying = "/en/account?welcome=1&next=%2Fen%2Fworks%2Fplaceholder";
+    expect(afterConfirm("recovery", "en", carrying)).toBe("/en/account/new-password");
+  });
+
+  it("opens the reading page a new reader came from, in the language they registered in", () => {
+    const asked = (path: string, locale = "en") =>
+      withReturn(`/${locale}/account?welcome=1`, readingReturn(path));
+    // A public page is the same for everyone, so the address stays clean.
+    expect(afterConfirm("signup", "en", asked("/en/works/placeholder"))).toBe(
+      "/en/works/placeholder",
+    );
+    expect(afterConfirm("signup", "ne", asked("/en/works/placeholder/c-2", "ne"))).toBe(
+      "/ne/works/placeholder/c-2",
+    );
+    // A protected work's private page says that the email is confirmed.
+    expect(afterConfirm("signup", "ne", asked("/ne/account/read/placeholder/c-2", "ne"))).toBe(
+      "/ne/account/read/placeholder/c-2?welcome=1",
+    );
+  });
+
+  it("falls back to the account when the inner address is anything else", () => {
+    for (const inner of [
+      "https%3A%2F%2Fexample.org",
+      "%2F%2Fexample.org%2Fen%2Fworks%2Fx",
+      "%2Fen%2Fworks%2Fx%3Fkey%3Dsecret",
+      "%2Fadmin",
+      "%2Fen%2Faccount%2Fexport",
+    ]) {
+      const asked = `/en/account?welcome=1&next=${inner}`;
+      expect(afterConfirm("signup", "en", asked)).toBe(asked);
+    }
   });
 });
 

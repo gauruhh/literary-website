@@ -130,3 +130,37 @@ export async function pastePlainText(page: Page, text: string) {
     );
   }, text);
 }
+
+/** The local stack's mailbox (Mailpit, supabase/config.jsonc). */
+const MAILPIT = "http://127.0.0.1:54324";
+type MailSummary = { ID: string; Created: string; To: { Address: string }[] };
+
+/** The newest email to `address` that arrived after `since`, waiting for it if needed. */
+export async function emailLink(address: string, since: number, type: "signup" | "recovery") {
+  let link: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const search = await fetch(
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+        );
+        if (!search.ok) return null;
+        const { messages } = (await search.json()) as { messages: MailSummary[] };
+        const fresh = messages.filter((message) => Date.parse(message.Created) >= since - 1000);
+        for (const message of fresh) {
+          const body = (await (await fetch(`${MAILPIT}/api/v1/message/${message.ID}`)).json()) as {
+            HTML: string;
+          };
+          const href = /href="([^"]*\/auth\/confirm\?[^"]*)"/.exec(body.HTML)?.[1];
+          if (href && href.includes(`type=${type}`)) {
+            link = href.replaceAll("&amp;", "&");
+            return link;
+          }
+        }
+        return null;
+      },
+      { timeout: 30_000, message: `no ${type} email for ${address}` },
+    )
+    .not.toBeNull();
+  return link as unknown as string;
+}

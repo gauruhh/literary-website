@@ -1,9 +1,7 @@
 # Phase 7 P7-6 A: manga and PDF refinements
 
-**Status (2026-12-25): for the owner's review.** The approved corrective push (8c41204) is made and its
-CI has finished (section 6a). Apart from Firefox findings 7 and 12, one check fails: my new swipe test
-starts its finger beside the page. The site is right; the one-line test correction (03f0b2d) is local and
-needs approval to push. Branch `design/p7-6-a-manga-pdf`, from `develop` edd1aaf. Decisions OD-07 and OD-08 as approved. No
+**Status (2026-12-25): complete, for the owner's acceptance.** On the final push (81ed6e6, draft PR #20)
+every required check passes except Firefox, which shows findings 7 and 12 only (section 6c). Branch `design/p7-6-a-manga-pdf`, from `develop` edd1aaf. Decisions OD-07 and OD-08 as approved. No
 migration, dependency, raised limit, weakened check, deployment or branch deletion; no change to
 literary content or artwork. Fabricated placeholder pages only. Migrations 17 and 18 stay
 unapplied; analytics stays inactive.
@@ -205,6 +203,33 @@ the finger on the page.
 
 **Known limitation, for further verification (PDF-11):** a very fast fling through a long PDF can show
 an undrawn page for a moment (WebKit 15 of 150 steps, Chromium 0). It is drawn when the movement ends.
+
+## 6c. The final push (81ed6e6): test, CI storage and documents only
+
+No site code changed since 8c41204.
+
+| Check | Run | Result |
+|---|---|---|
+| CI | 51741613168 | Pass: 511 passed, 85 skipped |
+| Repository guard | 51741613229 | Pass |
+| Admin auth, Chromium and WebKit | 51741613295 | **Pass: 253 passed**, 8 skipped (design captures, taken in the design review) |
+| Admin auth, Firefox | 51741613295 | **Fails:** findings 7 and 12 only, at their documented places. 39 passed, 3 skipped, 8 did not run |
+| Design review | 51741608549 | **Pass: 209 passed.** 326 page states, no accessibility finding, overflow only on the six known Author Studio states |
+
+- **Protected touch: confirmed.** A signed-in reader on the real private page: a finger's swipe turns the
+  page forwards and back, in a manga and in a PDF (Chromium, real touch input). The touch rule is active and the
+  policy refuses nothing in Chromium, WebKit and Firefox. The policy itself was not changed. The width
+  before the reader starts is now checked there in all three browsers.
+- **The six media tests** pass in both runs.
+- **OI-S2 closed** (owner, 2026-12-25): the corrected test has passed in all six runs since.
+- **Performance:** work 164,027–164,030 B, chapter 164,052–164,054 B (limit 164,351 B); manga chapter
+  180,071 B, layout shift 0.001, blocking time 67 and 107 ms. **PDF blocking time 147 and 229 ms;** with the
+  push before (170 and 270 ms), two of four runs meet the 200 ms target. Not reliably met; PDF-07 stays open.
+- **Storage safeguards seen working:** the Firefox report (23 MB) would have taken storage to 412 MB, so it
+  was skipped and a 1.6 MB bundle kept instead; the picture batch (7 MB) was skipped too. Every test ran.
+- **Storage:** 388.4 MB before, **390.8 MB after**; a Backup adds about 0.2 MB (refused above 400 MB).
+  About 250 MB expires by itself on 2026-12-26 (UTC). The latest Backup is still 51694443719; the next is
+  due around 00:30 UTC on 2026-12-26 and is the first real proof.
 
 ## 6b. Storage and Backups
 

@@ -13,6 +13,7 @@ import {
   signInSchema,
   emailAnswer,
   signUpSchema,
+  withReturn,
   THEME_SYNC_COOKIE,
   withLocale,
   type AccountMessageKey,
@@ -51,6 +52,7 @@ export async function signUp(
     password: field(formData, "password"),
     displayName: field(formData, "displayName"),
     website: field(formData, "website"),
+    next: field(formData, "next"),
   });
   if (!input.success) {
     const passwordIssue = input.error.issues.some((issue) => issue.path[0] === "password");
@@ -59,14 +61,16 @@ export async function signUp(
     if (honeypot) return { ok: true, message: "checkEmail" };
     return { message: passwordIssue ? "passwordRule" : "invalidInput" };
   }
-  const { locale, email, password, displayName } = input.data;
+  const { locale, email, password, displayName, next } = input.data;
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: destination(`/${locale}/account?welcome=1`),
+      // The reading page travels inside the account address: the hosted project lets email
+      // links lead to account pages only. /auth/confirm checks it again and opens it (AUTH-01).
+      emailRedirectTo: destination(withReturn(`/${locale}/account?welcome=1`, next)),
       data: { display_name: displayName, locale },
     },
   });

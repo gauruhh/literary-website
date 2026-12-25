@@ -1,6 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { afterConfirm, confirmTypeSchema, nextPathSchema } from "@/features/reader-auth/schema";
+import {
+  afterConfirm,
+  carriedReturn,
+  confirmTypeSchema,
+  nextPathSchema,
+  withReturn,
+} from "@/features/reader-auth/schema";
 import { siteConfig } from "@/config/site";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -11,7 +17,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * in this browser, so a link also works when opened in another browser than the form.
  *
  * Every response is private and never cached. `next` is used only when it is a path on this
- * site under /ne or /en; anything else falls back to the account page.
+ * site under /ne or /en; anything else falls back to the account page. A new reader's `next` is
+ * the account page with the reading page inside it (AUTH-01): that inner address must be a work
+ * or a chapter, is opened directly, and survives an expired link through the sign-in page.
  */
 const tokenHash = z
   .string()
@@ -38,7 +46,8 @@ export async function GET(request: NextRequest) {
   const next = nextPathSchema.safeParse(samePath(params.get("next"), request.nextUrl.origin));
   const locale = next.success && next.data.startsWith("/en") ? "en" : "ne";
 
-  let target = `/${locale}/account/sign-in?link=invalid`;
+  const asked = next.success ? next.data : undefined;
+  let target = withReturn(`/${locale}/account/sign-in?link=invalid`, carriedReturn(asked));
   if (type.success && token.success && hasSupabaseEnv()) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.verifyOtp({
@@ -55,9 +64,7 @@ export async function GET(request: NextRequest) {
           .update({ preferred_locale: signedUpIn })
           .eq("user_id", data.user.id);
       }
-      // A recovery link always leads to the new-password form, whatever `next` says.
-      target =
-        type.data === "recovery" || !next.success ? afterConfirm(type.data, locale) : next.data;
+      target = afterConfirm(type.data, locale, asked);
     }
   }
 

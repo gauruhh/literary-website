@@ -21,6 +21,8 @@ const input = z.object({
   locale: z.enum(["ne", "en"]),
   workId: z.uuid(),
   slug: slugSchema,
+  /** The chapter the reader was on the way to; the work itself when absent. */
+  chapter: slugSchema.optional(),
   // Bounded only to cap the request; the database refuses anything over 72 bytes.
   key: z.string().min(1).max(300),
 });
@@ -35,12 +37,13 @@ export async function redeemKey(_: KeyFormState, formData: FormData): Promise<Ke
     locale: text(formData, "locale"),
     workId: text(formData, "workId"),
     slug: text(formData, "slug"),
+    chapter: text(formData, "chapter") || undefined,
     key: text(formData, "key"),
   });
   if (!parsed.success) return { message: "invalid" };
   if (!hasSupabaseEnv()) return { message: "failed" };
-  const { locale, workId, slug, key } = parsed.data;
-  const readingPath = `/${locale}/account/read/${slug}`;
+  const { locale, workId, slug, chapter, key } = parsed.data;
+  const readingPath = `/${locale}/account/read/${slug}${chapter ? `/${chapter}` : ""}`;
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
@@ -58,7 +61,8 @@ export async function redeemKey(_: KeyFormState, formData: FormData): Promise<Ke
     if (error.code === "42501") return { message: "confirmEmail" };
     return { message: "failed" };
   }
-  if (result === "granted") redirect(readingPath);
+  // Straight to the work or chapter, which says once that the key worked. Never the key itself.
+  if (result === "granted") redirect(`${readingPath}?unlocked=1`);
   if (result === "unavailable") return { message: "unavailable" };
   return { message: "invalid" };
 }
