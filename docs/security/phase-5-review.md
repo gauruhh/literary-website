@@ -249,6 +249,17 @@ remain open and are release gates.
     - **Status:** cause not established; never skipped or reported as passed. The reproducer is kept
       with the P7-5 F evidence (`firefox-finding-7-reproducer/`, named before this split).
 
+13. **Firefox crash when a work is unlocked after an accessibility scan (new 2026-12-25, open).** Tracked
+    separately from findings 7 and 12 until a relationship is established.
+    - **Seen:** Admin auth 51775910304 on e060419, `e2e-auth/protected-works.spec.ts:98`: "Page crashed"
+      when the correct key opens the work.
+    - **Reproduced on the laptop:** after axe's full scan on the same page 59 of 59 on P7-6 B, 0 of 16 on
+      the version before it. Without the scan, or with a reload after it, never (26 runs).
+    - **Consequence:** the rest of that test (revoke, change the key, make public) did not run in Firefox.
+      It passes in Chromium and WebKit; the P7-6 B journeys unlock works in Firefox.
+    - **Status:** the exact cause is not established; never skipped or reported as passed. Details:
+      P7-6 B report, section 9.
+
 ## 3. Open items (not passed)
 
 - **Firefox (finding 7):** **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. The CI C2 test stays failing; the manual check in a released Firefox

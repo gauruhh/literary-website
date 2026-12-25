@@ -1,9 +1,7 @@
 # Phase 7 P7-6 B: returning readers and protected works
 
-**Status (2026-12-25): built and tested locally; not pushed, not yet checked in CI, not for
-acceptance yet.** The one approved push waits for the scheduled Backup of 2026-12-26 and a check of
-storage headroom. Section 9 is completed after CI. Branch `design/p7-6-b-protected-access`, from
-P7-6 A (eb62995).
+**Status (2026-12-25): pushed (e060419, draft PR #21), CI finished; waiting for the owner. Not
+accepted.** Firefox fails: findings 7 and 12, and the new finding 13 (section 9).
 
 No migration, dependency, raised limit, weakened check, merge or deployment. Migrations 17 and 18
 stay unapplied; analytics stays inactive. Fabricated works, keys and addresses only.
@@ -138,7 +136,49 @@ release gate.
 
 ## 9. CI, after the push
 
-Not done yet.
+The owner approved a manual Backup in place of the scheduled one (2026-12-25). It succeeded with
+originals (run 51775554798: 77 of 77 files present and matching, 18 originals). The six commits were
+then pushed once (eb62995 to e060419), as draft PR #21 on top of PR #20.
+
+| Check on e060419 | Run | Result |
+|---|---|---|
+| Types, lint, format, unit | 51775910459 | Pass |
+| Build, public tests, accessibility | 51775910459 | Pass: 511 passed, 85 skipped |
+| Admin auth, Chromium and WebKit (real database and email) | 51775910304 | **Pass: 269 passed**, 8 skipped |
+| Admin auth, Firefox | 51775910304 | **Fails:** 53 passed, 3 skipped, 3 failed, 1 did not run |
+| Design review | 51775903887 | Pass: 217 passed; 334 page states, no accessibility finding; overflow only on the six known Author Studio states |
+| Repository guard | 51775910290 | Pass |
+
+JavaScript on reading pages: work 164,031 B, chapter 164,055 B, as before.
+
+**Firefox: findings 7 (at C2) and 12, and one new failure (finding 13).** The new P7-6 B tests all pass
+in Firefox, including the three that unlock a work with its key. (They
+leave out the accessibility scan in Firefox, which is why they did not show this.) The older test
+`protected-works.spec.ts:98` crashes when the correct key opens the work. It passed in Firefox before.
+
+Checked on the laptop with fabricated data, same steps on both versions:
+
+| Steps in Firefox | Before P7-6 B | P7-6 B |
+|---|---|---|
+| Unlock, no accessibility scan before it | 8 of 8 pass | 20 of 20 pass |
+| Accessibility scan, then unlock on the same page | 16 of 16 pass | **0 of 59 pass** ("Page crashed") |
+| Accessibility scan, page reloaded, then unlock | not run | 6 of 6 pass |
+
+- P7-6 B's page therefore triggers it, but only after the test tool's full scan. A scan of only the
+  contrast or title rule does not (10 of 10 pass). It is not the styling, the show/hide button or the
+  wait after the scan: it crashes with each of those taken away.
+- A reader does not run that scan, and no crash was seen without it. That is not proof for a released
+  Firefox, so the manual Firefox check stays open.
+- C2 (finding 7) also scans a page and then moves on from it without a reload. The two may share a
+  cause; this is not shown yet.
+- **Proposed, test only, not made:** reload the page after the scan in this test. The scan and every
+  other check stay. The same change could be tried for C2.
+
+Reproducer: `..\Phase 7 design evidence\P7-6 B\firefox unlock crash (reproducer)`.
+
+**Storage.** Two full picture sets (02700c0, 330ccee) were downloaded, verified (size, SHA-256, archive
+check, 1,249 files each, every picture whole) and then deleted with the owner's approval: 390.6 MB to
+170.0 MB. After the Backup and CI: 218.2 MB, of which 29.1 MB are the 56 backups.
 
 ## 10. Owner's decisions after the local review (2026-12-25)
 
@@ -171,3 +211,25 @@ hostile-address tests.
 Conditions: no added script on public pages; the previous page's address (the `Referer` header) is
 optional and untrusted; strict destination checks stay; without a valid one, a safe fallback (the
 account page, as today).
+
+## 12. Artifact storage: workflow changes for review (not made)
+
+1. **Firefox report:** by default only the 2 MB diagnostics bundle (kept 1 day). The full report (about
+   20 MB) only when asked for: *Run workflow*, tick a new `full_report` box. In `admin-auth.yml`:
+
+   ```yaml
+   workflow_dispatch:
+     inputs:
+       full_report: { type: boolean, default: false }
+   # Firefox report upload: add to its condition
+   #   && inputs.full_report
+   # Diagnostics step: also run when the Firefox report was not asked for
+   #   steps.headroom.outputs.upload == 'false' || (matrix.suite == 'firefox' && !inputs.full_report)
+   ```
+
+2. **CI limit 200 MB instead of 300 MB:** the default in `scripts/ci/artifact-headroom.sh`, its comments
+   and the runbook. The Backup limit stays 400 MB.
+
+No test is skipped, shortened or changed by either. Effect to know: a full picture set (110 to 170 MB)
+then fits only when little else is stored, so acceptance pictures need a quiet moment. One originals
+Backup is now 19 MB; two or three weekly copies are about 40 to 60 MB.
