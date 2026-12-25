@@ -1,5 +1,5 @@
 import { expect, request as playwrightRequest, test } from "@playwright/test";
-import { quote, signInWithCode, sql } from "./support";
+import { answer, quote, signInWithCode, sql } from "./support";
 
 /*
  * Phase 5 C4: the administrator moderates comments (post-moderation, ADR-018 revised
@@ -120,8 +120,8 @@ test("the administrator hides, restores, marks spam, removes and resolves report
   expect(sql(`select status from public.comments where id = ${quote(ids.other)}`)).toBe("spam");
 
   // Remove: deleted, and recorded as a moderation removal.
-  page.once("dialog", (dialog) => void dialog.accept());
   await other.getByRole("button", { name: "Remove" }).click();
+  await answer(page);
   await expect(page.getByTestId("recent-comments").getByText(text.other)).toHaveCount(0);
   expect(sql(`select count(*) from public.comments where id = ${quote(ids.other)}`)).toBe("0");
   expect(audits("comment.removed", ids.other)).toBe(1);

@@ -42,7 +42,11 @@ export function StudioMenu({
         className="studio-menu-button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open);
+          // Safari does not focus a pressed button, and Escape is heard only from in here.
+          button.current?.focus();
+        }}
       >
         {open ? closeIcon : openIcon}
         Menu

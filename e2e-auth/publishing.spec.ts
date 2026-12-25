@@ -4,7 +4,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
-import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
+import {
+  adminNav,
+  answer,
+  createWork,
+  openTab,
+  pastePlainText,
+  quote,
+  signInWithCode,
+  sql,
+} from "./support";
 import { captureBaseline } from "./design-baseline";
 
 /**
@@ -94,16 +103,9 @@ async function typeAtEnd(page: Page, text: string) {
   await page.keyboard.type(text);
 }
 
-async function createWork(page: Page, work: typeof story, kind: string) {
+async function startWork(page: Page, work: typeof story, kind: string) {
   await page.goto("/admin/works/new");
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption(kind);
-  await page.getByLabel("Language of the text").selectOption("ne");
-  await page.getByLabel("Title", { exact: true }).fill(work.title);
-  await page.getByLabel("Web address").fill(work.slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
-  work.id = new URL(page.url()).pathname.split("/").pop()!;
+  work.id = await createWork(page, { ...work, kind, lang: "ne" });
 }
 
 /** Publishes the current draft of a work (or chapter) from its preview page. */
@@ -121,9 +123,8 @@ const workStatus = (slug: string) =>
 /* ── Setup ─────────────────────────────────────────────────────────────────────────────── */
 
 test("sign in and write a story with verse", async ({ page, context }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
-  await createWork(page, story, "story");
+  await startWork(page, story, "story");
   await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
   await page.locator(".literary-editor-content:visible").click();
   await page.getByRole("button", { name: "Verse" }).click();
@@ -136,9 +137,6 @@ test("sign in and write a story with verse", async ({ page, context }) => {
 
 test.describe("with the admin session", () => {
   test.use({ storageState: STORAGE });
-  test.beforeEach(({ page }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
-  });
 
   test("previews are private: no-store, noindex, and refused without a session", async ({
     page,
@@ -255,7 +253,6 @@ test.describe("with the admin session", () => {
 
     // Preview in one tab, then change the draft in another before publishing.
     const preview = await context.newPage();
-    preview.on("dialog", (dialog) => void dialog.accept());
     await preview.goto(`/admin/works/${story.id}/preview`);
     await expect(preview.getByTestId("preview")).toContainText("Placeholder first edit.");
     await openEditor(page, `/admin/works/${story.id}`);
@@ -280,6 +277,7 @@ test.describe("with the admin session", () => {
     const chapters: { slug: string; id: string }[] = [];
     for (const slug of ["chapter-one", "chapter-two"]) {
       await page.goto(`/admin/works/${story.id}`);
+      await openTab(page, "Chapters");
       await expect(
         page.locator("form[data-ready]").filter({ hasText: "Add chapter" }),
       ).toBeVisible();
@@ -311,7 +309,9 @@ test.describe("with the admin session", () => {
 
     // Unpublishing the work hides the work and every chapter.
     await page.goto(`/admin/works/${story.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish" }).click();
+    expect(await answer(page)).toContain("Unpublish this work?");
     await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
     await expectNotPublic(page, `/ne/works/${story.slug}`);
     await expectNotPublic(page, chapterPath(one.slug));
@@ -323,6 +323,7 @@ test.describe("with the admin session", () => {
     await publishFromPreview(page, `/admin/works/${story.id}/preview`);
     await publishFromPreview(page, `/admin/works/${story.id}/chapters/${two.id}/preview`);
     await page.goto(`/admin/works/${story.id}`);
+    await openTab(page, "Chapters");
     const down = page.getByRole("button", { name: /^Move “नमुना अध्याय chapter-one .*” down$/ });
     await down.focus();
     await page.keyboard.press("Enter");
@@ -368,7 +369,9 @@ test.describe("with the admin session", () => {
 
     // A chapter in Trash disappears; restoring brings it back as an unpublished draft.
     await page.goto(`/admin/works/${story.id}/chapters/${two.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Move to Trash" }).click();
+    await answer(page);
     await expect(page).toHaveURL(/chapterTrashed=1$/);
     await expectNotPublic(page, chapterPath(two.slug));
     await adminNav(page, "Trash").click();
@@ -382,7 +385,7 @@ test.describe("with the admin session", () => {
   });
 
   test("a series lists its published works in the chosen order", async ({ page }) => {
-    await createWork(page, poem, "poem");
+    await startWork(page, poem, "poem");
     await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
     await typeAtEnd(page, "Placeholder poem line.");
     await save(page);
@@ -475,9 +478,10 @@ test.describe("with the admin session", () => {
   test("essay notes sit in the margin on wide screens and stay one accessible list", async ({
     page,
   }) => {
-    await createWork(page, essay, "essay");
+    await startWork(page, essay, "essay");
     await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
     await typeAtEnd(page, "Placeholder essay paragraph with a note.");
+    await page.locator(".editor-menu summary", { hasText: "More" }).click();
     await page.getByRole("button", { name: "Footnote", exact: true }).click();
     await page.getByLabel("Footnote text").fill("Placeholder note one.");
     await page.getByRole("button", { name: "Insert footnote" }).click();
@@ -635,7 +639,9 @@ test.describe("with the admin session", () => {
     page,
   }) => {
     await page.goto(`/admin/works/${poem.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Move to Trash" }).click();
+    await answer(page);
     await expect(page).toHaveURL(/\/admin\/trash$/);
     await expectNotPublic(page, `/ne/works/${poem.slug}`);
     expect((await anonymous(`/ne/collections/${series.slug}`)).body).not.toContain(poem.slug);
@@ -652,7 +658,9 @@ test.describe("with the admin session", () => {
     await expectNotPublic(page, `/ne/works/${poem.slug}`);
 
     await page.goto(`/admin/works/${poem.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Move to Trash" }).click();
+    await answer(page);
     await expect(page).toHaveURL(/\/admin\/trash$/);
     const purge = entry().getByRole("button", { name: "Delete permanently" });
     await expect(purge).toBeDisabled();
@@ -664,6 +672,7 @@ test.describe("with the admin session", () => {
       .getByLabel(/To delete permanently/)
       .fill(poem.slug);
     await purge.click();
+    expect(await answer(page)).toContain("This cannot be undone.");
     // The entry (and its form) disappears once the deletion is done.
     await expect(entry()).toHaveCount(0);
 

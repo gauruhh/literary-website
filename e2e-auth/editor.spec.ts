@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
-import { adminNav, pastePlainText, quote, signInWithCode, sql } from "./support";
+import { adminNav, createWork, pastePlainText, quote, signInWithCode, sql } from "./support";
 
 /**
  * Phase 3 milestone 2 in a real browser against the local stack: create a work, write in the
@@ -40,14 +40,7 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
   await adminNav(page, "Works").click();
   await expect(page).toHaveURL(/\/admin\/works$/);
   await page.getByRole("link", { name: "New work" }).click();
-  // Next keeps the previous page (hidden) after client navigation, so match visible forms only.
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("poem");
-  await page.getByLabel("Language of the text").selectOption("ne");
-  await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Web address").fill(slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
+  await createWork(page, { kind: "poem", lang: "ne", title, slug });
 
   const content = page.locator(".literary-editor-content");
   await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
@@ -71,8 +64,8 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
 
   await expect(page.getByTestId("word-count")).not.toHaveText("0 words");
 
-  // Distraction-free mode opens and Escape closes it.
-  await page.getByRole("button", { name: "Distraction-free" }).click();
+  // The focus mode opens and Escape closes it.
+  await page.getByRole("button", { name: "Focus", exact: true }).click();
   await expect(page.locator("[data-focus-mode]")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-focus-mode]")).toHaveCount(0);
@@ -104,6 +97,8 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
   // from the scroll position the reload restored: the toolbar in its place at the bottom of the
   // window, the status bar stuck to the window's bottom edge over it, Save 10 px visible.
   // Reproduce that band deterministically: the toolbar's top 5 to 60 px above the bottom edge.
+  // The text now starts on the first screen (P7-7 E), so the band needs a low window, as on a
+  // phone held sideways: lower than the toolbar's own place in the page.
   const toolbar = page.getByRole("toolbar", { name: "Formatting" });
   const save = page.getByRole("button", { name: "Save", exact: true });
   const toolbarTop = await page.evaluate(() => {
@@ -111,9 +106,10 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
     const bar = document.querySelector('[role="toolbar"][aria-label="Formatting"]')!;
     return bar.getBoundingClientRect().top + window.scrollY;
   });
-  const viewport = page.viewportSize()!;
-  // The band exists on this page: the editor starts below the first screen (the panels above).
-  expect(toolbarTop).toBeGreaterThan(viewport.height);
+  const usual = page.viewportSize()!;
+  const viewport = { width: usual.width, height: Math.floor(toolbarTop) - 20 };
+  expect(viewport.height).toBeGreaterThan(150);
+  await page.setViewportSize(viewport);
   for (const above of [5, 20, 40, 60]) {
     await page.evaluate((y) => window.scrollTo(0, y), toolbarTop - viewport.height + above);
     const [bar, button] = [await toolbar.boundingBox(), await save.boundingBox()];
@@ -136,6 +132,7 @@ test("create a work, write verse and prose, save, and read it back exactly", asy
       label,
     ).toEqual([]);
   }
+  await page.setViewportSize(usual);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   await adminNav(page, "Works").click();
@@ -148,7 +145,7 @@ test("the server refuses an invalid title and keeps the stored draft", async ({ 
   await page.getByRole("link", { name: title }).click();
   await expect(page.locator("[data-ready] .literary-editor-content")).toBeVisible();
 
-  await page.getByLabel("Title").fill(" leading space");
+  await page.getByLabel("Title", { exact: true }).fill(" leading space");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-status")).toHaveText(
     "Save failed: Remove spaces at the start or end of the title.",

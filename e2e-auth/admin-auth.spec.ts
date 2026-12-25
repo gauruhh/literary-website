@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { msUntilNextStep, totp } from "../tests/support/totp";
 import {
   accessTokenFromCookies,
+  answer,
   decodeJwt,
   env,
   passwordToken,
@@ -122,11 +123,8 @@ test("signing out ends the session", async ({ page, context }) => {
   await expect(page).toHaveURL(/\/admin$/);
 
   // Signing out asks first: it makes unsaved writing on other devices unrecoverable (OI-43 R1).
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("other devices");
-    void dialog.accept();
-  });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  expect(await answer(page)).toContain("other devices");
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect(await accessTokenFromCookies(context)).toBeNull();
   await page.goto("/admin");

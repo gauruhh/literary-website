@@ -2,7 +2,17 @@ import { existsSync, mkdirSync } from "node:fs";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
 import { docToPlainText, parseLiteraryDoc } from "../src/lib/content/doc/model";
-import { adminNav, env, pastePlainText, quote, signInWithCode, sql } from "./support";
+import {
+  adminNav,
+  answer,
+  createWork,
+  env,
+  openTab,
+  pastePlainText,
+  quote,
+  signInWithCode,
+  sql,
+} from "./support";
 
 /**
  * Phase 3 milestone 3 in a real browser against the local stack: autosave, offline and failed
@@ -107,12 +117,12 @@ test("sign in and create a work for the autosave tests", async ({ page, context 
   await signInWithCode(page);
   await adminNav(page, "Works").click();
   await page.getByRole("link", { name: "New work" }).click();
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Language of the text").selectOption("ne");
-  await page.getByLabel("Title").fill("नमुना स्वतः बचत (placeholder)");
-  await page.getByLabel("Web address").fill(slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
+  await createWork(page, {
+    kind: "poem",
+    lang: "ne",
+    title: "नमुना स्वतः बचत (placeholder)",
+    slug,
+  });
   workUrl = new URL(page.url()).pathname;
   if (!existsSync("test-results")) mkdirSync("test-results");
   // Cookies only: the next tests reuse the session but start with empty browser storage.
@@ -273,7 +283,6 @@ test.describe("with the admin session", () => {
     page,
   }) => {
     await openWork(page);
-    page.on("dialog", (dialog) => void dialog.accept());
 
     // Replace the text with placeholder verse and save it as a version.
     await content(page).click();
@@ -307,6 +316,7 @@ test.describe("with the admin session", () => {
 
     // Restore it: the editor and the database get the verse back byte for byte.
     await saved.nth(1).getByRole("button", { name: "Restore" }).click();
+    expect(await answer(page)).toContain("Your current draft is kept in the history.");
     await expect(page.getByTestId("revision-preview")).toHaveCount(0);
     expect(await page.locator(".literary-editor-content .verse").textContent()).toBe(
       PLACEHOLDER_VERSE_NE,
@@ -340,7 +350,6 @@ test.describe("with the admin session", () => {
 
   test("OI-43: Undo cannot step back past a version restored from History", async ({ page }) => {
     await openWork(page);
-    page.on("dialog", (dialog) => void dialog.accept());
     const save = page.getByRole("button", { name: "Save", exact: true });
 
     await content(page).click();
@@ -362,8 +371,10 @@ test.describe("with the admin session", () => {
       .filter({ hasText: /· Saved ·/ });
     await expect(saved.nth(1)).toBeVisible({ timeout: 10_000 });
     await saved.nth(1).getByRole("button", { name: "Restore" }).click();
+    await answer(page);
     await expect(content(page)).toHaveText("Placeholder undo base.");
     const restoredVersion = storedDraft().version;
+    await openTab(page, "Writing");
 
     // Typing after the restore can be undone, but Undo must stop at the restored text.
     await typeAtEnd(page, " Placeholder typed after restoring.");
@@ -500,22 +511,16 @@ test.describe("with the admin session", () => {
     await expect(status(page)).toHaveAttribute("data-state", "error", { timeout: 10_000 });
     await expect.poll(async () => (await readRecovery(page)).count).toBe(1);
 
-    // Declining keeps everything. The warning appears only after an asynchronous check, so
-    // wait for this dialog itself: otherwise the next step's handler can receive it too.
-    const warning = page.waitForEvent("dialog");
-    await page.getByRole("button", { name: "Sign out" }).click();
-    const declined = await warning;
-    expect(declined.message()).toContain("kept only on this device");
-    await declined.dismiss();
+    // Declining keeps everything.
+    const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+    await signOut.click();
+    expect(await answer(page, false)).toContain("kept only on this device");
     await expect(page).toHaveURL(workUrl);
     expect((await readRecovery(page)).count).toBe(1);
 
     // Accepting deletes the copies, the owner record and the server-side key.
-    const again = page.waitForEvent("dialog");
-    await page.getByRole("button", { name: "Sign out" }).click();
-    const accepted = await again;
-    expect(accepted.message()).toContain("kept only on this device");
-    await accepted.accept();
+    await signOut.click();
+    expect(await answer(page)).toContain("kept only on this device");
     await expect(page).toHaveURL(/\/admin\/login$/);
     const local = await readRecovery(page);
     expect(local.count).toBe(0);
@@ -630,18 +635,14 @@ test.describe("local recovery after the owner's decisions (OI-43 R1–R3)", () =
   }) => {
     await signInWithCode(page);
     await openWork(page);
-    const messages: string[] = [];
-    page.on("dialog", (dialog) => {
-      messages.push(dialog.message());
-      void dialog.accept();
-    });
     await typeAtEnd(page, " Placeholder typed just before signing out.");
-    await page.getByRole("button", { name: "Sign out" }).click(); // within the autosave delay
+    // Within the autosave delay.
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    const said = await answer(page);
     await expect(page).toHaveURL(/\/admin\/login$/);
     expect(storedDraft().text).toContain("Placeholder typed just before signing out.");
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("unsaved writing kept on your other devices unrecoverable");
-    expect(messages[0]).not.toContain("kept only on this device"); // saved, so nothing kept
+    expect(said).toContain("unsaved writing kept on your other devices unrecoverable");
+    expect(said).not.toContain("kept only on this device"); // saved, so nothing kept
     expect((await readRecovery(page)).count).toBe(0);
   });
 });

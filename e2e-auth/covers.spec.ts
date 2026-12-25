@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { quote, signInWithCode, sql } from "./support";
+import { answer, quote, signInWithCode, sql } from "./support";
 
 /**
  * The three cover corrections (owner, 2026-12-25 and 2026-12-26), on the LOCAL stack with
@@ -106,28 +106,25 @@ test.afterAll(() => {
   }
 });
 
-const entry = (page: Page, shape: Shape) =>
-  page.getByTestId("media-item").filter({ hasText: file(shape) });
+/** Opens a picture's own page in the media library. */
+const openFile = (page: Page, shape: Shape) => page.goto(`/admin/media/${mediaId(shape)}`);
 const cover = (page: Page) => page.getByTestId("work-cover").locator("img");
 
-/** Chooses a work for a shared image; returns the question asked, if any. */
-async function setCover(page: Page, shape: Shape, key: string, answer = true) {
-  const form = entry(page, shape).getByTestId("shared-cover-form");
+/**
+ * On the picture's page, chooses a work for it; returns the question asked. It must ask when
+ * readers would see the change or a cover is replaced, and must not otherwise.
+ */
+async function setCover(page: Page, shape: Shape, key: string, yes = true) {
+  const asks = work(key).status !== "draft" || coverOf(key) !== "";
+  const form = page.getByTestId("shared-cover-form");
   await form.getByLabel("Use as the cover of a work").selectOption(work(key).id);
-  let question = "";
-  page.once("dialog", (dialog) => {
-    question = dialog.message();
-    void (answer ? dialog.accept() : dialog.dismiss());
-  });
   await form.getByRole("button", { name: `Use as cover: ${file(shape)}` }).click();
-  if (answer) {
+  const question = asks ? await answer(page, yes) : "";
+  if (yes) {
     await expect(
-      entry(page, shape).getByRole("button", {
-        name: `Remove as cover of ${slug(key)}: ${file(shape)}`,
-      }),
+      page.getByRole("button", { name: `Remove as cover of ${slug(key)}: ${file(shape)}` }),
     ).toBeVisible();
   }
-  page.removeAllListeners("dialog");
   return question;
 }
 
@@ -178,8 +175,8 @@ test.describe("covers", () => {
   test("COVER-03: a shared image becomes a chosen work's cover; a published work asks first", async ({
     page,
   }) => {
-    await page.goto("/admin/media");
-    const form = entry(page, "portrait").getByTestId("shared-cover-form");
+    await openFile(page, "portrait");
+    const form = page.getByTestId("shared-cover-form");
     const button = form.getByRole("button", { name: `Use as cover: ${file("portrait")}` });
     const select = form.getByLabel("Use as the cover of a work");
     await expect(button).toBeDisabled(); // no work chosen yet
@@ -210,6 +207,7 @@ test.describe("covers", () => {
     await expect(select.locator(`option[value="${work("story-one").id}"]`)).toHaveCount(0);
 
     for (const item of works.filter((one) => one.shape !== "portrait")) {
+      await openFile(page, item.shape);
       await setCover(page, item.shape, item.key);
     }
     expect(originals()).toBe("5");
@@ -224,7 +222,7 @@ test.describe("covers", () => {
     page,
     browser,
   }) => {
-    await page.goto("/admin/media");
+    await openFile(page, "square");
     // Replacing names the earlier file, which stays in the library.
     const question = await setCover(page, "square", "poem-one");
     expect(question).toContain(`replaces the present cover (${file("portrait")})`);
@@ -233,10 +231,10 @@ test.describe("covers", () => {
     expect(coverOf("story-one")).toBe(mediaId("portrait"));
 
     // Removed from one work only, and gone for its readers at once.
-    page.once("dialog", (dialog) => void dialog.accept());
-    await entry(page, "square")
+    await page
       .getByRole("button", { name: `Remove as cover of ${slug("poem-one")}: ${file("square")}` })
       .click();
+    expect(await answer(page)).toContain("readers will see the change at once");
     await expect.poll(() => coverOf("poem-one")).toBe("");
     expect(coverOf("manga-one")).toBe(mediaId("square"));
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -257,7 +255,7 @@ test.describe("covers", () => {
     await expect(locked.locator("img")).toHaveCount(0);
     await context.close();
 
-    await page.goto("/admin/media");
+    await openFile(page, "portrait");
     await setCover(page, "portrait", "poem-one");
     expect(originals()).toBe("5");
   });
@@ -276,17 +274,16 @@ test.describe("covers", () => {
     for (const key of ["story-one", "poem-one", "essay-one"]) {
       for (const locale of ["en", "ne"]) expect(await alt(key, locale)).toBe("");
     }
-    await page.goto("/admin/media");
+    await openFile(page, "portrait");
     for (const text of ["Placeholder description one", "Placeholder description two"]) {
-      const item = entry(page, "portrait");
-      await item.getByLabel("Alternative text (English)").fill(text);
-      await item.getByLabel("Alternative text (Nepali)").fill(`नमुना ${text}`);
+      await page.getByLabel("Alternative text (English)").fill(text);
+      await page.getByLabel("Alternative text (Nepali)").fill(`नमुना ${text}`);
       const saved = page.waitForResponse(
         (response) => response.request().method() === "POST" && response.ok(),
       );
-      await item.getByRole("button", { name: "Save alternative text" }).click();
+      await page.getByRole("button", { name: "Save alternative text" }).click();
       await saved;
-      await expect(item.getByText("Alternative text saved.")).toBeVisible();
+      await expect(page.getByText("Alternative text saved.")).toBeVisible();
       for (const key of ["story-one", "poem-one"]) {
         expect(await alt(key, "en"), key).toBe(text);
         expect(await alt(key, "ne"), key).toBe(`नमुना ${text}`);
@@ -367,13 +364,13 @@ test.describe("covers", () => {
     });
   }
 
-  test("the Media page with the cover lists is accessible, on desktop and phone", async ({
+  test("a picture's page with its list of works is accessible, on desktop and phone", async ({
     page,
   }, testInfo) => {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.goto("/admin/media");
-      await expect(entry(page, "portrait").getByTestId("shared-cover-form")).toBeVisible();
+      await openFile(page, "portrait");
+      await expect(page.getByTestId("shared-cover-form")).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
       ).toBeLessThanOrEqual(0);

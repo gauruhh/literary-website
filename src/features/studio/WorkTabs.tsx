@@ -76,11 +76,9 @@ export function WorkTabs({
   const open = useCallback(
     (id: string, focus = false) => {
       const { pathname, search } = window.location;
-      window.history.replaceState(
-        window.history.state,
-        "",
-        id === first ? pathname + search : `#${id}`,
-      );
+      // No state is passed: with its own state Next.js takes the call for its own and keeps the
+      // old address, which the next refresh (after a cover is saved, say) would then bring back.
+      window.history.replaceState(null, "", id === first ? pathname + search : `#${id}`);
       window.dispatchEvent(new Event(CHANGED));
       if (focus) list.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus();
     },

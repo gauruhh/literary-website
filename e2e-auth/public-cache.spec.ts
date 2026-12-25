@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
-import { quote, signInWithCode, sql } from "./support";
+import { answer, openTab, quote, signInWithCode, sql } from "./support";
 
 /**
  * Public pages after publishing changes, with the caches deliberately warmed first (M4 live
@@ -128,7 +128,6 @@ function seedWork(work: typeof poem, text: string) {
 /* ── Setup ─────────────────────────────────────────────────────────────────────────────── */
 
 test("sign in once; a published series with one published work", async ({ page, context }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
   if (!existsSync("test-results")) mkdirSync("test-results");
   await context.storageState({ path: STORAGE });
@@ -150,9 +149,6 @@ test("sign in once; a published series with one published work", async ({ page, 
 
 test.describe("with the admin session", () => {
   test.use({ storageState: STORAGE });
-  test.beforeEach(({ page }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
-  });
 
   test("a draft whose not-found page was cached becomes public after publishing", async ({
     page,
@@ -187,7 +183,9 @@ test.describe("with the admin session", () => {
     await expectWorkShows(textV2);
 
     await page.goto(`/admin/works/${poem.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish" }).click();
+    await answer(page);
     await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
     await expectWorkHidden();
     await expectSeriesLists([other]);
@@ -202,7 +200,9 @@ test.describe("with the admin session", () => {
     await expectSeriesLists([poem, other]);
 
     await page.goto(`/admin/works/${poem.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Move to Trash" }).click();
+    await answer(page);
     await expect(page).toHaveURL(/\/admin\/trash$/);
     expect(status(poem)).toBe("draft:false");
     await expectWorkHidden();

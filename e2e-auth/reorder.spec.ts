@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { quote, signInWithCode, sql } from "./support";
+import { answer, openTab, quote, signInWithCode, sql } from "./support";
 
 /**
  * Ordering lists (M4 live check step 4, action 6 finding, 2026-12-03): chapters of a work and
@@ -81,8 +81,8 @@ type Target = {
   /** Makes item `id` disappear behind the page's back; returns a function that restores it. */
   vanish: (id: string) => () => void;
   vanishedError: string;
-  /** Other parts of the page that load on their own and change its height (OI-32). */
-  ready?: string;
+  /** The tab of the page that holds the list. */
+  tab?: string;
 };
 
 const chapters: Target & { workId: string } = {
@@ -113,8 +113,7 @@ const chapters: Target & { workId: string } = {
     return () => sql(`update public.work_sections set deleted_at = null where id = ${quote(id)}`);
   },
   vanishedError: "This chapter no longer exists or is in Trash.",
-  // The work's editor sits above the chapter list and mounts after it (OI-32).
-  ready: "[data-ready] .literary-editor-content",
+  tab: "Chapters",
 };
 
 const collection: Target & { collectionId: string } = {
@@ -159,10 +158,8 @@ const arrow = (page: Page, id: string, control: "up" | "down" | "action") =>
 
 async function open(page: Page, t: Target) {
   await page.goto(t.path());
+  if (t.tab) await openTab(page, t.tab);
   await expect(page.locator(`[data-testid="${t.list}"][data-ready]`)).toBeVisible();
-  // Wait for anything above the list that loads separately, so layout is measured once it is
-  // final (OI-32: the first measurement was taken before the editor had mounted).
-  if (t.ready) await expect(page.locator(t.ready)).toBeVisible();
 }
 
 const focused = (page: Page) =>
@@ -498,21 +495,16 @@ test.describe("row actions", () => {
     const [a, b, c] = chapters.ids as [string, string, string];
     await open(page, chapters);
 
-    let asked = "";
-    page.once("dialog", (dialog) => {
-      asked = dialog.message();
-      void dialog.dismiss();
-    });
     await arrow(page, a, "action").focus();
     await page.keyboard.press("Enter");
-    await expect.poll(() => asked).toBe(TRASH_CONFIRM);
+    expect(await answer(page, false)).toBe(TRASH_CONFIRM);
     expect(sql(`select deleted_at is null from public.work_sections where id = ${quote(a)}`)).toBe(
       "t",
     );
     await settled(page, chapters, [a, b, c]);
 
-    page.once("dialog", (dialog) => void dialog.accept());
     await arrow(page, c, "action").press("Enter");
+    await answer(page);
     await expect(page).toHaveURL(/chapterTrashed=1$/);
     expect(
       sql(`select deleted_at is not null from public.work_sections where id = ${quote(c)}`),
@@ -522,12 +514,10 @@ test.describe("row actions", () => {
 
   test("Remove takes a work out of the collection without asking, as before", async ({ page }) => {
     const [a, b, c] = collection.ids as [string, string, string];
-    page.on("dialog", () => {
-      throw new Error("Remove must not ask for confirmation");
-    });
     await open(page, collection);
     await arrow(page, b, "action").focus();
     await page.keyboard.press("Enter");
+    // The order changes without any question (a question would stop it here).
     await settled(page, collection, [a, c]);
     await expect(page.getByTestId("reorder-message").getByRole("status")).toHaveText(
       "Removed from the collection (the work itself is unchanged).",
