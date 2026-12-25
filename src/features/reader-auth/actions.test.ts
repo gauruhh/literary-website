@@ -26,6 +26,7 @@ let settings: { preferred_locale: string; preferred_theme: string } | null = nul
 let authError: { code?: string; message?: string; status?: number } | null = null;
 const auth = {
   signUp: vi.fn(async () => ({ error: authError })),
+  resend: vi.fn(async () => ({ error: authError })),
   signInWithPassword: vi.fn(async () => ({
     data: { session: authError ? null : { access_token: "token" } },
     error: authError,
@@ -47,7 +48,8 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth, from }),
 }));
 
-const { requestPasswordReset, setNewPassword, signIn, signOut, signUp } = await import("./actions");
+const { requestPasswordReset, resendConfirmation, setNewPassword, signIn, signOut, signUp } =
+  await import("./actions");
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -129,6 +131,50 @@ describe("signUp", () => {
   });
 });
 
+describe("resendConfirmation (AUTH-04)", () => {
+  const ask = (extra: Record<string, string> = {}) =>
+    resendConfirmation({}, form({ locale: "en", email: "New@example.com", ...extra }));
+
+  it("answers the same for a waiting, confirmed, unknown or just-written address", async () => {
+    const waiting = await ask();
+    expect(waiting).toEqual({ ok: true, message: "checkEmail" });
+    for (const error of [
+      { code: "user_not_found", status: 404 },
+      { code: "email_exists", status: 422 },
+      { code: "over_email_send_rate_limit", status: 429 },
+    ]) {
+      authError = error;
+      expect(await ask(), error.code).toEqual(waiting);
+    }
+  });
+
+  it("a general request limit is said as such", async () => {
+    authError = { code: "over_request_rate_limit", status: 429 };
+    expect(await ask()).toEqual({ ok: false, message: "rateLimited" });
+  });
+
+  it("asks for the sign-up email only, with the reading page inside the account address", async () => {
+    await ask({ next: "/en/works/placeholder" });
+    await ask({ next: "//evil.example" });
+    const sent = auth.resend.mock.calls as unknown as [
+      { type: string; email: string; options: { emailRedirectTo: string } },
+    ][];
+    expect(sent.map(([call]) => [call.type, call.email])).toEqual([
+      ["signup", "new@example.com"],
+      ["signup", "new@example.com"],
+    ]);
+    expect(sent.map(([call]) => new URL(call.options.emailRedirectTo).search)).toEqual([
+      "?welcome=1&next=%2Fen%2Fworks%2Fplaceholder",
+      "?welcome=1",
+    ]);
+  });
+
+  it("nothing is sent without a proper address, which is named as the field to correct", async () => {
+    expect(await ask({ email: "nobody" })).toEqual({ message: "invalidInput", fields: ["email"] });
+    expect(auth.resend).not.toHaveBeenCalled();
+  });
+});
+
 describe("signIn", () => {
   it("an administrator's password is refused here and the session ended", async () => {
     viewer = { userId: "admin", aal: "aal1", isAdmin: true };
@@ -173,6 +219,22 @@ describe("requestPasswordReset", () => {
     expect(unknown).toEqual(known);
   });
 
+  it("carries the reading page to the new-password form, and only a reading page", async () => {
+    const reset = (next: string) => form({ locale: "en", email: "a@example.com", next });
+    await requestPasswordReset({}, reset("/en/works/placeholder/c-2"));
+    await requestPasswordReset({}, reset("https://evil.example/en/works/x"));
+    const sent = auth.resetPasswordForEmail.mock.calls as unknown as [
+      string,
+      { redirectTo: string },
+    ][];
+    expect(
+      sent.map(([, { redirectTo }]) => redirectTo.replace(new URL(redirectTo).origin, "")),
+    ).toEqual([
+      "/en/account/new-password?next=%2Fen%2Fworks%2Fplaceholder%2Fc-2",
+      "/en/account/new-password",
+    ]);
+  });
+
   it("a filled honeypot sends nothing", async () => {
     expect(
       await requestPasswordReset({}, form({ locale: "ne", email: "a@example.com", website: "x" })),
@@ -205,6 +267,15 @@ describe("setNewPassword", () => {
       "/en/account?password=changed",
     );
     expect(auth.updateUser).toHaveBeenCalledWith({ password });
+  });
+
+  it("offers the way back to the reading page afterwards", async () => {
+    viewer = READER;
+    const input = newPasswordForm();
+    input.set("next", "/en/works/placeholder");
+    await expect(setNewPassword({}, input)).rejects.toThrow(
+      "/en/account?password=changed&next=%2Fen%2Fworks%2Fplaceholder",
+    );
   });
 });
 

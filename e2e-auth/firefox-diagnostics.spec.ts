@@ -37,6 +37,11 @@ async function signedIn(page: Page, name: string, next: string) {
   });
   expect(response.ok).toBe(true);
   sql(`update auth.users set email_confirmed_at = now() where email = ${quote(email)}`);
+  // An account made here opens in Nepali (the default); the original steps start in English.
+  sql(
+    `update public.profile_settings set preferred_locale = 'en'
+     where user_id = (select id from auth.users where email = ${quote(email)})`,
+  );
   await page.goto(`/en/account/sign-in?next=${encodeURIComponent(next)}`);
   const form = page.locator("form[data-ready]").filter({ visible: true });
   await form.locator('input[name="email"]').fill(email);
@@ -82,11 +87,14 @@ test("DIAGNOSTIC finding 7: scan the account page, then change the language with
   page,
 }) => {
   await signedIn(page, `f7-${randomUUID().slice(0, 8)}`, "/en/account");
+  // The same steps as when the finding was made; since P7-7 B the language is chosen on the
+  // account's own preferences page, so that page is the one scanned and saved without a reload.
+  await page.goto("/en/account/preferences");
   await scan(page);
   const preferences = page.locator('[data-testid="preferences-form"][data-ready]');
   await preferences.locator('input[name="preferredLocale"][value="ne"]').check();
   await preferences.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/ne\/account\?saved=1$/);
+  await expect(page).toHaveURL(/\/ne\/account\/preferences\?saved=1$/);
 });
 
 test("DIAGNOSTIC finding 13: scan the key form, then unlock the work without a reload", async ({

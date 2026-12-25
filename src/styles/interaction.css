@@ -140,7 +140,7 @@
     .button:hover:not(:disabled) {
       background: color-mix(in oklab, var(--ink) 86%, var(--paper));
     }
-    .button-quiet:hover:not(:disabled) {
+    :is(.button-quiet, .button-danger):hover:not(:disabled) {
       background: var(--surface);
     }
     .reaction:hover:not(:disabled) {

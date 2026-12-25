@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Avatar } from "@/components/ui/Avatar";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useConnection, type ConnectionLabels } from "@/lib/react/use-connection";
 import {
   deleteComment,
   editComment,
@@ -25,6 +28,9 @@ export type ThreadComment = {
   id: string;
   parentId: string | null;
   author: string;
+  /** The first letter of the name, and the comment to ask for the picture by (or null). */
+  initial: string | null;
+  avatar: string | null;
   body: string;
   date: string;
   edited: boolean;
@@ -40,6 +46,8 @@ export type CommentLabels = {
   cancel: string;
   remove: string;
   removeConfirm: string;
+  removeConfirmText: string;
+  removed: string;
   report: string;
   reportReason: string;
   reportSend: string;
@@ -53,6 +61,7 @@ export type CommentLabels = {
   /** "Show all comments" with the total, already in the page's digits. */
   showAll: string;
   errors: Record<CommentError, string>;
+  connection: ConnectionLabels;
 };
 
 const field =
@@ -91,6 +100,9 @@ export function CommentThread({
   const [replying, setReplying] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const { connection, guard } = useConnection();
+  const { confirm, confirmDialog } = useConfirm();
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -116,8 +128,11 @@ export function CommentThread({
     action: () => Promise<CommentResult>,
     then: (result: CommentResult & { ok: true }) => void,
   ) {
+    if (pending) return;
     setError(null);
     setNotice(null);
+    // Offline: nothing is sent, and what the reader wrote stays in its field.
+    if (!guard()) return;
     startTransition(async () => {
       const result = await action().catch((): CommentResult => ({ ok: false, error: "failed" }));
       if (result.ok) then(result);
@@ -127,6 +142,25 @@ export function CommentThread({
         setError(result.error);
       }
     });
+  }
+
+  /** Asks first; then the comment goes, and the focus moves to the line that says so. */
+  async function remove(commentId: string) {
+    const agreed = await confirm({
+      title: labels.removeConfirm,
+      text: labels.removeConfirmText,
+      confirm: labels.remove,
+      cancel: labels.cancel,
+      danger: true,
+    });
+    if (!agreed) return;
+    run(
+      () => deleteComment({ workId, commentId }),
+      () => {
+        setNotice(labels.removed);
+        statusRef.current?.focus();
+      },
+    );
   }
 
   const addOwn = (id: string | undefined) =>
@@ -155,6 +189,7 @@ export function CommentThread({
     setMine,
     setNotice,
     run,
+    remove,
     addOwn,
   };
   const item = (comment: ThreadComment, isReply: boolean) => (
@@ -198,9 +233,22 @@ export function CommentThread({
         // While the reader's state loads: the field's space, so the list does not move.
         <div className="comment-start-placeholder" aria-hidden="true" />
       )}
-      <p role="status" className="min-h-6 text-sm font-medium" data-testid="comment-status">
-        {error ? <span className="text-danger">{labels.errors[error]}</span> : notice}
+      <p
+        ref={statusRef}
+        tabIndex={-1}
+        role="status"
+        className="min-h-6 text-sm font-medium focus:outline-none"
+        data-testid="comment-status"
+      >
+        {connection ? (
+          labels.connection[connection]
+        ) : error ? (
+          <span className="text-danger">{labels.errors[error]}</span>
+        ) : (
+          notice
+        )}
       </p>
+      {confirmDialog}
       {shown.length === 0 ? <p className="text-ink-muted">{labels.empty}</p> : null}
       <ThreadList threads={shown} item={item} />
       {rest.length > 0 ? (
@@ -237,6 +285,7 @@ function Comment({
     setMine,
     setNotice,
     run,
+    remove,
     addOwn,
   } = ctx;
   const own = mine?.own.has(comment.id) ?? false;
@@ -248,6 +297,11 @@ function Comment({
       aria-labelledby={`comment-${comment.id}`}
     >
       <header className="comment-by">
+        <Avatar
+          src={comment.avatar && `/api/avatar/${comment.avatar}`}
+          initial={comment.initial}
+          size="small"
+        />
         <span id={`comment-${comment.id}`} className="comment-author">
           {comment.author}
         </span>
@@ -292,14 +346,7 @@ function Comment({
                 type="button"
                 className={quiet}
                 disabled={pending}
-                onClick={() => {
-                  if (window.confirm(labels.removeConfirm)) {
-                    run(
-                      () => deleteComment({ workId, commentId: comment.id }),
-                      () => {},
-                    );
-                  }
-                }}
+                onClick={() => void remove(comment.id)}
               >
                 {labels.remove}
               </button>
@@ -378,6 +425,7 @@ type ThreadContext = {
     action: () => Promise<CommentResult>,
     then: (result: CommentResult & { ok: true }) => void,
   ) => void;
+  remove: (commentId: string) => Promise<void>;
   addOwn: (id: string | undefined) => void;
 };
 
@@ -410,7 +458,8 @@ function CommentForm({
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(body, website, () => {
-          if (resetOnSuccess) setBody("");
+          // Only what was sent goes: anything typed while it was being posted stays.
+          if (resetOnSuccess) setBody((now) => (now === body ? "" : now));
         });
       }}
     >

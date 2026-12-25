@@ -49,8 +49,8 @@ test("links: a scarlet underline on hover with a real pointer, none on touch scr
 // pages, the protected landing, the work page's resume link) turn that line scarlet; the 404
 // link takes the hover underline; a current header link keeps only its own mark.
 for (const [name, path, selector, always] of [
-  ["sign-in account link", "/en/account/sign-in", "main ul a", true],
-  ["404 return link", "/en/no-such-page-e1", "[data-testid=not-found] a", false],
+  ["sign-in account link", "/en/account/sign-in", ".auth-links a.account-link", true],
+  ["404 return link", "/en/no-such-page-e1", "[data-testid=not-found] a:not(.button)", false],
 ] as const) {
   test(`links: ${name} shows the scarlet line on hover, the text colour kept`, async ({
     page,

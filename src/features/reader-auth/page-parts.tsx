@@ -1,32 +1,69 @@
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
+import { isProtectedReading } from "./schema";
 
 /**
- * Heading and introduction shared by the account pages: the free-reading note, or, for a reader
- * on the way to a protected work, what happens next.
+ * The frame of the pages for people who are not signed in (P7-7 A): on wide screens the
+ * approved introduction beside the form, on phones the form first. `next` is the reading page the
+ * reader came from, already checked.
  */
-export async function AccountHeading({
+export async function AuthPage({
   title,
   intro,
+  next,
+  children,
+  links,
 }: {
   title: string;
-  intro?: "free" | "protected";
+  intro?: string | undefined;
+  next?: string | undefined;
+  children: ReactNode;
+  /** The other ways on: another account page each. */
+  links?: ReactNode;
 }) {
   const t = await getTranslations("Account");
+  const guest = next && !isProtectedReading(next) ? next.replace(/^\/(?:ne|en)/, "") : "/";
   return (
-    <header className="mb-8 space-y-3">
-      <h1 className="text-[clamp(2rem,1.6rem+2vw,3rem)] leading-tight">{title}</h1>
-      {intro ? (
-        <p className="text-ink-muted">{t(intro === "free" ? "intro" : "introProtected")}</p>
-      ) : null}
-    </header>
+    <div className="auth">
+      <div className="auth-intro">
+        <p className="auth-words">
+          {t("words")} <em>{t("wordsReaders")}</em>
+        </p>
+        <p>{t("publicReading")}</p>
+      </div>
+      <section aria-labelledby="account-title" className="auth-card">
+        <header className="auth-head">
+          <h1 id="account-title">{title}</h1>
+          {intro ? <p>{intro}</p> : null}
+        </header>
+        {children}
+        <div className="auth-links">
+          {links}
+          <Link href={guest} className="text-link" data-testid="continue-guest">
+            <Icon name="book" className="site-icon" />
+            {t("continueGuest")}
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Something that happened before this page (a link that expired, an account now deleted). */
+export function PageNotice({ testId, children }: { testId: string; children: ReactNode }) {
+  return (
+    <p role="status" className="access-notice" data-testid={testId}>
+      {children}
+    </p>
   );
 }
 
 /** A plain text link between the account pages (24 px target). */
-export function AccountLink({ href, children }: { href: string; children: React.ReactNode }) {
+export function AccountLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-6 items-center underline">
+    <Link href={href} className="account-link underline">
       {children}
     </Link>
   );

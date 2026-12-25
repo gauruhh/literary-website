@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { OWN_AVATAR } from "@/features/reader-auth/avatar-address";
 import { initialOf } from "@/features/reader-auth/initial";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
- * The signed-in reader's header badge (Phase 7 P7-3): their own avatar URL (public bucket) and
- * the first letter of their display name, nothing else. The header is the same cached HTML for
+ * The signed-in reader's header badge (Phase 7 P7-3): the address of their own picture, if they
+ * have one (this site's, without their account number: P7-7 B), and the first letter of their display name, nothing else. The header is the same cached HTML for
  * everyone, so the account link asks for this in the browser, and only when a session cookie
  * exists. Read with the reader's own session under RLS; private and never cached. Visitors and
  * administrators get 204 (the outline icon stays).
@@ -32,9 +33,7 @@ export async function GET() {
     .eq("id", viewer.userId)
     .maybeSingle();
   if (!profile) return none();
-  const avatarUrl = profile.avatar_path
-    ? supabase.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl
-    : null;
+  const avatarUrl = profile.avatar_path ? OWN_AVATAR : null;
   return NextResponse.json(
     { initial: initialOf(profile.display_name), avatarUrl },
     { headers: PRIVATE_HEADERS },

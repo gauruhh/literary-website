@@ -1,78 +1,77 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Glyph } from "@/components/ui/Glyph";
-import { mail } from "@/components/ui/icon-paths";
-import { useHydrated } from "@/lib/react/use-hydrated";
+import { lock, mail, user } from "@/components/ui/icon-paths";
+import type { ConnectionLabels } from "@/lib/react/use-connection";
+import { useFormAction } from "@/lib/react/use-form-action";
 import {
   requestPasswordReset,
+  resendConfirmation,
   setNewPassword,
   signIn,
   signUp,
   type AccountFormState,
 } from "./actions";
-import type { AccountMessageKey } from "./schema";
+import {
+  Field,
+  FormMessage,
+  PasswordField,
+  PasswordRules,
+  SubmitButton,
+  useCorrection,
+  type PasswordLabels,
+} from "./fields";
+import { withReturn, type AccountField, type AccountMessageKey } from "./messages";
 
 /*
- * Reader account forms (Phase 5 C1). Plain forms posting to Server Actions, so they work
- * before hydration and without JavaScript; `data-ready` marks hydration for the E2E tests.
- * Strings come as props (client islands never load the message catalogue, OI-02).
+ * Reader account forms (Phase 5 C1; look and states P7-7 A). Plain forms posting to Server
+ * Actions, so they work before hydration and without JavaScript; `data-ready` marks hydration for
+ * the E2E tests. Strings come as props (client islands never load the message catalogue, OI-02).
+ * What a reader typed, except passwords, stays in its form after a refused or failed attempt; it
+ * is kept in this page only, never in an address or in storage.
  */
 
-export type AccountFormLabels = {
+export type AccountFormLabels = PasswordLabels & {
   email: string;
   password: string;
   newPassword: string;
   confirmPassword: string;
   displayName: string;
   displayNameHint: string;
-  passwordHint: string;
+  passwordRules: readonly string[];
   website: string;
   submit: string;
   submitting: string;
   messages: Record<AccountMessageKey, string>;
+  connection: ConnectionLabels;
 };
 
-export type SignUpLabels = AccountFormLabels & {
+/** The strings of the answer after asking for an email. */
+export type EmailSentLabels = AccountFormLabels & {
   enteredEmail: string;
   checkSpam: string;
   differentEmail: string;
+  resend: string;
+  resendWait: string;
 };
 
-const input =
-  "mt-1 block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
-const button =
-  "inline-flex min-h-11 items-center justify-center rounded bg-ink px-5 py-2 font-medium " +
-  "text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-sepia-text disabled:opacity-60";
+export type SignInLabels = AccountFormLabels & { resend: string; resendWait: string };
 
-function Status({
-  id,
-  state,
-  labels,
-}: {
-  id: string;
-  state: AccountFormState;
-  labels: AccountFormLabels;
-}) {
-  // Always rendered so screen readers announce the message when it appears.
-  return (
-    <p
-      id={id}
-      role={state.ok ? "status" : "alert"}
-      data-testid="account-message"
-      className={`min-h-6 text-sm font-medium ${state.ok ? "text-ink" : "text-danger"}`}
-    >
-      {state.message ? labels.messages[state.message] : null}
-    </p>
-  );
-}
+const FAILED: AccountFormState = { message: "failed" };
 
 /** Hidden from people (and from the accessibility tree); scripts that fill every field fill it. */
 function Honeypot({ label }: { label: string }) {
   return (
-    <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+    <div aria-hidden="true" className="honeypot">
       <label>
         {label}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
@@ -81,61 +80,74 @@ function Honeypot({ label }: { label: string }) {
   );
 }
 
-function EmailField({
-  label,
-  defaultValue,
-  inputRef,
-}: {
-  label: string;
-  defaultValue?: string;
-  inputRef?: Ref<HTMLInputElement>;
-}) {
+/** Which field an answer is about, so it is marked and gets the focus. */
+function isWrong(state: AccountFormState, field: AccountField): boolean {
   return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      <input
-        className={input}
-        ref={inputRef}
-        type="email"
-        name="email"
-        autoComplete="email"
-        defaultValue={defaultValue}
-        required
-        maxLength={254}
-        spellCheck={false}
-      />
-    </label>
+    state.fields?.includes(field) === true ||
+    (state.message === "passwordRule" && field === "password") ||
+    (state.message === "passwordsDiffer" && field === "confirm")
   );
 }
 
-function NewPasswordField({
-  name,
-  label,
-  hintId,
+/** A form with its hidden language, message line and button; `children` are its fields. */
+function AccountForm({
+  form,
+  formRef,
+  locale,
+  next,
+  labels,
+  onSubmit,
+  shown = form.state,
+  children,
 }: {
-  name: string;
-  label: string;
-  hintId?: string;
+  form: ReturnType<typeof useFormAction<AccountFormState>>;
+  formRef: RefObject<HTMLFormElement | null>;
+  locale: string;
+  next?: string | undefined;
+  labels: AccountFormLabels;
+  onSubmit?: (data: FormData) => void;
+  /** The answer to show: the last one, unless the reader went back from it. */
+  shown?: AccountFormState;
+  children: ReactNode;
 }) {
+  const statusId = useId();
+  useCorrection(formRef, shown, shown.message !== undefined && !shown.ok);
   return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      <input
-        className={input}
-        type="password"
-        name={name}
-        autoComplete="new-password"
-        required
-        minLength={12}
-        maxLength={256}
-        aria-describedby={hintId}
+    <form
+      ref={formRef}
+      action={form.action}
+      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        onSubmit?.(new FormData(event.currentTarget));
+        form.onSubmit(event);
+      }}
+      className="account-form"
+      aria-describedby={statusId}
+      data-ready={form.hydrated ? "" : undefined}
+    >
+      <input type="hidden" name="locale" value={locale} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {children}
+      <FormMessage
+        id={statusId}
+        testId="account-message"
+        labels={labels}
+        said={{
+          message: shown.message && !form.pending ? labels.messages[shown.message] : undefined,
+          ok: shown.ok,
+          connection: form.connection,
+        }}
       />
-    </label>
+      <SubmitButton
+        pending={form.pending}
+        label={labels.submit}
+        pendingLabel={labels.submitting}
+        className="button-wide"
+      />
+    </form>
   );
 }
 
-/** What the reader typed, kept in this form only (never sent back, stored or put in an address). */
-type Entered = { displayName: string; email: string };
+const entry = (data: FormData, name: string) => String(data.get(name) ?? "");
 
 export function SignUpForm({
   locale,
@@ -145,99 +157,116 @@ export function SignUpForm({
   locale: string;
   /** The reading page to return to after confirming (checked again on the server). */
   next?: string | undefined;
-  labels: SignUpLabels;
+  labels: EmailSentLabels;
 }) {
-  const [state, action, pending] = useActionState<AccountFormState, FormData>(signUp, {});
-  const [entered, setEntered] = useState<Entered>({ displayName: "", email: "" });
+  const form = useFormAction<AccountFormState>(signUp, FAILED);
+  const { state } = form;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [entered, setEntered] = useState({ displayName: "", email: "" });
+  const [password, setPassword] = useState("");
   // AUTH-03: the answer the reader went back from; the next answer is a new one.
   const [left, setLeft] = useState<AccountFormState | null>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const hydrated = useHydrated();
-  const statusId = useId();
-  const nameHint = useId();
-  const passwordHint = useId();
+  const shown = state === left ? {} : state;
 
   useEffect(() => {
-    if (left) emailRef.current?.focus();
+    if (left) formRef.current?.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
   }, [left]);
 
-  if (state.ok && state !== left) {
+  if (shown.ok) {
     return (
-      <SignUpSent
+      <EmailSent
         email={entered.email}
-        message={state.message ? labels.messages[state.message] : ""}
+        message={shown.message ? labels.messages[shown.message] : ""}
         labels={labels}
-        back={withReturnAddress(`/${locale}/account/sign-up`, next)}
+        testId="sign-up-sent"
+        back={withReturn(`/${locale}/account/sign-up`, next)}
         onBack={() => setLeft(state)}
-      />
+      >
+        <ResendForm
+          action={resendConfirmation}
+          locale={locale}
+          next={next}
+          email={entered.email}
+          justSent
+          labels={labels}
+        />
+      </EmailSent>
     );
   }
   return (
-    <form
-      action={action}
-      onSubmit={(event) => {
-        const data = new FormData(event.currentTarget);
-        setEntered({
-          displayName: String(data.get("displayName") ?? ""),
-          email: String(data.get("email") ?? ""),
-        });
+    <AccountForm
+      form={form}
+      formRef={formRef}
+      locale={locale}
+      next={next}
+      labels={labels}
+      shown={shown}
+      onSubmit={(data) => {
+        setEntered({ displayName: entry(data, "displayName"), email: entry(data, "email") });
+        setPassword("");
       }}
-      className="relative space-y-4"
-      aria-describedby={statusId}
-      data-ready={hydrated ? "" : undefined}
     >
-      <input type="hidden" name="locale" value={locale} />
-      {next ? <input type="hidden" name="next" value={next} /> : null}
-      <label className="block">
-        <span className="text-sm font-medium">{labels.displayName}</span>
-        <input
-          className={input}
-          type="text"
-          name="displayName"
-          autoComplete="nickname"
-          required
-          maxLength={60}
-          defaultValue={entered.displayName}
-          aria-describedby={nameHint}
-        />
-      </label>
-      <p id={nameHint} className="text-sm text-ink-muted">
-        {labels.displayNameHint}
-      </p>
-      <EmailField label={labels.email} defaultValue={entered.email} inputRef={emailRef} />
-      <NewPasswordField name="password" label={labels.password} hintId={passwordHint} />
-      <p id={passwordHint} className="text-sm text-ink-muted">
-        {labels.passwordHint}
-      </p>
+      <Field
+        label={labels.displayName}
+        icon={user}
+        hint={labels.displayNameHint}
+        name="displayName"
+        autoComplete="nickname"
+        required
+        maxLength={60}
+        defaultValue={entered.displayName}
+        invalid={isWrong(shown, "displayName")}
+      />
+      <Field
+        label={labels.email}
+        icon={mail}
+        type="email"
+        name="email"
+        autoComplete="email"
+        required
+        maxLength={254}
+        spellCheck={false}
+        defaultValue={entered.email}
+        invalid={isWrong(shown, "email")}
+      />
+      <PasswordField
+        label={labels.password}
+        labels={labels}
+        icon={lock}
+        name="password"
+        autoComplete="new-password"
+        minLength={12}
+        onInput={(event) => setPassword(event.currentTarget.value)}
+        hint={<PasswordRules value={password} rules={labels.passwordRules} />}
+        invalid={isWrong(shown, "password")}
+      />
       <Honeypot label={labels.website} />
-      <Status id={statusId} state={state === left ? {} : state} labels={labels} />
-      <button type="submit" className={button} disabled={pending} aria-busy={pending}>
-        {pending ? labels.submitting : labels.submit}
-      </button>
-    </form>
+    </AccountForm>
   );
 }
 
-const withReturnAddress = (href: string, next: string | undefined) =>
-  next ? `${href}?next=${encodeURIComponent(next)}` : href;
-
 /**
- * The answer after registering (AUTH-03): the same words for every address, new or already used,
+ * The answer after asking for an email (AUTH-03): the same words for every address, known or not,
  * with the address this reader typed and a way to correct it. Focus moves here, because the form
  * it replaces is gone. The correction is also a plain link, so it opens in a new tab like any other.
  */
-function SignUpSent({
+function EmailSent({
   email,
   message,
   labels,
+  testId,
   back,
   onBack,
+  children,
 }: {
   email: string;
   message: string;
-  labels: SignUpLabels;
+  labels: EmailSentLabels;
+  testId: string;
   back: string;
   onBack: () => void;
+  /** Asking for the email once more. */
+  children: ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
   const textId = useId();
@@ -247,8 +276,8 @@ function SignUpSent({
       ref={panel}
       tabIndex={-1}
       aria-labelledby={textId}
-      className="access-box"
-      data-testid="sign-up-sent"
+      className="email-sent"
+      data-testid={testId}
     >
       <Glyph d={mail} className="access-box-icon" />
       <p id={textId} role="status" className="font-medium" data-testid="account-message">
@@ -259,10 +288,12 @@ function SignUpSent({
           {labels.enteredEmail} <strong>{email}</strong>
         </p>
       ) : null}
-      <p className="text-sm text-ink-muted">{labels.checkSpam}</p>
+      <p className="field-hint">{labels.checkSpam}</p>
+      {/* Without script the typed address is not known here: the form is one link away. */}
+      {email ? children : null}
       <a
         href={back}
-        className="button button-quiet"
+        className="text-link"
         data-testid="different-email"
         onClick={(event) => {
           // A new tab or window still gets the plain link.
@@ -277,7 +308,212 @@ function SignUpSent({
   );
 }
 
+/** How long the button rests after an email was asked for: Auth sends to one address once a minute. */
+const RESEND_REST_MS = 60_000;
+
+/**
+ * Asks for the same email once more (AUTH-04). The answer never says whether the address is known,
+ * was already confirmed or was just written to. Supabase Auth keeps its own limits; the resting
+ * button only saves the reader a wasted press.
+ */
+function ResendForm({
+  action,
+  locale,
+  next,
+  email,
+  justSent = false,
+  labels,
+}: {
+  action: typeof resendConfirmation;
+  locale: string;
+  next?: string | undefined;
+  email: string;
+  justSent?: boolean;
+  labels: { resend: string; resendWait: string } & AccountFormLabels;
+}) {
+  const form = useFormAction<AccountFormState>(action, FAILED);
+  const { state } = form;
+  const [resting, setResting] = useState(justSent);
+  const [answer, setAnswer] = useState(state);
+  if (answer !== state) {
+    setAnswer(state);
+    if (state.ok) setResting(true);
+  }
+  const statusId = useId();
+  useEffect(() => {
+    if (!resting) return;
+    const timer = setTimeout(() => setResting(false), RESEND_REST_MS);
+    return () => clearTimeout(timer);
+  }, [resting]);
+  return (
+    <form
+      action={form.action}
+      onSubmit={(event) => {
+        if (resting) event.preventDefault();
+        else form.onSubmit(event);
+      }}
+      className="resend-form"
+      aria-describedby={statusId}
+      data-testid="resend-form"
+      data-resting={resting ? "" : undefined}
+    >
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="email" value={email} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      <button
+        type="submit"
+        className="button button-quiet"
+        aria-disabled={resting || form.pending || undefined}
+        aria-busy={form.pending || undefined}
+      >
+        {form.pending ? labels.submitting : labels.resend}
+      </button>
+      <FormMessage
+        id={statusId}
+        testId="resend-message"
+        labels={labels}
+        said={{
+          message: state.ok
+            ? `${labels.messages[state.message ?? "checkEmail"]} ${resting ? labels.resendWait : ""}`
+            : state.message
+              ? labels.messages[state.message]
+              : resting
+                ? labels.resendWait
+                : undefined,
+          ok: state.ok || !state.message,
+          connection: form.connection,
+        }}
+      />
+    </form>
+  );
+}
+
 export function SignInForm({
+  locale,
+  next,
+  labels,
+}: {
+  locale: string;
+  next?: string | undefined;
+  labels: SignInLabels;
+}) {
+  const form = useFormAction<AccountFormState>(signIn, FAILED);
+  const formRef = useRef<HTMLFormElement>(null);
+  // OD-09: the address stays after a refused attempt; the password never does.
+  const [email, setEmail] = useState("");
+  return (
+    <>
+      <AccountForm
+        form={form}
+        formRef={formRef}
+        locale={locale}
+        next={next}
+        labels={labels}
+        onSubmit={(data) => setEmail(entry(data, "email"))}
+      >
+        <Field
+          label={labels.email}
+          icon={mail}
+          type="email"
+          name="email"
+          autoComplete="username"
+          required
+          maxLength={254}
+          spellCheck={false}
+          defaultValue={email}
+          invalid={isWrong(form.state, "email")}
+        />
+        <PasswordField
+          label={labels.password}
+          labels={labels}
+          icon={lock}
+          name="password"
+          autoComplete="current-password"
+        />
+      </AccountForm>
+      {/* The same offer after every refusal, so it says nothing about the address. */}
+      {form.state.message === "signInFailed" && email && !form.pending ? (
+        <ResendForm
+          key={email}
+          action={resendConfirmation}
+          locale={locale}
+          next={next}
+          email={email}
+          labels={labels}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function ForgotPasswordForm({
+  locale,
+  next,
+  labels,
+}: {
+  locale: string;
+  next?: string | undefined;
+  labels: EmailSentLabels;
+}) {
+  const form = useFormAction<AccountFormState>(requestPasswordReset, FAILED);
+  const { state } = form;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [email, setEmail] = useState("");
+  const [left, setLeft] = useState<AccountFormState | null>(null);
+  const shown = state === left ? {} : state;
+  useEffect(() => {
+    if (left) formRef.current?.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
+  }, [left]);
+
+  if (shown.ok) {
+    return (
+      <EmailSent
+        email={email}
+        message={shown.message ? labels.messages[shown.message] : ""}
+        labels={labels}
+        testId="reset-sent"
+        back={withReturn(`/${locale}/account/forgot-password`, next)}
+        onBack={() => setLeft(state)}
+      >
+        <ResendForm
+          action={requestPasswordReset}
+          locale={locale}
+          next={next}
+          email={email}
+          justSent
+          labels={labels}
+        />
+      </EmailSent>
+    );
+  }
+  return (
+    <AccountForm
+      form={form}
+      formRef={formRef}
+      locale={locale}
+      next={next}
+      labels={labels}
+      shown={shown}
+      onSubmit={(data) => setEmail(entry(data, "email"))}
+    >
+      <Field
+        label={labels.email}
+        icon={mail}
+        type="email"
+        name="email"
+        autoComplete="email"
+        required
+        maxLength={254}
+        spellCheck={false}
+        defaultValue={email}
+        invalid={isWrong(shown, "email")}
+      />
+      <Honeypot label={labels.website} />
+    </AccountForm>
+  );
+}
+
+export function NewPasswordForm({
   locale,
   next,
   labels,
@@ -286,106 +522,38 @@ export function SignInForm({
   next?: string | undefined;
   labels: AccountFormLabels;
 }) {
-  const [state, action, pending] = useActionState<AccountFormState, FormData>(signIn, {});
-  const hydrated = useHydrated();
-  const statusId = useId();
-
+  const form = useFormAction<AccountFormState>(setNewPassword, FAILED);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [password, setPassword] = useState("");
   return (
-    <form
-      action={action}
-      className="space-y-4"
-      aria-describedby={statusId}
-      data-ready={hydrated ? "" : undefined}
+    <AccountForm
+      form={form}
+      formRef={formRef}
+      locale={locale}
+      next={next}
+      labels={labels}
+      onSubmit={() => setPassword("")}
     >
-      <input type="hidden" name="locale" value={locale} />
-      {next ? <input type="hidden" name="next" value={next} /> : null}
-      <label className="block">
-        <span className="text-sm font-medium">{labels.email}</span>
-        <input
-          className={input}
-          type="email"
-          name="email"
-          autoComplete="username"
-          required
-          maxLength={254}
-          spellCheck={false}
-        />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">{labels.password}</span>
-        <input
-          className={input}
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          required
-          maxLength={256}
-        />
-      </label>
-      <Status id={statusId} state={state} labels={labels} />
-      <button type="submit" className={button} disabled={pending}>
-        {pending ? labels.submitting : labels.submit}
-      </button>
-    </form>
-  );
-}
-
-export function ForgotPasswordForm({
-  locale,
-  labels,
-}: {
-  locale: string;
-  labels: AccountFormLabels;
-}) {
-  const [state, action, pending] = useActionState<AccountFormState, FormData>(
-    requestPasswordReset,
-    {},
-  );
-  const hydrated = useHydrated();
-  const statusId = useId();
-
-  if (state.ok) return <Status id={statusId} state={state} labels={labels} />;
-  return (
-    <form
-      action={action}
-      className="relative space-y-4"
-      aria-describedby={statusId}
-      data-ready={hydrated ? "" : undefined}
-    >
-      <input type="hidden" name="locale" value={locale} />
-      <EmailField label={labels.email} />
-      <Honeypot label={labels.website} />
-      <Status id={statusId} state={state} labels={labels} />
-      <button type="submit" className={button} disabled={pending}>
-        {pending ? labels.submitting : labels.submit}
-      </button>
-    </form>
-  );
-}
-
-export function NewPasswordForm({ locale, labels }: { locale: string; labels: AccountFormLabels }) {
-  const [state, action, pending] = useActionState<AccountFormState, FormData>(setNewPassword, {});
-  const hydrated = useHydrated();
-  const statusId = useId();
-  const passwordHint = useId();
-
-  return (
-    <form
-      action={action}
-      className="space-y-4"
-      aria-describedby={statusId}
-      data-ready={hydrated ? "" : undefined}
-    >
-      <input type="hidden" name="locale" value={locale} />
-      <NewPasswordField name="password" label={labels.newPassword} hintId={passwordHint} />
-      <p id={passwordHint} className="text-sm text-ink-muted">
-        {labels.passwordHint}
-      </p>
-      <NewPasswordField name="confirm" label={labels.confirmPassword} />
-      <Status id={statusId} state={state} labels={labels} />
-      <button type="submit" className={button} disabled={pending}>
-        {pending ? labels.submitting : labels.submit}
-      </button>
-    </form>
+      <PasswordField
+        label={labels.newPassword}
+        labels={labels}
+        icon={lock}
+        name="password"
+        autoComplete="new-password"
+        minLength={12}
+        onInput={(event) => setPassword(event.currentTarget.value)}
+        hint={<PasswordRules value={password} rules={labels.passwordRules} />}
+        invalid={isWrong(form.state, "password")}
+      />
+      <PasswordField
+        label={labels.confirmPassword}
+        labels={labels}
+        icon={lock}
+        name="confirm"
+        autoComplete="new-password"
+        minLength={12}
+        invalid={isWrong(form.state, "confirm")}
+      />
+    </AccountForm>
   );
 }

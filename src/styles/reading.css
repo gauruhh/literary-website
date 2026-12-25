@@ -586,6 +586,10 @@
     font-size: 0.875rem;
     color: var(--danger);
   }
+  /* Offline, or connected again: a calm note, not a fault. */
+  .reaction-error[data-kind] {
+    color: var(--ink);
+  }
 
   /* Comments: compact. */
   .comments {
@@ -637,12 +641,13 @@
   .comment-by {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.6rem;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
     font-family: var(--font-sans);
     font-size: 0.875rem;
   }
   .comment-author {
+    overflow-wrap: anywhere;
     font-weight: 600;
     color: var(--ink);
   }
@@ -874,6 +879,12 @@
     display: flex;
     justify-content: center;
     margin-block-start: 1rem;
+  }
+  .access-notice-row {
+    inline-size: 100%;
+    max-inline-size: calc(var(--width-reading) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 1rem var(--gutter) 0;
   }
   .access-notice {
     padding: 0.625rem 0.875rem;

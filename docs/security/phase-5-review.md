@@ -265,6 +265,9 @@ remain open and are release gates.
     - **Workaround, not a fix (owner, 2026-12-26):** the same as for finding 7; the original steps stay as a
       failing test in `e2e-auth/firefox-diagnostics.spec.ts`. The two findings behave alike, but stay
       separate until their cause is shown.
+    - **CI (51794729454, ff425df):** the journeys of findings 7 and 13 ran to the end with the workaround.
+      The diagnostics stopped at sign-in through a fault in the test, so the original steps did not run
+      there; corrected locally, not pushed (cover report, section 6).
     - **Status:** open. The exact cause is not established; never skipped or reported as passed. A manual
       check in a normal Firefox, with unlocking and accessibility interactions, is required before launch.
       Details: P7-6 B report, section 9; cover report of 2026-12-26, section 4.

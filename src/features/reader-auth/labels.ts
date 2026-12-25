@@ -1,9 +1,10 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import type { AccountFormLabels, SignUpLabels } from "./forms";
+import { connectionLabels } from "@/lib/i18n/connection-labels";
+import type { AccountFormLabels, EmailSentLabels, SignInLabels } from "./forms";
+import type { AccountMessageKey } from "./messages";
 import type { ProfileFormLabels } from "./profile-forms";
 import type { ProfileMessageKey } from "./profile-schema";
-import type { AccountMessageKey } from "./schema";
 
 const MESSAGE_KEYS = [
   "invalidInput",
@@ -33,9 +34,11 @@ export async function accountFormLabels(button: ButtonKey): Promise<AccountFormL
     password: t("password"),
     newPassword: t("newPassword"),
     confirmPassword: t("confirmPassword"),
+    showPassword: t("showPassword"),
+    hidePassword: t("hidePassword"),
     displayName: t("displayName"),
     displayNameHint: t("displayNameHint"),
-    passwordHint: t("passwordHint"),
+    passwordRules: [t("ruleLength"), t("ruleLetters"), t("ruleDigit")],
     website: t("website"),
     submit: t(button),
     submitting: t(PENDING[button]),
@@ -43,17 +46,30 @@ export async function accountFormLabels(button: ButtonKey): Promise<AccountFormL
       AccountMessageKey,
       string
     >,
+    connection: await connectionLabels(),
   };
 }
 
-/** The sign-up form's strings, with those of its answer page (AUTH-03). */
-export async function signUpLabels(): Promise<SignUpLabels> {
+/** Sign-in also offers the confirmation email again after a refusal (AUTH-04). */
+export async function signInLabels(): Promise<SignInLabels> {
   const t = await getTranslations("Account");
   return {
-    ...(await accountFormLabels("signUp")),
+    ...(await accountFormLabels("signIn")),
+    resend: t("resendConfirmation"),
+    resendWait: t("resendWait"),
+  };
+}
+
+/** The strings of a form that ends with an email, with those of its answer (AUTH-03, AUTH-04). */
+export async function emailSentLabels(button: "signUp" | "sendReset"): Promise<EmailSentLabels> {
+  const t = await getTranslations("Account");
+  return {
+    ...(await accountFormLabels(button)),
     enteredEmail: t("enteredEmail"),
     checkSpam: t("checkSpam"),
     differentEmail: t("differentEmail"),
+    resend: t("resend"),
+    resendWait: t("resendWait"),
   };
 }
 
@@ -81,6 +97,9 @@ export async function profileFormLabels(): Promise<ProfileFormLabels> {
     preferredTheme: t("preferredTheme"),
     themeNames: { system: t("themeSystem"), light: t("themeLight"), dark: t("themeDark") },
     password: t("password"),
+    showPassword: t("showPassword"),
+    hidePassword: t("hidePassword"),
+    deleteOpen: t("deleteOpen"),
     deleteConfirm: t("deleteConfirm"),
     save: t("save"),
     saving: t("saving"),
@@ -90,10 +109,10 @@ export async function profileFormLabels(): Promise<ProfileFormLabels> {
     avatarHint: t("avatarHint"),
     avatarUpload: t("avatarUpload"),
     avatarRemove: t("avatarRemove"),
-    avatarAlt: t("avatarAlt"),
     messages: Object.fromEntries(PROFILE_MESSAGE_KEYS.map((key) => [key, t(key)])) as Record<
       ProfileMessageKey,
       string
     >,
+    connection: await connectionLabels(),
   };
 }

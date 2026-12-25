@@ -156,4 +156,4 @@ All interactive components are keyboard operable, use native elements first (`<b
 
 ## 8. Imagery & ornament
 
-A subtle paper texture (≤ 8 KB tiled SVG noise, 3% opacity, light theme only). Ornaments are inline SVG in `--sepia`. Cover images are optional: text-only works get a typographic cover generated from the title (also used for OG images, with Devanagari font support in `next/og`).
+A subtle paper texture (≤ 8 KB tiled SVG noise, 3% opacity, light theme only). Cover images are optional: text-only works get a typographic cover generated from the title (also used for OG images, with Devanagari font support in `next/og`).

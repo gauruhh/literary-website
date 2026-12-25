@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { Icon } from "@/components/ui/Icon";
 import { toLocaleDigits } from "@/lib/i18n/digits";
+import { connectionLabels } from "@/lib/i18n/connection-labels";
 import { shortDate } from "@/lib/i18n/dates";
+import { Avatar } from "@/components/ui/Avatar";
+import { initialOf } from "@/features/reader-auth/initial";
 import { GUEST_PROMPT_ID } from "@/features/reading/guest";
 import { getReadableWorkComments, getWorkComments } from "./queries";
 import type { CommentLabels, ThreadComment } from "./CommentThread";
@@ -51,6 +54,8 @@ export async function Comments({
     cancel: t("cancel"),
     remove: t("remove"),
     removeConfirm: t("removeConfirm"),
+    removeConfirmText: t("removeConfirmText"),
+    removed: t("removed"),
     report: t("report"),
     reportReason: t("reportReason"),
     reportSend: t("reportSend"),
@@ -66,11 +71,14 @@ export async function Comments({
       CommentError,
       string
     >,
+    connection: await connectionLabels(locale),
   };
   const comments: ThreadComment[] = data.comments.map((comment) => ({
     id: comment.id,
     parentId: comment.parentId,
     author: comment.author,
+    initial: initialOf(comment.author),
+    avatar: comment.avatar,
     body: comment.body,
     // Day, month and year in both languages (P7-5, as on every reader page).
     date: shortDate(comment.createdAt, locale),
@@ -117,6 +125,11 @@ function StaticThread({
   const item = (comment: ThreadComment) => (
     <article className="comment" data-testid="comment" aria-labelledby={`comment-${comment.id}`}>
       <header className="comment-by">
+        <Avatar
+          src={comment.avatar && `/api/avatar/${comment.avatar}`}
+          initial={comment.initial}
+          size="small"
+        />
         <span id={`comment-${comment.id}`} className="comment-author">
           {comment.author}
         </span>

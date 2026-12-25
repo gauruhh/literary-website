@@ -325,10 +325,12 @@ test("ended access is said only to the reader it concerns, and never why", async
     );
     await nothingLeaks(former.page);
     await scan(former.page);
-    await former.page.goto(`/${locale}/account`);
-    const mine = former.page.getByTestId("my-protected-works").filter({ visible: true });
-    await expect(mine).toContainText(guarded.title);
-    await expect(mine).not.toContainText(TEXT[locale].reasons);
+    // The account lists only what the reader can open now (OD-10, P7-7 B).
+    await former.page.goto(`/${locale}/account/protected-works`);
+    await expect(
+      former.page.getByTestId("no-protected-works").filter({ visible: true }),
+    ).toBeVisible();
+    await expect(former.page.locator("main")).not.toContainText(guarded.title);
 
     // Another signed-in reader, and a visitor: nothing about ended access.
     await other.page.goto(address(locale));

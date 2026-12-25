@@ -102,9 +102,30 @@ test("sign up → confirm by email → signed in; the same answer for an address
   await expect(message(page)).toHaveText(/Check your email/);
   const answer = await message(page).textContent();
 
-  // Not confirmed yet: no session.
+  // Not confirmed yet: no session. The address stays, the password goes and has the focus.
   await fillSignIn(page, "en", reader.email, reader.password);
   await expect(message(page)).toHaveText(/Sign-in failed/);
+  await expect(page.locator('input[name="email"]:visible')).toHaveValue(reader.email);
+  await expect(page.locator('input[name="password"]:visible')).toHaveValue("");
+  await expect(page.locator('input[name="password"]:visible')).toBeFocused();
+
+  // AUTH-04: the confirmation email once more, offered after every refusal. An address nobody
+  // registered gets exactly the same offer and the same answer, and no email.
+  const askAgain = async () => {
+    const resend = page.getByTestId("resend-form").filter({ visible: true });
+    await resend.getByRole("button", { name: "Send the confirmation email again" }).click();
+    await expect(resend).toHaveAttribute("data-resting", "");
+    return resend.getByTestId("resend-message").textContent();
+  };
+  const resentSince = Date.now() + 1000; // emailLink accepts one second earlier
+  await page.waitForTimeout(1100); // Auth writes to one address at most once a second here
+  const resent = await askAgain();
+  expect(resent).toMatch(/Check your email/);
+  const again2 = await emailLink(reader.email, resentSince, "signup");
+  expect(new URL(again2).pathname).toBe("/auth/confirm");
+  await fillSignIn(page, "en", `nobody-${stamp}@example.com`, reader.password);
+  await expect(message(page)).toHaveText(/Sign-in failed/);
+  expect(await askAgain()).toBe(resent);
 
   // Signing up again with the same address gives exactly the same answer (no enumeration).
   const again = await browser.newPage();
@@ -199,9 +220,13 @@ test("forgotten password: same answer for any address; the emailed link sets a n
   await expect(message(page)).toHaveText(/Check your email/);
   const answer = await message(page).textContent();
 
+  // From a work: the way back to it goes through the email and the new password (P7-7 A).
+  const work = "/en/works/placeholder-address";
   const since = Date.now();
-  await page.goto("/en/account/forgot-password");
-  form = page.locator("form[data-ready]");
+  await page.goto(`/en/account/sign-in?next=${encodeURIComponent(work)}`);
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page).toHaveURL(`/en/account/forgot-password?next=${encodeURIComponent(work)}`);
+  form = page.locator("form[data-ready]").filter({ visible: true });
   await form.locator('input[name="email"]').fill(reader.email);
   await form.locator('button[type="submit"]').click();
   await expect(message(page)).toHaveText(answer!);
@@ -210,7 +235,7 @@ test("forgotten password: same answer for any address; the emailed link sets a n
   const context = await browser.newContext();
   const reset = await context.newPage();
   await reset.goto(link);
-  await expect(reset).toHaveURL(/\/en\/account\/new-password$/);
+  await expect(reset).toHaveURL(`/en/account/new-password?next=${encodeURIComponent(work)}`);
   const passwordForm = reset.locator("form[data-ready]");
   await passwordForm.locator('input[name="password"]').fill(reader.newPassword);
   await passwordForm.locator('input[name="confirm"]').fill(`${reader.newPassword}x`);
@@ -219,7 +244,11 @@ test("forgotten password: same answer for any address; the emailed link sets a n
   await passwordForm.locator('input[name="password"]').fill(reader.newPassword);
   await passwordForm.locator('input[name="confirm"]').fill(reader.newPassword);
   await passwordForm.locator('button[type="submit"]').click();
-  await expect(reset).toHaveURL(/\/en\/account\?password=changed$/);
+  await expect(reset).toHaveURL(`/en/account?password=changed&next=${encodeURIComponent(work)}`);
+  await expect(
+    reset.getByTestId("account-notice").locator(`a[href="${work}"]`),
+    "the way back to the work",
+  ).toBeVisible();
   await context.close();
 
   await fillSignIn(page, "en", reader.email, reader.password);
@@ -493,9 +522,53 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
     .filter({ hasText: reply });
   await expect(replyComment).toBeVisible();
   await expect(replyComment.getByRole("button", { name: "Reply" })).toHaveCount(0);
-  page.once("dialog", (dialog) => void dialog.accept());
-  await replyComment.getByRole("button", { name: "Delete" }).click();
+  // Deleting asks first (P7-6 C): Cancel has the focus, Escape leaves everything as it was.
+  const remove = replyComment.getByRole("button", { name: "Delete" });
+  await remove.click();
+  const question = page.getByTestId("confirm-dialog");
+  await expect(question).toHaveAccessibleName("Delete this comment?");
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await expect(replyComment).toBeVisible();
+  await remove.click();
+  await question.getByTestId("confirm-yes").click();
   await expect(thread.getByText(reply)).toHaveCount(0);
+  await expect(thread.getByTestId("comment-status")).toHaveText("Comment deleted.");
+  await expect(thread.getByTestId("comment-status")).toBeFocused();
+
+  // Offline: said beside the form, and nothing typed is lost.
+  await form.locator("textarea").fill("Placeholder typed offline (fabricated).");
+  await page.context().setOffline(true);
+  await form.getByRole("button", { name: "Post" }).click();
+  await expect(thread.getByTestId("comment-status")).toHaveText(/You are offline/);
+  await expect(form.locator("textarea")).toHaveValue("Placeholder typed offline (fabricated).");
+  await page.context().setOffline(false);
+  await expect(thread.getByTestId("comment-status")).toHaveText(/connected again/);
+
+  // What is typed while the comment before it is being posted stays in the form.
+  // (LOCAL test database only: the comments above must not use up the limit of five a minute.)
+  sql(`delete from private.rate_events
+       where user_id = (select id from auth.users where email = ${quote(reader.email)})`);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**${path}`, async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  const quick = "Placeholder posted slowly (fabricated).";
+  await form.locator("textarea").fill(quick);
+  await form.getByRole("button", { name: "Post" }).click();
+  await form.locator("textarea").fill("Placeholder typed meanwhile (fabricated).");
+  release();
+  await expect(thread.getByTestId("comment-body").filter({ hasText: quick })).toBeVisible();
+  await expect(form.locator("textarea")).toHaveValue("Placeholder typed meanwhile (fabricated).");
+  await page.unroute(`**${path}`);
+  const slow = thread.locator('[data-testid="comment"][data-own]').filter({ hasText: quick });
+  await slow.getByRole("button", { name: "Delete" }).click();
+  await question.getByTestId("confirm-yes").click();
+  await expect(thread.getByText(quick)).toHaveCount(0);
 
   // Report someone else's comment, once.
   const other = thread.locator('[data-testid="comment"]').filter({
@@ -550,9 +623,29 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await profile.locator('input[name="displayName"]').fill(renamed);
   await profile.locator('button[type="submit"]').click();
   await expect(page.getByTestId("profile-message")).toHaveText("Saved.");
+  await expect(profile.locator('input[name="displayName"]')).toHaveValue(renamed);
   expect(sql(`select display_name from public.profiles where id = ${quote(userId)}`)).toBe(renamed);
 
-  // Theme applies at once; a new language reopens the account page in it.
+  // The other sections of the account (P7-7 B), each a page of its own.
+  for (const [name, path] of [
+    ["Protected works", "protected-works"],
+    ["Security", "security"],
+    ["Privacy", "privacy"],
+    ["Preferences", "preferences"],
+  ] as const) {
+    const sections = page.getByRole("navigation", { name: "Account sections" });
+    await sections.filter({ visible: true }).getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`/en/account/${path}$`));
+    await expect(page.getByRole("heading", { level: 2, name }).first()).toBeVisible();
+    await expect(
+      page.locator('.account-nav a[aria-current="page"]').filter({ visible: true }),
+    ).toHaveText(name);
+    if (path === "protected-works")
+      await expect(page.getByTestId("no-protected-works")).toBeVisible();
+    await axe(page);
+  }
+
+  // Theme applies at once; a new language reopens the preferences in it.
   let preferences = page.locator('[data-testid="preferences-form"][data-ready]');
   await preferences.locator('input[name="preferredTheme"][value="dark"]').check();
   await preferences.locator('input[name="preferredLocale"][value="en"]').check();
@@ -563,7 +656,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await preferences.locator('input[name="preferredTheme"][value="light"]').check();
   await preferences.locator('input[name="preferredLocale"][value="ne"]').check();
   await preferences.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/ne\/account\?saved=1$/);
+  await expect(page).toHaveURL(/\/ne\/account\/preferences\?saved=1$/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
     sql(
@@ -694,6 +787,11 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await avatarForm.getByRole("button", { name: "Upload picture" }).click();
   await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
   await expect(page.getByTestId("avatar-image")).toBeVisible();
+  // The header shows it at once, by an address without the account's number.
+  const own = page.getByTestId("account-link").locator("img");
+  await expect(own).toHaveAttribute("src", "/api/avatar");
+  await expect.poll(() => own.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256);
+  expect(await page.content()).not.toContain(userId);
   expect(
     sql(
       `select string_agg(name, ',' order by name) from storage.objects where bucket_id = 'avatars' and name like ${quote(`${userId}/%`)}`,
@@ -713,8 +811,43 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   ]);
   await axe(page);
 
-  // Deletion: refused with a wrong password, then done with the right one.
-  await page.goto("/en/account");
+  // Beside the reader's comment, for everyone, and nowhere the account's number (COMMENT-06).
+  const commentId = sql(`select id from public.comments where user_id = ${quote(userId)}`);
+  const seen = await visitorPage();
+  expect(seen).toContain(`/api/avatar/${commentId}`);
+  expect(seen).toContain(renamed);
+  expect(seen).not.toContain(userId);
+  const anyone = await playwrightRequest.newContext({ baseURL: new URL(page.url()).origin });
+  const beside = await anyone.get(`/api/avatar/${commentId}`);
+  expect(beside.status()).toBe(200);
+  expect(beside.headers()["content-type"]).toBe("image/webp");
+  expect(JSON.stringify(beside.headers())).not.toContain(userId);
+  // Hidden by the author of the site: the picture goes with the comment.
+  sql(`update public.comments set status = 'hidden' where id = ${quote(commentId)}`);
+  expect((await anyone.get(`/api/avatar/${commentId}`)).status()).toBe(404);
+  sql(`update public.comments set status = 'approved' where id = ${quote(commentId)}`);
+  expect((await anyone.get("/api/avatar")).status()).toBe(404);
+  await anyone.dispose();
+  // Removed: the letter again, here, in the header and beside the comment.
+  await avatarForm.getByRole("button", { name: "Remove picture" }).click();
+  await expect(page.getByTestId("avatar-message")).toHaveText("Picture removed.");
+  await expect(page.getByTestId("avatar-initial")).toBeVisible();
+  await expect(own).toHaveCount(0);
+  expect(await visitorPage()).not.toContain("/api/avatar/");
+  // And once more, so that the deletion has a file to remove.
+  await avatarForm
+    .locator('input[name="avatar"]')
+    .setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
+  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
+  await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
+
+  // Deletion: opened on purpose, refused with a wrong password, then done with the right one.
+  await page.goto("/en/account/privacy");
+  await expect(page.locator('[data-testid="delete-account-form"]')).toBeHidden();
+  await page.getByTestId("delete-open").click();
+  await axe(page);
+  if (!(await page.getByTestId("delete-account-form").isVisible()))
+    await page.getByTestId("delete-open").click(); // Firefox: the scan loaded the page afresh
   let remove = page.locator('[data-testid="delete-account-form"][data-ready]');
   await remove.locator('input[name="password"]').fill(`${reader.newPassword}-wrong`);
   await remove.locator('input[name="confirm"]').check();

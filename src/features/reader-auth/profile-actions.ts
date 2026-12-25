@@ -43,6 +43,18 @@ async function readerSession() {
   const viewer = data ? viewerFromClaims(data.claims) : null;
   return viewer && !viewer.isAdmin ? { supabase, viewer } : null;
 }
+type Session = Awaited<ReturnType<typeof readerSession>>;
+
+/**
+ * The works whose cached comment lists show this reader: expired when their name or picture
+ * changes, so public pages never keep the old one (COMMENT-05).
+ */
+async function refreshComments({ supabase, viewer }: NonNullable<Session>) {
+  const { data } = await supabase.from("comments").select("work_id").eq("user_id", viewer.userId);
+  for (const workId of new Set((data ?? []).map((row) => row.work_id))) {
+    updateTag(cacheTags.engagement(workId));
+  }
+}
 
 const signInPath = (locale: string) => `/${locale}/account/sign-in`;
 
@@ -65,6 +77,8 @@ export async function updateProfile(
     .eq("id", session.viewer.userId)
     .select("id");
   if (error || data.length !== 1) return { message: "failed" };
+  await refreshComments(session);
+  refresh();
   return { ok: true, message: "saved" };
 }
 
@@ -93,7 +107,7 @@ export async function updatePreferences(
   if (error || data.length !== 1) return { message: "failed" };
   // A new language takes effect at once: the account page reopens in it (FR-18).
   if (input.data.preferredLocale !== input.data.locale) {
-    redirect(`/${input.data.preferredLocale}/account?saved=1`);
+    redirect(`/${input.data.preferredLocale}/account/preferences?saved=1`);
   }
   return { ok: true, message: "saved", theme: input.data.preferredTheme };
 }
@@ -141,6 +155,7 @@ export async function uploadAvatar(
     .update({ avatar_path: path })
     .eq("id", viewer.userId);
   if (error) return { message: "failed" };
+  await refreshComments(session);
   refresh();
   return { ok: true, message: "avatarSaved" };
 }
@@ -162,6 +177,7 @@ export async function removeAvatar(
     .update({ avatar_path: null })
     .eq("id", viewer.userId);
   if (error) return { message: "failed" };
+  await refreshComments(session);
   refresh();
   return { ok: true, message: "avatarRemoved" };
 }
