@@ -14,6 +14,7 @@ import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { WorkView } from "@/features/reading/WorkView";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
+import { connectionLabels } from "@/lib/i18n/connection-labels";
 import { getViewer } from "@/lib/auth/session";
 import { hasSupabaseEnv } from "@/lib/env";
 
@@ -65,7 +66,7 @@ export default async function ProtectedWorkPage({ params, searchParams }: Props)
     // Only this reader's own earlier access, and never why it ended (owner, 2026-12-25).
     const ended = !viewer.isAdmin && (await accessEnded(listing.id));
     return (
-      <article data-testid="protected-locked">
+      <article className="layout-reading pb-12" data-testid="protected-locked">
         {welcome}
         <ReadingHeader
           locale={locale}
@@ -107,6 +108,7 @@ export default async function ProtectedWorkPage({ params, searchParams }: Props)
                 failed: t("failed"),
                 confirmEmail: t("confirmEmail"),
               },
+              connection: await connectionLabels(),
             }}
           />
         </section>

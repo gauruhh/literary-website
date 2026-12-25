@@ -1,36 +1,45 @@
-import Link from "next/link";
+import { BrandMark } from "@/components/layout/BrandMark";
 
 /**
  * Rendered when the `[locale]` segment itself is invalid (e.g. `/xx/poetry` or `/unknown.txt`),
- * so no localised layout exists. Kept dependency-free and bilingual.
+ * so no localised layout exists. Kept dependency-free and bilingual, in the site's colours and
+ * the device's theme (there is no stored-theme script on this page).
  */
+const CSS = `
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f4ec;color:#292620;font-family:Georgia,"Noto Serif Devanagari",serif}
+main{padding:2rem 1rem;text-align:center}
+svg{width:3.5rem;fill:none;stroke:#ff0018;stroke-width:1.75;stroke-dasharray:3 4}
+h1{margin:1.25rem 0;font-size:1.5rem;font-weight:400;line-height:1.4}
+h1 span{display:block;color:#685f56;font-size:1.25rem}
+a{display:inline-block;margin:.25rem;padding:.7rem 1.25rem;border:1px solid;border-radius:4px;color:inherit;font-family:system-ui,sans-serif;font-size:.9375rem;text-decoration:none}
+a:focus-visible{outline:2px solid #c8001a;outline-offset:3px}
+@media(prefers-color-scheme:dark){body{background:#161616;color:#efe9de}h1 span{color:#b3aa9c}a:focus-visible{outline-color:#ff5a66}}`;
+
 export default function GlobalNotFound() {
   return (
     <html lang="ne">
-      <body
-        style={{
-          margin: 0,
-          minHeight: "100vh",
-          display: "grid",
-          placeItems: "center",
-          background: "#f5f0e6",
-          color: "#302c28",
-          fontFamily: "Georgia, 'Noto Serif Devanagari', serif",
-        }}
-      >
-        <main style={{ textAlign: "center", padding: "2rem" }}>
-          <h1 style={{ fontWeight: 400 }}>
-            यो पृष्ठ सूचीमा छैन · <span lang="en">Not in the catalogue</span>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <style>{CSS}</style>
+      </head>
+      <body>
+        <main>
+          <BrandMark large />
+          <h1>
+            यो पृष्ठ सूचीमा छैन
+            <span lang="en">This page is not in the catalogue</span>
           </h1>
-          <p>
-            <Link href="/ne" style={{ color: "#76603f" }}>
-              गृहपृष्ठ
-            </Link>{" "}
-            ·{" "}
-            <Link href="/en" lang="en" style={{ color: "#76603f" }}>
-              Home
-            </Link>
-          </p>
+          {/* Plain links: another document, with its own language and layout. */}
+          {(
+            [
+              ["ne", "गृहपृष्ठ"],
+              ["en", "Home"],
+            ] as const
+          ).map(([locale, home]) => (
+            <a key={locale} href={`/${locale}`} lang={locale}>
+              {home}
+            </a>
+          ))}
         </main>
       </body>
     </html>

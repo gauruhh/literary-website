@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { toLocaleDigits } from "@/lib/i18n/digits";
+import { useConnection, type ConnectionLabels } from "@/lib/react/use-connection";
 import { myReactions, toggleReaction, type MyReactions, type ToggleResult } from "./actions";
 import { REACTION_EMOJI, REACTION_KINDS, type ReactionCounts, type ReactionKind } from "./schema";
 import { GUEST_PROMPT_ID } from "@/features/reading/guest";
@@ -18,6 +19,7 @@ export type ReactionLabels = {
   kinds: Record<ReactionKind, string>;
   rateLimited: string;
   failed: string;
+  connection: ConnectionLabels;
 };
 
 type Mine = { signedIn: boolean; kinds: Set<ReactionKind> } | null;
@@ -37,6 +39,7 @@ export function ReactionBar({
   const [mine, setMine] = useState<Mine>(null);
   const [error, setError] = useState<(ToggleResult & { ok: false }) | null>(null);
   const [pending, startTransition] = useTransition();
+  const { connection, guard } = useConnection();
 
   useEffect(() => {
     let live = true;
@@ -60,6 +63,9 @@ export function ReactionBar({
 
   function toggle(kind: ReactionKind) {
     if (!mine?.signedIn) return;
+    setError(null);
+    // Offline: the reaction stays as it is, and the line below says why.
+    if (!guard()) return;
     const on = !mine.kinds.has(kind);
     const apply = (add: boolean) => {
       setMine((current) => {
@@ -72,7 +78,6 @@ export function ReactionBar({
       setCounts((current) => ({ ...current, [kind]: Math.max(0, current[kind] + (add ? 1 : -1)) }));
     };
     apply(on);
-    setError(null);
     startTransition(async () => {
       const result = await toggleReaction({ workId, kind, on }).catch((): ToggleResult => ({
         ok: false,
@@ -116,8 +121,19 @@ export function ReactionBar({
           </li>
         ))}
       </ul>
-      <p role="status" className="reaction-error" data-testid="reaction-error">
-        {error ? (error.error === "rateLimited" ? labels.rateLimited : labels.failed) : null}
+      <p
+        role="status"
+        className="reaction-error"
+        data-kind={connection ?? undefined}
+        data-testid="reaction-error"
+      >
+        {connection
+          ? labels.connection[connection]
+          : error
+            ? error.error === "rateLimited"
+              ? labels.rateLimited
+              : labels.failed
+            : null}
       </p>
     </div>
   );

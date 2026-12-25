@@ -12,8 +12,10 @@ export function AccessNotice({
   children: ReactNode;
 }) {
   return (
-    <p role="status" className="access-notice" data-testid={`access-${kind}`}>
-      {children}
-    </p>
+    <div className="access-notice-row">
+      <p role="status" className="access-notice" data-testid={`access-${kind}`}>
+        {children}
+      </p>
+    </div>
   );
 }

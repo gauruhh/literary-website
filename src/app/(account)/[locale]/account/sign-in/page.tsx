@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/features/reader-auth/forms";
-import { accountFormLabels } from "@/features/reader-auth/labels";
-import { AccountHeading, AccountLink } from "@/features/reader-auth/page-parts";
-import {
-  isProtectedReading,
-  nextPathSchema,
-  readingReturn,
-  withReturn,
-} from "@/features/reader-auth/schema";
+import { signInLabels } from "@/features/reader-auth/labels";
+import { AccountLink, AuthPage, PageNotice } from "@/features/reader-auth/page-parts";
+import { returnAddress } from "@/features/reader-auth/return-address";
+import { isProtectedReading, readingReturn, withReturn } from "@/features/reader-auth/schema";
 import { getViewer } from "@/lib/auth/session";
 import { hasSupabaseEnv } from "@/lib/env";
 
@@ -24,39 +20,33 @@ export default async function SignInPage({
   const { locale } = await params;
   const query = await searchParams;
   const viewer = hasSupabaseEnv() ? await getViewer() : null;
-  const parsed = nextPathSchema.safeParse(query.next);
-  const next = parsed.success ? parsed.data : undefined;
+  const next = await returnAddress(query.next, locale, "sign-in");
+  const reading = readingReturn(next);
   // Already signed in (for example a confirmation link opened twice): straight to the page.
-  if (viewer && !viewer.isAdmin) redirect(readingReturn(next) ?? `/${locale}/account`);
+  if (viewer && !viewer.isAdmin) redirect(reading ?? `/${locale}/account`);
 
   const t = await getTranslations("Account");
   return (
-    <section aria-labelledby="sign-in" className="max-w-md">
-      <AccountHeading
-        title={t("signInTitle")}
-        intro={isProtectedReading(next) ? "protected" : "free"}
-      />
+    <AuthPage
+      title={t("welcomeBack")}
+      intro={t(isProtectedReading(next) ? "introProtected" : "signInIntro")}
+      next={reading}
+      links={
+        <>
+          <AccountLink href={withReturn("/account/forgot-password", reading)}>
+            {t("toForgot")}
+          </AccountLink>
+          <AccountLink href={withReturn("/account/sign-up", reading)}>{t("toSignUp")}</AccountLink>
+        </>
+      }
+    >
       {query.deleted === "1" ? (
-        <p role="status" className="mb-6 font-medium" data-testid="account-deleted">
-          {t("accountDeleted")}
-        </p>
+        <PageNotice testId="account-deleted">{t("accountDeleted")}</PageNotice>
       ) : null}
       {query.link === "invalid" ? (
-        <p role="status" className="mb-6 font-medium" data-testid="link-invalid">
-          {t("linkInvalid")}
-        </p>
+        <PageNotice testId="link-invalid">{t("linkInvalid")}</PageNotice>
       ) : null}
-      <SignInForm locale={locale} next={next} labels={await accountFormLabels("signIn")} />
-      <ul className="mt-8 space-y-2">
-        <li>
-          <AccountLink href="/account/forgot-password">{t("toForgot")}</AccountLink>
-        </li>
-        <li>
-          <AccountLink href={withReturn("/account/sign-up", readingReturn(next))}>
-            {t("toSignUp")}
-          </AccountLink>
-        </li>
-      </ul>
-    </section>
+      <SignInForm locale={locale} next={next} labels={await signInLabels()} />
+    </AuthPage>
   );
 }

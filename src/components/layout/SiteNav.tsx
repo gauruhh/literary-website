@@ -176,10 +176,8 @@ async function readBadge(): Promise<Badge | null> {
       ? {
           initial: typeof (data as Badge).initial === "string" ? (data as Badge).initial : null,
           avatarUrl:
-            typeof (data as Badge).avatarUrl === "string" &&
-            /^https?:\/\//.test((data as Badge).avatarUrl!)
-              ? (data as Badge).avatarUrl
-              : null,
+            // This site's own address for it, whatever the answer says.
+            (data as Badge).avatarUrl ? "/api/avatar" : null,
         }
       : null;
   cached = { cookie, badge };
@@ -197,13 +195,23 @@ export function AccountLink({ label, icon }: { label: string; icon: ReactNode })
 
   useEffect(() => {
     let current = true;
-    readBadge()
-      .then((next) => {
-        if (current) setBadge(next);
-      })
-      .catch(() => {});
+    const read = () =>
+      readBadge()
+        .then((next) => {
+          if (current) setBadge(next);
+        })
+        .catch(() => {});
+    // The account pages say when the name or picture changed (COMMENT-05).
+    const again = () => {
+      cached = null;
+      setBadge(null);
+      void read();
+    };
+    void read();
+    addEventListener("reader-badge", again);
     return () => {
       current = false;
+      removeEventListener("reader-badge", again);
     };
   }, [pathname]);
 

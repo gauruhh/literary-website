@@ -1,8 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useState } from "react";
+import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { THEME_STORAGE_KEY } from "@/components/layout/ThemeScript";
-import { useHydrated } from "@/lib/react/use-hydrated";
+import { Avatar } from "@/components/ui/Avatar";
+import type { ConnectionLabels } from "@/lib/react/use-connection";
+import { useFormAction } from "@/lib/react/use-form-action";
+import { Field, FormMessage, PasswordField, SubmitButton, type PasswordLabels } from "./fields";
 import {
   deleteAccount,
   removeAvatar,
@@ -14,11 +17,12 @@ import {
 import type { PreferredTheme, ProfileMessageKey } from "./profile-schema";
 
 /*
- * Profile and data-rights forms (Phase 5 C2). Plain forms posting to Server Actions (they work
- * before hydration); `data-ready` marks hydration for the E2E tests. Strings come as props.
+ * Profile and data-rights forms (Phase 5 C2; look and states P7-7 B). Plain forms posting to
+ * Server Actions (they work before hydration); `data-ready` marks hydration for the E2E tests.
+ * Strings come as props.
  */
 
-export type ProfileFormLabels = {
+export type ProfileFormLabels = PasswordLabels & {
   displayName: string;
   displayNameHint: string;
   preferredLocale: string;
@@ -26,6 +30,7 @@ export type ProfileFormLabels = {
   preferredTheme: string;
   themeNames: Record<PreferredTheme, string>;
   password: string;
+  deleteOpen: string;
   deleteConfirm: string;
   save: string;
   saving: string;
@@ -35,43 +40,26 @@ export type ProfileFormLabels = {
   avatarHint: string;
   avatarUpload: string;
   avatarRemove: string;
-  avatarAlt: string;
   messages: Record<ProfileMessageKey, string>;
+  connection: ConnectionLabels;
 };
 
-const input =
-  "mt-1 block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
-const button =
-  "inline-flex min-h-11 items-center justify-center rounded bg-ink px-5 py-2 font-medium " +
-  "text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-sepia-text disabled:opacity-60";
-const dangerButton =
-  "inline-flex min-h-11 items-center justify-center rounded border-2 border-danger px-5 py-2 " +
-  "font-medium text-danger hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-sepia-text disabled:opacity-60";
+const FAILED: ProfileFormState = { message: "failed" };
+const useProfileForm = (action: Parameters<typeof useFormAction<ProfileFormState>>[0]) =>
+  useFormAction<ProfileFormState>(action, FAILED);
+type ProfileFormApi = ReturnType<typeof useProfileForm>;
 
-function Status({
-  id,
-  state,
-  labels,
-  testId,
-}: {
-  id: string;
-  state: ProfileFormState;
-  labels: ProfileFormLabels;
-  testId: string;
-}) {
-  return (
-    <p
-      id={id}
-      role={state.ok ? "status" : "alert"}
-      data-testid={testId}
-      className={`min-h-6 text-sm font-medium ${state.ok ? "text-ink" : "text-danger"}`}
-    >
-      {state.message ? labels.messages[state.message] : null}
-    </p>
-  );
+const said = (form: ProfileFormApi, labels: ProfileFormLabels, state = form.state) => ({
+  message: state.message && !form.pending ? labels.messages[state.message] : undefined,
+  ok: state.ok,
+  connection: form.connection,
+});
+
+/** Tells the header that the name or picture it shows has changed (SiteNav). */
+function useBadgeRefresh(state: ProfileFormState) {
+  useEffect(() => {
+    if (state.ok) window.dispatchEvent(new Event("reader-badge"));
+  }, [state]);
 }
 
 export function ProfileForm({
@@ -83,39 +71,41 @@ export function ProfileForm({
   displayName: string;
   labels: ProfileFormLabels;
 }) {
-  const [state, action, pending] = useActionState<ProfileFormState, FormData>(updateProfile, {});
-  const hydrated = useHydrated();
+  const form = useProfileForm(updateProfile);
   const statusId = useId();
-  const hintId = useId();
+  // What was typed stays after a refused attempt; after a saved one the page brings the new name.
+  const [typed, setTyped] = useState(displayName);
+  useBadgeRefresh(form.state);
   return (
     <form
-      action={action}
-      className="space-y-3"
+      action={form.action}
+      onSubmit={(event) => {
+        setTyped(String(new FormData(event.currentTarget).get("displayName") ?? ""));
+        form.onSubmit(event);
+      }}
+      className="account-form"
       aria-describedby={statusId}
       data-testid="profile-form"
-      data-ready={hydrated ? "" : undefined}
+      data-ready={form.hydrated ? "" : undefined}
     >
       <input type="hidden" name="locale" value={locale} />
-      <label className="block">
-        <span className="text-sm font-medium">{labels.displayName}</span>
-        <input
-          className={input}
-          type="text"
-          name="displayName"
-          autoComplete="nickname"
-          required
-          maxLength={60}
-          defaultValue={displayName}
-          aria-describedby={hintId}
-        />
-      </label>
-      <p id={hintId} className="text-sm text-ink-muted">
-        {labels.displayNameHint}
-      </p>
-      <Status id={statusId} state={state} labels={labels} testId="profile-message" />
-      <button type="submit" className={button} disabled={pending}>
-        {pending ? labels.saving : labels.save}
-      </button>
+      <Field
+        label={labels.displayName}
+        hint={labels.displayNameHint}
+        name="displayName"
+        autoComplete="nickname"
+        required
+        maxLength={60}
+        defaultValue={typed}
+        invalid={form.state.message === "invalidInput"}
+      />
+      <FormMessage
+        id={statusId}
+        testId="profile-message"
+        said={said(form, labels)}
+        labels={labels}
+      />
+      <SubmitButton pending={form.pending} label={labels.save} pendingLabel={labels.saving} />
     </form>
   );
 }
@@ -137,6 +127,33 @@ function applyTheme(theme: PreferredTheme) {
   document.documentElement.dataset.theme = resolved;
 }
 
+/** One question with a few answers, all visible. */
+function Choice<Value extends string>({
+  name,
+  legend,
+  options,
+  chosen,
+}: {
+  name: string;
+  legend: string;
+  options: readonly { value: Value; label: string; lang?: string }[];
+  chosen: Value;
+}) {
+  return (
+    <fieldset className="choice">
+      <legend>{legend}</legend>
+      <div>
+        {options.map(({ value, label, lang }) => (
+          <label key={value}>
+            <input type="radio" name={name} value={value} defaultChecked={chosen === value} />
+            <span lang={lang}>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function PreferencesForm({
   locale,
   preferredLocale,
@@ -148,67 +165,66 @@ export function PreferencesForm({
   preferredTheme: PreferredTheme;
   labels: ProfileFormLabels;
 }) {
-  const [state, action, pending] = useActionState<ProfileFormState, FormData>(
-    updatePreferences,
-    {},
-  );
-  const hydrated = useHydrated();
+  const form = useProfileForm(updatePreferences);
+  const { state } = form;
   const statusId = useId();
+  // The answers last sent: React puts an answered form back to its defaults.
+  const [sent, setSent] = useState({ locale: preferredLocale, theme: preferredTheme });
   useEffect(() => {
     if (state.ok && state.theme) applyTheme(state.theme);
   }, [state]);
 
   return (
     <form
-      action={action}
-      className="space-y-4"
+      action={form.action}
+      onSubmit={(event) => {
+        const data = new FormData(event.currentTarget);
+        setSent({
+          locale: data.get("preferredLocale") === "en" ? "en" : "ne",
+          theme: (data.get("preferredTheme") as PreferredTheme | null) ?? "system",
+        });
+        form.onSubmit(event);
+      }}
+      className="account-form"
       aria-describedby={statusId}
       data-testid="preferences-form"
-      data-ready={hydrated ? "" : undefined}
+      data-ready={form.hydrated ? "" : undefined}
     >
       <input type="hidden" name="locale" value={locale} />
-      <fieldset>
-        <legend className="text-sm font-medium">{labels.preferredLocale}</legend>
-        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-          {(["ne", "en"] as const).map((value) => (
-            <label key={value} className="inline-flex min-h-6 items-center gap-2">
-              <input
-                type="radio"
-                name="preferredLocale"
-                value={value}
-                defaultChecked={preferredLocale === value}
-                className="size-5"
-              />
-              <span lang={value}>{labels.localeNames[value]}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="text-sm font-medium">{labels.preferredTheme}</legend>
-        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-          {(["system", "light", "dark"] as const).map((value) => (
-            <label key={value} className="inline-flex min-h-6 items-center gap-2">
-              <input
-                type="radio"
-                name="preferredTheme"
-                value={value}
-                defaultChecked={preferredTheme === value}
-                className="size-5"
-              />
-              {labels.themeNames[value]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Status id={statusId} state={state} labels={labels} testId="preferences-message" />
-      <button type="submit" className={button} disabled={pending}>
-        {pending ? labels.saving : labels.save}
-      </button>
+      <Choice
+        name="preferredLocale"
+        legend={labels.preferredLocale}
+        chosen={sent.locale}
+        options={(["ne", "en"] as const).map((value) => ({
+          value,
+          label: labels.localeNames[value],
+          lang: value,
+        }))}
+      />
+      <Choice
+        name="preferredTheme"
+        legend={labels.preferredTheme}
+        chosen={sent.theme}
+        options={(["system", "light", "dark"] as const).map((value) => ({
+          value,
+          label: labels.themeNames[value],
+        }))}
+      />
+      <FormMessage
+        id={statusId}
+        testId="preferences-message"
+        said={said(form, labels)}
+        labels={labels}
+      />
+      <SubmitButton pending={form.pending} label={labels.save} pendingLabel={labels.saving} />
     </form>
   );
 }
 
+/**
+ * Deleting the account opens on a deliberate press (ACCT-03), asks for the password and a tick,
+ * and is checked again on the server.
+ */
 export function DeleteAccountForm({
   locale,
   labels,
@@ -216,38 +232,48 @@ export function DeleteAccountForm({
   locale: string;
   labels: ProfileFormLabels;
 }) {
-  const [state, action, pending] = useActionState<ProfileFormState, FormData>(deleteAccount, {});
-  const hydrated = useHydrated();
+  const form = useProfileForm(deleteAccount);
   const statusId = useId();
   return (
-    <form
-      action={action}
-      className="space-y-4"
-      aria-describedby={statusId}
-      data-testid="delete-account-form"
-      data-ready={hydrated ? "" : undefined}
-    >
-      <input type="hidden" name="locale" value={locale} />
-      <label className="block">
-        <span className="text-sm font-medium">{labels.password}</span>
-        <input
-          className={input}
-          type="password"
+    // An answer keeps it open, also when the page came back without script.
+    <details className="delete-account" open={form.state.message ? true : undefined}>
+      <summary className="button button-danger" data-testid="delete-open">
+        {labels.deleteOpen}
+      </summary>
+      <form
+        action={form.action}
+        onSubmit={form.onSubmit}
+        className="account-form"
+        aria-describedby={statusId}
+        data-testid="delete-account-form"
+        data-ready={form.hydrated ? "" : undefined}
+      >
+        <input type="hidden" name="locale" value={locale} />
+        <PasswordField
+          label={labels.password}
+          labels={labels}
           name="password"
           autoComplete="current-password"
-          required
-          maxLength={256}
+          invalid={form.state.message === "deletePasswordWrong"}
         />
-      </label>
-      <label className="flex min-h-6 items-start gap-2">
-        <input type="checkbox" name="confirm" value="delete" required className="mt-0.5 size-5" />
-        <span>{labels.deleteConfirm}</span>
-      </label>
-      <Status id={statusId} state={state} labels={labels} testId="delete-message" />
-      <button type="submit" className={dangerButton} disabled={pending}>
-        {pending ? labels.deleting : labels.deleteButton}
-      </button>
-    </form>
+        <label className="tick">
+          <input type="checkbox" name="confirm" value="delete" required />
+          <span>{labels.deleteConfirm}</span>
+        </label>
+        <FormMessage
+          id={statusId}
+          testId="delete-message"
+          said={said(form, labels)}
+          labels={labels}
+        />
+        <SubmitButton
+          pending={form.pending}
+          label={labels.deleteButton}
+          pendingLabel={labels.deleting}
+          className="button-danger"
+        />
+      </form>
+    </details>
   );
 }
 
@@ -276,95 +302,122 @@ async function shrinkForUpload(file: File): Promise<File> {
   });
 }
 
+/** The reader's picture: shown beside their comments and in the header; a letter without one. */
 export function AvatarForm({
   locale,
-  avatarUrl,
+  src,
+  initial,
   labels,
 }: {
   locale: string;
-  /** The current avatar (public bucket), or null. */
-  avatarUrl: string | null;
+  /** This site's address for the reader's own picture, or null without one. */
+  src: string | null;
+  initial: string | null;
   labels: ProfileFormLabels;
 }) {
-  const [uploadState, upload, uploading] = useActionState<ProfileFormState, FormData>(
-    uploadAvatar,
-    {},
-  );
-  const [removeState, remove, removing] = useActionState<ProfileFormState, FormData>(
-    removeAvatar,
-    {},
-  );
-  const [localError, setLocalError] = useState(false);
-  const hydrated = useHydrated();
+  const upload = useProfileForm(uploadAvatar);
+  const remove = useProfileForm(removeAvatar);
+  const [unreadable, setUnreadable] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  // The later answer is the one to show, whichever of the two forms it came from.
+  const [last, setLast] = useState<"upload" | "remove">("upload");
+  const picker = useRef<HTMLFormElement>(null);
   const statusId = useId();
   const hintId = useId();
-  const last: ProfileFormState = localError
-    ? { message: "avatarInvalid" }
-    : removeState.message
-      ? removeState
-      : uploadState;
+  const inputId = useId();
+  const active = last === "upload" ? upload : remove;
+  const busy = preparing || upload.pending;
+  useBadgeRefresh(upload.state);
+  useBadgeRefresh(remove.state);
+  // Same address, new picture: a changed key makes the browser ask for it again.
+  const [version, setVersion] = useState(0);
+  const [seen, setSeen] = useState(upload.state);
+  if (seen !== upload.state) {
+    setSeen(upload.state);
+    if (upload.state.ok) setVersion(version + 1);
+  }
 
   return (
-    <div className="space-y-4" data-testid="avatar-form" data-ready={hydrated ? "" : undefined}>
-      {avatarUrl ? (
-        // A plain image: the avatar is the reader's own, 256 px WebP, on this private page only.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={avatarUrl}
-          alt={labels.avatarAlt}
-          width={96}
-          height={96}
-          className="size-24 rounded-full border border-parchment object-cover"
-          data-testid="avatar-image"
-        />
-      ) : null}
+    <div
+      className="avatar-form"
+      data-testid="avatar-form"
+      data-ready={upload.hydrated ? "" : undefined}
+    >
+      <div data-testid={src ? "avatar-image" : "avatar-initial"}>
+        <Avatar key={version} src={src} initial={initial} size="large" />
+      </div>
       <form
-        className="space-y-3"
+        ref={picker}
+        className="account-form"
         aria-describedby={statusId}
         onSubmit={(event) => {
           event.preventDefault();
-          const form = event.currentTarget;
-          const chosen = new FormData(form).get("avatar");
-          if (!(chosen instanceof File) || chosen.size === 0) return;
-          setLocalError(false);
+          const chosen = new FormData(event.currentTarget).get("avatar");
+          if (busy || !(chosen instanceof File) || chosen.size === 0) return;
+          setLast("upload");
+          setUnreadable(false);
+          if (!upload.online()) return;
+          setPreparing(true);
           void shrinkForUpload(chosen)
             .then((small) => {
               const data = new FormData();
               data.set("locale", locale);
               data.set("avatar", small);
-              startTransition(() => upload(data));
-              form.reset();
+              startTransition(() => upload.action(data));
+              picker.current?.reset();
             })
-            .catch(() => setLocalError(true));
+            .catch(() => setUnreadable(true))
+            .finally(() => setPreparing(false));
         }}
       >
-        <label className="block">
-          <span className="text-sm font-medium">{labels.avatar}</span>
+        <div className="field">
+          <label htmlFor={inputId}>{labels.avatar}</label>
           <input
-            className={input}
+            id={inputId}
+            className="file-field"
             type="file"
             name="avatar"
             accept="image/jpeg,image/png,image/webp"
             required
             aria-describedby={hintId}
           />
-        </label>
-        <p id={hintId} className="text-sm text-ink-muted">
-          {labels.avatarHint}
-        </p>
-        <Status id={statusId} state={last} labels={labels} testId="avatar-message" />
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" className={button} disabled={!hydrated || uploading}>
-            {uploading ? labels.saving : labels.avatarUpload}
-          </button>
+          <p id={hintId} className="field-hint">
+            {labels.avatarHint}
+          </p>
         </div>
+        <FormMessage
+          id={statusId}
+          testId="avatar-message"
+          said={
+            unreadable
+              ? { message: labels.messages.avatarInvalid, connection: null }
+              : said(active, labels)
+          }
+          labels={labels}
+        />
+        <SubmitButton
+          pending={busy}
+          label={labels.avatarUpload}
+          pendingLabel={labels.saving}
+          disabled={!upload.hydrated}
+        />
       </form>
-      {avatarUrl ? (
-        <form action={remove}>
+      {src ? (
+        <form
+          action={remove.action}
+          onSubmit={(event) => {
+            setLast("remove");
+            setUnreadable(false);
+            remove.onSubmit(event);
+          }}
+        >
           <input type="hidden" name="locale" value={locale} />
-          <button type="submit" className={dangerButton} disabled={removing}>
-            {labels.avatarRemove}
-          </button>
+          <SubmitButton
+            pending={remove.pending}
+            label={labels.avatarRemove}
+            pendingLabel={labels.saving}
+            className="button-quiet"
+          />
         </form>
       ) : null}
     </div>

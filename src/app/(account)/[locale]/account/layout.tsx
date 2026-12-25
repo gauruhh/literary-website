@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { PreviewNotice } from "@/components/layout/PreviewNotice";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -42,8 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f0e6" },
-    { media: "(prefers-color-scheme: dark)", color: "#141414" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f4ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#161616" },
   ],
 };
 
@@ -62,16 +61,17 @@ export default async function AccountLayout({
         <ThemeScript nonce={nonce} />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
-        {/* The provider gives links their locale; forms take their strings as props. */}
-        <NextIntlClientProvider messages={{}}>
+        {/* The provider gives links their locale; forms take their strings as props, and only the
+            error page, which cannot, reads its texts from it. */}
+        <NextIntlClientProvider messages={{ Error: (await getMessages()).Error }}>
           <ThemeHandoff />
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
           <SiteHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
-            <div className="layout-reading py-10">
-              <Suspense>{children}</Suspense>
-            </div>
+            {/* No Suspense here: the page arrives whole in the HTML, so sign-in, the key form and
+                the account show without waiting for a script (OI-S8). */}
+            {children}
           </main>
           <SiteFooter />
         </NextIntlClientProvider>

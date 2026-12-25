@@ -2,6 +2,8 @@
 @import "./chrome.css";
 @import "./pages.css";
 @import "./reading.css";
+@import "./account.css";
+@import "./system.css";
 @import "./interaction.css";
 
 /* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */

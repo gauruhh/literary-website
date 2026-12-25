@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { getReactionCounts, getReadableReactionCounts } from "./queries";
 import { toLocaleDigits } from "@/lib/i18n/digits";
+import { connectionLabels } from "@/lib/i18n/connection-labels";
 import { ReactionsIsland } from "./ReactionsIsland";
 import { reactionChip } from "./styles";
 import { emptyCounts, REACTION_EMOJI, REACTION_KINDS, type ReactionKind } from "./schema";
@@ -29,6 +30,7 @@ export async function Reactions({
     >,
     rateLimited: t("rateLimited"),
     failed: t("failed"),
+    connection: await connectionLabels(locale),
   };
   return (
     <section aria-labelledby="reactions-heading" className="reactions">

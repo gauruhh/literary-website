@@ -87,11 +87,14 @@ test("DIAGNOSTIC finding 7: scan the account page, then change the language with
   page,
 }) => {
   await signedIn(page, `f7-${randomUUID().slice(0, 8)}`, "/en/account");
+  // The same steps as when the finding was made; since P7-7 B the language is chosen on the
+  // account's own preferences page, so that page is the one scanned and saved without a reload.
+  await page.goto("/en/account/preferences");
   await scan(page);
   const preferences = page.locator('[data-testid="preferences-form"][data-ready]');
   await preferences.locator('input[name="preferredLocale"][value="ne"]').check();
   await preferences.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/ne\/account\?saved=1$/);
+  await expect(page).toHaveURL(/\/ne\/account\/preferences\?saved=1$/);
 });
 
 test("DIAGNOSTIC finding 13: scan the key form, then unlock the work without a reload", async ({

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { isSlug } from "@/lib/reading/public-address";
+import { withReturn, type AccountMessageKey } from "./messages";
+
+export { withReturn, type AccountField, type AccountMessageKey } from "./messages";
 
 /**
  * Inputs to the reader account Server Actions (Phase 5 C1, CLAUDE.md rule 6). Shape only:
@@ -63,17 +66,33 @@ export function readingReturn(value: unknown): string | undefined {
 export const isProtectedReading = (path: string | undefined) =>
   path !== undefined && /^\/(?:ne|en)\/account\/read\//.test(path);
 
-/** An account page's address with the reading page to return to, if there is one. */
-export function withReturn(href: string, next: string | undefined): string {
-  return next ? `${href}${href.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}` : href;
-}
-
 /** The reading page carried inside an account address (an email link's `next`). */
 export function carriedReturn(path: string | undefined): string | undefined {
   const url = path?.startsWith("/") ? URL.parse(path, "http://site.invalid") : null;
-  if (!url || !/^\/(?:ne|en)\/account$/.test(url.pathname)) return undefined;
+  if (!url || !/^\/(?:ne|en)\/account(?:\/new-password)?$/.test(url.pathname)) return undefined;
   const carried = url.searchParams.getAll("next");
   return carried.length === 1 ? readingReturn(carried[0]) : undefined;
+}
+
+/**
+ * OI-S9: the reading page of someone who pressed the language switch on an account page. The
+ * switch leads to the same page without its query, so the page before, which browsers name in the
+ * `Referer` header, is the only place it is left. That header is optional and never trusted: it
+ * counts only when it is this very page in the other language, on this host, and what it carries
+ * passes the same strict rule as anywhere else. Otherwise there is simply no return address.
+ */
+export function returnBeforeSwitch(
+  referer: string | null,
+  host: string | null,
+  locale: AppLocale,
+  page: "sign-in" | "sign-up" | "forgot-password",
+): string | undefined {
+  const url = referer && host ? URL.parse(referer) : null;
+  const other = locale === "en" ? "ne" : "en";
+  if (!url || url.host !== host || url.pathname !== `/${other}/account/${page}`) return undefined;
+  const carried = url.searchParams.getAll("next");
+  const next = carried.length === 1 ? readingReturn(carried[0]) : undefined;
+  return next && withLocale(next, locale);
 }
 
 /** Name of the one-shot cookie that hands an account's theme to this browser at sign-in. */
@@ -104,10 +123,23 @@ export const forgotPasswordSchema = z.object({
   locale: localeSchema,
   email: emailSchema,
   website: honeypotSchema,
+  next: z.unknown().optional().transform(readingReturn),
+});
+
+/** Asking once more for the confirmation email (AUTH-04). */
+export const resendSchema = z.object({
+  locale: localeSchema,
+  email: emailSchema,
+  next: z.unknown().optional().transform(readingReturn),
 });
 
 export const newPasswordFormSchema = z
-  .object({ locale: localeSchema, password: newPasswordSchema, confirm: z.string().max(256) })
+  .object({
+    locale: localeSchema,
+    password: newPasswordSchema,
+    confirm: z.string().max(256),
+    next: z.unknown().optional().transform(readingReturn),
+  })
   .refine((input) => input.password === input.confirm, { path: ["confirm"] });
 
 /** Email links handled by /auth/confirm. */
@@ -115,17 +147,17 @@ export const confirmTypeSchema = z.enum(["signup", "email", "recovery"]);
 
 /**
  * Where a link sends people after it is confirmed: a recovery link always to the new-password
- * form; a new reader straight to the reading page they came from (in the language they
- * registered in), with the confirmation said there when that page is their own private one;
- * otherwise the page asked for, or the account.
+ * form, which keeps the reading page they came from; a new reader straight to that reading page
+ * (in the language they registered in), with the confirmation said there when it is their own
+ * private one; otherwise the page asked for, or the account.
  */
 export function afterConfirm(
   type: z.infer<typeof confirmTypeSchema>,
   locale: AppLocale,
   next?: string,
 ): string {
-  if (type === "recovery") return `/${locale}/account/new-password`;
   const reading = carriedReturn(next);
+  if (type === "recovery") return withReturn(`/${locale}/account/new-password`, reading);
   if (reading) {
     const path = withLocale(reading, locale);
     // Public reading pages are the same for everyone (cached), so they carry no such notice.
@@ -133,18 +165,6 @@ export function afterConfirm(
   }
   return next ?? `/${locale}/account?welcome=1`;
 }
-
-/** The keys of the messages the forms show (messages/*.json, namespace "Account"). */
-export type AccountMessageKey =
-  | "invalidInput"
-  | "passwordRule"
-  | "passwordsDiffer"
-  | "signInFailed"
-  | "rateLimited"
-  | "unavailable"
-  | "checkEmail"
-  | "resetSent"
-  | "failed";
 
 type AuthErrorLike = { status?: number | undefined; code?: string | undefined } | null;
 

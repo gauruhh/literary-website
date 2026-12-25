@@ -10,13 +10,15 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * A work's public comments (Phase 5 C4), read as `anon`: RLS returns only public (`approved`)
  * comments of published works, so hidden, spam and held comments never reach a shared cache.
  * Cached under the work's engagement tag; every comment action expires it. Authors are shown
- * by display name only (no account ids in the page). The author embed names its foreign key:
+ * by display name and picture only (no account ids in the page). The author embed names its foreign key:
  * `comment_reports` also links comments to profiles, so an unnamed embed is ambiguous (PGRST201).
  */
 export type PublicComment = {
   id: string;
   parentId: string | null;
   author: string;
+  /** The comment to ask for its author's picture by (the newest here by them); null without one. */
+  avatar: string | null;
   body: string;
   createdAt: string;
   editedAt: string | null;
@@ -38,7 +40,7 @@ export const LIMIT = 300;
 /** Ids per request when reading those comments (keeps the request's address short). */
 const PARENTS_PER_REQUEST = 100;
 const COLUMNS =
-  "id, parent_id, body, created_at, edited_at, profiles!comments_user_id_fkey(display_name)";
+  "id, parent_id, body, created_at, edited_at, profiles!comments_user_id_fkey(display_name, avatar_path)";
 
 export async function getWorkComments(workId: string): Promise<WorkComments> {
   "use cache";
@@ -97,6 +99,13 @@ async function readComments(
   const rows = [...comments.data, ...parents].sort(
     (a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
   );
+  // The stored path contains the account number: it stays here and is only used to recognise the
+  // same author, so that several comments of one person share one picture request.
+  const pictures = new Map<string, string>();
+  for (const row of rows) {
+    const path = row.profiles?.avatar_path;
+    if (path && !pictures.has(path)) pictures.set(path, row.id);
+  }
   return {
     enabled: work.data?.comments_enabled === true,
     total: comments.count ?? rows.length,
@@ -104,6 +113,7 @@ async function readComments(
       id: row.id,
       parentId: row.parent_id,
       author: row.profiles?.display_name ?? "",
+      avatar: pictures.get(row.profiles?.avatar_path ?? "") ?? null,
       body: row.body,
       createdAt: row.created_at,
       editedAt: row.edited_at,

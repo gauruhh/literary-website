@@ -210,7 +210,7 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
   expect((await visitorGet(`/en/works/${work.slug}`)).html).not.toContain(work.text);
 
   // The account page lists the work.
-  await reader.goto("/en/account");
+  await reader.goto("/en/account/protected-works");
   await expect(reader.getByTestId("my-protected-works")).toContainText(work.title);
 
   // The administrator revokes this reader; the same key lets them in again (documented).

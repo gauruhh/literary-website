@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Glyph } from "@/components/ui/Glyph";
 import { eye, eyeOff } from "@/components/ui/icon-paths";
-import { useHydrated } from "@/lib/react/use-hydrated";
+import type { ConnectionLabels } from "@/lib/react/use-connection";
+import { useFormAction } from "@/lib/react/use-form-action";
 import { redeemKey, type KeyFormState } from "./reader-actions";
 
 export type KeyFormLabels = {
@@ -14,6 +15,7 @@ export type KeyFormLabels = {
   unlock: string;
   unlocking: string;
   messages: Record<NonNullable<KeyFormState["message"]>, string>;
+  connection: ConnectionLabels;
 };
 
 /**
@@ -39,10 +41,12 @@ export function KeyForm({
   labelledBy: string;
   labels: KeyFormLabels;
 }) {
-  const [state, action, pending] = useActionState(redeemKey, {});
+  const { state, action, pending, connection, hydrated, onSubmit } = useFormAction<KeyFormState>(
+    redeemKey,
+    { message: "failed" },
+  );
   const [visible, setVisible] = useState(false);
   const field = useRef<HTMLInputElement>(null);
-  const hydrated = useHydrated();
   const id = useId();
   const wrong = state.message === "invalid";
 
@@ -55,7 +59,7 @@ export function KeyForm({
       action={action}
       onSubmit={(event) => {
         // One attempt at a time: attempts are limited, so a double press must not use two.
-        if (pending) event.preventDefault();
+        onSubmit(event);
         setVisible(false);
       }}
       className="key-form"
@@ -104,10 +108,14 @@ export function KeyForm({
         id={`${id}-status`}
         role="alert"
         className="key-message"
-        data-kind={state.message}
+        data-kind={connection ?? state.message}
         data-testid="key-message"
       >
-        {state.message && !pending ? labels.messages[state.message] : ""}
+        {connection
+          ? labels.connection[connection]
+          : state.message && !pending
+            ? labels.messages[state.message]
+            : ""}
       </p>
       {/* aria-disabled, not disabled: the button keeps the focus while the key is checked. */}
       <button

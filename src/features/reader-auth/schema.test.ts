@@ -8,6 +8,7 @@ import {
   newPasswordSchema,
   nextPathSchema,
   readingReturn,
+  returnBeforeSwitch,
   signInSchema,
   emailAnswer,
   signUpSchema,
@@ -195,12 +196,61 @@ describe("messageForAuthError (no account enumeration)", () => {
   });
 });
 
+describe("returnBeforeSwitch (OI-S9)", () => {
+  const HOST = "site.example";
+  const from = (path: string, host = HOST) => `https://${host}${path}`;
+  const work = "/ne/account/sign-in?next=%2Fne%2Fworks%2Fplaceholder%2Fc-2";
+
+  it("keeps the work or chapter, in the language switched to", () => {
+    expect(returnBeforeSwitch(from(work), HOST, "en", "sign-in")).toBe("/en/works/placeholder/c-2");
+    expect(
+      returnBeforeSwitch(
+        from("/en/account/sign-up?next=%2Fen%2Faccount%2Fread%2Fplaceholder"),
+        HOST,
+        "ne",
+        "sign-up",
+      ),
+    ).toBe("/ne/account/read/placeholder");
+  });
+
+  it("trusts nothing but this very page in the other language, on this host", () => {
+    for (const [referer, host] of [
+      [null, HOST],
+      [from(work), null],
+      ["not an address", HOST],
+      [from(work, "evil.example"), HOST],
+      [from(work, `${HOST}.evil.example`), HOST],
+      // The same language: not a switch.
+      [from("/en/account/sign-in?next=%2Fen%2Fworks%2Fplaceholder"), HOST],
+      // Another page of the site.
+      [from("/ne/account/sign-up?next=%2Fne%2Fworks%2Fplaceholder"), HOST],
+      [from("/ne/search?next=%2Fne%2Fworks%2Fplaceholder"), HOST],
+      // Not a work or chapter, or not one address.
+      [from("/ne/account/sign-in?next=%2Fadmin"), HOST],
+      [from("/ne/account/sign-in?next=%2F%2Fevil.example%2Fne%2Fworks%2Fx"), HOST],
+      [from("/ne/account/sign-in?next=https%3A%2F%2Fevil.example%2Fne%2Fworks%2Fx"), HOST],
+      [from("/ne/account/sign-in?next=%2Fne%2Fworks%2Fx%3Fkey%3D1"), HOST],
+      [from(`${work}&next=%2Fne%2Fworks%2Fother`), HOST],
+      [from("/ne/account/sign-in"), HOST],
+    ] as const) {
+      expect(returnBeforeSwitch(referer, host, "en", "sign-in"), String(referer)).toBeUndefined();
+    }
+  });
+});
+
 describe("afterConfirm", () => {
   it("sends recovery links to the new-password form", () => {
     expect(afterConfirm("recovery", "en")).toBe("/en/account/new-password");
     expect(afterConfirm("signup", "ne")).toBe("/ne/account?welcome=1");
-    const carrying = "/en/account?welcome=1&next=%2Fen%2Fworks%2Fplaceholder";
-    expect(afterConfirm("recovery", "en", carrying)).toBe("/en/account/new-password");
+    // The reading page goes with it (P7-7 A), and nothing but a reading page does.
+    expect(
+      afterConfirm("recovery", "en", "/en/account/new-password?next=%2Fen%2Fworks%2Fplaceholder"),
+    ).toBe("/en/account/new-password?next=%2Fen%2Fworks%2Fplaceholder");
+    for (const next of ["%2Fadmin", "%2F%2Fevil.example", "%2Fen%2Fworks%2Fx%3Fk%3D1"]) {
+      expect(afterConfirm("recovery", "en", `/en/account/new-password?next=${next}`), next).toBe(
+        "/en/account/new-password",
+      );
+    }
   });
 
   it("opens the reading page a new reader came from, in the language they registered in", () => {

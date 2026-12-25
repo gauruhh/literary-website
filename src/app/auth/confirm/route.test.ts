@@ -86,8 +86,14 @@ describe("/auth/confirm", () => {
   });
 
   it("a recovery link always leads to the new-password form", async () => {
-    expect(await follow(carrying("/en/works/placeholder"), "recovery")).toBe(
-      "/en/account/new-password",
+    const reset = (inner: string) =>
+      `${SITE}/en/account/new-password?next=${encodeURIComponent(inner)}`;
+    // The reading page is kept for after the change (P7-7 A); anything else is dropped.
+    expect(await follow(reset("/en/works/placeholder"), "recovery")).toBe(
+      "/en/account/new-password?next=%2Fen%2Fworks%2Fplaceholder",
     );
+    for (const inner of ["//evil.example", "https://evil.example/en/works/x", "/admin"]) {
+      expect(await follow(reset(inner), "recovery"), inner).toBe("/en/account/new-password");
+    }
   });
 });

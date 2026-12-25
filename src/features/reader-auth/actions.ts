@@ -10,12 +10,14 @@ import {
   forgotPasswordSchema,
   messageForAuthError,
   newPasswordFormSchema,
+  resendSchema,
   signInSchema,
   emailAnswer,
   signUpSchema,
   withReturn,
   THEME_SYNC_COOKIE,
   withLocale,
+  type AccountField,
   type AccountMessageKey,
 } from "./schema";
 import { themeSchema } from "./profile-schema";
@@ -28,12 +30,24 @@ import { themeSchema } from "./profile-schema";
  * echo Auth's own error text.
  */
 
-export type AccountFormState = { message?: AccountMessageKey; ok?: boolean };
+export type AccountFormState = {
+  message?: AccountMessageKey;
+  ok?: boolean;
+  /** The fields that were not filled in as asked (their form only, nothing about accounts). */
+  fields?: AccountField[];
+};
 
 const field = (formData: FormData, name: string) => {
   const value = formData.get(name);
   return typeof value === "string" ? value : undefined;
 };
+
+/** A form that does not have what was asked for, naming the fields to correct. */
+function incomplete(issues: readonly { path: PropertyKey[] }[]): AccountFormState {
+  const named = issues.map((issue) => issue.path[0]);
+  const fields = (["displayName", "email", "password"] as const).filter((f) => named.includes(f));
+  return { message: "invalidInput", ...(fields.length > 0 ? { fields } : {}) };
+}
 
 /**
  * Where an email link leads once confirmed. The templates (supabase/templates) link to
@@ -59,7 +73,7 @@ export async function signUp(
     // A filled honeypot gets the normal answer, so a script learns nothing.
     const honeypot = input.error.issues.some((issue) => issue.path[0] === "website");
     if (honeypot) return { ok: true, message: "checkEmail" };
-    return { message: passwordIssue ? "passwordRule" : "invalidInput" };
+    return passwordIssue ? { message: "passwordRule" } : incomplete(input.error.issues);
   }
   const { locale, email, password, displayName, next } = input.data;
 
@@ -78,6 +92,31 @@ export async function signUp(
   return emailAnswer(error, "checkEmail");
 }
 
+/**
+ * Sends the confirmation email again (AUTH-04). Auth sends it only to an address that registered
+ * and has not confirmed, at most once a minute; the answer here is the same for every address.
+ */
+export async function resendConfirmation(
+  _previous: AccountFormState,
+  formData: FormData,
+): Promise<AccountFormState> {
+  if (!hasSupabaseEnv()) return { message: "unavailable" };
+  const input = resendSchema.safeParse({
+    locale: field(formData, "locale"),
+    email: field(formData, "email"),
+    next: field(formData, "next"),
+  });
+  if (!input.success) return incomplete(input.error.issues);
+  const { locale, email, next } = input.data;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: destination(withReturn(`/${locale}/account?welcome=1`, next)) },
+  });
+  return emailAnswer(error, "checkEmail");
+}
+
 export async function signIn(
   _previous: AccountFormState,
   formData: FormData,
@@ -89,7 +128,7 @@ export async function signIn(
     password: field(formData, "password"),
     next: field(formData, "next") || undefined,
   });
-  if (!input.success) return { message: "invalidInput" };
+  if (!input.success) return incomplete(input.error.issues);
   const { locale, email, password, next } = input.data;
 
   const supabase = await createSupabaseServerClient();
@@ -133,16 +172,18 @@ export async function requestPasswordReset(
     locale: field(formData, "locale"),
     email: field(formData, "email"),
     website: field(formData, "website"),
+    next: field(formData, "next"),
   });
   if (!input.success) {
     const honeypot = input.error.issues.some((issue) => issue.path[0] === "website");
-    return honeypot ? { ok: true, message: "resetSent" } : { message: "invalidInput" };
+    return honeypot ? { ok: true, message: "resetSent" } : incomplete(input.error.issues);
   }
-  const { locale, email } = input.data;
+  const { locale, email, next } = input.data;
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: destination(`/${locale}/account/new-password`),
+    // The work or chapter the reader came from goes with it, as for registration (AUTH-01).
+    redirectTo: destination(withReturn(`/${locale}/account/new-password`, next)),
   });
   // Same answer whether or not the address has an account; only rate limiting is told apart.
   return emailAnswer(error, "resetSent");
@@ -158,6 +199,7 @@ export async function setNewPassword(
     locale: field(formData, "locale"),
     password: field(formData, "password"),
     confirm: field(formData, "confirm"),
+    next: field(formData, "next"),
   });
   if (!input.success) {
     const differ = input.error.issues.some((issue) => issue.path[0] === "confirm");
@@ -171,7 +213,8 @@ export async function setNewPassword(
 
   const { error } = await supabase.auth.updateUser({ password: input.data.password });
   if (error) return { message: messageForAuthError(error, "failed") };
-  redirect(`/${input.data.locale}/account?password=changed`);
+  // The account page says it is done and offers the way back to the reading page.
+  redirect(withReturn(`/${input.data.locale}/account?password=changed`, input.data.next));
 }
 
 export async function signOut(formData: FormData): Promise<void> {

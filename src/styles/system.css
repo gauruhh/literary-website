@@ -1,0 +1,154 @@
+/*
+ * Phase 7 P7-6 C: the screens and messages that belong to no single page: a page that is not
+ * there, an error, a list on its way, a question before a permanent step. Tokens only. CSS here
+ * keeps the error page's share of every page's script as small as it was.
+ */
+@layer components {
+  .system-screen {
+    display: grid;
+    justify-items: center;
+    padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+    text-align: center;
+  }
+  .system-screen h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-display-1);
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .system-text {
+    max-inline-size: 34em;
+    margin-block-start: 0.75rem;
+    color: var(--muted);
+  }
+  .system-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    margin-block-start: 1.75rem;
+  }
+  .system-code {
+    margin-block-end: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: var(--fs-ui-sm);
+    letter-spacing: 0.2em;
+    color: var(--muted);
+  }
+  .system-code:lang(ne) {
+    letter-spacing: 0;
+  }
+  /* The mark looks over an open book; the pages are filled with paper, so they cover it. */
+  .system-art {
+    display: grid;
+    justify-items: center;
+    margin-block-end: 1.5rem;
+  }
+  .system-art > svg {
+    position: relative;
+    inline-size: 12.5rem;
+    margin-block-start: -1.125rem;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .system-art .system-art-page {
+    fill: var(--paper);
+  }
+  .system-art .system-art-lines {
+    stroke: var(--rule-strong);
+  }
+  .system-art .system-art-ribbon {
+    fill: var(--paper);
+    stroke: var(--signature);
+  }
+
+  /* A list on its way: its words, then a few still rows. Shown only if it takes a moment, and
+     never moving. */
+  .catalogue-loading {
+    padding-block: 2.5rem;
+    animation: loading-in 1ms 250ms backwards;
+  }
+  .catalogue-loading p {
+    color: var(--muted);
+  }
+  .loading-rows {
+    display: grid;
+    gap: 2rem;
+    margin-block-start: 1.5rem;
+  }
+  .loading-rows div {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+    padding-block-end: 2rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .loading-rows span {
+    block-size: 0.875rem;
+    background: var(--surface);
+  }
+  .loading-rows span:first-child {
+    grid-row: span 3;
+    block-size: 6rem;
+  }
+  .loading-rows span:nth-child(2) {
+    inline-size: min(60%, 20rem);
+    block-size: 1.25rem;
+  }
+  .loading-rows span:last-child {
+    inline-size: 40%;
+  }
+  @keyframes loading-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* A question before a step that cannot be taken back (the shared <dialog>). */
+  .confirm-dialog {
+    inset: 0;
+    margin: auto;
+    inline-size: min(26rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    overflow-y: auto;
+    padding: 1.5rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .confirm-dialog::backdrop {
+    background: rgb(0 0 0 / 0.35);
+  }
+  .confirm-dialog h2 {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.35;
+  }
+  .confirm-dialog h2 + div {
+    margin-block-start: 0.5rem;
+    color: var(--muted);
+  }
+  .confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-block-start: 1.5rem;
+  }
+  @media (max-width: 29.99rem) {
+    .confirm-actions .button {
+      flex: 1 1 100%;
+    }
+  }
+  .button-danger {
+    border-color: var(--danger);
+    background: var(--paper);
+    color: var(--danger);
+  }
+}
