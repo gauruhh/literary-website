@@ -47,8 +47,8 @@ stay unapplied; analytics stays inactive. Fabricated works, keys and addresses o
 | The administrator removed **that one reader's** access | The ordinary key form, without the message |
 
 In the second case the database deletes the reader's record (migration 14), so nothing is left to
-recognise them by. Changing this needs a small migration, which was not authorised. **Owner's
-decision, question 1.**
+recognise them by. Changing this needs a small migration, which was not authorised. **The owner
+keeps this for V1 (section 10).**
 
 ## 3. Security
 
@@ -123,7 +123,7 @@ and grey covers in them are fabricated.
 - **OI-S8 (new, older than this milestone):** without JavaScript the account pages, key form included,
   show nothing, because their content is put in place by a script. Public reading is not affected.
   Suggested for P7-7 A.
-- **The header's language switch** drops the return address on the sign-in and registration pages, as
+- **The header's language switch (OI-S9)** drops the return address on the sign-in and registration pages, as
   it did before. Correcting it there would add script to every page. After signing in, the
   reader's saved language applies anyway.
 - A password reset still ends on the account page, as before (P7-7 A, AUTH-06).
@@ -132,7 +132,7 @@ and grey covers in them are fabricated.
 ## 8. Still open
 
 Firefox findings 7, 11 and 12; OI-28, OI-S1, OI-S6, OI-S7, OI-S8; PDF-07 (blocking time) and PDF-11;
-the Nepali wording of 14 new or changed strings (`docs/i18n/ne-ui-review.md`); physical phones and
+OI-S9; the Nepali wording of 13 new or changed strings (`docs/i18n/ne-ui-review.md`); physical phones and
 screen readers; hosted registration, reset, protected reading and revocation; production email; every
 release gate.
 
@@ -140,10 +140,29 @@ release gate.
 
 Not done yet.
 
-## 10. Questions for the owner
+## 10. Owner's decisions after the local review (2026-12-25)
 
-1. **Ended access for one removed reader** (section 2). Recommended: keep it as it is for V1; or approve a
-   small migration that marks the record as ended instead of deleting it. It would be prepared,
-   reviewed and applied by you like the others.
-2. **Nepali wording** of the ended-access sentence, provisional:
-   "तपाईंको अघिल्लो पहुँच सकिएको छ। पढ्न जारी राख्न हालको कुञ्जी हाल्नुहोस्।"
+1. **One removed reader** (section 2): keeps the ordinary key form in V1. A documented limitation; no
+   migration.
+2. **Nepali wording approved** and in place: "तपाईंको अघिल्लो पहुँच समाप्त भएको छ। पढ्न जारी राख्न हालको पहुँच कुञ्जी
+   प्रविष्ट गर्नुहोस्।" The other 13 strings stay on the wording-review list.
+3. **Language switch:** recorded as OI-S9 and investigated (section 11); not built.
+4. **OI-S8** goes into P7-7 A for investigation.
+5. The scheduled push goes ahead only after a successful Backup and a storage check.
+
+After the wording change, the affected checks were run again: 821 unit tests, types, lint and format
+pass, and 7 of 7 new browser tests pass in each of Chromium, WebKit and Firefox (local stand-in).
+
+## 11. Language switch: a way without added script (OI-S9, proposal only)
+
+**Cause:** the header's language links lead to the same page without what follows the `?`.
+
+| Option | Added script | Remarks |
+|---|---|---|
+| **A. The server reads the page the reader came from (recommended)** | None | When the sign-in or registration page has no return address, it looks at the previous page's address, which the browser already sends to this site. If that was the same page in the other language, its return address is checked by the existing rule and kept |
+| B. A small helper on those two pages | Those two pages only | Depends on the shared header's structure |
+| C. Change the shared language switch | Every page | Not acceptable |
+
+Checked locally: Chromium, WebKit and Firefox all send the previous address in full when the
+language link is pressed. A browser that hides it would behave as today. Option A needs the same
+hostile-address tests. Suggested place: P7-7 A, with your approval.

@@ -417,7 +417,7 @@
 | 307 | `Protected.newHere` | New here? | नयाँ हुनुहुन्छ? |  |
 | 308 | `Protected.showKey` | Show the key | कुञ्जी देखाउनुहोस् |  |
 | 309 | `Protected.hideKey` | Hide the key | कुञ्जी लुकाउनुहोस् |  |
-| 310 | `Protected.accessEnded` | Your previous access has ended. Enter the current access key to continue reading. | तपाईंको अघिल्लो पहुँच सकिएको छ। पढ्न जारी राख्न हालको कुञ्जी हाल्नुहोस्। |  |
+| 310 | `Protected.accessEnded` | Your previous access has ended. Enter the current access key to continue reading. | तपाईंको अघिल्लो पहुँच समाप्त भएको छ। पढ्न जारी राख्न हालको पहुँच कुञ्जी प्रविष्ट गर्नुहोस्। |  |
 | 311 | `Protected.unlocked` | The key was accepted. Your account now has access to this work. | कुञ्जी मिल्यो। अब तपाईंको खाताबाट यो रचना पढ्न सकिन्छ। |  |
 
 ## Search
