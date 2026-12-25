@@ -3,7 +3,9 @@ import {
   expect,
   test,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import {
@@ -77,7 +79,7 @@ function insertManga(item: typeof manga, access: "public" | "protected", chapter
 
 test.beforeAll(() => {
   insertManga(manga, "public", Object.keys(CHAPTERS) as Chapter[]);
-  insertManga(locked, "protected", ["normal", "html"]);
+  insertManga(locked, "protected", ["normal", "html", "pdf"]);
 });
 test.afterAll(() => {
   if (locked.id) sql(`delete from private.work_access_grants where work_id = ${quote(locked.id)}`);
@@ -556,6 +558,33 @@ test("PDF pages: there while zooming, the next one ready, only the near ones dra
   await context.close();
 });
 
+/**
+ * A finger's swipe through the browser's own touch input, on the page itself: a private page has
+ * wider margins than a public one, and the arrows stand beside the page.
+ */
+async function swipe(
+  context: BrowserContext,
+  page: Page,
+  area: Locator,
+  towards: "left" | "right",
+) {
+  const box = (await area.boundingBox())!;
+  const y = Math.min(box.y + box.height / 2, page.viewportSize()!.height - 60);
+  const [from, to] = towards === "left" ? [0.9, 0.1] : [0.1, 0.9];
+  const x = (part: number) => box.x + box.width * part;
+  const touch = await context.newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: at === undefined ? [] : [{ x: at, y }],
+    });
+  await send("touchStart", x(from));
+  for (let step = 1; step <= 10; step += 1)
+    await send("touchMove", x(from + ((to - from) * step) / 10));
+  await send("touchEnd");
+  await touch.detach();
+}
+
 test("a protected manga opens the same way, under the private page's script policy", async ({
   browser,
 }) => {
@@ -595,30 +624,26 @@ test("a protected manga opens the same way, under the private page's script poli
     expect(refused).toEqual([]);
   }
 
-  // One page at a time: a finger's swipe turns the page here too. (The browser takes the gesture
-  // for itself where the touch rule is missing; a mouse, as in the other tests, never shows that.)
+  // One page at a time: a finger's swipe turns the page here too, in a manga and in a PDF. (The
+  // browser takes the gesture for itself where the touch rule is missing; a mouse, as in the
+  // other tests, never shows that.)
   await open(`${path}/normal`);
   await reader(page).getByTestId("reader-options-toggle").click();
   await reader(page).locator('select[id$="-layout"]').selectOption("single");
   await expect(reader(page)).toHaveAttribute("data-mode", "single");
-  await open(`${path}/normal`);
-  await expect(reader(page)).toHaveAttribute("data-mode", "single");
-  const area = reader(page).getByTestId("reader-viewport");
-  await expect(area).toHaveCSS("touch-action", "pan-y");
-  if (browser.browserType().name() === "chromium") {
-    await expect(reader(page).getByTestId("page-counter")).toHaveText(/ 1 | १ /);
-    const box = (await area.boundingBox())!;
-    const y = Math.min(box.y + box.height / 2, PHONE.height - 60);
-    const touch = await context.newCDPSession(page);
-    const at = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
-      touch.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y }] : [] });
-    // On the page itself: the private page's margins are wider, and the arrows are beside it.
-    const from = box.x + box.width * 0.9;
-    await at("touchStart", from);
-    for (let step = 1; step <= 10; step += 1)
-      await at("touchMove", from - (box.width * 0.8 * step) / 10);
-    await at("touchEnd");
-    await expect(reader(page).getByTestId("page-counter")).toHaveText(/ 2 | २ /);
+  for (const chapter of ["normal", "pdf"] as const) {
+    await open(`${path}/${chapter}`);
+    await expect(reader(page)).toHaveAttribute("data-mode", "single");
+    const area = reader(page).getByTestId("reader-viewport");
+    await expect(area).toHaveCSS("touch-action", "pan-y");
+    expect(refused).toEqual([]);
+    if (browser.browserType().name() !== "chromium") continue; // the only one with touch input here
+    const counter = reader(page).getByTestId("page-counter");
+    await expect(counter).toHaveText(/ (1|१) /);
+    await swipe(context, page, area, "left");
+    await expect(counter).toHaveText(/ (2|२) /);
+    await swipe(context, page, area, "right");
+    await expect(counter).toHaveText(/ (1|१) /);
   }
 
   // Before the reader's code has arrived the page already has its size: it is held back here.
