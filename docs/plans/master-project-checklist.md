@@ -123,8 +123,8 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
 | P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 accepted 2026-12-25 (code 04f19c1, pushed 330ccee, report d182838)** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
-| P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Authorised 2026-12-25; done for the owner's acceptance** (1335c17, PR #19; required checks pass except Firefox finding 7; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
-| P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
+| P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, PR #19, not merged; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
+| P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Proposed 2026-12-25, not authorised** (`p7-6-a-manga-pdf-proposal.md`) | OD-07, OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
 | P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them** | Planned | OD-09 |
 | P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
@@ -133,7 +133,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-7 D | Works management and new-work creation | Planned | OD-11 |
 | P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | Planned | OD-11 |
 | P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | Planned | OD-11 |
-| P7-8 A | Complete visual review of every template and state | Planned | all P7 |
+| P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) | Planned | all P7 |
 | P7-8 B | Artistic acceptance (DESIGN.md "Approved") | Planned | P7-8 A |
 | Phase 8 A | Final branding and owner content (may be supplied earlier) | Waiting for owner | section 8.2 |
 | Phase 8 B | Migrations 17 and 18 (when approved), hosted verification | Planned | owner approvals, Backups |
@@ -517,8 +517,8 @@ A feature is never reported as hosted and working only because its migration and
 | OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | **Decided 2026-12-18: S2** | Browse by form kept in the no-results state; placeholders approved provisionally |
 | OD-09 | Keep the email after a failed sign-in | P7-7 A | Keep email, clear password (owner's preferred option) |
 | OD-10 | Account protected works: valid grants only, or keep ended ones marked | P7-7 B | Valid only (original design) unless the owner finds the history useful |
-| OD-08 | Manga completion on tall final pages (MANGA-03) | P7-6 A | Proposal first |
-| OD-07 | Default manga layout on desktop and phones | P7-6 A | Reference proposed one page (desktop), scroll (phones); saved choices win |
+| OD-08 | Manga completion on tall final pages (MANGA-03) | P7-6 A | Recommended: finished when the bottom of the last page has been on screen (`p7-6-a-manga-pdf-proposal.md`) |
+| OD-07 | Default manga layout on desktop and phones | P7-6 A | Recommended: one page on computers and tablets; scroll on phones for image and HTML manga, with conditions; PDFs one page; saved choices win (`p7-6-a-manga-pdf-proposal.md`) |
 | OD-14 | Long reading-page dates ("17 December 2026") | Optional | Short dates are accepted; change only if wanted |
 | OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | Before P7-7 C | Proposals shown before implementation |
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
@@ -559,6 +559,11 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 |---|---|---|---|
 | Finding 7 | Firefox (Playwright) page crash at C2 and other points; never skipped or reported as passed | OPEN | 8 D (released-Firefox manual check) |
 | Finding 11 | Firefox crash during the admin sign-in scan (2/40) | OPEN | 8 D |
+| Finding 12 | Firefox crash during the accessibility scan of a work page showing Continue reading (every time under Playwright's test runner, also on 22a2a33; never from a plain script, 48 of 48). Separate from finding 7 until a relationship is established (owner, 2026-12-25) | OPEN | 8 D |
+| VIS-01 | Long Continue reading button labels (owner's review of P7-5 F, 2026-12-25) | OPEN, minor; not now | P7-8 A |
+| VIS-02 | Phone footer link distribution (same review) | OPEN, minor; not now | P7-8 A |
+| VIS-03 | Excessive vertical spacing where applicable (same review) | OPEN, minor; not now | P7-8 A |
+| VIS-04 | Desktop chapter sidebar readability at 100% zoom (same review) | OPEN, minor; not now | P7-8 A |
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
 | OI-S2 | Manga `ECONNRESET` on a media request (Batch B, once) | OPEN (watch) | 8 D |

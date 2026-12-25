@@ -1,7 +1,8 @@
 # Phase 7 P7-5 F: opening pages, chapter navigation and collection links
 
-**Status (2026-12-25): done for the owner's acceptance (1335c17, draft PR #19).** Every required
-check passes except Firefox, which shows only page crashes (finding 7; section 8). The first CI run
+**Status (2026-12-25): accepted by the owner within its implemented and verified scope (1335c17,
+draft PR #19, not merged; section 9).** Every required check passes except Firefox, which shows only
+page crashes (findings 7 and 12; section 8). The first CI run
 showed two test faults of mine and no fault in the site (section 6); one approved, test-only push
 corrected them (section 7). Branch
 `design/p7-5-f-reading-navigation`, from `develop` 22a2a33. Fabricated placeholder works only.
@@ -223,3 +224,28 @@ a scan); that both have one cause is likely, not proven. The steps are kept with
 **Still open:** Firefox findings 7 and 11, OI-28, OI-S1, OI-S2, device and screen-reader checks,
 hosted verification, AUTH-01 and AUTH-03 (start of P7-6 B), and every release gate. Migrations 17
 and 18 are not applied. PR #19 is not merged; P7-6 has not begun.
+
+## 9. Backup after the integration, and acceptance (2026-12-25)
+
+**The first scheduled Backup after the integration succeeded:** run 51694443719, 2026-12-25 00:31
+UTC, on `develop` 22a2a33.
+
+- **Complete:** roles, schema, data and the 4 storage policies: 4 files, sealed. The script stops if
+  the schema, data or policies are empty. Kept until 2027-01-24.
+- **Intact:** the encrypted file was downloaded; its size (176,223 bytes) and SHA-256 (`6f491504…d862`)
+  equal the run's record, and it is encrypted, not readable.
+- **Restorable procedure:** the restore test passed on 22a2a33 with the same scripts. The backup key
+  setting has not changed since 2026-12-03, before the hosted restore rehearsal of 2026-12-13.
+- **Not checked:** this particular file was not opened or restored; only the owner's private key can.
+- **Original media** are backed up weekly, not nightly. The latest (run 50697019302, 2026-12-20) holds
+  all 51 files, verified; no media has been added since 2026-12-14. The next is due on 2026-12-27 (UTC).
+
+**Accepted by the owner 2026-12-25,** subject to that Backup, within the implemented and verified
+scope; the visual direction is approved. For P7-8, not now: long Continue reading labels, the phone
+footer's link distribution, excessive vertical spacing, and the chapter sidebar's readability at 100%
+zoom (checklist VIS-01 to VIS-04).
+
+**Firefox:** the crash on a work page showing Continue reading is now tracked separately as
+**finding 12**. Where sections 7 and 8 treat it as finding 7, read finding 12: a relationship is not
+established. Findings 7, 11 and 12, the two Firefox accessibility scans that could not finish, and
+every release gate stay open.

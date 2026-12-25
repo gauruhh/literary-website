@@ -206,7 +206,8 @@ remain open and are release gates.
      step (language change). The new accessibility test crashed on a work page showing Continue
      reading, at both widths. On the laptop that scan crashes under Playwright's test runner in 8 of
      8 runs on 22a2a33 and 8 of 8 on P7-5 F; from a plain script it never did (48 of 48, no
-     finding). One common cause is likely, not proven. Reproducer kept with the evidence.
+     finding). A relationship is not established: tracked separately as **finding 12** (below), at
+     the owner's request. Reproducer kept with the evidence.
    - **Next:** further investigation is deferred to Phase 8, with the released-Firefox manual
      check. Firefox CI stays enabled; its failures are reported as they are.
 
@@ -235,6 +236,18 @@ remain open and are release gates.
     - **Evidence:** the job log only; no trace was kept (the retry passed), no browser output.
     - **Status:** cause not established; it is not classed as resolved because a retry
       passed. The diagnosis is in the P7-5 Batch A correction report.
+
+12. **Firefox crash in the scan of a work page showing Continue reading (new 2026-12-25, open,
+    Phase 8).** Separate from finding 7 until a relationship is established (owner, 2026-12-25).
+    - **Seen:** Admin auth 51682715439 on 1335c17, `e2e-auth/reading-navigation.spec.ts`, the "a
+      returning reader" state at 1440 and 390 px: "Page crashed" during axe's analysis.
+    - **Reproduced on the laptop** under Playwright's test runner: 8 of 8 on `develop` 22a2a33 and
+      8 of 8 on P7-5 F, so P7-5 F did not cause it. From a plain script the same page never crashed
+      (48 of 48, no accessibility finding).
+    - **Consequence:** these two states have no Firefox accessibility result. They pass in Chromium
+      and WebKit, and Continue reading itself works in Firefox.
+    - **Status:** cause not established; never skipped or reported as passed. The reproducer is kept
+      with the P7-5 F evidence (`firefox-finding-7-reproducer/`, named before this split).
 
 ## 3. Open items (not passed)
 
