@@ -32,7 +32,8 @@ const reader = {
   name: "Placeholder reader (fabricated)",
 };
 
-const message = (page: Page) => page.getByTestId("account-message");
+// The page left behind stays in the document, hidden, with its own message.
+const message = (page: Page) => page.getByTestId("account-message").filter({ visible: true });
 
 async function fillSignIn(page: Page, locale: "ne" | "en", email: string, password: string) {
   await page.goto(`/${locale}/account/sign-in`);
