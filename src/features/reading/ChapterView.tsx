@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
@@ -21,6 +22,7 @@ import { inLanguage, schemaType } from "@/lib/seo/metadata";
 import { textLang, WorkText } from "@/features/reading/WorkText";
 import type { ReaderLabels } from "@/features/manga/reader/MangaReader";
 import { LazyReader } from "@/features/manga/reader/LazyReader";
+import { isPdfPage } from "@/lib/manga/model";
 import { mangaFontVariables } from "@/styles/manga-fonts";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
@@ -128,6 +130,13 @@ export async function ChapterView({
             pages={manga.pages}
             styleId={manga.style ?? null}
             storageKey={`manga:${work.id}:${chapter.slug}`}
+            settingsKey={`manga-settings:${work.id}`}
+            // OD-07 (owner, 2026-12-25): phones scroll image and HTML manga; a PDF opens one page
+            // at a time on every device.
+            phoneScroll={!manga.pages.some(isPdfPage)}
+            early={{
+              nonce: perRequest ? ((await headers()).get("x-nonce") ?? undefined) : undefined,
+            }}
             defaultDir={work.readingDirection}
             fontClass={mangaFontVariables}
             labels={readerLabels}

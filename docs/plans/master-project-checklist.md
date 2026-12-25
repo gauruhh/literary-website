@@ -77,8 +77,9 @@ private material), the code and the tests.
     Work 164,076 B, chapter 164,057 B, listing 161,693 B: all below E2. Report sections 4 to 4b.
 - **Integrated 2026-12-25:** Phase 7 up to P7-5 E is in `develop` as one squash commit (22a2a33,
   files identical to 330ccee). PRs #14 to #18 are closed and every branch is kept; public history
-  was not rewritten. **P7-5 F** (2026-12-25) is built on `design/p7-5-f-reading-navigation`, a
-  draft PR into `develop`, and waits for the owner's review.
+  was not rewritten. **P7-5 F** was accepted and integrated the same day: one squash commit
+  (edd1aaf, PR #19, files identical to 97f1efd); its branch is kept. **P7-6 A** (authorised
+  2026-12-25) is built on `design/p7-6-a-manga-pdf` and waits for the owner's review.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -123,9 +124,9 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
 | P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 accepted 2026-12-25 (code 04f19c1, pushed 330ccee, report d182838)** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
-| P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, PR #19, not merged; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
-| P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Proposed 2026-12-25, not authorised** (`p7-6-a-manga-pdf-proposal.md`) | OD-07, OD-08 |
-| P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
+| P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, integrated as edd1aaf through PR #19; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
+| P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Built, for the owner's review (8c41204, draft PR #20); one test-only correction (03f0b2d) waits for approval to push** (`2026-12-25-phase-7-p7-6-a-report.md`) | — |
+| P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | **Planned; proposal ready 2026-12-25, not authorised** (`p7-6-b-protected-access-proposal.md`) | — |
 | P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them** | Planned | OD-09 |
 | P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
 | Reader checkpoint | Integrated reader-facing review before Author Studio | Planned | P7-5 E to P7-7 B |
@@ -279,17 +280,22 @@ are resolved.
 | MANGA-LANDING-07 | Chapter counts, completion | PARTIAL | Count shown; completion label waits for MIG-18 (ACTIVATION PENDING, CAT-01) | Count accepted; completion through CAT-01 | 8 B | P3 | — |
 | MANGA-LANDING-08 | Quieter intermediate-chapter footer | VERIFICATION ONLY (built 2026-12-25, owner review) | Mark, tagline, copyright and Back to top only, between chapters (owner, 2026-12-25); the last chapter keeps the full footer | Reference says no large footer in intermediate manga chapters; propose | P7-5 F | P3 | — |
 | MANGA-01 | Physical-device check | VERIFICATION ONLY | Emulation only | iPhone and Android, tall pages, full screen, pinch | 8 D | P2 | — |
-| MANGA-02 | Default layout on desktop and phones | OWNER DECISION | One page everywhere (saved choice wins) | OD-07; not the reading direction (LTR, settled) | P7-6 A | P3 | Yes |
-| MANGA-03 | Completion on unusually tall final pages (concern D) | OWNER DECISION | Rule unchanged (owner, 2026-12-18) | Proposal first: page fits → shown counts; taller → bottom visible; leaving halfway stays unfinished; spreads and scroll reviewed; links, Continue, refresh, settings kept; analytics effect stated | P7-6 A | P2 | Yes |
+| MANGA-02 | Default layout on desktop and phones | VERIFICATION ONLY (built 2026-12-25, owner review) | `settings.ts`, `LayoutScript.tsx`; a chosen layout or theme follows the reader through the manga | OD-07 approved: phones scroll image and HTML manga; everything else one page; a choice always wins | P7-6 A | P3 | — |
+| MANGA-03 | Completion on unusually tall final pages (concern D) | VERIFICATION ONLY (built 2026-12-25, owner review) | OD-08 approved: finished when the bottom of the last page has been on screen, every layout (`manga-layouts.spec.ts`) | Proposal first: page fits → shown counts; taller → bottom visible; leaving halfway stays unfinished; spreads and scroll reviewed; links, Continue, refresh, settings kept; analytics effect stated | P7-6 A | P2 | — |
 | MANGA-04 | Regression coverage: full-screen races, history, position | ACCEPTED | `e2e-auth/manga-reader.spec.ts` | Keep running | — | — | — |
+| MANGA-06 | Page number while scrolling, with the way to the controls | VERIFICATION ONLY (built 2026-12-25, owner review) | `reader-position`: shown while the pages move and 2 s after | Discreet, artwork free while reading, keyboard and screen reader | P7-6 A | P2 | — |
+| MANGA-07 | The place in the scroll layout: fast scrolling, reopening, late pages, turning the phone, next chapter at its top | VERIFICATION ONLY (built 2026-12-25, owner review) | `scroll-layout.ts`; five reproduced faults corrected | No jump, no lost place, no stopped reader | P7-6 A | P1 | — |
+| MANGA-08 | Protected manga and PDFs: a finger's swipe did not turn the page, and the page was too wide until the reader started (the private page's policy refuses style attributes). Older than P7-6 A, found by its new test | VERIFICATION ONLY (corrected 00d4ccc, pushed 8c41204) | Policy unchanged; nothing refused and the touch rule active on the private page in CI (three browsers); the swipe itself proven locally | The swipe on the private page in CI, with the test correction 03f0b2d (needs approval to push) | P7-6 A | P1 | Yes (push) |
 | MANGA-05 | J/j letters and grey band | Excluded (owner) | — | Never investigated or changed unless the owner asks | — | — | — |
 | PDF-00 | Lazy pdf.js, page first, compact cover (≤ 12rem tall), fit, zoom, full screen, download only when allowed | ACCEPTED | Batch C | Preserve | — | — | — |
 | PDF-01/02 | Hosted protected PDF; revocation and key change | VERIFICATION ONLY | Local stack only | Hosted check with a fabricated PDF (OI-40) | 8 B | P1 | — |
 | PDF-03/04 | Range requests; private caching | ACCEPTED locally | `media.spec.ts` | Hosted re-check | 8 B | P2 | — |
 | PDF-05 | Physical devices | VERIFICATION ONLY | — | With MANGA-01 | 8 D | P2 | — |
 | PDF-06 | Artwork proportions and colour | VERIFICATION ONLY | Placeholder PDFs | Owner's real PDF in 8 F | 8 F | P2 | Yes |
-| PDF-07 | Blocking time (concern F; 205 ms last, 148–307 ms range; 200 ms reported target) | INVESTIGATION | Reported only | Investigate cause in Phase 8 D; target not raised | 8 D | P3 | — |
-| PDF-08 | Tall-cover test adequacy | PARTIAL | Test checks the cap (192 px), `object-fit` and the real cover's proportion; not an extreme cover image | Add a fabricated 1:4 cover upload in P7-6 A (test only) | P7-6 A | P3 | — |
+| PDF-07 | Blocking time (concern F; 132–307 ms range in CI; 200 ms reported target) | PARTIAL | Cause found 2026-12-25: the framework's start, pdf.js's own start, and validation code the reader never used (now removed, 28 KB less) | About 12% less on the laptop; CI after: 170 and 270 ms; target not raised and not yet met in every run | 8 D | P3 | — |
+| PDF-08 | Tall-cover test adequacy | VERIFICATION ONLY (built 2026-12-25, owner review) | A fabricated 1:4 cover in `media.spec.ts`: whole, at most 192 px tall, the reader still on the first screen | Keep running | P7-6 A | P3 | — |
+| PDF-10 | Drawing: page kept while zooming, next page ready, only near pages in scroll, bounded size | VERIFICATION ONLY (built 2026-12-25, owner review) | `pdf-render.ts`, `pdf-size.ts` | The iPhone blank page at high zoom could not be reproduced here: real iPhone in 8 D | P7-6 A | P2 | — |
+| PDF-11 | A very fast fling through a long PDF can show an undrawn page for a moment (WebKit 15 of 150 steps, Chromium 0) | VERIFICATION ONLY (known limitation) | P7-6 A report 6a | Check on real phones | 8 D | P3 | — |
 | PDF-09 | pdf.js outside first-load bundles | ACCEPTED | `scripts/check-media-trace.mjs` | Preserve | — | — | — |
 
 ### 3.7 Phone navigation and menu (owner's first mockup)
@@ -517,8 +523,8 @@ A feature is never reported as hosted and working only because its migration and
 | OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | **Decided 2026-12-18: S2** | Browse by form kept in the no-results state; placeholders approved provisionally |
 | OD-09 | Keep the email after a failed sign-in | P7-7 A | Keep email, clear password (owner's preferred option) |
 | OD-10 | Account protected works: valid grants only, or keep ended ones marked | P7-7 B | Valid only (original design) unless the owner finds the history useful |
-| OD-08 | Manga completion on tall final pages (MANGA-03) | P7-6 A | Recommended: finished when the bottom of the last page has been on screen (`p7-6-a-manga-pdf-proposal.md`) |
-| OD-07 | Default manga layout on desktop and phones | P7-6 A | Recommended: one page on computers and tablets; scroll on phones for image and HTML manga, with conditions; PDFs one page; saved choices win (`p7-6-a-manga-pdf-proposal.md`) |
+| OD-08 | Manga completion on tall final pages (MANGA-03) | **Decided 2026-12-25** | Finished when the bottom of the last page has genuinely been on screen; separate from the author's completion status |
+| OD-07 | Default manga layout on desktop and phones | **Decided 2026-12-25** | One page on computers and tablets; scroll on phones for image and HTML manga; PDFs one page; saved choices win |
 | OD-14 | Long reading-page dates ("17 December 2026") | Optional | Short dates are accepted; change only if wanted |
 | OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | Before P7-7 C | Proposals shown before implementation |
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
@@ -566,11 +572,13 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | VIS-04 | Desktop chapter sidebar readability at 100% zoom (same review) | OPEN, minor; not now | P7-8 A |
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
-| OI-S2 | Manga `ECONNRESET` on a media request (Batch B, once) | OPEN (watch) | 8 D |
+| OI-S2 | Manga `ECONNRESET` on a media request (Batch B; again in Admin auth 51704296990 on 97f1efd, a documentation-only commit, idle 5,414 ms; the rerun passed). Test fault: a pooled connection closed by the server while idle | Test-only correction in P7-6 A (own connection for each check); passed in all four runs since; proposed closed with the P7-6 A acceptance | P7-6 A |
 | OI-S4 | Phone WebKit menu test needed its retry once (CI 51617283952): it measured the button while the header slid in, so the tap could miss (E3 report 4b) | CLOSED 2026-12-25 (CI 51682715508 on 1335c17: every phone menu test passes without a retry, without JavaScript and during the slide). The first correction hung in Firefox without JavaScript; replaced (P7-5 F report, sections 6 to 8) | P7-5 F |
 | OI-S5 | The new protected-work test (`reading-navigation.spec.ts`) expects an English address after sign-in, but sign-in opens the reader's saved language (Nepali for the test reader). It stops the rest of that test and the 14-state accessibility test after it, in every browser | CLOSED 2026-12-25 (Admin auth 51682715439 on 1335c17: passes in Chromium, WebKit and Firefox; test fault, corrected and made stricter; P7-5 F report, sections 7 and 8) | P7-5 F |
+| OI-S6 | WebKit on the Windows laptop, under the test runner only: choosing a chapter in the manga chapter list sometimes hangs (develop edd1aaf 5 of 16, P7-6 A 4 of 16; plain script 0 of 24 on each; CI passes) | OPEN (watch) | 8 D |
+| OI-S7 | Test reports crowd out the nightly Backup: 388 MB on 2026-12-25, refused above 400 MB. Retention strategy approved and built 2026-12-25 (runbook, section 3; P7-6 A report 6b) | VERIFICATION ONLY (watch the next Backups) | P7-6 A / 8 A |
 | OI-S3 | Design review: axe `scrollable-region-focusable` on the manga chapter reader (1 of 4 variants, en light, run 50229736274; clean in Batch C). Likely a check-timing race: axe runs straight after the window returns from 3440 to 1440 px, before the reader re-measures; the reader's code and CSS were unchanged in E1 (E1 report, section 5). Root cause not established. **Settled 2026-12-18 (E1 report section 10.2):** reproduced; for two frames after the return to 1440 px the pages are still sized for 3440 px, and axe run at once reports exactly this row (12 of 12), after settling never (0 of 12); 375 + 135 coverage checks clean; the reader is correct. Test-only fix 2675ce6 (settle before axe; a reader resize regression check) | **CLOSED** (design review 50282025516 on 8c6a405 clean in all four manga chapter variants) | — |
-| OI-37 / PDF-07 | TBT; PDF work 148–307 ms (reported target 200 ms) | INVESTIGATION | 8 D |
+| OI-37 / PDF-07 | TBT; PDF work 132–307 ms (reported target 200 ms); part of the cause removed in P7-6 A | PARTIAL | 8 D |
 | OI-39 / OI-41 | Devanagari font swap and Latin subset (230 KB allowance on Nepali work pages) | OPEN | 8 D |
 | OI-02 | 120 KB JS objective (V1 limit 160 KB) | DEFERRED | after V1 |
 | OI-42 | Work pages `no-store` for everyone; page-level caching design | OPEN | 8 E (never weakening protected access, revocation or privacy) |
@@ -778,9 +786,9 @@ the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and
 | 15–16 | Chapter, intermediate chapter | Number, title, text, previous / all chapters / next, resume, navigation-only endings | — | — | Sidebar, phone list, time, many chapters (CHAPTER-01 to 05, 07): owner review | — |
 | 17 | Final chapter of a complete work | D5 ending code | — | — | MIG-18 activation | — |
 | 18 | Ongoing / not-set chaptered work | Engagement on the work page (today's behaviour) | — | — | Labels after MIG-18 | — |
-| 19 | Manga landing | Description, parts, chapter addresses | Chapter pictures (deferred, needs a migration) | — | Layout, cards, Start/Continue, compact chapter footer (MANGA-LANDING-01 to 06, 08): owner review; completion label (MIG-18) | Default layout (OD-07) |
-| 20–22 | Image, HTML, PDF manga chapters | Batch C reader (MANGA-00) | — | — | Physical devices (MANGA-01) | Tall final page rule (OD-08) |
-| 23 | Standalone PDF | Batch C reader (PDF-00) | — | — | Hosted protected PDF, ranges, caching (PDF-01–04); devices (PDF-05); real artwork (PDF-06); blocking time (PDF-07); tall-cover test (PDF-08) | — |
+| 19 | Manga landing | Description, parts, chapter addresses | Chapter pictures (deferred, needs a migration) | — | Layout, cards, Start/Continue, compact chapter footer (MANGA-LANDING-01 to 06, 08): owner review; completion label (MIG-18) | — |
+| 20–22 | Image, HTML, PDF manga chapters | Batch C reader (MANGA-00) | — | — | P7-6 A (MANGA-02, 03, 06, 07; PDF-10): owner review; physical devices (MANGA-01) | — |
+| 23 | Standalone PDF | Batch C reader (PDF-00) | — | — | Hosted protected PDF, ranges, caching (PDF-01–04); devices (PDF-05); real artwork (PDF-06); blocking time (PDF-07); drawing and tall cover (PDF-08, PDF-10): owner review | — |
 | 24 | Translation-linked works | FR-19 | — | — | — | — |
 | 25–29 | Locked work, key form, unlocked, protected chapter, protected manga/PDF | Security flow (PROT-00, PROT-02) | Return to the work after registration (AUTH-01); key show/hide (PROT-01) | All access states (PROT-01) | Hosted positive path, revocation, key change (PROT-03) | — |
 | 30 | Search, initial | Six newest per kind, Collections all, filter row, rounded field, conditional See all, introduction (S2) (E3) | — | — | — | — |

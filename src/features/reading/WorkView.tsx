@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
@@ -226,6 +227,10 @@ export async function WorkView({
             }))}
             styleId={null}
             storageKey={`pdf:${work.id}`}
+            settingsKey={`pdf-settings:${work.id}`}
+            early={{
+              nonce: perRequest ? ((await headers()).get("x-nonce") ?? undefined) : undefined,
+            }}
             defaultDir="ltr"
             fontClass=""
             labels={pdfLabels}

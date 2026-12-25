@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionButton } from "@/features/publishing/forms";
 import { publishChapter } from "@/features/publishing/actions";
+import { isPdfPage } from "@/lib/manga/model";
 import { mangaFontVariables } from "@/styles/manga-fonts";
 import { MangaReader, type ReaderLabels } from "./reader/MangaReader";
 import { getMangaDraft } from "./queries";
@@ -111,6 +112,8 @@ export async function MangaPreview({
         pages={doc.pages}
         styleId={doc.style ?? null}
         storageKey={`manga-preview:${workId}:${sectionId}`}
+        settingsKey={`manga-preview-settings:${workId}`}
+        phoneScroll={!doc.pages.some(isPdfPage)}
         defaultDir={readingDirection}
         fontClass={mangaFontVariables}
         labels={ADMIN_READER_LABELS}

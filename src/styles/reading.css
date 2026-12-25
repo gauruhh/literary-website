@@ -802,11 +802,42 @@
     }
   }
 
+  /* The page counter, the side arrows and the pages (PageFrame). The arrows have their own
+     columns, so they never cover artwork; without them (the scroll layout) the pages take the
+     whole width. */
+  .reader-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .reader-frame[data-arrows] {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  }
+  .reader-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @media (min-width: 40rem) {
+    .reader-frame {
+      gap: 0.75rem;
+    }
+    .reader-frame[data-arrows] {
+      grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+    }
+  }
+
   /* The pages: only they scroll sideways (a zoomed page), so the arrows beside them stay in
      view. A page smaller than the area is centred; a larger one can be scrolled to every edge. */
   .reader-scroller {
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    /* A sideways swipe is the reader's; a zoomed page is moved by it instead. In the style sheet,
+       because a protected page's policy refuses style attributes. */
+    touch-action: pan-y;
+    &[data-zoomed] {
+      touch-action: pan-x pan-y;
+    }
   }
   .reader-stage {
     display: flex;
@@ -825,10 +856,19 @@
     flex-direction: column;
     align-items: center;
     gap: 1rem;
+    /* The reader keeps the page being read in place itself, the same in every browser. */
+    overflow-anchor: none;
   }
   .reader-page {
     flex: none;
+    scroll-margin-block-start: 1rem;
     max-width: none;
+  }
+  /* A PDF page's shape before it has been read: portrait (PORTRAIT in pdf-size.ts). */
+  .reader-pdf-page {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 0.7071;
   }
   /* The backup for full screen: the reader fills the browser window. */
   .reader-window {
@@ -853,6 +893,103 @@
   .reader-turn-title {
     display: block;
     font-weight: 600;
+  }
+  .manga-reader:has(> .reader-toolbar[data-docked]) .reader-page {
+    scroll-margin-block-start: 4.5rem; /* clear of the controls over the top of the screen */
+  }
+  .reader-page[data-waiting] {
+    visibility: hidden;
+  }
+  /* The bottom of the pages, for the reader's "finished" check: a line over their last pixel, as
+     wide as the screen shows of them, whatever the zoom. */
+  .reader-end {
+    position: sticky;
+    inset-inline-start: 0;
+    height: 1px;
+    margin-block-start: -1px;
+    pointer-events: none;
+  }
+  /* The scroll layout's page number: in the corner while the pages move (data-visible) and for a
+     moment after, so the artwork is free while it is read. Always there for the keyboard and
+     screen readers. It opens the controls where the reader is. */
+  .reader-position {
+    position: sticky;
+    inset-block-end: 0.75rem;
+    z-index: 101; /* above imported pages (their z-index is at most 100) */
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    height: 0;
+    pointer-events: none;
+  }
+  .reader-position > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--parchment);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .reader-position > button:is([data-visible], [data-docked], :focus-visible, :hover) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reader-position > button {
+      transition: none;
+    }
+  }
+  /* The controls brought to where the reader is: over the top of the screen, and the settings
+     below them, so the pages do not move. */
+  .reader-toolbar[data-docked] {
+    position: sticky;
+    inset-block-start: 0.5rem;
+    z-index: 102;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 0.5rem var(--paper),
+      0 0 0 calc(0.5rem + 1px) var(--parchment);
+  }
+  @media (max-width: 47.99rem) {
+    .reader-toolbar[data-docked] .reader-options {
+      position: absolute;
+      inset-inline: -0.5rem;
+      inset-block-start: calc(100% + 0.5rem); /* clear of the focus ring above */
+      padding: 0.75rem 0.5rem;
+      border-block-end: 1px solid var(--parchment);
+      background: var(--paper);
+    }
+  }
+  /* Before the reader starts (the server's page), when the chapter will open in the scroll layout
+     (LayoutScript): the first page already stands where and as wide as it will, and what follows
+     the pages is below the screen. Nothing moves when the reader starts. */
+  html[data-reader-layout="vertical"] .manga-reader:not([data-ready]) {
+    & .reader-arrow,
+    & .reader-turns {
+      display: none;
+    }
+    & .reader-frame {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .reader-stage {
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    & .reader-page {
+      width: 100% !important; /* over the server's inline width for the one-page layout */
+    }
+    &[data-many] .reader-stage::after {
+      content: "";
+      height: 100vh;
+    }
   }
 
   /* A PDF work's cover: a thumbnail, so the reader starts high on the page. */

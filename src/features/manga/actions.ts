@@ -7,15 +7,13 @@ import { mangaImportLimits as L, processingLimits } from "@/config/media";
 import { readPublicEnv } from "@/lib/env";
 import {
   DATA_IMAGE,
-  PAGE_RULES,
-  mangaDocSchema,
   pageFileProblems,
-  reportItemSchema,
   styleFileProblems,
   type MangaChild,
   type MangaDoc,
   type PageFile,
 } from "@/lib/manga/model";
+import { PAGE_RULES, mangaDocSchema, reportItemSchema } from "@/lib/manga/schema";
 import { checkImage } from "@/lib/media/image";
 import { Limiter } from "@/lib/media/limiter";
 import { detectMarkup } from "@/lib/media/markup";

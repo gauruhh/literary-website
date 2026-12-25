@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { mangaImportLimits as L } from "@/config/media";
-import { docMedia, mangaDocSchema, type MangaDoc, type MangaPageEntry } from "@/lib/manga/model";
+import { docMedia, type MangaDoc, type MangaPageEntry } from "@/lib/manga/model";
+import { mangaDocSchema } from "@/lib/manga/schema";
 import { SESSION_ENDED, adminSession, type Supabase } from "@/features/media/server";
 
 /*

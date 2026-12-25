@@ -1,13 +1,13 @@
 import "server-only";
 import {
   isTreePage,
-  mangaDocSchema,
   pageFileProblems,
   styleFileProblems,
   type MangaDoc,
   type PageFile,
   type StyleFile,
 } from "@/lib/manga/model";
+import { mangaDocSchema } from "@/lib/manga/schema";
 import { derivedPath, downloadObject } from "@/lib/media/storage-rest";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

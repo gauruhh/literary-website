@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ImagePageEntry, PdfPageEntry } from "@/lib/manga/model";
+import { PORTRAIT } from "./pdf-size";
+
+/** Tells the reader whether a page's picture is on the page (loaded or drawn). */
+type OnShown = (id: string, shown: boolean) => void;
 
 /*
  * Image and PDF pages of the manga reader. Both load only from /media/<id>, the
@@ -17,16 +21,26 @@ export function ImagePage({
   page,
   alt,
   shownWidth,
+  onShown,
 }: {
   page: ImagePageEntry;
   alt: string;
   /** Width on screen (CSS px) at the current zoom; null until the reader has measured. */
   shownWidth: number | null;
+  onShown: OnShown;
 }) {
+  const image = useRef<HTMLImageElement>(null);
+  // The server's HTML may have loaded the image before the reader started.
+  useEffect(() => {
+    if (image.current?.complete && image.current.naturalWidth > 0) onShown(page.id, true);
+    return () => onShown(page.id, false);
+  }, [page.id, onShown]);
   const largest = page.img[page.img.length - 1]!;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- served by our own media route
     <img
+      ref={image}
+      onLoad={() => onShown(page.id, true)}
       src={`/media/${largest.id}`}
       srcSet={page.img.map((variant) => `/media/${variant.id} ${variant.w}w`).join(", ")}
       sizes={shownWidth ? `${shownWidth}px` : "100vw"}
@@ -42,14 +56,22 @@ export function ImagePage({
   );
 }
 
-/** A PDF page, drawn on a canvas by pdf.js (loaded on demand). */
+/**
+ * A PDF page, drawn on a canvas by pdf.js (loaded on demand). With `nearby` (the scroll layout)
+ * it is drawn only while it is near the screen, and its memory is given back when it is far away;
+ * its box keeps its size throughout.
+ */
 export function PdfPage({
   page,
   label,
   loading,
   failed,
   shownWidth,
+  ratio,
+  known,
+  nearby = false,
   onSize,
+  onShown,
 }: {
   page: PdfPageEntry;
   label: string;
@@ -57,48 +79,97 @@ export function PdfPage({
   failed: string;
   /** Width on screen (CSS px) at the current zoom; null until the reader has measured. */
   shownWidth: number | null;
-  /** The page's shape (width / height), once known, so the reader can fit it. */
-  onSize?: (id: string, ratio: number) => void;
+  /** The page's shape (width / height), or the best guess until it is known. */
+  ratio: number;
+  /** Whether that shape is the page's own. */
+  known: boolean;
+  nearby?: boolean;
+  /** The page's shape, once known, so the reader can fit it. */
+  onSize: (id: string, ratio: number) => void;
+  onShown: OnShown;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [size, setSize] = useState<{ w: number; h: number } | null>(
-    page.w && page.h ? { w: page.w, h: page.h } : null,
-  );
+  const [close, setClose] = useState(false);
+  /** The canvas holds the complete page (perhaps at another zoom). */
+  const drawn = useRef(false);
   // One drawing at a time on the canvas (pdf.js refuses two); a newer size replaces an older.
   const queue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     const element = box.current;
+    if (!nearby || !element) return;
+    // Drawn from one screen away, given back beyond three, so small movements change nothing. In
+    // full screen the reader itself scrolls, and the distance is measured from it.
+    const root = element.closest<HTMLElement>("[data-expanded]");
+    const come = new IntersectionObserver(
+      (entries) => entries.some((entry) => entry.isIntersecting) && setClose(true),
+      { root, rootMargin: "100% 0px" },
+    );
+    const leave = new IntersectionObserver(
+      (entries) => entries.some((entry) => !entry.isIntersecting) && setClose(false),
+      { root, rootMargin: "300% 0px" },
+    );
+    come.observe(element);
+    leave.observe(element);
+    return () => {
+      come.disconnect();
+      leave.disconnect();
+    };
+  }, [nearby]);
+
+  const active = close || !nearby;
+  useEffect(() => {
+    const element = box.current;
     const target = canvas.current;
-    if (!element || !target) return;
-    let live = true;
+    if (!element || !target || !active) return;
     const width = shownWidth ?? element.clientWidth;
     if (!width) return;
-    queue.current = queue.current
-      .then(async () => {
-        if (!live) return;
-        const { drawPdfPage } = await import("./pdf-render");
-        const base = await drawPdfPage(page.pdf, page.n, target, width);
-        if (!live) return;
-        setSize({ w: base.w, h: base.h });
-        onSize?.(page.id, base.w / base.h);
+    const stop = new AbortController();
+    const { signal } = stop;
+    queue.current = queue.current.then(async () => {
+      if (signal.aborted) return;
+      try {
+        const { drawPdfPage, pdfPageSize } = await import("./pdf-render");
+        if (!known) {
+          // The shape first: it decides the size on screen, so the page is drawn only once.
+          const { w, h } = await pdfPageSize(page.pdf, page.n);
+          if (!signal.aborted) onSize(page.id, w / h);
+          return;
+        }
+        const keep = drawn.current;
+        await drawPdfPage(page.pdf, page.n, target, width, { keep, signal });
+        drawn.current = true;
+        if (signal.aborted) return;
         setState("ready");
-      })
-      .catch(() => {
-        if (live) setState("error");
-      });
+        onShown(page.id, true);
+      } catch {
+        if (!signal.aborted) setState("error");
+      }
+    });
+    return () => stop.abort();
+  }, [active, known, page.id, page.pdf, page.n, shownWidth, onSize, onShown]);
+
+  // Far from the screen, or gone: the drawing's memory is given back at once.
+  useEffect(() => {
+    const target = canvas.current;
+    if (!active || !target) return;
     return () => {
-      live = false;
+      drawn.current = false;
+      onShown(page.id, false);
+      setState("loading");
+      queue.current = queue.current.then(() => {
+        if (!drawn.current) target.width = target.height = 0;
+      });
     };
-  }, [page.id, page.pdf, page.n, shownWidth, onSize]);
+  }, [active, page.id, onShown]);
 
   return (
     <div
       ref={box}
-      className="relative w-full"
-      style={size ? { aspectRatio: `${size.w} / ${size.h}` } : { minHeight: "16rem" }}
+      className="reader-pdf-page"
+      style={ratio === PORTRAIT ? undefined : { aspectRatio: String(ratio) }}
       data-testid="manga-pdf-page"
       data-state={state}
     >
@@ -106,7 +177,7 @@ export function PdfPage({
       {state !== "ready" ? (
         <p
           role={state === "error" ? "alert" : undefined}
-          className="absolute inset-0 flex min-h-64 items-center justify-center text-sm opacity-70"
+          className="absolute inset-0 flex items-center justify-center text-sm opacity-70"
         >
           {state === "error" ? failed : loading}
         </p>
