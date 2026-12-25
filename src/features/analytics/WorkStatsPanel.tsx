@@ -6,14 +6,8 @@ import { formatCount } from "./report";
 export async function WorkStatsPanel({ workId }: { workId: string }) {
   const summary = await loadWorkSummary(workId);
   return (
-    <section
-      aria-labelledby="work-stats"
-      className="space-y-2 border-t border-parchment pt-4"
-      data-testid="work-stats-panel"
-    >
-      <h2 id="work-stats" className="text-xl">
-        Readership, last 30 days (estimates)
-      </h2>
+    <section aria-labelledby="work-stats" className="studio-section" data-testid="work-stats-panel">
+      <h2 id="work-stats">Readership, last 30 days (estimates)</h2>
       {summary ? (
         <p>
           {formatCount(summary.views)} views · {formatCount(summary.visitorDays)} visitor-days ·{" "}

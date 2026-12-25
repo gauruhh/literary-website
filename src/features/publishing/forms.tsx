@@ -230,11 +230,7 @@ export function WorkDescriptionForm({
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form
-      action={formAction}
-      className="space-y-2 rounded border border-parchment p-4"
-      data-testid="work-description"
-    >
+    <form action={formAction} className="studio-section" data-testid="work-description">
       <Hidden fields={{ workId }} />
       <label htmlFor={id} className="block text-sm font-medium">
         Description (optional)

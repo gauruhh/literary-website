@@ -288,10 +288,10 @@ export function MangaImporter({
       {result && result.ok ? (
         <section
           aria-labelledby={`report-${mode}`}
-          className="space-y-3 rounded border border-parchment p-4"
+          className="studio-section"
           data-testid="import-result"
         >
-          <h2 id={`report-${mode}`} className="font-semibold">
+          <h2 id={`report-${mode}`}>
             Found {result.stats.pages} page{result.stats.pages === 1 ? "" : "s"}
           </h2>
           {result.rules.length > 1 && file ? (

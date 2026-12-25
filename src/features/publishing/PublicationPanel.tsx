@@ -1,7 +1,9 @@
-import { ExportWithMedia } from "./ExportWithMedia";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { adminStyles } from "@/components/admin/styles";
+import { studioDateTime } from "@/lib/studio-dates";
 import { createChapter, moveChapter, trashChapter, trashWork, unpublishWork } from "./actions";
+import { ExportWithMedia } from "./ExportWithMedia";
 import { ActionButton, NewChapterForm } from "./forms";
 import { ReorderList } from "./ReorderList";
 import type { ChapterRow, PublicationStatus, WorkPublication } from "./queries";
@@ -11,14 +13,8 @@ import type { ChapterRow, PublicationStatus, WorkPublication } from "./queries";
 export const STATUS_LABELS: Record<PublicationStatus, string> = {
   draft: "Draft (not public)",
   published: "Published",
-  changed: "Published · the draft has changes that are not published yet",
+  changed: "Published, changes waiting",
 };
-
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 /** Public addresses of a published work, in both interface languages. */
 export function PublicLinks({ path }: { path: string }) {
@@ -34,41 +30,36 @@ export function PublicLinks({ path }: { path: string }) {
   );
 }
 
-export function PublicationPanel({
-  work,
-  notice,
+/** The status words under a work's or chapter's heading. */
+export function PublicationStatus({
+  status,
+  children,
 }: {
-  work: WorkPublication;
-  notice?: string | undefined;
+  status: PublicationStatus;
+  children?: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby="publication"
-      data-testid="publication"
-      className="space-y-3 rounded border border-parchment p-4"
-    >
-      <h2 id="publication" className="font-semibold">
-        Publication
-      </h2>
-      {notice ? (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
-      ) : null}
-      <p className="text-sm" data-testid="publication-status" data-status={work.status}>
-        {STATUS_LABELS[work.status]}
-        {work.publishedAt
-          ? ` · first published ${dateTime.format(new Date(work.publishedAt))} (UTC)`
-          : ""}
-      </p>
-      <p className="text-sm text-ink-muted">
+    <span className="studio-status" data-status={status} data-testid="publication-status">
+      {STATUS_LABELS[status]}
+      {children}
+    </span>
+  );
+}
+
+/** Everything about a work's publication except writing and publishing it (Details tab). */
+export function PublicationPanel({ work }: { work: WorkPublication }) {
+  return (
+    <section aria-labelledby="publication" data-testid="publication" className="studio-section">
+      <h2 id="publication">Publication</h2>
+      <p className="studio-note">
         Readers see only the published text. Saving the draft never changes it: preview the draft
         and publish it to update the public page.
       </p>
-      <div className="flex flex-wrap items-start gap-2">
-        <Link href={`/admin/works/${work.id}/preview`} className={adminStyles.primary}>
-          Preview and publish
-        </Link>
+      {work.publishedAt ? (
+        <p className="studio-note">First published {studioDateTime(work.publishedAt)}.</p>
+      ) : null}
+      {work.status !== "draft" ? <PublicLinks path={`/works/${work.slug}`} /> : null}
+      <div className="studio-actions">
         {work.status !== "draft" ? (
           <ActionButton
             action={unpublishWork}
@@ -89,7 +80,6 @@ export function PublicationPanel({
           confirm="Move this work to Trash? It is unpublished at once and can be restored from Trash."
         />
       </div>
-      {work.status !== "draft" ? <PublicLinks path={`/works/${work.slug}`} /> : null}
     </section>
   );
 }
@@ -97,24 +87,26 @@ export function PublicationPanel({
 export function ChaptersPanel({
   workId,
   workPublished,
+  introduction,
   chapters,
 }: {
   workId: string;
   workPublished: boolean;
+  /** The work has a text of its own before its chapters (not manga or illustrated works). */
+  introduction: boolean;
   chapters: ChapterRow[];
 }) {
   return (
     <section
-      aria-labelledby="chapters"
+      aria-labelledby="chapters-heading"
       data-testid="chapters-panel"
-      className="space-y-4 rounded border border-parchment p-4"
+      className="studio-section"
     >
-      <h2 id="chapters" className="font-semibold">
-        Chapters
-      </h2>
-      <p className="text-sm text-ink-muted">
-        The text above is the work&apos;s introduction (it may stay empty). Each chapter is
-        published on its own; readers see a chapter only when both it and the work are published.
+      <h2 id="chapters-heading">Chapters</h2>
+      <p className="studio-note">
+        {introduction ? "The Writing tab holds the work's introduction; it may stay empty. " : ""}
+        Each chapter is published on its own; readers see a chapter only when both it and the work
+        are published.
         {workPublished ? "" : " This work is not published, so no chapter is public yet."}
       </p>
       <ReorderList

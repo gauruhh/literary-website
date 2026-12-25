@@ -10,6 +10,7 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: ZONE,
 });
+const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: ZONE });
 const longDay = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
@@ -19,8 +20,10 @@ const longDay = new Intl.DateTimeFormat("en-GB", {
 });
 const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE });
 
-export const studioDate = (iso: string) => date.format(new Date(iso));
-export const studioDateTime = (iso: string) => dateTime.format(new Date(iso));
+type When = string | number;
+export const studioDate = (when: When) => date.format(new Date(when));
+export const studioDateTime = (when: When) => dateTime.format(new Date(when));
+export const studioTime = (when: When) => time.format(new Date(when));
 export const studioLongDay = (now: number) => longDay.format(now);
 
 const DAY = 24 * 60 * 60 * 1000;

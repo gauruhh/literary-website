@@ -50,7 +50,6 @@ export async function MangaChapter({
   const index = Math.min(Math.max(page, 1), Math.max(count, 1)) - 1;
   const loaded = count > 0 ? await loadMangaPage(doc, index) : null;
   const href = (n: number) => `/admin/works/${workId}/chapters/${sectionId}?page=${n}`;
-  const revisions = await listMangaRevisions(sectionId);
   const used = new Set(doc.media);
   const ownMedia = (await listMedia()).filter((item) => item.workId === workId);
   const inChapter = (item: (typeof ownMedia)[number]) =>
@@ -71,57 +70,53 @@ export async function MangaChapter({
       inChapter: inChapter(item),
     }));
 
+  const importPages = (
+    <section aria-labelledby="import-pages" className="studio-section">
+      <h2 id="import-pages">{count > 0 ? "Replace the pages" : "Import pages"}</h2>
+      <MangaImporter
+        mode="import"
+        fontClass={mangaFontVariables}
+        workId={workId}
+        sectionId={sectionId}
+        version={draft.version}
+        hasPages={count > 0}
+      />
+    </section>
+  );
+  const addPages = (
+    <section aria-labelledby="add-pages" className="studio-section" data-testid="add-pages">
+      <h2 id="add-pages">Add image or PDF pages</h2>
+      <p className="text-sm">
+        Upload images (several at once) or a PDF to this work, then choose which become pages.
+        Readers only ever receive the prepared copies, never the originals.
+      </p>
+      <MediaUploader works={[{ id: workId, label: "This work" }]} defaultWork={workId} />
+      <PageSources
+        workId={workId}
+        sectionId={sectionId}
+        version={draft.version}
+        images={images}
+        pdfs={pdfs}
+      />
+    </section>
+  );
+
   return (
-    <div className="space-y-6">
-      <section
-        aria-labelledby="import-pages"
-        className="space-y-3 rounded border border-parchment p-4"
-      >
-        <h2 id="import-pages" className="font-semibold">
-          {count > 0 ? "Replace the pages" : "Import pages"}
-        </h2>
-        <MangaImporter
-          mode="import"
-          fontClass={mangaFontVariables}
-          workId={workId}
-          sectionId={sectionId}
-          version={draft.version}
-          hasPages={count > 0}
-        />
-      </section>
-
-      <section
-        aria-labelledby="add-pages"
-        className="space-y-4 rounded border border-parchment p-4"
-        data-testid="add-pages"
-      >
-        <h2 id="add-pages" className="font-semibold">
-          Add image or PDF pages
-        </h2>
-        <p className="text-sm">
-          Upload images (several at once) or a PDF to this work, then choose which become pages.
-          Readers only ever receive the prepared copies, never the originals.
-        </p>
-        <MediaUploader works={[{ id: workId, label: "This work" }]} defaultWork={workId} />
-        <PageSources
-          workId={workId}
-          sectionId={sectionId}
-          version={draft.version}
-          images={images}
-          pdfs={pdfs}
-        />
-      </section>
-
+    <>
+      {count === 0 ? (
+        <>
+          {importPages}
+          {addPages}
+        </>
+      ) : null}
       {count > 0 && !doc.import ? (
         <section
           aria-labelledby="pages-confirm"
-          className="space-y-2 rounded border border-parchment p-4"
+          className="studio-section"
           data-testid="import-confirmation"
           data-confirmed={draft.confirmed ? "yes" : "no"}
         >
-          <h2 id="pages-confirm" className="font-semibold">
-            Pages ({count})
-          </h2>
+          <h2 id="pages-confirm">Pages ({count})</h2>
           {draft.confirmed ? (
             <p className="text-sm font-medium">Appearance confirmed.</p>
           ) : (
@@ -137,14 +132,8 @@ export async function MangaChapter({
       ) : null}
 
       {count > 0 && doc.import ? (
-        <section
-          aria-labelledby="imported"
-          className="space-y-4 rounded border border-parchment p-4"
-          data-testid="imported"
-        >
-          <h2 id="imported" className="font-semibold">
-            Imported pages ({count})
-          </h2>
+        <section aria-labelledby="imported" className="studio-section" data-testid="imported">
+          <h2 id="imported">Imported pages ({count})</h2>
           <p className="text-sm">
             From <code>{doc.import.filename}</code> ({doc.import.format.toUpperCase()}), pages found
             by {RULES[doc.import.rule]}. SHA-256 of the original{" "}
@@ -178,14 +167,8 @@ export async function MangaChapter({
       ) : null}
 
       {count > 0 ? (
-        <section
-          aria-labelledby="page-order"
-          className="space-y-2 rounded border border-parchment p-4"
-          data-testid="page-order"
-        >
-          <h2 id="page-order" className="font-semibold">
-            Page order
-          </h2>
+        <section aria-labelledby="page-order" className="studio-section" data-testid="page-order">
+          <h2 id="page-order">Page order</h2>
           <p className="text-sm text-ink-muted">
             Move pages with ↑ and ↓. Each move is saved at once and recorded.
           </p>
@@ -222,10 +205,9 @@ export async function MangaChapter({
       ) : null}
 
       {count > 0 && doc.import ? (
-        // Wider than the admin column, so neither preview is shrunk; stacked below 80rem.
         <section
           aria-label="Compare with the original"
-          className="ml-[calc((100%_-_min(100vw_-_3rem,100rem))/2)] w-[min(100vw_-_3rem,100rem)]"
+          className="studio-section studio-wide"
           data-testid="compare"
         >
           <PageFrame
@@ -234,8 +216,8 @@ export async function MangaChapter({
             previous={{ href: href(index) }}
             next={{ href: href(index + 2) }}
           >
-            <div className="grid items-start gap-4 xl:grid-cols-2">
-              <figure className="space-y-1 xl:sticky xl:top-4">
+            <div className="compare-pair">
+              <figure className="space-y-1">
                 <figcaption className="text-sm font-medium">
                   Original file (isolated, its own scripts; scroll inside it)
                 </figcaption>
@@ -269,24 +251,42 @@ export async function MangaChapter({
           </PageFrame>
         </section>
       ) : null}
-      <section
-        aria-labelledby="manga-history-heading"
-        className="space-y-2 rounded border border-parchment p-4"
-      >
-        <h2 id="manga-history-heading" className="font-semibold">
-          History
-        </h2>
-        <p className="text-sm text-ink-muted">
-          Every change to the pages is kept. Restoring puts an earlier version into the draft only;
-          readers keep the published edition until you confirm and publish again.
-        </p>
-        <MangaHistory
-          workId={workId}
-          sectionId={sectionId}
-          version={draft.version}
-          revisions={revisions}
-        />
-      </section>
-    </div>
+      {count > 0 ? (
+        <>
+          {addPages}
+          {importPages}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** The chapter's saved versions (History tab). */
+export async function MangaChapterHistory({
+  workId,
+  sectionId,
+}: {
+  workId: string;
+  sectionId: string;
+}) {
+  const [draft, revisions] = await Promise.all([
+    getMangaDraft(sectionId),
+    listMangaRevisions(sectionId),
+  ]);
+  if (!draft) return null;
+  return (
+    <section aria-labelledby="manga-history-heading" className="studio-section">
+      <h2 id="manga-history-heading">History</h2>
+      <p className="studio-note">
+        Every change to the pages is kept. Restoring puts an earlier version into the draft only;
+        readers keep the published edition until you confirm and publish again.
+      </p>
+      <MangaHistory
+        workId={workId}
+        sectionId={sectionId}
+        version={draft.version}
+        revisions={revisions}
+      />
+    </section>
   );
 }

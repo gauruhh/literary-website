@@ -3,14 +3,13 @@
 import type { Editor } from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
+import { adminStyles } from "@/components/admin/styles";
 import type { FigureImage } from "@/features/media/queries";
 import type { WorkLang } from "@/features/works/schema";
 import { LIMITS } from "@/lib/content/doc/model";
 import { buttonClass as button, primaryClass as primary } from "./EditorPanels";
 
-const field =
-  "block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
+const field = adminStyles.field;
 
 /** The copy to show for an image: the first at least 480 px wide, else the largest. */
 function pickCopy(image: FigureImage | undefined) {
@@ -93,7 +92,7 @@ export function FigurePanel({
 
   return (
     <form
-      className="space-y-3 rounded border border-parchment p-3"
+      className="editor-panel space-y-3"
       data-testid="figure-panel"
       onSubmit={(event) => {
         event.preventDefault();

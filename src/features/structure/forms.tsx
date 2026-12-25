@@ -240,11 +240,7 @@ export function ReadingDirectionForm({
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form
-      action={action}
-      className="space-y-2 rounded border border-parchment p-4"
-      data-testid="reading-direction"
-    >
+    <form action={action} className="studio-section" data-testid="reading-direction">
       <input type="hidden" name="workId" value={workId} />
       <div className="flex flex-col gap-1 text-sm">
         <label htmlFor={id} className="font-medium">
@@ -285,20 +281,13 @@ export function CompletionForm({
   const id = useId();
   if (!available) {
     return (
-      <p
-        className="rounded border border-parchment p-4 text-sm text-ink-muted"
-        data-testid="completion"
-      >
+      <p className="studio-section studio-note" data-testid="completion">
         Completion status (ongoing or complete) becomes available once migration 18 is applied.
       </p>
     );
   }
   return (
-    <form
-      action={action}
-      className="space-y-2 rounded border border-parchment p-4"
-      data-testid="completion"
-    >
+    <form action={action} className="studio-section" data-testid="completion">
       <input type="hidden" name="workId" value={workId} />
       <div className="flex flex-col gap-1 text-sm">
         <label htmlFor={id} className="font-medium">

@@ -49,11 +49,7 @@ export default async function CollectionPage({ params }: PageProps<"/admin/colle
           {collection.title}
         </h1>
 
-        <section
-          aria-labelledby="publication"
-          data-testid="publication"
-          className="space-y-3 rounded border border-parchment p-4"
-        >
+        <section aria-labelledby="publication" data-testid="publication" className="studio-section">
           <h2 id="publication" className="font-semibold">
             Publication
           </h2>

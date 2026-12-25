@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { adminStyles } from "@/components/admin/styles";
 import { question } from "@/components/admin/question";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
@@ -10,44 +11,30 @@ import {
   type RevisionSummary,
 } from "@/features/works/actions";
 import { REVISION_REASON_LABELS } from "@/features/works/schema";
+import { studioDate, studioDateTime, studioTime } from "@/lib/studio-dates";
+import { Glyph } from "@/components/ui/Glyph";
+import { check, cloud, warning } from "@/components/ui/icon-paths";
 import type { AutosaveState } from "./autosave";
 import { recoveryExpiresAt } from "./recovery-retention";
 
 /* Status bar, conflict and recovery banners, and the revision history (Phase 3 M3). */
 
-export const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 const numberFormat = new Intl.NumberFormat("en-GB");
 
-export const buttonClass =
-  "inline-flex min-h-9 min-w-9 items-center justify-center rounded px-2 text-sm " +
-  "hover:bg-surface aria-pressed:bg-ink aria-pressed:text-paper disabled:opacity-40 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sepia-text";
-export const primaryClass =
-  "inline-flex min-h-10 items-center justify-center rounded bg-ink px-4 text-sm font-medium " +
-  "text-paper hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 " +
-  "focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
-export const secondaryClass =
-  "inline-flex min-h-10 items-center justify-center rounded border border-ink px-4 text-sm " +
-  "font-medium hover:bg-surface disabled:opacity-60 focus-visible:outline-2 " +
-  "focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
+export const buttonClass = adminStyles.small;
+export const primaryClass = adminStyles.primary;
+export const secondaryClass = adminStyles.secondary;
 
 export function statusText(state: AutosaveState): string {
   switch (state.kind) {
     case "idle":
-      return state.savedAt
-        ? `Saved at ${timeFormat.format(new Date(state.savedAt))}`
-        : "No changes yet";
+      return state.savedAt ? `Saved at ${studioTime(state.savedAt)}` : "No changes yet";
     case "dirty":
       return "Unsaved changes";
     case "saving":
       return "Saving…";
     case "saved":
-      return `Saved at ${timeFormat.format(new Date(state.savedAt))}`;
+      return `Saved at ${studioTime(state.savedAt)}`;
     case "offline":
       return "Offline: your changes are kept on this device and will be saved when the connection returns";
     case "conflict":
@@ -78,41 +65,40 @@ export function StatusBar({
   historyOpen: boolean;
   onToggleHistory: () => void;
 }) {
-  const tone =
-    state.kind === "error" || state.kind === "conflict"
-      ? "font-medium text-danger"
-      : state.kind === "offline"
-        ? "font-medium text-sepia-text"
-        : undefined;
+  const problem = state.kind === "error" || state.kind === "conflict";
+  const saved = state.kind === "saved" || (state.kind === "idle" && state.savedAt !== null);
   return (
-    <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-parchment bg-paper py-3 text-sm">
-      <div id={statusId} className="space-y-1 text-ink-muted">
-        <p>
-          <span data-testid="word-count">
-            {numberFormat.format(words)} {words === 1 ? "word" : "words"}
-          </span>
-          <span aria-hidden="true"> · </span>
-          <span role="status" data-testid="save-status" data-state={state.kind} className={tone}>
+    <div className="editor-status">
+      <div id={statusId} className="editor-state">
+        <p data-tone={problem ? "problem" : state.kind === "offline" ? "offline" : undefined}>
+          <Glyph
+            d={problem || state.kind === "offline" ? warning : saved ? check : cloud}
+            className="site-icon"
+          />
+          <span role="status" data-testid="save-status" data-state={state.kind}>
             {statusText(state)}
           </span>
         </p>
-        {recoveryNote ? <p className="text-xs">{recoveryNote}</p> : null}
+        <p data-testid="word-count">
+          {numberFormat.format(words)} {words === 1 ? "word" : "words"}
+        </p>
+        {recoveryNote ? <p>{recoveryNote}</p> : null}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="studio-actions">
         {state.kind === "error" || state.kind === "offline" ? (
-          <button type="button" className={secondaryClass} onClick={onRetry}>
+          <button type="button" className="button button-quiet" onClick={onRetry}>
             Retry now
           </button>
         ) : null}
         <button
           type="button"
-          className={secondaryClass}
+          className="button button-quiet"
           aria-expanded={historyOpen}
           onClick={onToggleHistory}
         >
           History
         </button>
-        <button type="button" className={primaryClass} onClick={onSave} disabled={!canSave}>
+        <button type="button" className="button" onClick={onSave} disabled={!canSave}>
           Save
         </button>
       </div>
@@ -138,15 +124,16 @@ export function ConflictBanner({
       role="alert"
       aria-labelledby="conflict-heading"
       data-testid="conflict"
-      className="space-y-3 rounded border-2 border-danger p-4"
+      className="studio-notice editor-notice"
+      data-tone="problem"
     >
       <h2 id="conflict-heading" className="font-semibold text-danger">
         This draft was changed somewhere else
       </h2>
       <p>
-        Another window or device saved this draft at {timeFormat.format(new Date(serverSavedAt))}.
-        The text in this window has not been saved yet. Choose which version to keep; the other one
-        is kept in the history, so nothing is lost.
+        Another window or device saved this draft at {studioTime(serverSavedAt)}. The text in this
+        window has not been saved yet. Choose which version to keep; the other one is kept in the
+        history, so nothing is lost.
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primaryClass} disabled={busy} onClick={onKeepMine}>
@@ -177,19 +164,17 @@ export function RecoveryBanner({
       role="alert"
       aria-labelledby="recovery-heading"
       data-testid="recovery"
-      className="space-y-3 rounded border-2 border-sepia-text p-4"
+      className="studio-notice editor-notice"
     >
-      <h2 id="recovery-heading" className="font-semibold">
-        Unsaved writing was found on this device
-      </h2>
+      <h2 id="recovery-heading">Unsaved writing was found on this device</h2>
       <p>
-        This browser kept text you wrote at {dateTimeFormat.format(new Date(writtenAt))} that was
-        never saved (for example after a crash or a lost connection).
+        This browser kept text you wrote at {studioDateTime(writtenAt)} that was never saved (for
+        example after a crash or a lost connection).
         {olderBase
           ? " The draft has been saved from somewhere else since then; if you restore your text, the saved version is kept in the history."
           : ""}{" "}
         Editing is paused until you choose. If you do neither, it stays on this device until{" "}
-        {dateFormat.format(new Date(recoveryExpiresAt(writtenAt)))} and is then deleted.
+        {studioDate(recoveryExpiresAt(writtenAt))} and is then deleted.
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primaryClass} onClick={onRestore}>
@@ -224,6 +209,7 @@ export function HistoryPanel({
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<(RevisionPreview & { id: string }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState("");
   const { confirm, confirmDialog } = useConfirm();
   const headingId = useId();
 
@@ -255,7 +241,7 @@ export function HistoryPanel({
   }
 
   async function restore(revision: RevisionSummary) {
-    const when = dateTimeFormat.format(new Date(revision.createdAt));
+    const when = studioDateTime(revision.createdAt);
     if (
       !(await confirm(
         question(
@@ -267,23 +253,20 @@ export function HistoryPanel({
       return;
     }
     setBusy(true);
+    setDone("");
     const message = await onRestore(revision);
     setBusy(false);
     setError(message);
-    if (!message) setPreview(null);
+    if (message) return;
+    setPreview(null);
+    setDone(`The version from ${when} is now the draft.`);
   }
 
   return (
-    <section
-      aria-labelledby={headingId}
-      data-testid="history"
-      className="space-y-3 rounded border border-parchment p-4"
-    >
+    <section aria-labelledby={headingId} data-testid="history" className="studio-section">
       {confirmDialog}
       <div className="flex items-center justify-between gap-2">
-        <h2 id={headingId} className="font-semibold">
-          History
-        </h2>
+        <h2 id={headingId}>History</h2>
         <button type="button" className={buttonClass} onClick={onClose}>
           Close history
         </button>
@@ -300,6 +283,9 @@ export function HistoryPanel({
           {error}
         </p>
       ) : null}
+      <p role="status" className="text-sm font-medium">
+        {done}
+      </p>
       {revisions === null ? (
         <p className="text-sm text-ink-muted">Loading…</p>
       ) : revisions.length === 0 ? (
@@ -312,9 +298,7 @@ export function HistoryPanel({
               className="flex flex-wrap items-center justify-between gap-2 py-2"
             >
               <span>
-                <span className="font-medium">
-                  {dateTimeFormat.format(new Date(revision.createdAt))}
-                </span>
+                <span className="font-medium">{studioDateTime(revision.createdAt)}</span>
                 {" · "}
                 {REVISION_REASON_LABELS[revision.reason] ?? revision.reason}
                 {" · "}
@@ -345,7 +329,7 @@ export function HistoryPanel({
       {preview ? (
         <div className="space-y-2 rounded bg-surface p-3" data-testid="revision-preview">
           <p className="text-sm text-ink-muted">
-            Preview of {dateTimeFormat.format(new Date(preview.createdAt))}
+            Preview of {studioDateTime(preview.createdAt)}
             {preview.title ? (
               <>
                 {": "}

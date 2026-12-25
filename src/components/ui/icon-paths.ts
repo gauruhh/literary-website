@@ -50,3 +50,13 @@ export const history = "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2";
 export const download = "M12 4v11m-4.5-4.5L12 15l4.5-4.5M4 19h16";
 export const archive = "M4 5h16v4H4zM5.5 9v10h13V9M10 13h4";
 export const check = "m5 12.5 4.5 4.5L19 7.5";
+export const bold = "M7 4.5h6a3.6 3.6 0 0 1 0 7.2H7Zm0 7.2h6.8a3.9 3.9 0 0 1 0 7.8H7Z";
+export const italic = "M10.5 4.5h7M6.5 19.5h7M14 4.5l-4 15";
+export const link =
+  "M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2";
+export const undo = "M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3";
+export const redo = "m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3";
+/** Leaving the full window. */
+export const shrink = "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5";
+export const cloud = "M7 18.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.2A4.6 4.6 0 0 1 17 18.5Z";
+export const warning = "M12 4 3 19.5h18ZM12 10v4.5m0 2.3v.2";

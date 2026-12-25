@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { storageBudget } from "@/config/media";
 import { listObjects } from "@/lib/media/storage-rest";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -35,11 +36,14 @@ export type MediaItem = {
   usedAs: string[];
   /** The works that have this image as their cover (a shared image can have several). */
   coverOf: string[];
+  /** The works whose PDF edition this is. */
+  pdfOf: string[];
   /** For a work's PDF: whether readers may download it (FR-11). */
   downloadAllowed?: boolean;
 };
 
-export async function listMedia(): Promise<MediaItem[]> {
+/** Every file of the library, newest first. Read once per request, however many panels ask. */
+export const listMedia = cache(async (): Promise<MediaItem[]> => {
   const supabase = await createSupabaseServerClient();
   const { data: rows, error } = await supabase
     .from("media")
@@ -84,6 +88,7 @@ export async function listMedia(): Promise<MediaItem[]> {
       derivedBytes: 0,
       usedAs: [],
       coverOf: [],
+      pdfOf: [],
     });
   }
   for (const row of rows) {
@@ -102,12 +107,13 @@ export async function listMedia(): Promise<MediaItem[]> {
     const pdf = work.pdf_media_id ? items.get(work.pdf_media_id) : undefined;
     if (pdf) {
       pdf.usedAs.push(`PDF of ${work.slug}`);
+      pdf.pdfOf.push(work.id);
       pdf.downloadAllowed = work.pdf_download_allowed;
     }
   }
   for (const item of items.values()) item.derived.sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
   return [...items.values()];
-}
+});
 
 /**
  * FR-07: an image a figure of this work may show: an image of the work itself, or a shared
@@ -137,6 +143,16 @@ export async function listFigureImages(workId: string): Promise<FigureImage[]> {
         copy.width && copy.height ? [{ id: copy.id, width: copy.width, height: copy.height }] : [],
       ),
     }));
+}
+
+/** What a work's own page shows of the library: its pictures to choose from, cover and PDF. */
+export async function workMedia(workId: string) {
+  const items = await listMedia();
+  return {
+    images: await listFigureImages(workId),
+    coverId: items.find((item) => item.coverOf.includes(workId))?.id ?? null,
+    pdf: items.find((item) => item.pdfOf.includes(workId)) ?? null,
+  };
 }
 
 export type StorageUse = {

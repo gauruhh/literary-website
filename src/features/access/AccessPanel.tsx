@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
+import { question } from "@/components/admin/question";
 import { adminStyles } from "@/components/admin/styles";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import type { ActionState } from "@/features/publishing/actions";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
@@ -149,6 +151,7 @@ function SimpleForm({
   style,
   testId,
   note,
+  ask,
 }: {
   target: Target;
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
@@ -158,11 +161,17 @@ function SimpleForm({
   style: string;
   testId: string;
   note?: string;
+  /** Asked before the change is sent. */
+  ask: string;
 }) {
   const [state, action, pending] = useActionState(serverAction, {});
   const hydrated = useHydrated();
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(ask, label, style === adminStyles.danger),
+  );
   return (
-    <form action={action} className="space-y-2" data-testid={testId}>
+    <form action={action} onSubmit={onSubmit} className="space-y-2" data-testid={testId}>
+      {confirmDialog}
       <Hidden target={target} />
       {Object.entries(fields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
@@ -215,13 +224,11 @@ export function AccessPanel({
   return (
     <section
       aria-labelledby="access-heading"
-      className="space-y-4 rounded border border-parchment p-4"
+      className="studio-section"
       data-testid="access-panel"
       data-level={access.level}
     >
-      <h2 id="access-heading" className="text-xl">
-        Access
-      </h2>
+      <h2 id="access-heading">Access</h2>
       {access.level === "public" ? (
         <>
           <p className="text-sm">
@@ -269,6 +276,11 @@ export function AccessPanel({
                 pendingLabel="Saving…"
                 style={adminStyles.secondary}
                 testId="pause-form"
+                ask={
+                  access.paused
+                    ? "Allow new unlocks? Signed-in readers with the key can open this work again."
+                    : "Pause new unlocks? Readers who already have access keep it; nobody new can unlock."
+                }
               />
             ) : null}
             {access.hasKey ? (
@@ -279,6 +291,7 @@ export function AccessPanel({
                 pendingLabel="Revoking…"
                 style={adminStyles.danger}
                 testId="revoke-key-form"
+                ask="Revoke the key? Every reader loses access at once, and nobody can unlock until you set a new key."
               />
             ) : null}
             <SimpleForm
@@ -289,11 +302,12 @@ export function AccessPanel({
               pendingLabel="Saving…"
               style={adminStyles.secondary}
               testId="make-public-form"
+              ask="Make this work public? Everyone will be able to read it without a key, and all grants end."
               note="Everyone will be able to read it; all grants end."
             />
           </div>
           <div>
-            <h3 className="text-lg">Readers with access</h3>
+            <h3 className="font-medium">Readers with access</h3>
             {access.grants.length === 0 ? (
               <p className="text-sm text-ink-muted">Nobody has unlocked this work yet.</p>
             ) : (
@@ -314,6 +328,7 @@ export function AccessPanel({
                         pendingLabel="Revoking…"
                         style={adminStyles.small}
                         testId="revoke-grant-form"
+                        ask={`Revoke access for ${grant.name || "this reader"}? They can unlock again while they know the current key.`}
                       />
                     ) : null}
                   </li>
