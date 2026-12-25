@@ -32,6 +32,10 @@ on:
         type: choice
         options: [full, specimens-only]
         default: full
+      pictures:
+        description: "Acceptance run: also upload the full picture set (110 to 170 MB, kept 2 days)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -175,9 +179,12 @@ jobs:
           path: test-results/design-review-batch
           if-no-files-found: warn
           retention-days: 2
+      # The full picture set only for an acceptance run asked for by hand (owner, 2026-12-25): two
+      # of them took more than half of the storage the backups need. Every run still takes every
+      # picture, runs every check and uploads the findings and the batch above.
       - name: Storage headroom for the screenshots
         id: headroom
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.pictures
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/artifact-headroom.sh test-results/design-review

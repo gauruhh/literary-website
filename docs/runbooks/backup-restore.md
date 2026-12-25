@@ -59,6 +59,15 @@ storage to about 1.8 GB. Since then:
   zip outside the repository;
 - the 400 MB backup limit is unchanged.
 
+**Tightened (owner, 2026-12-25),** when reports had again reached 388 MB:
+- the full picture set of a design review (110 to 170 MB) is uploaded only for an acceptance run asked
+  for by hand: *Actions → Design review → Run workflow*, tick **pictures**. It still needs room below
+  300 MB. Every run takes every picture and runs every check, and uploads the findings and the small batch;
+- the Admin auth reports now also stop at 300 MB; the Firefox one is kept 1 day;
+- when an Admin auth report does not fit, `scripts/ci/failure-diagnostics.sh` uploads at most 2 MB for
+  each job instead: every failure's error details, then pictures, then recordings, smallest first.
+  `INDEX.txt` lists what was left out.
+
 ## 4. One-time setup (owner)
 
 ### Step 1. Make the repository private, without surprises

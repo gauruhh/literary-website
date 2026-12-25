@@ -219,11 +219,12 @@ an undrawn page for a moment (WebKit 15 of 150 steps, Chromium 0). It is drawn w
   20 MB each now, mostly for the known findings). The Admin auth reports are the only large uploads
   that do not check the 300 MB limit first.
 
-**Proposed strategy (workflow files only; nothing changed yet, needs approval):**
+**Strategy (approved by the owner 2026-12-25; built, workflow files and CI scripts only):**
 
 1. The full picture set (110–170 MB) is uploaded only when asked for, for an acceptance run. Routine
    runs keep the small set (7 MB) and the findings.
-2. Both Admin auth reports get the same 300 MB check as the others.
+2. Both Admin auth reports get the same 300 MB check as the others. When one does not fit, a bundle of at
+   most 2 MB for each job keeps the failures' own details, pictures and smallest recordings.
 3. The Firefox report is kept one day while findings 7 and 12 are open; a new failure is read the same day.
 4. Accepted evidence is still saved on the laptop before it expires, as now.
 
