@@ -4,6 +4,7 @@ import {
   expect,
   test,
   type Browser,
+  type BrowserContext,
   type Locator,
   type Page,
   type TestInfo,
@@ -84,6 +85,29 @@ async function importAndPublish(page: Page, slug: string) {
   await expect(page).toHaveURL(/\?published=1$/);
 }
 
+/**
+ * Phones open manga in the scroll layout since P7-6 A (manga-layouts.spec.ts). These tests are
+ * about one page at a time, so their phone readers have chosen it, as a reader would; a later
+ * choice in the test is kept.
+ */
+async function onePageAtATime(context: BrowserContext) {
+  await context.addInitScript((key) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ mode: "single" }));
+  }, `manga-settings:${work.id}`);
+}
+
+/** Reads the last page to its bottom, which finishes the chapter (P7-6 A). */
+async function readToTheEnd(page: Page) {
+  const reader = liveReader(page);
+  await page.keyboard.press("End");
+  await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
+  // Only the last page's top is on screen: not finished yet.
+  await page.waitForTimeout(500);
+  await expect(reader).not.toHaveAttribute("data-finished", "");
+  await reader.getByTestId("reader-end").scrollIntoViewIfNeeded();
+  await expect(reader).toHaveAttribute("data-finished", "");
+}
+
 /** A fresh visitor (nothing remembered) at a size, a device scheme and a site theme. */
 async function visit(
   browser: Browser,
@@ -99,6 +123,7 @@ async function visit(
   if (options.site) {
     await context.addInitScript((theme) => localStorage.setItem("theme", theme), options.site);
   }
+  if (viewport === PHONE) await onePageAtATime(context);
   const page = await context.newPage();
   await page.goto(path);
   const reader = liveReader(page);
@@ -617,6 +642,7 @@ test.describe("full screen and opening chapters", () => {
           viewport,
         });
         if (script) await context.addInitScript({ content: script });
+        if (viewport === PHONE) await onePageAtATime(context);
         const page = await context.newPage();
         await page.goto(chapterA());
         const reader = liveReader(page);
@@ -801,7 +827,7 @@ test.describe("full screen and opening chapters", () => {
     expect(await scrollY(page), "opening the scroll layout at page 1").toBe(0);
     // Far down (page 3), then back to one page: the page shown is in view, not the footer.
     await liveReader(page).locator("[data-reader-page]").nth(2).scrollIntoViewIfNeeded();
-    // (The scrolling layout has no counter; the page selector follows the page being read.)
+    // (The page selector follows the page being read.)
     await expect(liveReader(page).getByLabel("Page", { exact: true })).toHaveValue("2");
     await liveReader(page).getByLabel("Layout").selectOption("single");
     await expect(liveReader(page).getByTestId("page-counter")).toHaveText("Page 3 of 3");
@@ -817,14 +843,12 @@ test.describe("full screen and opening chapters", () => {
     const { context, page, reader } = await visit(browser, chapterA(), DESKTOP);
     const counter = () => liveReader(page).getByTestId("page-counter");
     // Finish chapter 1, then chapter 2 through the way on after the last page.
-    await page.keyboard.press("End");
-    await expect(counter()).toHaveText("Page 3 of 3");
+    await readToTheEnd(page);
     await reader.getByTestId("turn-chapter").click();
     await expect(page).toHaveURL(new RegExp(`/tall-b#p-1$`));
     await expect(counter()).toHaveText("Page 1 of 3");
     await ready(liveReader(page));
-    await page.keyboard.press("End");
-    await expect(counter()).toHaveText("Page 3 of 3");
+    await readToTheEnd(page);
     // Chapter 1, already finished, through Previous chapter: page 1.
     await page.getByRole("link", { name: /Previous chapter/ }).click();
     await expect(page).toHaveURL(new RegExp(`/tall-a#p-1$`));

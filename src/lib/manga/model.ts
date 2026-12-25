@@ -1,5 +1,5 @@
-import { z } from "zod";
 import { mangaImportLimits as L } from "@/config/media";
+import type { ImagePageEntry, MangaPageEntry, PdfPageEntry, TreePageEntry } from "./schema";
 
 /*
  * The imported manga page model (Phase 3 M5 checkpoint 3; plan section 2.2). ONE allow-list,
@@ -935,65 +935,17 @@ export function styleFileProblems(value: unknown): string[] {
   return issues;
 }
 
-/* ── The chapter document (`manga_doc`) as the application writes it ────────────────────── */
+/* ── The pages of a chapter (their schemas, for server input, are in schema.ts) ─────────── */
 
-const uuid = z.uuid();
-
-export const reportItemSchema = z
-  .object({
-    level: z.enum(["info", "warning"]),
-    code: z.string().regex(/^[a-z0-9-]{1,40}$/),
-    message: z.string().min(1).max(300),
-    count: z.number().int().min(1).max(10_000_000),
-  })
-  .strict();
-export type ReportItem = z.infer<typeof reportItemSchema>;
-
-export const PAGE_RULES = ["data-page", "containers", "svg", "standalone-svg"] as const;
-export type PageRule = (typeof PAGE_RULES)[number];
-
-const pageId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
-const size = z.number().positive().max(100_000);
-const altText = z.string().max(1000);
-
-/** A vector page: a validated page tree (HTML/SVG import). */
-export const treePageSchema = z
-  .object({ id: pageId, tree: uuid, w: size.nullable(), h: size.nullable() })
-  .strict();
-
-/**
- * An image page: the WebP variants of one image original (never the original itself), in
- * ascending width, with the page's alt text copied from the media library when it was added.
- */
-export const imagePageSchema = z
-  .object({
-    id: pageId,
-    img: z
-      .array(z.object({ id: uuid, w: z.number().int().positive().max(100_000) }).strict())
-      .min(1)
-      .max(8),
-    w: size,
-    h: size,
-    alt: z.object({ ne: altText, en: altText }).strict(),
-  })
-  .strict();
-
-/** A PDF page: page `n` of the served copy of a PDF original (drawn by pdf.js in the reader). */
-export const pdfPageSchema = z
-  .object({
-    id: pageId,
-    pdf: uuid,
-    n: z.number().int().min(1).max(10_000),
-    w: size.nullable(),
-    h: size.nullable(),
-  })
-  .strict();
-
-export const mangaPageSchema = z.union([treePageSchema, imagePageSchema, pdfPageSchema]);
-export type MangaPageEntry = z.infer<typeof mangaPageSchema>;
-export type TreePageEntry = z.infer<typeof treePageSchema>;
-export type ImagePageEntry = z.infer<typeof imagePageSchema>;
-export type PdfPageEntry = z.infer<typeof pdfPageSchema>;
+export type {
+  ImagePageEntry,
+  MangaDoc,
+  MangaPageEntry,
+  PageRule,
+  PdfPageEntry,
+  ReportItem,
+  TreePageEntry,
+} from "./schema";
 export const isTreePage = (page: MangaPageEntry): page is TreePageEntry => "tree" in page;
 export const isImagePage = (page: MangaPageEntry): page is ImagePageEntry => "img" in page;
 export const isPdfPage = (page: MangaPageEntry): page is PdfPageEntry => "pdf" in page;
@@ -1009,25 +961,3 @@ export function docMedia(pages: readonly MangaPageEntry[], style?: string | null
   if (style) ids.add(style);
   return [...ids];
 }
-
-export const mangaDocSchema = z
-  .object({
-    type: z.literal("manga"),
-    pages: z.array(mangaPageSchema).max(L.maxPages),
-    media: z.array(uuid).max(5000),
-    style: uuid.nullable().optional(),
-    import: z
-      .object({
-        original: uuid,
-        filename: z.string().max(255),
-        sha256: z.string().regex(/^[0-9a-f]{64}$/),
-        format: z.enum(["html", "svg"]),
-        rule: z.enum(PAGE_RULES),
-        report: z.array(reportItemSchema).max(200),
-        warnings: z.array(z.string().min(1).max(300)).max(200),
-      })
-      .strict()
-      .optional(),
-  })
-  .strict();
-export type MangaDoc = z.infer<typeof mangaDocSchema>;

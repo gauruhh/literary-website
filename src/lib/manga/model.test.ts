@@ -8,7 +8,6 @@ import {
   attributeProblem,
   containerProblem,
   declarationProblem,
-  mangaDocSchema,
   mediaProblem,
   pageFileProblems,
   selectorProblem,
@@ -16,6 +15,7 @@ import {
   type MangaElement,
   type PageFile,
 } from "./model";
+import { mangaDocSchema } from "./schema";
 import { renderMangaNode } from "./react";
 
 /* Fabricated placeholder pages only (CLAUDE.md rule 1). */

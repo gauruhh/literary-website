@@ -704,6 +704,36 @@ test.describe("with the admin session", () => {
     expect(fit.objectFit).toBe("fill");
     expect(fit.height).toBeLessThanOrEqual(192 + 1);
     expect(fit.shown).toBeCloseTo(fit.natural, 1);
+    // The same with a picture four times as tall as it is wide (fabricated here, in place of the
+    // cover's file): whole, in proportion, and the reader still starts on a phone's first screen.
+    await visitor.route(/\/media\/[0-9a-f-]{36}$/, (route) =>
+      route.request().resourceType() === "image"
+        ? route.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1200" viewBox="0 0 300 1200"><rect width="300" height="1200" fill="#7a6a55"/><text x="20" y="600" font-size="40">PLACEHOLDER</text></svg>',
+          })
+        : route.fallback(),
+    );
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 1280, height: 720 },
+    ]) {
+      await visitor.setViewportSize(viewport);
+      await visitor.reload();
+      await expect
+        .poll(() =>
+          cover.evaluate(
+            (img: HTMLImageElement) => img.complete && img.naturalHeight / img.naturalWidth,
+          ),
+        )
+        .toBe(4);
+      const tall = (await cover.boundingBox())!;
+      expect(tall.height).toBeLessThanOrEqual(192 + 1);
+      expect(tall.height / tall.width).toBeCloseTo(4, 1);
+      await expect(toolbar).toBeVisible();
+      expect((await toolbar.boundingBox())!.y).toBeLessThan(viewport.height);
+    }
+    await visitor.unroute(/\/media\/[0-9a-f-]{36}$/);
     await visitor.reload();
 
     // Neither original is ever named in the page.

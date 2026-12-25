@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { ReaderTheme } from "@/lib/manga/css";
@@ -19,6 +20,7 @@ import {
   styleFileProblems,
   type MangaPageEntry,
   type PageFile,
+  type PdfPageEntry,
   type StyleFile,
 } from "@/lib/manga/model";
 import { toLocaleDigits } from "@/lib/i18n/digits";
@@ -28,8 +30,20 @@ import { expand, left, right, sliders } from "@/components/ui/icon-paths";
 import { Link } from "@/i18n/navigation";
 import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
+import { LayoutScript } from "./LayoutScript";
 import { ImagePage, PdfPage } from "./MediaPages";
 import { pickVariant, preloadIndices } from "./preload";
+import { useScrollLayout } from "./scroll-layout";
+import {
+  openingMode,
+  readPlace,
+  readSettings,
+  savePlace,
+  saveSettings,
+  type Dir,
+  type Mode,
+  type ThemeChoice,
+} from "./settings";
 
 /*
  * The manga reader (Phase 3 M5, plan section 2.3), shared by the admin preview and the public
@@ -52,6 +66,15 @@ import { pickVariant, preloadIndices } from "./preload";
  *   changing settings do not move the page.
  * - The theme sets the reader's own colour tokens: Light and Dark whatever the site's theme,
  *   "As the device" following the device. The artwork keeps its own colours.
+ *
+ * P7-6 A (owner, 2026-12-25):
+ * - Phones open image and HTML manga in the scroll layout; PDFs and larger screens one page at a
+ *   time. A layout or theme the reader chose wins, for every chapter of the manga (settings.ts).
+ * - A chapter is finished when the bottom of its last page has been on screen, in every layout,
+ *   once that page has loaded and the layout has settled. (This is the reader's own progress; the
+ *   author's "complete" status of a work is something else.)
+ * - The scroll layout keeps its place (scroll-layout.ts) and shows the page number while it
+ *   scrolls; the number opens the reader's controls where the reader is.
  */
 
 /** A page of the reader: a vector page tree, an image page or a PDF page. */
@@ -90,9 +113,6 @@ export type ReaderLabels = {
   failed: string;
 };
 
-type Mode = "single" | "spread" | "vertical";
-type Dir = "ltr" | "rtl";
-type ThemeChoice = "system" | ReaderTheme;
 type Loaded = PageFile | "error";
 
 /** Zoom steps, shared by the buttons, the keys and pinch. */
@@ -105,8 +125,17 @@ const FULLSCREEN_WAIT_MS = 1000;
 const CHROME_PX = 96;
 /** Space between the two pages of a spread, and between pages when scrolling. */
 const SPREAD_GAP = 8;
-/** A PDF page's shape is known only once drawn; until then, the usual portrait page. */
+const never = () => () => {};
+const isTrue = () => true;
+const isFalse = () => false;
+/** A PDF page's shape is known only once it is read; until then, another page's of the file. */
 const PORTRAIT = 1 / Math.SQRT2;
+/** The layout has settled when it has not changed for this long: only then can a page be read. */
+const SETTLED_MS = 250;
+/** While scrolling, the address and the saved place follow after this pause. */
+const SAVE_MS = 300;
+/** The page number stays this long after the last movement. */
+const POSITION_MS = 2000;
 
 const nearestZoom = (target: number) =>
   ZOOMS.reduce<number>((best, z) => (Math.abs(z - target) < Math.abs(best - target) ? z : best), 1);
@@ -120,34 +149,6 @@ async function fetchJson(id: string): Promise<unknown> {
   return response.json();
 }
 
-// The direction is remembered only when the reader chose it (`dirChoice`); otherwise the
-// work's default applies, even if it changes later (M6-2). An older `dir` entry is ignored:
-// it was saved on every visit, so it does not show a choice.
-function readSettings(key: string): {
-  mode?: Mode;
-  dir?: Dir;
-  theme?: ThemeChoice;
-  page?: number;
-  done?: boolean;
-} {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
-    return {
-      mode: ["single", "spread", "vertical"].includes(value.mode as string)
-        ? (value.mode as Mode)
-        : undefined,
-      dir: value.dirChoice === "rtl" || value.dirChoice === "ltr" ? value.dirChoice : undefined,
-      theme: ["system", "light", "dark"].includes(value.theme as string)
-        ? (value.theme as ThemeChoice)
-        : undefined,
-      page: Number.isInteger(value.page) ? (value.page as number) : undefined,
-      done: value.done === true,
-    };
-  } catch {
-    return {};
-  }
-}
-
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
@@ -158,22 +159,23 @@ const isTyping = (target: EventTarget | null) =>
  * line breaks. The outer box takes the scaled size, so the page scrolls and centres as a whole.
  */
 function ZoomBox({
-  id,
-  className,
+  role,
   index,
   width,
   fallbackWidth,
   zoom,
+  waiting,
   children,
 }: {
-  id?: string;
-  className: string;
+  role?: string;
   index: number;
   /** The 100% width in CSS px; null before the reader has measured (first paint). */
   width: number | null;
   /** The same width in CSS, for the first paint. */
   fallbackWidth: string;
   zoom: number;
+  /** Unseen until the pages before it have their height. */
+  waiting: boolean;
   children: ReactNode;
 }) {
   const inner = useRef<HTMLDivElement>(null);
@@ -191,10 +193,11 @@ function ZoomBox({
   const scaled = width !== null && zoom !== 1;
   return (
     <div
-      id={id}
-      className={className}
+      role={role}
+      className="reader-page"
       data-reader-page=""
       data-index={index}
+      data-waiting={waiting ? "" : undefined}
       style={
         width === null
           ? { width: fallbackWidth }
@@ -225,6 +228,9 @@ export function MangaReader({
   pages,
   styleId,
   storageKey,
+  settingsKey,
+  phoneScroll = false,
+  early,
   fontClass,
   labels,
   locale,
@@ -235,8 +241,14 @@ export function MangaReader({
 }: {
   pages: ReaderPage[];
   styleId: string | null;
-  /** Progress and settings are kept on this device under this key (work and chapter). */
+  /** The reader's place is kept on this device under this key (work and chapter). */
   storageKey: string;
+  /** A chosen layout and theme, under this key (the work: every chapter shares them). */
+  settingsKey: string;
+  /** Phones open in the scroll layout unless the reader chose another. */
+  phoneScroll?: boolean;
+  /** Public pages: the opening layout is decided before the first paint (LayoutScript). */
+  early?: { nonce?: string };
   fontClass: string;
   labels: ReaderLabels;
   locale: "ne" | "en";
@@ -251,7 +263,7 @@ export function MangaReader({
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<Mode>("single");
@@ -272,6 +284,15 @@ export function MangaReader({
   const wantFullscreen = useRef(false);
   const inRealFullscreen = useRef(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  /** Scroll layout: the controls are brought to where the reader is. */
+  const [docked, setDocked] = useState(false);
+  const position = useRef<HTMLButtonElement>(null);
+  const goToSelect = useRef<HTMLSelectElement>(null);
+  /** Pages whose picture is on the page (images loaded, PDF pages drawn). */
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+  /** The bottom of the last page has been on screen. */
+  const [finished, setFinished] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
   const [style, setStyle] = useState<StyleFile | null | "error">(null);
   /** The width pages may take at 100% (the scrolling area), and the screen's height. */
@@ -282,27 +303,86 @@ export function MangaReader({
   const turned = useRef(false);
   const anchor = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const digits = useCallback((n: number) => toLocaleDigits(n, locale), [locale]);
+  // True in the first render only when opened from another page of the site (React answers false
+  // while it takes over the server's page).
+  const fromSite = useRef(useSyncExternalStore(never, isTrue, isFalse));
 
   const spread = mode === "spread" && wide;
   const step = spread ? 2 : 1;
   const first = spread ? index - (index % 2) : index;
 
-  /* Phase 6: the last page is on screen; the analytics beacon counts an estimated read (D2). */
-  const atEnd = ready && count > 0 && (mode === "vertical" ? index : first + step - 1) >= count - 1;
+  const scrolling = mode === "vertical";
+
+  const onPageShown = useCallback((id: string, is: boolean) => {
+    setShown((current) => (Boolean(current[id]) === is ? current : { ...current, [id]: is }));
+  }, []);
+  const styleReady = !styleId || style !== null;
+  const isShown = (page: ReaderPage | undefined) => {
+    if (!page) return false;
+    if (!isTreePage(page)) return Boolean(shown[page.id]);
+    const value = loaded[page.tree];
+    return styleReady && value !== undefined && value !== "error";
+  };
+
+  /* ── Finished: the bottom of the last page has been on screen (P7-6 A, OD-08) ──────────
+   * Never from the first paint, a page still loading or a passing layout: the last page (both of
+   * a last pair) must be shown, and the layout unchanged for a moment. The bottom is a line under
+   * the pages, seen through the browser's own check, so zoom, full screen and every layout count
+   * alike. Turning back from the last page makes the chapter unfinished again, as before. */
+  const atLastPage = ready && count > 0 && (scrolling ? index : first + step - 1) >= count - 1;
+  const lastShown =
+    ready &&
+    (scrolling || atLastPage) &&
+    isShown(pages[count - 1]) &&
+    (scrolling || !spread || isShown(pages[first]));
+  if (finished && !atLastPage) setFinished(false);
   useEffect(() => {
-    if (atEnd) root.current?.dispatchEvent(new Event(READING_END_EVENT, { bubbles: true }));
-  }, [atEnd]);
+    const line = end.current;
+    if (!lastShown || finished || !line) return;
+    let watch: IntersectionObserver | undefined;
+    const settled = window.setTimeout(() => {
+      watch = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setIndex((current) => (scrolling ? count - 1 : current));
+        setFinished(true);
+      });
+      watch.observe(line);
+    }, SETTLED_MS);
+    return () => {
+      window.clearTimeout(settled);
+      watch?.disconnect();
+    };
+  }, [lastShown, finished, scrolling, spread, zoom, expanded, room.width, room.height, count]);
+
+  /* Phase 6: the analytics beacon counts an estimated read at the same moment (D2). The beacon
+   * starts in idle time after the page has loaded, so a chapter of one page can be finished before
+   * it listens: the event follows it, in idle time too. */
+  useEffect(() => {
+    if (!finished) return;
+    const tell = () => root.current?.dispatchEvent(new Event(READING_END_EVENT, { bubbles: true }));
+    const later = () =>
+      "requestIdleCallback" in window ? window.requestIdleCallback(tell) : setTimeout(tell, 50);
+    if (document.readyState === "complete") later();
+    else window.addEventListener("load", later, { once: true });
+    return () => window.removeEventListener("load", later);
+  }, [finished]);
 
   /* ── Start: settings, then the page from the address (#p-5) or the remembered one ──── */
-  useEffect(() => {
-    const saved = readSettings(storageKey);
+  /** Shows a page asked for by the address (a link to #p-5 within the open chapter). */
+  const showPage = useRef<(index: number) => void>(setIndex);
+  // Before the browser paints, so a chapter opened from another page never shows a wrong layout.
+  useLayoutEffect(() => {
+    const saved = readPlace(storageKey);
+    const settings = readSettings(settingsKey, storageKey);
+    // Choices saved with the chapter before P7-6 A move to the manga's settings.
+    if (settings.mode || settings.theme) saveSettings(settingsKey, settings);
     /* eslint-disable react-hooks/set-state-in-effect -- reading the device's saved settings once */
-    if (saved.mode) setMode(saved.mode);
+    setMode(openingMode(settings, phoneScroll));
     if (saved.dir) {
       setDir(saved.dir);
       setDirChosen(true);
     }
-    if (saved.theme) setTheme(saved.theme);
+    setTheme(settings.theme ?? "system");
     const fromHash = /^#p-(\d{1,4})$/.exec(window.location.hash);
     // A link to a page (#p-5) wins; a chapter read to its end starts again at page 1
     // (P7-5 Batch C); otherwise the remembered place.
@@ -310,6 +390,11 @@ export function MangaReader({
     setIndex(Math.min(Math.max(wanted, 0), Math.max(count - 1, 0)));
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
+    // The site does not move the screen for an address with a page (…#p-1), so the next chapter
+    // opened as far down as the last one had been read, even at its end. The top first; the page
+    // to read is then brought into view as usual.
+    if (fromSite.current) window.scrollTo({ top: 0, behavior: "instant" });
+    fromSite.current = false;
     const media = window.matchMedia("(min-width: 64rem)");
     const onWide = () => setWide(media.matches);
     onWide();
@@ -320,7 +405,7 @@ export function MangaReader({
     scheme.addEventListener("change", onScheme);
     const onHash = () => {
       const match = /^#p-(\d{1,4})$/.exec(window.location.hash);
-      if (match) setIndex(Math.min(Math.max(Number(match[1]) - 1, 0), count - 1));
+      if (match) showPage.current(Math.min(Math.max(Number(match[1]) - 1, 0), count - 1));
     };
     window.addEventListener("hashchange", onHash);
     const onFullscreen = () => {
@@ -351,30 +436,45 @@ export function MangaReader({
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
-  }, [storageKey, count]);
+  }, [storageKey, settingsKey, phoneScroll, count]);
 
-  /* ── Remember progress and settings; keep the address in step ──────────────────────── */
+  /* ── Remember the place; keep the address in step ───────────────────────────────────── */
+  // While scrolling, after a pause: Safari allows 100 address changes in 10 seconds and then
+  // throws, which stopped the reader in a fast scroll through a long chapter.
+  const unsaved = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!ready) return;
-    try {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          mode,
-          theme,
-          page: index,
-          ...(dirChosen ? { dirChoice: dir } : {}),
-          ...(atEnd ? { done: true } : {}),
-        }),
-      );
-    } catch {
-      // Storage full or blocked: reading still works.
+    const save = () => {
+      unsaved.current = null;
+      savePlace(storageKey, { page: index, done: finished, dir: dirChosen ? dir : undefined });
+    };
+    const both = () => {
+      save();
+      const hash = `#p-${index + 1}`;
+      if (window.location.hash === hash) return;
+      try {
+        window.history.replaceState(window.history.state, "", hash);
+      } catch {
+        // Too many changes at once: the next one brings the address up to date.
+      }
+    };
+    if (!scrolling) {
+      both();
+      return;
     }
-    const hash = `#p-${index + 1}`;
-    if (window.location.hash !== hash) {
-      window.history.replaceState(window.history.state, "", hash);
-    }
-  }, [ready, storageKey, mode, dir, dirChosen, theme, index, atEnd]);
+    unsaved.current = save;
+    const timer = window.setTimeout(both, SAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, storageKey, scrolling, dir, dirChosen, index, finished]);
+  // Leaving within that pause still saves the place.
+  useEffect(() => {
+    const flush = () => unsaved.current?.();
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   /* ── The room pages have: the scrolling area's width and the screen's height ───────── */
   useLayoutEffect(() => {
@@ -396,7 +496,7 @@ export function MangaReader({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [mode, expanded]);
+  }, [scrolling, expanded]);
 
   /* ── Loading (validated) ────────────────────────────────────────────────────────────── */
   const load = useCallback((page: ReaderPage | undefined) => {
@@ -439,12 +539,37 @@ export function MangaReader({
   }, [ready, mode, first, step, count, pages, load]);
 
   /* ── Navigation ────────────────────────────────────────────────────────────────────── */
+  /** The page number, shown while the pages move and for a moment after. */
+  const positionTimer = useRef(0);
+  const showPosition = useCallback(() => {
+    const button = position.current;
+    if (!button) return;
+    button.dataset.visible = "";
+    window.clearTimeout(positionTimer.current);
+    positionTimer.current = window.setTimeout(() => delete button.dataset.visible, POSITION_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(positionTimer.current), []);
+  const scrollToPage = useScrollLayout({
+    active: ready && scrolling,
+    expanded,
+    rootRef: root,
+    stageRef: stage,
+    zoom,
+    onPage: setIndex,
+    onScroll: showPosition,
+  });
+  useLayoutEffect(() => {
+    showPage.current = (target) => {
+      setIndex(target);
+      if (scrolling) scrollToPage(target);
+    };
+  }, [scrolling, scrollToPage]);
   const go = useCallback(
     (target: number) => {
       const clamped = Math.min(Math.max(target, 0), count - 1);
-      if (mode === "vertical") {
+      if (scrolling) {
         setIndex(clamped);
-        document.getElementById(`${scope}-p-${clamped + 1}`)?.scrollIntoView({ block: "start" });
+        scrollToPage(clamped);
         return;
       }
       const shown = spread ? clamped - (clamped % 2) : clamped;
@@ -452,7 +577,7 @@ export function MangaReader({
       turned.current = true;
       setIndex(clamped);
     },
-    [count, mode, scope, spread, first],
+    [count, scrolling, scrollToPage, spread, first],
   );
   const forward = useCallback(() => go(first + step), [go, first, step]);
   const back = useCallback(() => go(first - step), [go, first, step]);
@@ -535,6 +660,12 @@ export function MangaReader({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "Escape" && docked) {
+        event.preventDefault();
+        setDocked(false);
+        position.current?.focus();
+        return;
+      }
       if (event.key === "Escape" && windowFill) {
         event.preventDefault();
         wantFullscreen.current = false;
@@ -571,12 +702,14 @@ export function MangaReader({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dir, mode, forward, back, go, count, zoomBy, zoomTo, windowFill]);
+  }, [dir, mode, forward, back, go, count, zoomBy, zoomTo, windowFill, docked]);
 
   /* ── Swipe (one finger, page not wider than the screen) and pinch (two fingers) ─────── */
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ x: number; y: number; distance: number; zoom: number } | null>(null);
   const onPointerDown = (event: React.PointerEvent) => {
+    // Back to the page: the controls give the artwork its room again.
+    if (docked) setDocked(false);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const points = [...pointers.current.values()];
     gesture.current = {
@@ -697,9 +830,9 @@ export function MangaReader({
     };
   }, [windowFill]);
 
-  /* ── Vertical mode: load pages near the screen and follow the page being read ──────── */
+  /* ── Scroll layout: load pages near the screen; open at the page being read ─────────── */
   useEffect(() => {
-    if (!ready || mode !== "vertical") return;
+    if (!ready || !scrolling) return;
     const near = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -707,43 +840,45 @@ export function MangaReader({
             load(pages[Number((entry.target as HTMLElement).dataset.index)]);
         }
       },
-      { rootMargin: "150% 0px" },
-    );
-    const reading = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setIndex(Number((entry.target as HTMLElement).dataset.index));
-        }
-      },
-      { rootMargin: "-50% 0px -50% 0px" },
+      // In full screen the reader itself scrolls: the distance is measured from it.
+      { root: expanded ? root.current : null, rootMargin: "150% 0px" },
     );
     const nodes = root.current?.querySelectorAll<HTMLElement>("[data-reader-page]") ?? [];
-    nodes.forEach((node) => {
-      near.observe(node);
-      reading.observe(node);
-    });
-    // After the pages have their measured widths (and heights).
+    nodes.forEach((node) => near.observe(node));
+    return () => near.disconnect();
+  }, [ready, scrolling, expanded, pages, load]);
+  const measured = room.width > 0;
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    if (!ready || !scrolling) {
+      placed.current = false;
+      return;
+    }
+    if (!measured || placed.current) return;
+    placed.current = true;
     // Page 1 is where the reader already is: no jump past the title on opening or switching.
-    const frame =
-      index > 0
-        ? requestAnimationFrame(() =>
-            document.getElementById(`${scope}-p-${index + 1}`)?.scrollIntoView({ block: "start" }),
-          )
-        : 0;
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      near.disconnect();
-      reading.disconnect();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- index only matters when entering vertical mode
-  }, [ready, mode, pages, load, scope]);
+    if (index === 0) return;
+    scrollToPage(index);
+    // Opened from another page of the site, the site then scrolls to the top: once more.
+    requestAnimationFrame(() => {
+      if (placed.current) scrollToPage(index);
+    });
+  }, [ready, scrolling, measured, index, scrollToPage]);
+
+  /* ── PDF, one or two pages: the next view is read and drawn ahead, in idle time ──────── */
+  const pdfRatio = useCallback(
+    (page: ReaderPage) =>
+      ratios[page.id] ??
+      Object.values(ratios)[0] ??
+      (page.w && page.h ? page.w / page.h : PORTRAIT),
+    [ratios],
+  );
 
   // The reader's colours: its own tokens. "As the device" follows the device, not the site.
   const shownTheme: ReaderTheme | undefined =
     theme === "system" ? (deviceDark === null ? undefined : deviceDark ? "dark" : "light") : theme;
   const forced: ReaderTheme | undefined = theme === "system" ? undefined : theme;
   const styleFile = style === "error" ? null : style;
-  const styleReady = !styleId || style !== null;
   const onPdfSize = useCallback((id: string, ratio: number) => {
     setRatios((current) =>
       Math.abs((current[id] ?? 0) - ratio) < 0.0001 ? current : { ...current, [id]: ratio },
@@ -755,9 +890,7 @@ export function MangaReader({
     if (!room.width) return null;
     const column = spread ? Math.max((room.width - SPREAD_GAP) / 2, 0) : room.width;
     if (mode === "vertical" || isTreePage(page)) return column;
-    const ratio = isImagePage(page)
-      ? page.w / page.h
-      : (ratios[page.id] ?? (page.w && page.h ? page.w / page.h : PORTRAIT));
+    const ratio = isImagePage(page) ? page.w / page.h : pdfRatio(page);
     return Math.min(column, Math.max((room.height - CHROME_PX) * ratio, 120));
   };
 
@@ -765,11 +898,11 @@ export function MangaReader({
     const page = pages[i];
     if (!page) return null;
     const label = fill(labels.counter, { page: digits(i + 1), total: digits(count) });
-    const shown = width === null ? null : Math.ceil(width * zoom);
+    const size = width === null ? null : Math.ceil(width * zoom);
     if (isImagePage(page)) {
       const alt =
         (locale === "ne" ? page.alt.ne || page.alt.en : page.alt.en || page.alt.ne) || label;
-      return <ImagePage page={page} alt={alt} shownWidth={shown} />;
+      return <ImagePage page={page} alt={alt} shownWidth={size} onShown={onPageShown} />;
     }
     if (isPdfPage(page)) {
       return (
@@ -778,8 +911,12 @@ export function MangaReader({
           label={label}
           loading={labels.loading}
           failed={labels.failed}
-          shownWidth={shown}
+          shownWidth={size}
+          ratio={pdfRatio(page)}
+          known={ratios[page.id] !== undefined}
+          nearby={scrolling}
           onSize={onPdfSize}
+          onShown={onPageShown}
         />
       );
     }
@@ -820,31 +957,85 @@ export function MangaReader({
   const cssWidth = (page: ReaderPage): string => {
     const column = spread ? `calc(50% - ${SPREAD_GAP / 2}px)` : "100%";
     if (mode === "vertical" || isTreePage(page)) return column;
-    const ratio = isImagePage(page)
-      ? page.w / page.h
-      : (ratios[page.id] ?? (page.w && page.h ? page.w / page.h : PORTRAIT));
+    const ratio = isImagePage(page) ? page.w / page.h : pdfRatio(page);
     return `min(${column}, max(calc((100vh - ${CHROME_PX}px) * ${ratio.toFixed(4)}), 120px))`;
   };
 
+  /**
+   * Scroll layout: an imported page may have no known height until its file is here. The pages
+   * after it stay unseen until then, so none is shown and then pushed down the screen.
+   */
+  const unsized = pages.findIndex(
+    (page, i) =>
+      i >= index && isTreePage(page) && !(page.w && page.h) && !(loaded[page.tree] && styleReady),
+  );
+
   /** One page in its box: laid out at its 100% width, scaled as a whole by the zoom. */
-  const pageBox = (i: number, extra?: { id?: string; className?: string }) => {
+  const pageBox = (i: number) => {
     const page = pages[i];
     if (!page) return null;
     const width = baseWidth(page);
     return (
       <ZoomBox
         key={page.id}
-        id={extra?.id}
-        className={`reader-page ${extra?.className ?? ""}`}
+        role={scrolling ? "listitem" : undefined}
         index={i}
         width={width}
         fallbackWidth={cssWidth(page)}
+        waiting={scrolling && unsized >= 0 && i > unsized}
         zoom={zoom}
       >
         {renderPage(i, width)}
       </ZoomBox>
     );
   };
+
+  // Drawn ahead for the size it will be shown at, once the pages on screen are ready. Its shape is
+  // read first, so it is drawn once and at the right size; far zoomed in, it is not drawn ahead.
+  const upcoming = Array.from({ length: step }, (_, i) => pages[first + step + i]).filter(
+    (page): page is PdfPageEntry => page !== undefined && isPdfPage(page),
+  );
+  const nextPage = scrolling || !ready || zoom > 2 ? undefined : upcoming.at(0);
+  const nextOther = upcoming.at(1);
+  const viewReady =
+    isShown(pages[first]) && (!spread || first + 1 >= count || isShown(pages[first + 1]));
+  const widthOf = (page: PdfPageEntry | undefined) =>
+    page && ratios[page.id] ? (baseWidth(page) ?? 0) * zoom : 0;
+  const nextWidth = Math.ceil(widthOf(nextPage));
+  const otherWidth = Math.ceil(widthOf(nextOther));
+  useEffect(() => {
+    if (!nextPage || !viewReady) return;
+    const stop = new AbortController();
+    const run = async () => {
+      const { pdfPageSize, preparePdfPage } = await import("./pdf-render");
+      for (const [page, width] of [
+        [nextPage, nextWidth],
+        [nextOther, otherWidth],
+      ] as const) {
+        if (!page || stop.signal.aborted) continue;
+        if (width) await preparePdfPage(page.pdf, page.n, width, stop.signal);
+        else {
+          const { w, h } = await pdfPageSize(page.pdf, page.n);
+          onPdfSize(page.id, w / h);
+        }
+      }
+    };
+    const timer = window.setTimeout(() => {
+      // Only a preparation: the page is drawn when it is turned to, whatever happens here.
+      const start = () => void run().catch(() => {});
+      if ("requestIdleCallback" in window) window.requestIdleCallback(start);
+      else start();
+    }, SETTLED_MS);
+    return () => {
+      window.clearTimeout(timer);
+      stop.abort();
+    };
+  }, [nextPage, nextOther, nextWidth, otherWidth, viewReady, onPdfSize]);
+  const hasPdf = pages.some(isPdfPage);
+  useEffect(() => {
+    if (!hasPdf) return;
+    return () => void import("./pdf-render").then(({ forgetAhead }) => forgetAhead());
+  }, [hasPdf]);
 
   const counter = useMemo(() => {
     if (spread && first + 1 < count) {
@@ -919,8 +1110,19 @@ export function MangaReader({
       </button>
     );
 
+  const controlsHere = docked && scrolling;
+  const place = `${digits(index + 1)} / ${digits(count)}`;
+
   return (
     <>
+      {early ? (
+        <LayoutScript
+          settingsKey={settingsKey}
+          placeKey={storageKey}
+          phoneScroll={phoneScroll}
+          nonce={early.nonce}
+        />
+      ) : null}
       {/* While the reader fills the window, this keeps its place, so the page behind does not
           move. */}
       {windowFill ? (
@@ -931,6 +1133,9 @@ export function MangaReader({
         aria-label={labels.region}
         className={`manga-reader space-y-3 bg-paper text-ink ${fullscreen ? "overflow-auto p-4" : ""} ${windowFill ? "reader-window" : ""}`}
         data-testid="manga-reader"
+        data-ready={ready ? "" : undefined}
+        data-many={count > 1 ? "" : undefined}
+        data-finished={finished ? "" : undefined}
         data-expanded={fullscreen ? "fullscreen" : windowFill ? "window" : undefined}
         data-mode={spread ? "spread" : mode === "spread" ? "single" : mode}
         data-dir={dir}
@@ -940,10 +1145,15 @@ export function MangaReader({
       >
         {/* P7-5 Batch C: one compact row. On narrow screens the page selector stays in view and
           the other settings sit behind "Reading options"; from 48rem everything is inline. */}
-        <div className="reader-toolbar" data-testid="reader-toolbar">
+        <div
+          className="reader-toolbar"
+          data-docked={controlsHere ? "" : undefined}
+          data-testid="reader-toolbar"
+        >
           <div className="reader-field">
             <label htmlFor={`${uid}-goTo`}>{labels.goTo}</label>
             <select
+              ref={goToSelect}
               id={`${uid}-goTo`}
               className={control}
               value={first}
@@ -979,7 +1189,12 @@ export function MangaReader({
                 id={`${uid}-layout`}
                 className={control}
                 value={mode}
-                onChange={(e) => setMode(e.target.value as Mode)}
+                onChange={(e) => {
+                  const chosen = e.target.value as Mode;
+                  setMode(chosen);
+                  saveSettings(settingsKey, { mode: chosen });
+                  setDocked(false);
+                }}
               >
                 <option value="single">{labels.single}</option>
                 <option value="spread">{labels.spread}</option>
@@ -1007,7 +1222,11 @@ export function MangaReader({
                 id={`${uid}-theme`}
                 className={control}
                 value={theme}
-                onChange={(e) => setTheme(e.target.value as ThemeChoice)}
+                onChange={(e) => {
+                  const chosen = e.target.value as ThemeChoice;
+                  setTheme(chosen);
+                  saveSettings(settingsKey, { theme: chosen });
+                }}
               >
                 <option value="system">{labels.themeSystem}</option>
                 <option value="light">{labels.themeLight}</option>
@@ -1055,7 +1274,17 @@ export function MangaReader({
           </div>
         </div>
 
-        {mode === "vertical" ? (
+        {/* One tree for every layout, so a change of layout never loads or draws a page again. */}
+        <PageFrame
+          index={first}
+          count={count}
+          previous={scrolling ? undefined : { onClick: back, disabled: first <= 0 }}
+          next={scrolling ? undefined : { onClick: forward, disabled: atLast }}
+          labels={{ previous: labels.previous, next: labels.next, counter }}
+          dir={dir}
+          announce={!scrolling}
+        >
+          {/* Only the pages scroll sideways, so the arrows beside them stay in view. */}
           <div
             ref={scroller}
             className="reader-scroller"
@@ -1064,72 +1293,66 @@ export function MangaReader({
             {...pannable}
             data-testid="reader-viewport"
           >
-            <ol
-              ref={stage as React.RefObject<HTMLOListElement>}
-              className="reader-stage reader-stage-column"
+            {/* Right to left: the earlier page of a spread is on the right (order only; the text
+              inside keeps its own direction). */}
+            <div
+              ref={stage}
+              role={scrolling ? "list" : undefined}
+              className={`reader-stage ${scrolling ? "reader-stage-column" : ""} ${spread && dir === "rtl" ? "flex-row-reverse" : ""}`}
               data-testid="reader-pages"
               data-measured={room.width ? "" : undefined}
               lang={lang}
             >
-              {pages.map((_, i) => (
-                <li key={pages[i]!.id}>
-                  {pageBox(i, { id: `${scope}-p-${i + 1}`, className: "scroll-mt-4" })}
-                </li>
-              ))}
-            </ol>
+              {(scrolling ? pages.map((_, i) => i) : spread ? [first, first + 1] : [first])
+                .filter((i) => i < count)
+                .map(pageBox)}
+            </div>
+            <div ref={end} className="reader-end" aria-hidden="true" data-testid="reader-end" />
+          </div>
+        </PageFrame>
+        {scrolling ? (
+          <>
             {chapterTurn ? (
               <div className="reader-turns" data-testid="reader-turns">
                 {chapterTurn}
               </div>
             ) : null}
-          </div>
-        ) : (
-          <>
-            <PageFrame
-              index={first}
-              count={count}
-              previous={{ onClick: back, disabled: first <= 0 }}
-              next={{ onClick: forward, disabled: atLast }}
-              labels={{ previous: labels.previous, next: labels.next, counter }}
-              dir={dir}
-            >
-              {/* Only the pages scroll sideways, so the arrows beside them stay in view. */}
-              <div
-                ref={scroller}
-                className="reader-scroller"
-                style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
-                {...gestures}
-                {...pannable}
-                data-testid="reader-viewport"
+            {/* The page number while scrolling; it opens the controls where the reader is. */}
+            <div className="reader-position">
+              <button
+                ref={position}
+                type="button"
+                aria-expanded={controlsHere}
+                aria-controls={`${uid}-options`}
+                // The name starts with the visible text (WCAG 2.5.3, label in name).
+                aria-label={`${place}, ${labels.options}`}
+                data-docked={controlsHere ? "" : undefined}
+                onClick={() => {
+                  setDocked(!controlsHere);
+                  setOptionsOpen(!controlsHere);
+                  if (!controlsHere) goToSelect.current?.focus({ preventScroll: true });
+                }}
+                data-testid="reader-position"
               >
-                {/* Right to left: the earlier page of a spread is on the right (order only;
-                  the text inside keeps its own direction). */}
-                <div
-                  ref={stage as React.RefObject<HTMLDivElement>}
-                  className={`reader-stage ${spread && dir === "rtl" ? "flex-row-reverse" : ""}`}
-                  data-testid="reader-pages"
-                  data-measured={room.width ? "" : undefined}
-                  lang={lang}
-                >
-                  {pageBox(first)}
-                  {spread && first + 1 < count ? pageBox(first + 1) : null}
-                </div>
-              </div>
-            </PageFrame>
-            <div className="reader-turns" data-testid="reader-turns">
-              {dir === "rtl" ? (
-                <>
-                  {nextTurn}
-                  {previousTurn}
-                </>
-              ) : (
-                <>
-                  {previousTurn}
-                  {nextTurn}
-                </>
-              )}
+                {place}
+                <Glyph d={sliders} />
+              </button>
             </div>
           </>
+        ) : (
+          <div className="reader-turns" data-testid="reader-turns">
+            {dir === "rtl" ? (
+              <>
+                {nextTurn}
+                {previousTurn}
+              </>
+            ) : (
+              <>
+                {previousTurn}
+                {nextTurn}
+              </>
+            )}
+          </div>
         )}
       </section>
     </>

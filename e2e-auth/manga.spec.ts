@@ -680,8 +680,15 @@ test.describe("with the admin session", () => {
     const d = draft(chapters.four!);
     const trees = d.doc.pages.map((p) => p.tree);
     const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-    const visitorStatus = async (id: string) =>
-      (await visitor.request.get(`/media/${id}`)).status();
+    // Its own connection each time: a pooled one that has been idle for about 5 s can be closed by
+    // the server at that very moment (OI-S2: Admin auth 49960576415 and 51704296990, idle 5,994
+    // and 5,414 ms). What is checked is unchanged: the status a visitor gets.
+    const visitorStatus = async (id: string) => {
+      const fresh = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const status = (await fresh.request.get(`/media/${id}`)).status();
+      await fresh.close();
+      return status;
+    };
     const direct = async (id: string) =>
       (
         await fetch(
@@ -760,8 +767,12 @@ test.describe("with the admin session", () => {
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 2 of 3");
     await expect(page).toHaveURL(/#p-2$/);
     // A chapter read to its end opens again at page 1 (P7-5 Batch C, owner 2026-12-17).
+    // Read to its end means the bottom of its last page has been on screen (P7-6 A).
     await reader.getByLabel("Page", { exact: true }).selectOption({ label: "3" });
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 3 of 3");
+    await page.waitForTimeout(500);
+    await reader.getByTestId("reader-end").scrollIntoViewIfNeeded();
+    await expect(reader).toHaveAttribute("data-finished", "");
     await page.goto(previewUrl);
     await expect(reader.getByTestId("page-counter")).toHaveText("Page 1 of 3");
     await expect(page).toHaveURL(/#p-1$/);
@@ -855,8 +866,11 @@ test.describe("with the admin session", () => {
     // This visitor read page 3 above; the reader would rightly reopen there.
     await reading.goto(`/en/works/${work.slug}/four#p-1`);
     const phone = reading.getByTestId("manga-reader");
-    await expect(phone.getByTestId("manga-page")).toContainText("Placeholder page 1");
-    const toggle = phone.getByRole("button", { name: "Reading options" });
+    await expect(phone.getByTestId("manga-page").first()).toContainText("Placeholder page 1");
+    // This visitor has chosen no layout: on a phone the chapter opens in the scroll layout (P7-6 A).
+    await expect(phone).toHaveAttribute("data-mode", "vertical");
+    const toggle = phone.getByTestId("reader-options-toggle");
+    await expect(toggle).toHaveAccessibleName("Reading options");
     await expect(phone.getByLabel("Page", { exact: true })).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     const secondary = [
