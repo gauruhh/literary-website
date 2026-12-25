@@ -82,10 +82,10 @@ private material), the code and the tests.
   accepted the same day (81ed6e6, draft PR #20, not merged). **P7-6 B** (draft PR
   #21, not merged) was accepted for development progression 2026-12-26, and COVER-01 to COVER-03 for
   functional completion the same day.
-- **Design first (owner, 2026-12-26):** the Phase 7 design audit (`phase-7-design-audit-2026-12-26.md`) is
-  reviewed. **P7-6 C is defined as the reader-facing system screens.** No remaining interface is redesigned or
-  built until the owner provides approved designs, made with the owner's technical lead from
-  `phase-7-mockup-brief.md`. Every open owner decision: audit section 9.
+- **Remaining Phase 7 authorised as a whole (owner, 2026-12-26):** the Phase 7 design audit (`phase-7-design-audit-2026-12-26.md`) is
+  reviewed. **P7-6 C is defined as the reader-facing system screens.** The same day the
+  owner authorised Claude to design and build all remaining Phase 7 work through P7-8 A and to prepare P7-8 B
+  (plan section 9b). Live state: `phase-7-progress.md`. Every open owner decision: audit section 9.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -133,7 +133,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, integrated as edd1aaf through PR #19; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Accepted by the owner 2026-12-25** (81ed6e6, report eb62995; draft PR #20, not merged; required checks pass except Firefox findings 7 and 12) (`2026-12-25-phase-7-p7-6-a-report.md`) | — |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | **Accepted for development progression 2026-12-26** with finding 13 open (ff425df, draft PR #21, not merged); look of the protected screens not separately approved (`2026-12-25-phase-7-p7-6-b-report.md`) | — |
-| P7-6 C | Reader-facing system screens: 404, general errors, loading, confirmation dialogs, offline and reconnection messages, visual review of the protected-work screens (owner, 2026-12-26) | **Defined; waits for approved mockups** | Mockup set 1 (audit section 8) |
+| P7-6 C | Reader-facing system screens: 404, general errors, loading, confirmation dialogs, offline and reconnection messages, visual review of the protected-work screens (owner, 2026-12-26) | **Authorised, in progress** | — |
 | P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them**; investigates OI-S8 and OI-S9 (owner, 2026-12-25) | Planned | OD-09 |
 | P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
 | Reader checkpoint | Integrated reader-facing review before Author Studio | Planned | P7-5 E to P7-7 B |
@@ -664,8 +664,8 @@ kind, fewer reported as insufficient data); post-launch corrections.
 
 ## 11. Superseded decisions (newer wins; history kept in the reports)
 
-2026-12-26: print layouts (O12) move to after V1 (BL-16). Remaining interfaces are no longer delegated to
-Claude: each waits for the owner's approved design.
+2026-12-26: print layouts (O12) move to after V1 (BL-16). The design work on remaining
+interfaces, first held for the owner's mockups, was then given to Claude (plan section 9b).
 
 | Older | Newer (date) |
 |---|---|

@@ -628,6 +628,19 @@ any literary content:
   4. The owner and their technical lead design the remaining interfaces. Claude redesigns and builds none of
      them until approved designs are given. Rules and references: `phase-7-mockup-brief.md`.
   5. The unpushed commits wait for the next authorised push; findings and release gates stay open.
+- **Remaining Phase 7 authorised as a whole (owner, 2026-12-26; replaces point 4 above).** Claude designs,
+  builds, tests and refines P7-6 C, P7-7 A to F and P7-8 A in the approved identity, without a stop after each
+  batch, and prepares P7-8 B. Conditions:
+  - **Decided with it:** keep the email after a failed sign-in, clear passwords (OD-09); resend where safely
+    supported (AUTH-04); only currently valid protected works in the account (OD-10); comment avatars without
+    exposing account numbers where possible (COMMENT-06); Studio layouts by Claude (OD-11); cover and media
+    improvements in the editor and the library (STUDIO-13); tile proportions by Claude's judgement (HOME-10);
+    offline feedback beside the action; no added script on public reading pages.
+  - **Pushes, draft PRs, CI runs and manual Backups** under the push rule (Backup less than 24 hours old,
+    originals covered, storage below 300 MB with headroom).
+  - **Not authorised:** applying any migration, production data changes, deleting works, media, backups or
+    artifacts, merging, deployment, spending, Phase 8 work, post-V1 features, declaring artistic acceptance.
+  - Live state: `phase-7-progress.md`.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
