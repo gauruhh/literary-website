@@ -34,6 +34,8 @@ let signedIn = true;
 let used: number | null = 0;
 let rpcResult: Result = { data: null, error: null };
 let row: unknown = null;
+/** The works that a list query finds (the works with a given cover). */
+let list: Result = { data: [], error: null };
 let updateError: { code?: string } | null = null;
 const calls: unknown[][] = [];
 const rpc = vi.fn<(name: string, args: Record<string, unknown>) => Promise<Result>>(
@@ -53,6 +55,7 @@ function from(table: string) {
     return { error: updateError };
   };
   builder.maybeSingle = async () => ({ data: row });
+  builder.then = (resolve: (value: Result) => unknown) => Promise.resolve(list).then(resolve);
   return builder;
 }
 const supabase = { rpc, from };
@@ -85,6 +88,7 @@ beforeEach(() => {
   rpcResult = { data: null, error: null };
   row = { id: workId };
   updateError = null;
+  list = { data: [], error: null };
 });
 
 describe("prepareMediaUpload", () => {
@@ -158,6 +162,40 @@ describe("saveAltText", () => {
     });
     expect(calls).toContainEqual(["update", { alt_text_ne: "नमुना", alt_text_en: null }]);
     expect(calls).toContainEqual(["in", "id", [mediaId, "d1", "d2"]]);
+    expect(updateTag).not.toHaveBeenCalled(); // no work has it as its cover
+  });
+
+  it("COVER-02: every work with this cover is refreshed for readers, and no other", async () => {
+    row = { id: mediaId, role: "original", variants: { webp: [{ id: "d1" }] } };
+    list = {
+      data: [
+        { id: "w1", slug: "placeholder-one" },
+        { id: "w2", slug: "placeholder-two" },
+      ],
+      error: null,
+    };
+    expect(await saveAltText({}, form({ id: mediaId, altNe: "", altEn: "x" }))).toEqual({
+      done: "Alternative text saved.",
+    });
+    expect(calls).toContainEqual(["eq", "cover_media_id", mediaId]);
+    expect(updateTag.mock.calls.flat()).toEqual([
+      "work:w1",
+      "work-slug:placeholder-one",
+      "work:w2",
+      "work-slug:placeholder-two",
+    ]);
+  });
+
+  it("COVER-02: saves nothing when the works to refresh are not known, or the save fails", async () => {
+    const failed = { error: "The alternative text could not be saved. Try again." };
+    row = { id: mediaId, role: "original", variants: null };
+    list = { data: null, error: { code: "XX000" } };
+    expect(await saveAltText({}, form({ id: mediaId, altNe: "", altEn: "x" }))).toEqual(failed);
+    expect(calls.some(([name]) => name === "update")).toBe(false);
+    list = { data: [{ id: "w1", slug: "placeholder-one" }], error: null };
+    updateError = { code: "XX000" };
+    expect(await saveAltText({}, form({ id: mediaId, altNe: "", altEn: "x" }))).toEqual(failed);
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("refuses a derived file or an unknown id", async () => {

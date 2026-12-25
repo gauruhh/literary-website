@@ -488,9 +488,12 @@
     overflow-wrap: break-word;
   }
 
-  /* Artwork: shown whole (contain), never cropped and never recoloured by the theme. */
+  /* Artwork: shown whole (contain), never cropped and never recoloured by the theme. The one
+     track is the box itself (COVER-01): an automatic row grew to the picture's own height, so a
+     tall cover ran out of its box and was cut off at the bottom. */
   .card-art {
     display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     overflow: hidden;
     background: var(--surface);

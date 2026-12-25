@@ -320,7 +320,8 @@ const field = (formData: FormData, name: string) => {
 
 /**
  * Saves the alternative text on the original and on every derived image (readers can see
- * derived rows only, so the text must be on them too).
+ * derived rows only, so the text must be on them too). Every work that shows this image as its
+ * cover (a shared image can be the cover of several) is refreshed for readers (COVER-02).
  */
 export async function saveAltText(
   _state: MediaActionState,
@@ -345,11 +346,21 @@ export async function saveAltText(
   if (!original || original.role !== "original") return { error: "That file was not found." };
   const variants = (original.variants as { webp?: { id: string }[] } | null)?.webp ?? [];
   const ids = [original.id, ...variants.map((variant) => variant.id)];
+  // Looked up first: without it readers could keep the old text, so nothing is saved.
+  const { data: works, error: worksError } = await supabase
+    .from("works")
+    .select("id, slug")
+    .eq("cover_media_id", original.id);
+  if (worksError) return { error: "The alternative text could not be saved. Try again." };
   const { error } = await supabase
     .from("media")
     .update({ alt_text_ne: parsed.data.altNe, alt_text_en: parsed.data.altEn })
     .in("id", ids);
   if (error) return { error: "The alternative text could not be saved. Try again." };
+  for (const work of works) {
+    updateTag(cacheTags.work(work.id));
+    updateTag(cacheTags.workSlug(work.slug));
+  }
   refresh();
   return { done: "Alternative text saved." };
 }

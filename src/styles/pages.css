@@ -986,6 +986,7 @@
   }
   /* A permitted cover, shown whole (never cropped or recoloured) on the same small tile. */
   .result-cover {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     overflow: hidden;
   }
   .result-cover img {

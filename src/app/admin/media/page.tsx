@@ -2,7 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { adminStyles } from "@/components/admin/styles";
-import { AltTextForm, AttachButton, PdfDownloadButton } from "@/features/media/forms";
+import {
+  AltTextForm,
+  AttachButton,
+  PdfDownloadButton,
+  SharedCoverForm,
+  type CoverWork,
+} from "@/features/media/forms";
 import { MediaUploader } from "@/features/media/MediaUploader";
 import { listMedia, listOrphans, storageUse, type MediaItem } from "@/features/media/queries";
 import { formatBytes } from "@/features/media/schema";
@@ -39,6 +45,16 @@ export default async function MediaPage() {
   ]);
   const workById = new Map(works.map((work) => [work.id, work]));
   const workOptions = works.map((work) => ({ id: work.id, label: `${work.title} (${work.slug})` }));
+  const coverName = new Map(
+    media.flatMap((item) => item.coverOf.map((workId) => [workId, item.filename] as const)),
+  );
+  const coverWorks: CoverWork[] = works.map((work) => ({
+    id: work.id,
+    title: work.title,
+    slug: work.slug,
+    published: work.status === "published",
+    cover: coverName.get(work.id),
+  }));
 
   return (
     <>
@@ -106,6 +122,7 @@ export default async function MediaPage() {
                   key={item.id}
                   item={item}
                   work={item.workId ? workById.get(item.workId) : undefined}
+                  coverWorks={coverWorks}
                 />
               ))}
             </ul>
@@ -144,10 +161,15 @@ export default async function MediaPage() {
 function MediaEntry({
   item,
   work,
+  coverWorks,
 }: {
   item: MediaItem;
   work: { id: string; slug: string; title: string; status: string } | undefined;
+  /** Every work, for a shared image's cover list. */
+  coverWorks: CoverWork[];
 }) {
+  // A shared image belongs to no work, so it may be the cover of any (COVER-03).
+  const shared = item.kind === "image" && item.workId === null;
   const isCover = work ? item.usedAs.includes(`cover of ${work.slug}`) : false;
   const isPdf = work ? item.usedAs.includes(`PDF of ${work.slug}`) : false;
   const published = work?.status === "published";
@@ -189,6 +211,20 @@ function MediaEntry({
             published={published}
           />
         )}
+        {shared &&
+          coverWorks
+            .filter((candidate) => item.coverOf.includes(candidate.id))
+            .map((user) => (
+              <AttachButton
+                key={user.id}
+                workId={user.id}
+                slot="cover"
+                mediaId=""
+                label={`Remove as cover of ${user.slug}`}
+                filename={item.filename}
+                published={user.published}
+              />
+            ))}
         {work && item.kind === "pdf" && (
           <AttachButton
             workId={work.id}
@@ -207,6 +243,13 @@ function MediaEntry({
           />
         )}
       </div>
+      {shared && coverWorks.length > 0 && (
+        <SharedCoverForm
+          mediaId={item.id}
+          filename={item.filename}
+          works={coverWorks.filter((candidate) => !item.coverOf.includes(candidate.id))}
+        />
+      )}
       {item.kind === "image" && <AltTextForm id={item.id} altNe={item.altNe} altEn={item.altEn} />}
     </li>
   );
