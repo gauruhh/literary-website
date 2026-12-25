@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Leave } from "@/components/system/Leave";
 import { AccountShell } from "@/features/reader-auth/AccountShell";
-import { requireReader } from "@/features/reader-auth/account-data";
+import { accountReader } from "@/features/reader-auth/account-data";
 import { profileFormLabels } from "@/features/reader-auth/labels";
 import { DeleteAccountForm } from "@/features/reader-auth/profile-forms";
 
@@ -12,7 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** What others see of this reader, a copy of everything stored, and the way out (Phase 5 C2). */
 export default async function PrivacyPage({ params }: PageProps<"/[locale]/account/privacy">) {
   const { locale } = await params;
-  const reader = await requireReader(locale);
+  const reader = await accountReader();
+  if (!reader) return <Leave to={`/${locale}/account/sign-in`} />;
   const t = await getTranslations("Account");
   return (
     <AccountShell locale={locale} reader={reader} section="privacyTitle">

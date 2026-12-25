@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Leave } from "@/components/system/Leave";
 import { AccountShell } from "@/features/reader-auth/AccountShell";
-import { requireReader } from "@/features/reader-auth/account-data";
+import { accountReader } from "@/features/reader-auth/account-data";
 import { OWN_AVATAR } from "@/features/reader-auth/avatar-address";
 import { initialOf } from "@/features/reader-auth/initial";
 import { profileFormLabels } from "@/features/reader-auth/labels";
@@ -23,7 +24,8 @@ export default async function AccountPage({
 }: PageProps<"/[locale]/account">) {
   const { locale } = await params;
   const query = await searchParams;
-  const reader = await requireReader(locale);
+  const reader = await accountReader();
+  if (!reader) return <Leave to={`/${locale}/account/sign-in`} />;
   // getUser() asks Auth (not the cookie) for the current address.
   const { data: user } = await reader.supabase.auth.getUser();
   const t = await getTranslations("Account");

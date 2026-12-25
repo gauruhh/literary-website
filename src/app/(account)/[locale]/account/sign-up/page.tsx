@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { redirect } from "next/navigation";
+import { Leave } from "@/components/system/Leave";
 import { SignUpForm } from "@/features/reader-auth/forms";
 import { emailSentLabels } from "@/features/reader-auth/labels";
 import { AccountLink, AuthPage } from "@/features/reader-auth/page-parts";
@@ -21,7 +21,7 @@ export default async function SignUpPage({
   // The work or chapter the reader came from; kept through the confirmation email (AUTH-01).
   const next = await returnAddress((await searchParams).next, locale, "sign-up");
   const viewer = hasSupabaseEnv() ? await getViewer() : null;
-  if (viewer && !viewer.isAdmin) redirect(next ?? `/${locale}/account`);
+  if (viewer && !viewer.isAdmin) return <Leave to={next ?? `/${locale}/account`} />;
 
   const t = await getTranslations("Account");
   return (

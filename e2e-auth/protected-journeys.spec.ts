@@ -186,8 +186,13 @@ for (const locale of LOCALES) {
 
     // A visitor who opens the chapter's own address signs in first; the way on to registration
     // and back keeps the address.
+    const signIn = `/${locale}/account/sign-in?next=${encodeURIComponent(chapter)}`;
+    // A real HTTP redirect: it needs no JavaScript, and the router has nothing to replay later.
+    const answer303 = await page.request.get(chapter, { maxRedirects: 0 });
+    expect(answer303.status()).toBe(303);
+    expect(new URL(answer303.headers()["location"]!, BASE).href).toBe(`${BASE}${signIn}`);
     await page.goto(chapter);
-    await at(page, `/${locale}/account/sign-in?next=${encodeURIComponent(chapter)}`);
+    await at(page, signIn);
     await nothingLeaks(page);
     await page.locator('main a[href*="/account/sign-up"]').filter({ visible: true }).click();
     await at(page, `/${locale}/account/sign-up?next=${encodeURIComponent(chapter)}`);
@@ -214,13 +219,13 @@ for (const locale of LOCALES) {
     await register(page, right);
     await expect(sent.getByTestId("account-message")).toHaveText(answer!);
 
-    // The email opened in another browser: at the key form, for the same chapter.
+    // The email opened in another browser: the key form, at the chapter's own address.
     const link = await emailLink(right, since, "signup");
     expect(new URL(link).searchParams.get("next")).toContain(`/${locale}/account?welcome=1&next=`);
     const elsewhere = await browser.newContext();
     const reader = await elsewhere.newPage();
     await reader.goto(link);
-    await at(reader, `/${locale}/account/read/${guarded.slug}?chapter=c-2&welcome=1`);
+    await at(reader, `${chapter}?welcome=1`);
     await expect(reader.getByTestId("access-welcome")).toBeVisible();
     await expect(reader.getByTestId("access-ended")).toHaveCount(0);
     await nothingLeaks(reader);
@@ -251,9 +256,14 @@ for (const locale of LOCALES) {
     expect(await reader.content()).not.toContain(KEY);
     await scan(reader);
 
+    // And stays open: opened again, the key form does not come back.
+    await reader.goto(chapter);
+    await expect(reader.getByTestId("chapter")).toContainText(SECRET);
+    await expect(reader.getByTestId("protected-locked")).toHaveCount(0);
+
     // A chapter that does not exist leads to the work, with access.
     await reader.goto(`/${locale}/account/read/${guarded.slug}/no-such-chapter`);
-    await at(reader, `/${locale}/account/read/${guarded.slug}?chapter=no-such-chapter`);
+    await at(reader, `/${locale}/account/read/${guarded.slug}`);
     await expect(reader.getByTestId("work")).toBeVisible();
     await elsewhere.close();
   });
