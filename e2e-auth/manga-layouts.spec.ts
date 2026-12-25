@@ -612,8 +612,11 @@ test("a protected manga opens the same way, under the private page's script poli
     const touch = await context.newCDPSession(page);
     const at = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
       touch.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y }] : [] });
-    await at("touchStart", 330);
-    for (let x = 310; x >= 90; x -= 20) await at("touchMove", x);
+    // On the page itself: the private page's margins are wider, and the arrows are beside it.
+    const from = box.x + box.width * 0.9;
+    await at("touchStart", from);
+    for (let step = 1; step <= 10; step += 1)
+      await at("touchMove", from - (box.width * 0.8 * step) / 10);
     await at("touchEnd");
     await expect(reader(page).getByTestId("page-counter")).toHaveText(/ 2 | २ /);
   }
