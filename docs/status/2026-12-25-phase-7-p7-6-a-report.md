@@ -1,8 +1,9 @@
 # Phase 7 P7-6 A: manga and PDF refinements
 
-**Status (2026-12-25): built and pushed once (fa2eaf7, draft PR #20). CI is not green: two failures
-of this milestone's own (section 6). A correction is prepared as a local commit (00d4ccc) and waits
-for the owner's approval to push.** Branch `design/p7-6-a-manga-pdf`, from `develop` edd1aaf. Decisions OD-07 and OD-08 as approved. No
+**Status (2026-12-25): for the owner's review.** The approved corrective push (8c41204) is made and its
+CI has finished (section 6a). Apart from Firefox findings 7 and 12, one check fails: my new swipe test
+starts its finger beside the page. The site is right; the one-line test correction (03f0b2d) is local and
+needs approval to push. Branch `design/p7-6-a-manga-pdf`, from `develop` edd1aaf. Decisions OD-07 and OD-08 as approved. No
 migration, dependency, raised limit, weakened check, deployment or branch deletion; no change to
 literary content or artwork. Fabricated placeholder pages only. Migrations 17 and 18 stay
 unapplied; analytics stays inactive.
@@ -156,6 +157,77 @@ downloads, the unused bucket, the media panel, Trash). They must pass before acc
 layout shift 0.001 (0.08 before). Work pages 164,027–164,032 B, chapters 164,051–164,056 B (limit
 164,351 B): no script added. The oldest reports still hold 367 MB, above the 300 MB limit, so the design
 review's pictures were not uploaded; the local pictures stand in for them.
+
+## 6a. The corrective push (8c41204)
+
+| Check | Run | Result |
+|---|---|---|
+| CI | 51733215928 | Pass: 511 passed, 85 skipped |
+| Repository guard | 51733216032 | Pass |
+| Admin auth, Chromium and WebKit | 51733215922 | **Fails:** 252 passed, 8 skipped, 1 failed (fault C) |
+| Admin auth, Firefox | 51733215922 | **Fails:** findings 7 and 12 only, at their documented places. 39 passed, 3 skipped, 8 did not run |
+| Design review | 51733212245 | **Fails:** fault C; 208 passed. The review itself is clean: 326 page states, no accessibility finding, overflow only on the six known Author Studio states |
+
+**Fault C, in my test only.** The private page has wider margins: its page area ends at x = 315, and the
+test's finger started at 330, on the arrow beside it. Given the same area locally, a swipe from 330
+does nothing and one on the page turns it, for manga and for a PDF. The correction (03f0b2d) starts
+the finger on the page.
+
+**What the owner asked to have confirmed**
+
+1. **Touch on protected pages: confirmed in part.** On the real private page in CI, under the
+   unchanged policy, nothing is refused and the touch rule is active (Chromium, WebKit, Firefox). The
+   swipe itself turns the page in Chromium under the same style rule locally, manga and PDF. The swipe
+   on the real private page has **not** yet passed in CI: that is what fault C stopped. A protected PDF
+   has no test of its own there; it uses the same reader.
+2. **Width before and after the reader starts: confirmed.** Before: checked on the private page in CI
+   in WebKit and Firefox (in Chromium the test had stopped by then; correct locally). After: locally in
+   all three browsers.
+3. **Tall PDF cover: confirmed.** 1:4 kept, at most 192 px tall, the reader on the first screen.
+4. **The six blocked media tests: all pass** (covers on cards, PDF downloads, original downloads, the
+   unused bucket, the media panel, Trash), in both runs.
+5. **Performance** (CI, Admin auth and design review):
+
+   | Page | Script | Layout shift | Blocking time |
+   |---|---|---|---|
+   | Work | 164,028 B (limit 164,351) | 0 | 78 ms |
+   | Story chapter | 164,052 B (limit 164,351) | 0 | 77 ms |
+   | Lists | 161,692 B | 0–0.009 | 76–126 ms |
+   | Manga chapter | 180,071 B | 0.001 (0.08 before) | 100 and 127 ms (137 before) |
+   | PDF work | 321,912 B, and pdf.js's worker | 0 | **170 and 270 ms** |
+
+   **The PDF target of 200 ms is not reliably met:** one of two runs passes. Before this milestone CI
+   gave 132 to 307 ms, so two runs do not show an improvement either; the laptop comparison (12% less)
+   is the better evidence. What remains is the framework's start and pdf.js's own (Phase 8 D).
+6. **Firefox:** no new failure. Finding 12 crashed at 1440 px only this time.
+7. **OI-S2:** the corrected test passed in all four runs since; proposed as closed with this milestone.
+   **OI-S6:** passes in CI's WebKit in every run; stays open as seen only on this laptop.
+
+**Known limitation, for further verification (PDF-11):** a very fast fling through a long PDF can show
+an undrawn page for a moment (WebKit 15 of 150 steps, Chromium 0). It is drawn when the movement ends.
+
+## 6b. Storage and Backups
+
+- **Backups are healthy:** 29 of the last 30 runs succeeded, the latest 51694443719 (2026-12-25 00:31
+  UTC). The one failure (2026-12-16) was a refusal because test reports had filled the storage.
+  Originals are copied weekly, last on 2026-12-20.
+- **Storage is 388 MB; a Backup refuses to upload above 400 MB.** Tonight's fits (about 0.2 MB) if
+  nothing else is uploaded first. One more CI run adds about 20 MB and would probably block it. 110 MB
+  expires on 2026-12-26 at 14:42 UTC, and another 110 MB at 16:23. **So the next push should wait until
+  tonight's Backup has succeeded.**
+- **Why it fills up:** two full picture sets (221 MB) and nine Firefox reports (107 MB in all, about
+  20 MB each now, mostly for the known findings). The Admin auth reports are the only large uploads
+  that do not check the 300 MB limit first.
+
+**Proposed strategy (workflow files only; nothing changed yet, needs approval):**
+
+1. The full picture set (110–170 MB) is uploaded only when asked for, for an acceptance run. Routine
+   runs keep the small set (7 MB) and the findings.
+2. Both Admin auth reports get the same 300 MB check as the others.
+3. The Firefox report is kept one day while findings 7 and 12 are open; a new failure is read the same day.
+4. Accepted evidence is still saved on the laptop before it expires, as now.
+
+No limit is raised and nothing is deleted. At the current pace this should keep reports near or below 100 MB.
 
 ## 7. For the owner to know
 
