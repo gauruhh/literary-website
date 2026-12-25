@@ -405,6 +405,9 @@
     border-color: var(--ink);
     background: var(--ink);
   }
+  .studio-status[data-status="approved"]::before {
+    background: var(--ink);
+  }
   .studio-status[data-status="changed"]::before {
     background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
   }
@@ -491,7 +494,7 @@
   }
   .studio-facts {
     display: grid;
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
     gap: 0.375rem 1.5rem;
     font-size: 0.9375rem;
   }
@@ -999,6 +1002,224 @@
     overflow-wrap: anywhere;
   }
 
+  /* A field under its own name, wherever it is not in a .studio-field. */
+  label > .studio-input,
+  :not(.studio-field) > label + .studio-input {
+    margin-block-start: 0.375rem;
+  }
+
+  /* ── The media library ───────────────────────────────────────────────────────────────── */
+  .media-upload {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .media-upload > .studio-field {
+    inline-size: 100%;
+  }
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+  .media-grid a {
+    display: grid;
+    grid-template-rows: 9rem 1fr auto;
+    gap: 0.375rem;
+    block-size: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .media-grid :is(img, .media-document) {
+    inline-size: 100%;
+    block-size: 9rem;
+  }
+  .media-document {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.375rem;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .media-name {
+    overflow-wrap: anywhere;
+  }
+  .media-file {
+    display: grid;
+    align-items: start;
+    gap: 1.5rem 2.5rem;
+  }
+  .media-orphans {
+    font-size: var(--fs-ui-sm);
+    overflow-wrap: anywhere;
+  }
+  .media-uses > li,
+  .studio-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 1rem;
+    padding-block: 0.75rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .studio-list .studio-row-title {
+    flex: 1 1 14rem;
+  }
+
+  /* ── Comments and Trash ──────────────────────────────────────────────────────────────── */
+  .studio-comments > li {
+    display: grid;
+    gap: 0.75rem;
+    padding-block: 1.25rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .studio-comments > li:first-child {
+    padding-block-start: 0;
+  }
+  /* The next section brings its own line. */
+  .studio-section > .studio-comments > li:last-child,
+  .studio-section > .media-uses > li:last-child,
+  .studio-page > .studio-list > li:last-child {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+  .studio-comments > li > form {
+    justify-self: start;
+  }
+  .studio-page > .studio-comments {
+    border-block-start: 1px solid var(--rule);
+  }
+  .studio-page > .studio-comments > li:first-child {
+    padding-block-start: 1.25rem;
+  }
+  .comment-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.875rem;
+  }
+  .comment-facts strong {
+    color: var(--ink);
+  }
+  .comment-reports {
+    padding-inline-start: 0.875rem;
+    border-inline-start: 2px solid var(--danger);
+    font-size: 0.9375rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* ── Analytics ───────────────────────────────────────────────────────────────────────── */
+  .analytics-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+  .analytics-tiles > div {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .analytics-tiles dt {
+    font-size: var(--fs-ui-sm);
+    font-weight: 500;
+  }
+  .analytics-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .analytics-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 2rem;
+  }
+  .analytics-charts .analytics-chart-title {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .studio-table .studio-number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .studio-table :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  .studio-table tbody th {
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  /* ── Preview of a draft ──────────────────────────────────────────────────────────────── */
+  .preview-bar {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+  }
+  .preview-bar h1 {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+  }
+  .preview-warning {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .preview-page {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+
+  /* ── Signing in ──────────────────────────────────────────────────────────────────────── */
+  .studio-sign-in {
+    display: grid;
+    gap: 1.5rem;
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    margin-inline: auto;
+    padding-block: 2rem 4rem;
+  }
+  .studio-sign-in h1 {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    line-height: 1.2;
+  }
+  .studio-sign-in-form {
+    display: grid;
+    gap: 1rem;
+  }
+  .studio-sign-in-form > label > span {
+    display: block;
+    margin-block-end: 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .studio-sign-in-form > .studio-error:empty {
+    margin-block-start: -1rem;
+  }
+  .studio-code {
+    max-inline-size: 12rem;
+    font-family: var(--font-mono, monospace);
+    font-size: 1.25rem;
+    letter-spacing: 0.12em;
+  }
+  /* A camera needs the dark code on white, in the dark theme too. */
+  .studio-qr {
+    padding: 0.5rem;
+    background: white;
+  }
+  .studio-secret {
+    display: block;
+    margin-block: 0.25rem;
+    padding: 0.625rem 0.875rem;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+  }
+
   /* ── The editor ──────────────────────────────────────────────────────────────────────── */
   .editor-frame {
     display: grid;
@@ -1226,6 +1447,7 @@
     .work-tabs > button:hover {
       color: var(--ink);
     }
+    .media-grid a:hover,
     .picture-grid > li > button:hover:not(:disabled) {
       border-color: var(--rule-strong);
     }
@@ -1344,6 +1566,19 @@
     }
     .studio-nav-list li + li {
       margin-block-start: 0.25rem;
+    }
+    .analytics-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+    .analytics-tiles:has(> :nth-child(4):last-child) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .media-file {
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    }
+    .media-file > :only-child {
+      grid-column: 1 / -1;
     }
     .studio-page {
       gap: 2.25rem;

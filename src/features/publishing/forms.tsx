@@ -18,13 +18,13 @@ type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 function Outcome({ state }: { state: ActionState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-sm font-medium text-danger">
+      <p role="alert" className="studio-error">
         {state.error}
       </p>
     );
   }
   return (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -245,7 +245,7 @@ export function WorkDescriptionForm({
         aria-describedby={`${id}-help`}
         className={adminStyles.field}
       />
-      <p id={`${id}-help`} className="text-sm text-ink-muted">
+      <p id={`${id}-help`} className="studio-note">
         Your own short description of the work, in its language. It is shown in listings and link
         previews, and it is the only text on a protected work&apos;s public page. Saved to the
         draft: readers see it after the next Publish.
@@ -318,7 +318,7 @@ export function AddEntryForm({
   const [state, formAction, pending] = useActionState(action, {});
   const hydrated = useHydrated();
   if (candidates.length === 0) {
-    return <p className="text-sm text-ink-muted">Every work is already in this collection.</p>;
+    return <p className="studio-note">Every work is already in this collection.</p>;
   }
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-2">
@@ -360,13 +360,13 @@ export function AddFavouriteForm({
   const hydrated = useHydrated();
   if (full) {
     return (
-      <p className="text-sm text-ink-muted" data-testid="favourites-full">
+      <p className="studio-note" data-testid="favourites-full">
         Three favourites are chosen. Remove one to choose another.
       </p>
     );
   }
   if (candidates.length === 0) {
-    return <p className="text-sm text-ink-muted">No other published work to choose.</p>;
+    return <p className="studio-note">No other published work to choose.</p>;
   }
   return (
     <form

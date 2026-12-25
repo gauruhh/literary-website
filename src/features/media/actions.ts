@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { acceptedOriginals, processingLimits, storageBudget } from "@/config/media";
 import { cacheTags } from "@/lib/cache-tags";
 import { readPublicEnv } from "@/lib/env";
@@ -31,6 +32,7 @@ import {
   PDF_REFUSALS,
   altTextSchema,
   attachSchema,
+  deleteMediaSchema,
   pdfDownloadSchema,
   claimedType,
   cleanFilename,
@@ -39,6 +41,8 @@ import {
   prepareUploadSchema,
   sizeLimitError,
 } from "./schema";
+import { listMedia } from "./queries";
+import { usesOf } from "./uses";
 
 /*
  * Admin media actions (Phase 3 M5 checkpoint 2). Upload in three steps, so no file ever
@@ -445,3 +449,58 @@ export async function setWorkMedia(
   const what = slot === "cover" ? "Cover" : "PDF";
   return { done: mediaId ? `${what} set.` : `${what} removed.` };
 }
+
+/**
+ * P7-7 F: deletes one unused file for good, after the author confirmed it. Refused while anything
+ * uses it (uses.ts), or when that cannot be established. The database refuses too, except for a
+ * picture inside a text, which only the check here protects.
+ *
+ * The rows go first, original and served copies in one statement (all or none), then the stored
+ * files. A file that Storage fails to remove stays private and is listed under "Files without a
+ * record"; the other order could leave a record without its file.
+ */
+export async function deleteMedia(
+  _state: MediaActionState,
+  formData: FormData,
+): Promise<MediaActionState> {
+  const session = await adminSession();
+  if (!session) return { error: SESSION_ENDED };
+  const parsed = deleteMediaSchema.safeParse({ id: field(formData, "id") });
+  if (!parsed.success) return { error: "The request was not valid." };
+  const { supabase, token } = session;
+  const item = (await listMedia()).find((candidate) => candidate.id === parsed.data.id);
+  if (!item) return { error: "That file was not found. It may already be deleted." };
+
+  const uses = await usesOf(item.id);
+  if (uses === null) {
+    return { error: "Where this file is used could not be checked. Nothing was deleted." };
+  }
+  if (uses.length > 0) return { error: STILL_USED };
+
+  const ids = [item.id, ...item.derived.map((copy) => copy.id)];
+  const { data: details, error: detailsError } = await supabase.rpc("admin_media_details", {
+    p_ids: ids,
+  });
+  if (detailsError || details.length !== ids.length) {
+    return { error: "The file could not be deleted. Nothing was changed; try again." };
+  }
+  const { error } = await supabase.from("media").delete().in("id", ids);
+  if (error) {
+    return {
+      error:
+        error.code === "23503"
+          ? STILL_USED
+          : error.code === "42501"
+            ? SESSION_ENDED
+            : "The file could not be deleted. Nothing was changed; try again.",
+    };
+  }
+  const left = await removeObjects(
+    token,
+    details.map((row) => row.private_path),
+  );
+  refresh();
+  redirect(`/admin/media?deleted=${left.length > 0 ? "partly" : "1"}`);
+}
+
+const STILL_USED = "This file is still used. Nothing was deleted.";

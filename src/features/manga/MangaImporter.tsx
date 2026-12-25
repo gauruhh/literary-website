@@ -256,19 +256,16 @@ export function MangaImporter({
   return (
     <div className="space-y-4" data-testid="manga-importer">
       {confirmDialog}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`manga-file-${mode}`} className="font-medium">
-          HTML or SVG manga file
-        </label>
+      <div className="studio-field">
+        <label htmlFor={`manga-file-${mode}`}>HTML or SVG manga file</label>
         <input
           id={`manga-file-${mode}`}
           type="file"
           accept=".html,.htm,.svg,text/html,image/svg+xml"
           disabled={working || !hydrated}
           onChange={(event) => void choose(event.target.files?.[0])}
-          className="text-sm"
         />
-        <p className="text-sm text-ink-muted">
+        <p className="studio-note">
           {mode === "check"
             ? "The file is read in this browser only: nothing is uploaded, stored or sent. Its scripts do not run."
             : "The file is converted in this browser (its scripts do not run), then checked again on the server. The original is kept unchanged and private."}

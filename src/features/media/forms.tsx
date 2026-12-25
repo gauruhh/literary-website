@@ -5,20 +5,26 @@ import { publicChange, question } from "@/components/admin/question";
 import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
 import { useHydrated } from "@/lib/react/use-hydrated";
-import { saveAltText, setPdfDownload, setWorkMedia, type MediaActionState } from "./actions";
+import {
+  deleteMedia,
+  saveAltText,
+  setPdfDownload,
+  setWorkMedia,
+  type MediaActionState,
+} from "./actions";
 
 /* Small forms of the media panel. Outcomes are announced; the server re-checks everything. */
 
 function Outcome({ state }: { state: MediaActionState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-sm font-medium text-danger">
+      <p role="alert" className="studio-error">
         {state.error}
       </p>
     );
   }
   return (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -69,10 +75,6 @@ export function AltTextForm({ id, altNe, altEn }: { id: string; altNe: string; a
   );
 }
 
-/**
- * Sets this file as a work's cover or PDF, or clears it. On a published work the change is
- * public at once, so the button asks first.
- */
 /** FR-11: turns readers' PDF downloads on or off for the work (default off). */
 export function PdfDownloadButton({
   workId,
@@ -92,7 +94,7 @@ export function PdfDownloadButton({
     <form action={action} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="allowed" value={allowed ? "false" : "true"} />
-      <p className="text-sm text-ink-muted" data-testid="pdf-download-state">
+      <p className="studio-note" data-testid="pdf-download-state">
         {allowed ? "Readers may download this PDF." : "Readers cannot download this PDF."}
       </p>
       <button type="submit" className={adminStyles.small} disabled={pending || !hydrated}>
@@ -104,6 +106,10 @@ export function PdfDownloadButton({
   );
 }
 
+/**
+ * Sets this file as a work's cover or PDF, or clears it. On a published work the change is
+ * public at once, so the button asks first.
+ */
 export function AttachButton({
   workId,
   slot,
@@ -214,7 +220,7 @@ export function SharedCoverForm({
           </option>
         ))}
       </select>
-      <p id={`${id}-effect`} className="text-sm text-ink-muted" data-testid="shared-cover-effect">
+      <p id={`${id}-effect`} className="studio-note" data-testid="shared-cover-effect">
         {effect}
       </p>
       <button
@@ -224,6 +230,29 @@ export function SharedCoverForm({
         aria-label={pending ? undefined : `Use as cover: ${filename}`}
       >
         {pending ? "Working…" : "Use as cover"}
+      </button>
+      <Outcome state={state} />
+      {confirmDialog}
+    </form>
+  );
+}
+
+/** Deletes a file that nothing uses, for good. The server checks again before it does. */
+export function DeleteMediaForm({ id, filename }: { id: string; filename: string }) {
+  const [state, action, pending] = useActionState(deleteMedia, {});
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(
+      `Delete ${filename}? The file and its copies are removed for good. This cannot be undone.`,
+      "Delete the file",
+      true,
+    ),
+  );
+  const hydrated = useHydrated();
+  return (
+    <form action={action} onSubmit={onSubmit}>
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" className={adminStyles.danger} disabled={pending || !hydrated}>
+        {pending ? "Deleting…" : "Delete this file"}
       </button>
       <Outcome state={state} />
       {confirmDialog}

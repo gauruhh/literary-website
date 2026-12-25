@@ -9,14 +9,9 @@ import {
 import { ActionButton, TypedConfirmForm } from "@/features/publishing/forms";
 import { listTrash, purgeImpact } from "@/features/publishing/queries";
 import { requireAdminPage } from "@/lib/auth/session";
+import { studioDateTime } from "@/lib/studio-dates";
 
 export const metadata: Metadata = { title: "Trash" };
-
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -41,43 +36,40 @@ export default async function TrashPage() {
   return (
     <>
       <AdminNav current="/admin/trash" userId={viewer.userId} />
-      <div className="space-y-6">
-        <h1 className="font-display text-3xl">Trash</h1>
-        <p className="text-ink-muted">
-          Items here are not public. Restoring brings an item back as a draft; nothing is deleted
-          unless you delete it here.
-        </p>
+      <div className="studio-page">
+        <header className="studio-head">
+          <div>
+            <h1>Trash</h1>
+            <p>
+              Nothing here is public. Restoring brings an item back as a draft; nothing is deleted
+              unless you delete it here.
+            </p>
+          </div>
+        </header>
         {entries.length === 0 ? (
-          <p className="text-ink-muted">Trash is empty.</p>
+          <p className="studio-note">Trash is empty.</p>
         ) : (
-          <ul className="divide-y divide-parchment" data-testid="trash">
+          <ul className="studio-comments" data-testid="trash">
             {entries.map((entry) => {
               const lang = entry.lang === "mixed" ? undefined : entry.lang;
               const impact = entry.type === "work" ? impacts.get(entry.id) : undefined;
               return (
-                <li
-                  key={`${entry.type}-${entry.id}`}
-                  className="space-y-3 py-4"
-                  data-testid="trash-entry"
-                >
-                  <p>
-                    <span className="smallcaps text-sm text-ink-muted">
-                      {entry.type === "work" ? "Work" : "Chapter"}
-                    </span>{" "}
-                    <span lang={lang} className="text-lg">
+                <li key={`${entry.type}-${entry.id}`} data-testid="trash-entry">
+                  <div>
+                    <h2 lang={lang} className="studio-row-title">
                       {entry.title}
-                    </span>
-                    {entry.type === "chapter" ? (
-                      <span className="text-ink-muted">
-                        {" "}
-                        of <span lang={lang}>{entry.workTitle}</span>
-                      </span>
-                    ) : null}{" "}
-                    <span className="text-sm text-ink-muted">
-                      · <code>{entry.slug}</code> · moved to Trash{" "}
-                      {dateTime.format(new Date(entry.deletedAt))} (UTC)
-                    </span>
-                  </p>
+                    </h2>
+                    <p className="studio-note">
+                      {entry.type === "work" ? "Work" : "Chapter"}
+                      {entry.type === "chapter" ? (
+                        <>
+                          {" "}
+                          of <span lang={lang}>{entry.workTitle}</span>
+                        </>
+                      ) : null}{" "}
+                      · <code>{entry.slug}</code> · moved to Trash {studioDateTime(entry.deletedAt)}
+                    </p>
+                  </div>
                   {entry.type === "work" ? (
                     <>
                       <ActionButton
@@ -93,7 +85,7 @@ export default async function TrashPage() {
                         warning={`Delete this work permanently, with ${plural(impact?.chapters ?? 0, "chapter", "chapters")}, ${plural(impact?.revisions ?? 0, "saved version", "saved versions")}, ${plural(impact?.comments ?? 0, "comment", "comments")} and its entries in ${plural(impact?.collections ?? 0, "collection", "collections")}? Other works and shared media are not affected.`}
                       />
                       {impact ? (
-                        <p className="text-sm text-ink-muted">
+                        <p className="studio-note">
                           Deleting also removes its {plural(impact.chapters, "chapter", "chapters")}
                           , {plural(impact.revisions, "saved version", "saved versions")},{" "}
                           {plural(impact.comments, "comment", "comments")} and{" "}
@@ -105,7 +97,7 @@ export default async function TrashPage() {
                   ) : (
                     <>
                       {entry.workInTrash ? (
-                        <p className="text-sm text-ink-muted">
+                        <p className="studio-note">
                           Its work is also in Trash: restore the work first.
                         </p>
                       ) : (

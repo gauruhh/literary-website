@@ -10,11 +10,11 @@ export type PdfSource = { id: string; filename: string; pages: number; inChapter
 
 function Outcome({ state }: { state: PagesState }) {
   return state.error ? (
-    <p role="alert" className="text-sm font-medium text-danger">
+    <p role="alert" className="studio-error">
       {state.error}
     </p>
   ) : (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -52,7 +52,7 @@ export function PageSources({
         <fieldset className="space-y-1">
           <legend className="font-medium">Images of this work</legend>
           {images.length === 0 ? (
-            <p className="text-sm text-ink-muted">No images uploaded to this work yet.</p>
+            <p className="studio-note">No images uploaded to this work yet.</p>
           ) : (
             <ul className="max-h-72 space-y-1 overflow-y-auto">
               {images.map((image) => (
@@ -75,7 +75,7 @@ export function PageSources({
             </ul>
           )}
         </fieldset>
-        <p className="text-sm text-ink-muted">
+        <p className="studio-note">
           Chosen images are added after the existing pages, ordered by file name; adjust the order
           below.
         </p>

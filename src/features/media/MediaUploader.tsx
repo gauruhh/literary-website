@@ -80,22 +80,12 @@ export function MediaUploader({
   }
 
   return (
-    <section aria-labelledby={`${fileId}-heading`} className="space-y-4">
-      <h2 id={`${fileId}-heading`} className="font-display text-2xl">
-        Upload
-      </h2>
-      <form onSubmit={onSubmit} className="space-y-4" data-testid="media-upload-form">
-        <div>
-          <label htmlFor={workId} className="font-medium">
-            Belongs to
-          </label>
-          <select
-            id={workId}
-            name="workId"
-            defaultValue={defaultWork ?? ""}
-            className={adminStyles.field}
-            disabled={running}
-          >
+    <section aria-labelledby={`${fileId}-heading`} className="studio-section">
+      <h2 id={`${fileId}-heading`}>Upload</h2>
+      <form onSubmit={onSubmit} className="media-upload" data-testid="media-upload-form">
+        <div className="studio-field">
+          <label htmlFor={workId}>Belongs to</label>
+          <select id={workId} name="workId" defaultValue={defaultWork ?? ""} disabled={running}>
             <option value="">Shared image (no work)</option>
             {works.map((work) => (
               <option key={work.id} value={work.id}>
@@ -103,23 +93,20 @@ export function MediaUploader({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-sm text-ink-muted">A PDF must belong to a work.</p>
+          <p className="studio-note">A PDF must belong to a work.</p>
         </div>
-        <div>
-          <label htmlFor={fileId} className="font-medium">
-            Files
-          </label>
+        <div className="studio-field">
+          <label htmlFor={fileId}>Files</label>
           <input
             ref={inputRef}
             id={fileId}
             type="file"
             multiple
             accept={ACCEPT_ATTRIBUTE}
-            className={adminStyles.field}
             disabled={running}
             aria-describedby={`${fileId}-hint`}
           />
-          <p id={`${fileId}-hint`} className="mt-1 text-sm text-ink-muted">
+          <p id={`${fileId}-hint`} className="studio-note">
             JPEG, PNG, WebP or AVIF images up to 15 MB and 30 megapixels; PDFs up to 25 MB and 500
             pages. Originals are kept unchanged and are never shown to visitors.
           </p>
@@ -134,7 +121,7 @@ export function MediaUploader({
           {rows.map((row) => (
             <li key={row.key} className="space-y-1 py-3" data-phase={row.phase}>
               <p className="font-medium">
-                {row.name} <span className="text-sm text-ink-muted">({formatBytes(row.size)})</span>
+                {row.name} <span className="studio-note">({formatBytes(row.size)})</span>
               </p>
               {(row.phase === "uploading" || row.phase === "checking") && (
                 <progress
@@ -146,11 +133,7 @@ export function MediaUploader({
               )}
               <p
                 role={row.phase === "failed" ? "alert" : "status"}
-                className={
-                  row.phase === "failed"
-                    ? "text-sm font-medium text-danger"
-                    : "text-sm text-ink-muted"
-                }
+                className={row.phase === "failed" ? "studio-error" : "studio-note"}
               >
                 {row.phase === "uploading" ? `Uploading… ${row.percent}%` : row.message}
               </p>

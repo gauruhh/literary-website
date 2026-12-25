@@ -196,7 +196,7 @@ export function ReorderList({
   return (
     <div className="space-y-2">
       {total === 0 ? (
-        <p className="text-sm text-ink-muted">{emptyText}</p>
+        <p className="studio-note">{emptyText}</p>
       ) : (
         <ol
           ref={listRef}
@@ -270,10 +270,10 @@ export function ReorderList({
       )}
       {confirmDialog}
       <div ref={messageRef} tabIndex={-1} data-testid={messageTestId} className="min-h-6">
-        <p role="status" className="text-sm text-ink-muted">
+        <p role="status" className="studio-note">
           {message?.kind === "status" ? message.text : ""}
         </p>
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="studio-error">
           {message?.kind === "error" ? message.text : ""}
         </p>
       </div>

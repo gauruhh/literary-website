@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { adminStyles } from "@/components/admin/styles";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   clearRecoveryStore,
@@ -23,22 +24,10 @@ import {
  * so they also work before hydration; `data-ready` marks hydration for the E2E tests.
  */
 
-const input =
-  "mt-1 block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
-const button =
-  "inline-flex min-h-11 items-center justify-center rounded bg-ink px-5 py-2 font-medium " +
-  "text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-sepia-text disabled:opacity-60";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded border border-parchment px-4 py-2 " +
-  "text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-sepia-text";
-
 function ErrorMessage({ id, message }: { id: string; message?: string | undefined }) {
   // Always rendered so screen readers announce the message when it appears.
   return (
-    <p id={id} role="alert" className="min-h-6 text-sm font-medium text-danger">
+    <p id={id} role="alert" className="studio-error">
       {message}
     </p>
   );
@@ -52,14 +41,14 @@ export function SignInForm() {
   return (
     <form
       action={action}
-      className="space-y-4"
+      className="studio-sign-in-form"
       aria-describedby={errorId}
       data-ready={hydrated ? "" : undefined}
     >
-      <label className="block">
-        <span className="text-sm font-medium">Email address</span>
+      <label>
+        <span>Email address</span>
         <input
-          className={input}
+          className={adminStyles.field}
           type="email"
           name="email"
           autoComplete="username"
@@ -68,10 +57,10 @@ export function SignInForm() {
           spellCheck={false}
         />
       </label>
-      <label className="block">
-        <span className="text-sm font-medium">Password</span>
+      <label>
+        <span>Password</span>
         <input
-          className={input}
+          className={adminStyles.field}
           type="password"
           name="password"
           autoComplete="current-password"
@@ -80,7 +69,7 @@ export function SignInForm() {
         />
       </label>
       <ErrorMessage id={errorId} message={state.error} />
-      <button type="submit" className={button} disabled={pending}>
+      <button type="submit" className={adminStyles.primary} disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
@@ -95,15 +84,15 @@ function CodeForm({ factorId, submitLabel }: { factorId: string; submitLabel: st
   return (
     <form
       action={action}
-      className="space-y-4"
+      className="studio-sign-in-form"
       aria-describedby={errorId}
       data-ready={hydrated ? "" : undefined}
     >
       <input type="hidden" name="factorId" value={factorId} />
-      <label className="block">
-        <span className="text-sm font-medium">6-digit code</span>
+      <label>
+        <span>6-digit code</span>
         <input
-          className={`${input} max-w-48 font-mono text-lg tracking-widest`}
+          className={`${adminStyles.field} studio-code`}
           type="text"
           name="code"
           inputMode="numeric"
@@ -116,7 +105,7 @@ function CodeForm({ factorId, submitLabel }: { factorId: string; submitLabel: st
         />
       </label>
       <ErrorMessage id={errorId} message={state.error} />
-      <button type="submit" className={button} disabled={pending}>
+      <button type="submit" className={adminStyles.primary} disabled={pending}>
         {pending ? "Checking…" : submitLabel}
       </button>
     </form>
@@ -149,7 +138,7 @@ export function TotpEnrollment() {
           alt="QR code to add this account to an authenticator app"
           width={200}
           height={200}
-          className="rounded bg-white p-2"
+          className="studio-qr"
         />
         <div>
           <p className="text-sm font-medium" id={`${errorId}-key`}>
@@ -157,12 +146,12 @@ export function TotpEnrollment() {
           </p>
           <code
             aria-labelledby={`${errorId}-key`}
-            className="mt-1 block break-all rounded bg-surface px-3 py-2 font-mono"
+            className="studio-secret"
             data-testid="totp-secret"
           >
             {secret}
           </code>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="studio-note">
             Keep this key private. It won&apos;t be shown again after set-up.
           </p>
         </div>
@@ -180,7 +169,7 @@ export function TotpEnrollment() {
       <ErrorMessage id={errorId} message={state.error} />
       <button
         type="button"
-        className={button}
+        className={adminStyles.primary}
         disabled={pending || !hydrated}
         onClick={() => startTransition(async () => setState(await startTotpEnrollment()))}
       >
@@ -205,7 +194,7 @@ export function TotpEnrollment() {
 export function SignOutButton({
   label = "Sign out",
   userId,
-  className = secondaryButton,
+  className = adminStyles.secondary,
   icon,
 }: {
   label?: string;

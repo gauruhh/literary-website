@@ -129,6 +129,12 @@ export type FigureImage = {
   copies: { id: string; width: number; height: number }[];
 };
 
+/** An image's served copies, smallest first. */
+export const copiesOf = (item: MediaItem) =>
+  item.derived.flatMap((copy) =>
+    copy.width && copy.height ? [{ id: copy.id, width: copy.width, height: copy.height }] : [],
+  );
+
 export async function listFigureImages(workId: string): Promise<FigureImage[]> {
   const items = await listMedia();
   return items
@@ -139,9 +145,7 @@ export async function listFigureImages(workId: string): Promise<FigureImage[]> {
       shared: item.workId === null,
       altNe: item.altNe,
       altEn: item.altEn,
-      copies: item.derived.flatMap((copy) =>
-        copy.width && copy.height ? [{ id: copy.id, width: copy.width, height: copy.height }] : [],
-      ),
+      copies: copiesOf(item),
     }));
 }
 

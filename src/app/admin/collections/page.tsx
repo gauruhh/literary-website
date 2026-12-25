@@ -17,69 +17,48 @@ export default async function CollectionsPage({ searchParams }: PageProps<"/admi
   return (
     <>
       <AdminNav current="/admin/collections" userId={viewer.userId} />
-      <div className="space-y-8">
-        <h1 className="font-display text-3xl">Collections and series</h1>
+      <div className="studio-page">
+        <header className="studio-head">
+          <div>
+            <h1>Collections and series</h1>
+            <p>
+              Works in the order you choose. Removing a work from one, or deleting the collection,
+              never changes the work.
+            </p>
+          </div>
+        </header>
         {deleted ? (
-          <p role="status" className="font-medium">
+          <p role="status" className="studio-notice">
             The collection was deleted. Its works are unchanged.
           </p>
         ) : null}
-        <p className="text-ink-muted">
-          A series or collection lists works in the order you choose (for example a poetry series).
-          Removing a work from one, or deleting the collection, never changes the work.
-        </p>
         {collections.length === 0 ? (
-          <p className="text-ink-muted">No collections yet.</p>
+          <p className="studio-note">No collections yet.</p>
         ) : (
-          <table className="w-full text-left text-sm" data-testid="collections">
-            <thead className="text-ink-muted">
-              <tr>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Title
-                </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Kind
-                </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Language
-                </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="py-2 font-medium">
-                  Works
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {collections.map((collection) => (
-                <tr key={collection.id} className="border-t border-parchment">
-                  <td className="py-2 pr-4">
-                    <Link
-                      href={`/admin/collections/${collection.id}`}
-                      lang={collection.lang === "mixed" ? undefined : collection.lang}
-                      className="text-base underline underline-offset-4"
-                    >
-                      {collection.title}
-                    </Link>
-                  </td>
-                  <td className="py-2 pr-4">
-                    {collection.kind === "series" ? "Series" : "Collection"}
-                  </td>
-                  <td className="py-2 pr-4">{LANG_LABELS[collection.lang]}</td>
-                  <td className="py-2 pr-4">
-                    {collection.status === "published" ? "Published" : "Draft (not public)"}
-                  </td>
-                  <td className="py-2">{collection.entries}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="studio-list" data-testid="collections">
+            {collections.map((collection) => (
+              <li key={collection.id}>
+                <Link
+                  href={`/admin/collections/${collection.id}`}
+                  lang={collection.lang === "mixed" ? undefined : collection.lang}
+                  className="studio-row-title"
+                >
+                  {collection.title}
+                </Link>
+                <span className="studio-status" data-status={collection.status}>
+                  {collection.status === "published" ? "Published" : "Draft (not public)"}
+                </span>
+                <span className="studio-note">
+                  {collection.kind === "series" ? "Series" : "Collection"} ·{" "}
+                  {LANG_LABELS[collection.lang]} · {collection.entries}{" "}
+                  {collection.entries === 1 ? "work" : "works"}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
-        <section aria-labelledby="new-collection" className="space-y-3">
-          <h2 id="new-collection" className="text-xl font-semibold">
-            New collection or series
-          </h2>
+        <section aria-labelledby="new-collection" className="studio-section">
+          <h2 id="new-collection">New collection or series</h2>
           <NewCollectionForm action={createCollection} />
         </section>
       </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import type { WorkKind, WorkLang } from "@/features/works/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   addDays,
@@ -34,8 +35,8 @@ export type WorkRow = {
   id: string;
   slug: string;
   title: string;
-  kind: string;
-  lang: string;
+  kind: WorkKind;
+  lang: WorkLang;
   accessLevel: string;
   status: string;
   views: number;

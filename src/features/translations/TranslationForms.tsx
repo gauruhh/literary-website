@@ -10,13 +10,13 @@ import { linkTranslation, unlinkTranslation, type TranslationState } from "./act
 function Outcome({ state }: { state: TranslationState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-sm font-medium text-danger">
+      <p role="alert" className="studio-error">
         {state.error}
       </p>
     );
   }
   return (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -39,7 +39,7 @@ export function LinkTranslationForm({
   const hydrated = useHydrated();
   const roleName = useId();
   if (candidates.length === 0) {
-    return <p className="text-sm text-ink-muted">No other work can be linked now.</p>;
+    return <p className="studio-note">No other work can be linked now.</p>;
   }
   return (
     <form action={formAction} className="space-y-2" data-testid="link-translation">

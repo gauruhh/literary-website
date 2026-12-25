@@ -70,7 +70,7 @@ export function TranslationsPanel({ workId, admin }: { workId: string; admin: Tr
         </ul>
       ) : null}
       {admin.role === "translation" ? (
-        <p className="text-sm text-ink-muted">
+        <p className="studio-note">
           To link more translations, open the original. To change the original, remove this link
           first.
         </p>

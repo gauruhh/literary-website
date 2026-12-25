@@ -26,10 +26,8 @@ export default async function AdminMfaPage() {
   );
 
   return (
-    <section aria-labelledby="mfa-heading" className="mx-auto max-w-md space-y-6">
-      <h1 id="mfa-heading" className="font-display text-3xl">
-        {factor ? "Enter your code" : "Set up two-factor authentication"}
-      </h1>
+    <section aria-labelledby="mfa-heading" className="studio-sign-in">
+      <h1 id="mfa-heading">{factor ? "Enter your code" : "Set up two-factor authentication"}</h1>
       {factor ? (
         <>
           <p>Open your authenticator app and enter the current 6-digit code.</p>
@@ -38,7 +36,7 @@ export default async function AdminMfaPage() {
       ) : (
         <TotpEnrollment />
       )}
-      <div className="border-t border-parchment pt-6">
+      <div className="studio-section">
         <SignOutButton label="Cancel and sign out" />
       </div>
     </section>

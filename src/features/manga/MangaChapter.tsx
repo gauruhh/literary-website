@@ -169,7 +169,7 @@ export async function MangaChapter({
       {count > 0 ? (
         <section aria-labelledby="page-order" className="studio-section" data-testid="page-order">
           <h2 id="page-order">Page order</h2>
-          <p className="text-sm text-ink-muted">
+          <p className="studio-note">
             Move pages with ↑ and ↓. Each move is saved at once and recorded.
           </p>
           <ReorderList

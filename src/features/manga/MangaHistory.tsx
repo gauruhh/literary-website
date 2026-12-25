@@ -36,7 +36,7 @@ export function MangaHistory({
   );
   const hydrated = useHydrated();
   if (revisions.length === 0) {
-    return <p className="text-sm text-ink-muted">No earlier versions yet.</p>;
+    return <p className="studio-note">No earlier versions yet.</p>;
   }
   return (
     <div className="space-y-2">
@@ -72,11 +72,11 @@ export function MangaHistory({
         })}
       </ol>
       {state.error ? (
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="studio-error">
           {state.error}
         </p>
       ) : (
-        <p role="status" className="text-sm text-ink-muted">
+        <p role="status" className="studio-note">
           {state.done ?? ""}
         </p>
       )}

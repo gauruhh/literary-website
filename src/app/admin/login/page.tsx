@@ -17,13 +17,11 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <section aria-labelledby="sign-in-heading" className="mx-auto max-w-sm space-y-6">
-      <h1 id="sign-in-heading" className="font-display text-3xl">
-        Sign in
-      </h1>
+    <section aria-labelledby="sign-in-heading" className="studio-sign-in">
+      <h1 id="sign-in-heading">Sign in</h1>
       {viewer ? (
         // Signed in, but not (or no longer) an administrator.
-        <div className="space-y-4">
+        <div className="studio-sign-in-form">
           <p>This account doesn&apos;t have administrator access.</p>
           <SignOutButton />
         </div>

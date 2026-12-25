@@ -1,8 +1,9 @@
 import { formatCount, niceMax } from "./report";
 
-const W = 640;
-const H = 180;
-const PAD = { top: 12, right: 8, bottom: 24, left: 44 };
+// Close to the size it is shown at, so that its numbers stay readable on a phone.
+const W = 360;
+const H = 150;
+const PAD = { top: 12, right: 6, bottom: 24, left: 36 };
 
 const shortDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -16,7 +17,7 @@ const dateOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
  * One measure per day as columns (hand-written SVG, no library; plan section 1). One series per
  * chart, so no legend: the heading names it. The chart has an accessible name and a text
  * summary; the same numbers are in the table below it (keyboard and screen-reader access), and
- * each column has a native tooltip. Visual refinement is Phase 7.
+ * each column has a native tooltip.
  */
 export function DayChart({
   id,
@@ -46,10 +47,10 @@ export function DayChart({
   return (
     <figure className="space-y-2" aria-labelledby={`${id}-title`} data-testid={`chart-${id}`}>
       <figcaption>
-        <h3 id={`${id}-title`} className="text-lg">
+        <h3 id={`${id}-title`} className="analytics-chart-title">
           {title}
         </h3>
-        <p id={`${id}-summary`} className="text-sm text-ink-muted">
+        <p id={`${id}-summary`} className="studio-note">
           {summary}
         </p>
       </figcaption>
@@ -94,7 +95,7 @@ export function DayChart({
                 : `M${x},${top + height}V${top}H${x + barW}V${top + height}Z`;
           return (
             <g key={point.day}>
-              {d ? <path d={d} className="fill-sepia" /> : null}
+              {d ? <path d={d} className="fill-ink" /> : null}
               {/* A taller hit area than the column, for the tooltip. */}
               <rect
                 x={PAD.left + index * slot}
@@ -125,16 +126,12 @@ export function DayChart({
         ) : null}
       </svg>
       <details>
-        <summary className="inline-flex min-h-6 cursor-pointer items-center underline">
-          {title}: table
-        </summary>
-        <table className="mt-2 text-sm">
+        <summary className="studio-link">{title}: table</summary>
+        <table className="studio-table">
           <thead>
             <tr>
-              <th scope="col" className="pe-6 text-start">
-                Day
-              </th>
-              <th scope="col" className="text-end">
+              <th scope="col">Day</th>
+              <th scope="col" className="studio-number">
                 {title}
               </th>
             </tr>
@@ -142,10 +139,8 @@ export function DayChart({
           <tbody>
             {data.map((point) => (
               <tr key={point.day}>
-                <th scope="row" className="pe-6 text-start font-normal">
-                  {fullDate.format(dateOf(point.day))}
-                </th>
-                <td className="text-end tabular-nums">{formatCount(point.value)}</td>
+                <th scope="row">{fullDate.format(dateOf(point.day))}</th>
+                <td className="studio-number">{formatCount(point.value)}</td>
               </tr>
             ))}
           </tbody>

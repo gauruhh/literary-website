@@ -74,6 +74,8 @@ const altText = z
 
 export const altTextSchema = z.object({ id, altNe: altText, altEn: altText });
 
+export const deleteMediaSchema = z.object({ id });
+
 export const attachSchema = z.object({
   workId: id,
   slot: z.enum(["cover", "pdf"]),

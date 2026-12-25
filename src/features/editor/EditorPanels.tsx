@@ -143,7 +143,7 @@ export function ConflictBanner({
           Use the saved version
         </button>
       </div>
-      {error ? <p className="text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="studio-error">{error}</p> : null}
     </section>
   );
 }
@@ -271,15 +271,13 @@ export function HistoryPanel({
           Close history
         </button>
       </div>
-      <p className="text-sm text-ink-muted">
+      <p className="studio-note">
         Saved versions of this draft, newest first. Restoring a version keeps the current draft here
         too, so it can be restored again.
       </p>
-      {restoreBlockedReason ? (
-        <p className="text-sm text-ink-muted">{restoreBlockedReason}</p>
-      ) : null}
+      {restoreBlockedReason ? <p className="studio-note">{restoreBlockedReason}</p> : null}
       {error ? (
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="studio-error">
           {error}
         </p>
       ) : null}
@@ -287,9 +285,9 @@ export function HistoryPanel({
         {done}
       </p>
       {revisions === null ? (
-        <p className="text-sm text-ink-muted">Loading…</p>
+        <p className="studio-note">Loading…</p>
       ) : revisions.length === 0 ? (
-        <p className="text-sm text-ink-muted">No saved versions yet.</p>
+        <p className="studio-note">No saved versions yet.</p>
       ) : (
         <ol className="divide-y divide-parchment text-sm">
           {revisions.map((revision) => (
@@ -328,7 +326,7 @@ export function HistoryPanel({
       )}
       {preview ? (
         <div className="space-y-2 rounded bg-surface p-3" data-testid="revision-preview">
-          <p className="text-sm text-ink-muted">
+          <p className="studio-note">
             Preview of {studioDateTime(preview.createdAt)}
             {preview.title ? (
               <>

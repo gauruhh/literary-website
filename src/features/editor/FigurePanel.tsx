@@ -114,7 +114,7 @@ export function FigurePanel({
     >
       <fieldset aria-describedby={legendId} className="space-y-2">
         <legend className="text-sm font-medium">{editing ? "Change the image" : "Image"}</legend>
-        <p id={legendId} className="text-sm text-ink-muted">
+        <p id={legendId} className="studio-note">
           Images of this work, and shared images.{" "}
           <a
             href="/admin/media"

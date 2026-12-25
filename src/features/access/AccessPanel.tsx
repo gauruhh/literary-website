@@ -32,11 +32,11 @@ type Target = { workId: string; slug: string; title: string | null };
 
 function Outcome({ state }: { state: ActionState }) {
   return state.error ? (
-    <p role="alert" className="text-sm font-medium text-danger">
+    <p role="alert" className="studio-error">
       {state.error}
     </p>
   ) : (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -176,7 +176,7 @@ function SimpleForm({
       {Object.entries(fields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      {note ? <p className="text-sm text-ink-muted">{note}</p> : null}
+      {note ? <p className="studio-note">{note}</p> : null}
       <button type="submit" className={style} disabled={pending || !hydrated}>
         {pending ? pendingLabel : label}
       </button>
@@ -200,9 +200,7 @@ function ChangeKeyForm({ target }: { target: Target }) {
       <button type="submit" className={adminStyles.secondary} disabled={pending || !hydrated}>
         {pending ? "Saving…" : "Change the key"}
       </button>
-      <p className="text-sm text-ink-muted">
-        Everyone who has access loses it at once and needs the new key.
-      </p>
+      <p className="studio-note">Everyone who has access loses it at once and needs the new key.</p>
       <Outcome state={state} />
     </form>
   );
@@ -309,7 +307,7 @@ export function AccessPanel({
           <div>
             <h3 className="font-medium">Readers with access</h3>
             {access.grants.length === 0 ? (
-              <p className="text-sm text-ink-muted">Nobody has unlocked this work yet.</p>
+              <p className="studio-note">Nobody has unlocked this work yet.</p>
             ) : (
               <ul className="mt-2 space-y-2" data-testid="access-grants">
                 {access.grants.map((grant) => (
@@ -335,7 +333,7 @@ export function AccessPanel({
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-2 studio-note">
               A reader whose access you revoke can unlock again while they know the current key. To
               keep someone out, change the key.
             </p>
