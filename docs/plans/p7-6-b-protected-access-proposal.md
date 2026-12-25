@@ -1,6 +1,6 @@
 # P7-6 B: returning readers and protected works (proposal)
 
-**Status (2026-12-25): planning only, not authorised.** Requirements: checklist 3.12 and 3.13
+**Status (2026-12-25): authorised by the owner; decisions in plan section 9b, result in `docs/status/2026-12-25-phase-7-p7-6-b-report.md`.** Requirements: checklist 3.12 and 3.13
 (AUTH-01, AUTH-03, PROT-01, PROT-02). Everything in PROT-00 and AUTH-00 stays as accepted: the
 security policy, grants, rate limits, private responses and the generic answers. No migration, no
 dependency and no script on text pages is expected. Findings below are read in the code; each is
