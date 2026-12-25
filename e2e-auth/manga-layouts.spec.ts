@@ -573,7 +573,7 @@ test("a protected manga opens the same way, under the private page's script poli
     `insert into private.work_access_grants (user_id, work_id, key_version)
      select id, ${quote(locked.id)}, 1 from auth.users where email = ${email}`,
   );
-  const { context, page, open } = await visitor(browser);
+  const { context, page, open } = await visitor(browser, { hasTouch: true });
   const refused: string[] = [];
   page.on("console", (message) => {
     if (/content.security.policy/i.test(message.text())) refused.push(message.text());
@@ -589,9 +589,45 @@ test("a protected manga opens the same way, under the private page's script poli
   for (const chapter of ["normal", "html"] as const) {
     await open(`${path}/${chapter}`);
     await expect(reader(page)).toHaveAttribute("data-mode", "vertical");
-    // Decided before the first paint: the private page's policy let that script run.
+    // Decided before the first paint: the private page's policy let that script run, and refused
+    // no style of the reader's either.
     await expect(page.locator("html")).toHaveAttribute("data-reader-layout", "vertical");
-    expect(refused.filter((text) => /script/i.test(text))).toEqual([]);
+    expect(refused).toEqual([]);
   }
+
+  // One page at a time: a finger's swipe turns the page here too. (The browser takes the gesture
+  // for itself where the touch rule is missing; a mouse, as in the other tests, never shows that.)
+  await open(`${path}/normal`);
+  await reader(page).getByTestId("reader-options-toggle").click();
+  await reader(page).locator('select[id$="-layout"]').selectOption("single");
+  await expect(reader(page)).toHaveAttribute("data-mode", "single");
+  await open(`${path}/normal`);
+  await expect(reader(page)).toHaveAttribute("data-mode", "single");
+  const area = reader(page).getByTestId("reader-viewport");
+  await expect(area).toHaveCSS("touch-action", "pan-y");
+  if (browser.browserType().name() === "chromium") {
+    await expect(reader(page).getByTestId("page-counter")).toHaveText(/ 1 | १ /);
+    const box = (await area.boundingBox())!;
+    const y = Math.min(box.y + box.height / 2, PHONE.height - 60);
+    const touch = await context.newCDPSession(page);
+    const at = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y }] : [] });
+    await at("touchStart", 330);
+    for (let x = 310; x >= 90; x -= 20) await at("touchMove", x);
+    await at("touchEnd");
+    await expect(reader(page).getByTestId("page-counter")).toHaveText(/ 2 | २ /);
+  }
+
+  // Before the reader's code has arrived the page already has its size: it is held back here.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.route(/\/_next\/static\/.*\.js/, () => {});
+  await page.goto(`${path}/normal`, { waitUntil: "commit" });
+  const first = reader(page).locator("[data-reader-page]").first();
+  await expect(reader(page)).not.toHaveAttribute("data-ready", "");
+  await expect
+    .poll(async () => (await first.boundingBox())?.width ?? 0)
+    .toBeCloseTo((720 - 96) * (800 / 1200), 0);
+  expect(refused).toEqual([]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
 });

@@ -729,7 +729,11 @@ test.describe("with the admin session", () => {
         .toBe(4);
       const tall = (await cover.boundingBox())!;
       expect(tall.height).toBeLessThanOrEqual(192 + 1);
-      expect(tall.height / tall.width).toBeCloseTo(4, 1);
+      // The picture itself, inside the thumbnail's border.
+      const border = await cover.evaluate(
+        (img) => 2 * parseFloat(getComputedStyle(img).borderTopWidth),
+      );
+      expect((tall.height - border) / (tall.width - border)).toBeCloseTo(4, 1);
       await expect(toolbar).toBeVisible();
       expect((await toolbar.boundingBox())!.y).toBeLessThan(viewport.height);
     }

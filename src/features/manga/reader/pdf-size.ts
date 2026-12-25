@@ -8,6 +8,8 @@
 export const PIXEL_BUDGET = 16_777_216;
 /** Where one pixel per CSS pixel needs more than that (a large screen, far zoomed in). */
 export const PIXEL_LIMIT = 2 * PIXEL_BUDGET;
+/** A page's shape until it has been read (also the first size in reading.css). */
+export const PORTRAIT = 0.7071;
 const MAX_SCALE = 8;
 const MAX_DENSITY = 3;
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ImagePageEntry, PdfPageEntry } from "@/lib/manga/model";
+import { PORTRAIT } from "./pdf-size";
 
 /** Tells the reader whether a page's picture is on the page (loaded or drawn). */
 type OnShown = (id: string, shown: boolean) => void;
@@ -167,8 +168,8 @@ export function PdfPage({
   return (
     <div
       ref={box}
-      className="relative w-full"
-      style={{ aspectRatio: String(ratio) }}
+      className="reader-pdf-page"
+      style={ratio === PORTRAIT ? undefined : { aspectRatio: String(ratio) }}
       data-testid="manga-pdf-page"
       data-state={state}
     >

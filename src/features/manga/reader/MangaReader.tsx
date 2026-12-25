@@ -32,6 +32,7 @@ import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
 import { LayoutScript } from "./LayoutScript";
 import { ImagePage, PdfPage } from "./MediaPages";
+import { PORTRAIT } from "./pdf-size";
 import { pickVariant, preloadIndices } from "./preload";
 import { useScrollLayout } from "./scroll-layout";
 import {
@@ -128,8 +129,6 @@ const SPREAD_GAP = 8;
 const never = () => () => {};
 const isTrue = () => true;
 const isFalse = () => false;
-/** A PDF page's shape is known only once it is read; until then, another page's of the file. */
-const PORTRAIT = 1 / Math.SQRT2;
 /** The layout has settled when it has not changed for this long: only then can a page be read. */
 const SETTLED_MS = 250;
 /** While scrolling, the address and the saved place follow after this pause. */
@@ -154,6 +153,21 @@ const isTyping = (target: EventTarget | null) =>
   (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
 
 /**
+ * The first page's size before the reader starts, on pages whose policy refuses style attributes
+ * (protected reading: only a style element with the request's nonce is allowed). Without it the
+ * page stands there as wide as the screen until the reader's code has arrived.
+ */
+function FirstPaint({ nonce, width, ratio }: { nonce: string; width: string; ratio?: number }) {
+  const before = ".manga-reader:not([data-ready])";
+  const rules = `${before} .reader-page{width:${width}}${ratio ? `${before} .reader-loading{aspect-ratio:${ratio}}` : ""}`;
+  return (
+    <style nonce={nonce} suppressHydrationWarning>
+      {rules}
+    </style>
+  );
+}
+
+/**
  * A page at a zoom: laid out once at its 100% width and scaled geometrically (a transform), so
  * text, art and panels keep exactly their 100% layout at every zoom: no reflow, no different
  * line breaks. The outer box takes the scaled size, so the page scrolls and centres as a whole.
@@ -171,8 +185,8 @@ function ZoomBox({
   index: number;
   /** The 100% width in CSS px; null before the reader has measured (first paint). */
   width: number | null;
-  /** The same width in CSS, for the first paint. */
-  fallbackWidth: string;
+  /** The same width in CSS, for the first paint; none where a style sheet gives it (FirstPaint). */
+  fallbackWidth: string | undefined;
   zoom: number;
   /** Unseen until the pages before it have their height. */
   waiting: boolean;
@@ -848,6 +862,8 @@ export function MangaReader({
     return () => near.disconnect();
   }, [ready, scrolling, expanded, pages, load]);
   const measured = room.width > 0;
+  /** The private page's policy refuses style attributes in the server's HTML (see FirstPaint). */
+  const styleAttributes = !early?.nonce || measured;
   const placed = useRef(false);
   useLayoutEffect(() => {
     if (!ready || !scrolling) {
@@ -924,8 +940,12 @@ export function MangaReader({
     if (!value || !styleReady) {
       return (
         <p
-          className="flex min-h-64 items-center justify-center text-sm opacity-70"
-          style={page.w && page.h ? { aspectRatio: `${page.w} / ${page.h}` } : undefined}
+          className="reader-loading flex min-h-64 items-center justify-center text-sm opacity-70"
+          style={
+            styleAttributes && page.w && page.h
+              ? { aspectRatio: `${page.w} / ${page.h}` }
+              : undefined
+          }
         >
           {labels.loading}
         </p>
@@ -981,7 +1001,7 @@ export function MangaReader({
         role={scrolling ? "listitem" : undefined}
         index={i}
         width={width}
-        fallbackWidth={cssWidth(page)}
+        fallbackWidth={styleAttributes ? cssWidth(page) : undefined}
         waiting={scrolling && unsized >= 0 && i > unsized}
         zoom={zoom}
       >
@@ -1121,6 +1141,15 @@ export function MangaReader({
           placeKey={storageKey}
           phoneScroll={phoneScroll}
           nonce={early.nonce}
+        />
+      ) : null}
+      {early?.nonce && pages[0] ? (
+        <FirstPaint
+          nonce={early.nonce}
+          width={cssWidth(pages[0])}
+          ratio={
+            isTreePage(pages[0]) && pages[0].w && pages[0].h ? pages[0].w / pages[0].h : undefined
+          }
         />
       ) : null}
       {/* While the reader fills the window, this keeps its place, so the page behind does not
@@ -1288,7 +1317,7 @@ export function MangaReader({
           <div
             ref={scroller}
             className="reader-scroller"
-            style={{ touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
+            data-zoomed={zoom > 1 ? "" : undefined}
             {...gestures}
             {...pannable}
             data-testid="reader-viewport"
