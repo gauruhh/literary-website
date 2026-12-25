@@ -67,7 +67,7 @@ async function enterKey(page: Page, key: string) {
   const form = page.locator("form[data-ready][data-testid=key-form]");
   await expect(form).toBeVisible();
   await form.getByTestId("key-input").fill(key);
-  await form.getByRole("button").click();
+  await form.getByTestId("key-submit").click();
 }
 
 const readingPath = () => new RegExp(`/(ne|en)/account/read/${work.slug}$`);
