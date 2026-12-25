@@ -1,7 +1,8 @@
 # Cover corrections (COVER-01 to COVER-03) and the Firefox workaround
 
 **Status (2026-12-26): pushed (ff425df, PR #21, draft) with the owner's approval; checked in CI (section 6);
-waiting for the owner's acceptance.** P7-6 B was accepted for development progression on 2026-12-26 with
+accepted by the owner 2026-12-26 for functional completion and development progression. The visual acceptance
+of the home page's cover proportions stays open (P7-8).** P7-6 B was accepted for development progression on 2026-12-26 with
 finding 13 open. This is not production release approval.
 
 No migration, dependency, raised limit, merge or deployment. Migrations 17 and 18 stay unapplied. No
@@ -114,7 +115,8 @@ Firefox with every scan and assertion. The workaround is not a root-cause resolu
 3. **A protected manga test (`manga-layouts.spec.ts:588`), new: OI-S10.** The security policy blocked a
    harmless probe by the validation library on the page after sign-in. Firefox reported it 16 ms after
    the test had moved on, so it was counted against the manga page. A timing fault in an older test: no
-   file it uses was changed here. A test-only correction is proposed, not made.
+   file it uses was changed here. A test-only correction was approved and made on
+   2026-12-26 (586bc32); it goes with the next approved push.
 4. **Finding 12**, as before.
 
 ## 7. Portrait covers in the wide home tiles (assessment only; nothing changed)
@@ -132,3 +134,6 @@ published works: 9 without a cover and 2 with a portrait cover (counted by shape
 
 **Recommendation: keep 16:10 now.** It is readable and even, and most works have no cover yet. Look again in
 P7-8 with the real covers in place; 4:3 is then the first option to try.
+
+**Owner, 2026-12-26:** 16:10 stays for now. The picture comparison with 4:3 for P7-8 is in
+`docs/plans/phase-7-design-audit-2026-12-26.md`, section 6.

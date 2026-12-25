@@ -609,6 +609,16 @@ any literary content:
   3. COVER-01, COVER-02 and COVER-03 next, locally; report before the next push and before P7-6 C.
   4. The Firefox retention and 200 MB limit proposals wait for separate approval.
   - Report: `docs/status/2026-12-26-cover-fixes-report.md`.
+- **COVER-01 to COVER-03 accepted for functional completion and development progression (owner,
+  2026-12-26).** Decisions:
+  1. The visual acceptance of the home page's cover proportions stays open. The 16:10 tiles stay for now; a
+     comparison with 4:3 is recorded for P7-8 (audit section 6).
+  2. OI-S10 is corrected as a test-only change with every assertion kept. It goes with the next approved push,
+     together with 1808a36 and c709d9c; no separate push.
+  3. Findings 7, 11, 12 and 13 stay open; the diagnostic correction still needs CI.
+  4. **Before P7-6 C: a complete design and implementation audit**
+     (`docs/plans/phase-7-design-audit-2026-12-26.md`). The owner and their technical lead design and approve
+     the remaining interfaces before implementation. No P7-6 C, push, merge, deployment or migration.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,
