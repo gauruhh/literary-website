@@ -205,7 +205,10 @@ export async function MangaChapter({
               action: removeMangaPage,
               label: "Remove",
               ariaLabel: "Remove “{title}”",
-              confirm: "Remove this page from the chapter? Its file stays in the media library.",
+              confirm: {
+                text: "Remove this page from the chapter? Its file stays in the media library.",
+                label: "Remove the page",
+              },
             }}
             fields={{ workId, sectionId, version: String(draft.version) }}
             itemField="pageId"

@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useId } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
 import type { ActionState } from "@/features/publishing/actions";
 import { useHydrated } from "@/lib/react/use-hydrated";
@@ -110,6 +112,9 @@ export function PartForm({
 }) {
   const [state, action, pending] = useActionState(updatePart, {});
   const [removed, remove, removing] = useActionState(deletePart, {});
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question("Remove this part? Its chapters are kept and no longer belong to it.", "Remove part"),
+  );
   const hydrated = useHydrated();
   const id = useId();
   return (
@@ -158,22 +163,14 @@ export function PartForm({
         </button>
         <Outcome state={state} />
       </form>
-      <form
-        action={remove}
-        onSubmit={(event) => {
-          if (
-            !window.confirm("Remove this part? Its chapters are kept and no longer belong to it.")
-          ) {
-            event.preventDefault();
-          }
-        }}
-      >
+      <form action={remove} onSubmit={onSubmit}>
         <input type="hidden" name="workId" value={workId} />
         <input type="hidden" name="partId" value={part.id} />
         <button type="submit" className={adminStyles.small} disabled={removing || !hydrated}>
           Remove part “{part.title}”
         </button>
         <Outcome state={removed} />
+        {confirmDialog}
       </form>
     </div>
   );

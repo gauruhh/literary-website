@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import type { ActionState } from "./actions";
@@ -56,14 +58,11 @@ export function ActionButton({
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const hydrated = useHydrated();
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    confirm ? question(confirm, label, variant === "danger") : null,
+  );
   return (
-    <form
-      action={formAction}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
-      }}
-    >
+    <form action={formAction} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <Hidden fields={fields} />
       <button
         type="submit"
@@ -74,6 +73,7 @@ export function ActionButton({
         {pending ? "Working…" : label}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
@@ -99,14 +99,11 @@ export function TypedConfirmForm({
   const [typed, setTyped] = useState("");
   const hydrated = useHydrated();
   const id = useId();
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(`${warning} This cannot be undone.`, label, true),
+  );
   return (
-    <form
-      action={formAction}
-      className="space-y-2"
-      onSubmit={(event) => {
-        if (!window.confirm(`${warning} This cannot be undone.`)) event.preventDefault();
-      }}
-    >
+    <form action={formAction} className="space-y-2" onSubmit={onSubmit}>
       <Hidden fields={fields} />
       <label htmlFor={id} className="block text-sm">
         To delete permanently, type <code className="font-mono">{slug}</code>
@@ -130,6 +127,7 @@ export function TypedConfirmForm({
         </button>
       </div>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }

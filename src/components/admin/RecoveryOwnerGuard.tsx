@@ -48,11 +48,7 @@ export function RecoveryOwnerGuard({ userId }: { userId: string }) {
 
   if (expired === 0 && expiring.length === 0) return null;
   return (
-    <div
-      role="status"
-      data-testid="recovery-retention"
-      className="order-last basis-full space-y-2 rounded border-2 border-sepia-text p-3 text-sm"
-    >
+    <div role="status" data-testid="recovery-retention" className="studio-notice">
       {expired > 0 ? (
         <p>
           Unsaved writing from {expired === 1 ? "1 work" : `${expired} works`} had been kept on this

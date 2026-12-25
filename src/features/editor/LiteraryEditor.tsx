@@ -1,6 +1,8 @@
 "use client";
 
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { question } from "@/components/admin/question";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { closeHistory } from "@tiptap/pm/history";
 import type { Node as PMNode, Slice } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -141,6 +143,7 @@ export function LiteraryEditor({
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  const { confirm, confirmDialog } = useConfirm();
   // Read by the figure view: the editor is created once, the list can change (FR-07).
   const [figureImages] = useState(() => new FigureImageList(images));
   useEffect(() => {
@@ -481,10 +484,16 @@ export function LiteraryEditor({
     scheduleRecoveryWrite();
   }
 
-  function discardRecovered() {
+  async function discardRecovered() {
     if (recovery.status !== "found") return;
     if (
-      !window.confirm("Discard the unsaved writing found on this device? This cannot be undone.")
+      !(await confirm(
+        question(
+          "Discard the unsaved writing found on this device? This cannot be undone.",
+          "Discard it",
+          true,
+        ),
+      ))
     ) {
       return;
     }
@@ -567,7 +576,14 @@ export function LiteraryEditor({
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         controllerRef.current?.saveNow();
-      } else if (event.key === "Escape" && focusMode && !panel && !pasteRequest) {
+      } else if (
+        event.key === "Escape" &&
+        focusMode &&
+        !panel &&
+        !pasteRequest &&
+        // A confirmation takes Escape for itself.
+        !document.querySelector("dialog[open]")
+      ) {
         setFocusMode(false);
       }
     }
@@ -603,6 +619,7 @@ export function LiteraryEditor({
       data-focus-mode={focusMode ? "" : undefined}
       className={focusMode ? "fixed inset-0 z-50 overflow-y-auto bg-paper px-4 py-6" : "space-y-4"}
     >
+      {confirmDialog}
       <div className={focusMode ? "mx-auto max-w-3xl space-y-4" : "space-y-4"}>
         {recovery.status === "ready" && recovery.lostCopy ? (
           <p
@@ -620,7 +637,7 @@ export function LiteraryEditor({
             writtenAt={recovery.copy.writtenAt}
             olderBase={recovery.copy.baseVersion !== initialVersion}
             onRestore={restoreRecovered}
-            onDiscard={discardRecovered}
+            onDiscard={() => void discardRecovered()}
           />
         ) : null}
         {saveState.kind === "conflict" ? (

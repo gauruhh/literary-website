@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
+import { publicChange, question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { saveAltText, setPdfDownload, setWorkMedia, type MediaActionState } from "./actions";
@@ -82,20 +84,12 @@ export function PdfDownloadButton({
   published: boolean;
 }) {
   const [state, action, pending] = useActionState(setPdfDownload, {});
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    published ? publicChange(allowed ? "Turn off downloads" : "Allow downloads") : null,
+  );
   const hydrated = useHydrated();
   return (
-    <form
-      action={action}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (
-          published &&
-          !window.confirm("This work is published: readers will see the change at once. Continue?")
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="allowed" value={allowed ? "false" : "true"} />
       <p className="text-sm text-ink-muted" data-testid="pdf-download-state">
@@ -105,6 +99,7 @@ export function PdfDownloadButton({
         {pending ? "Working…" : allowed ? "Turn off PDF downloads" : "Allow PDF downloads"}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
@@ -126,20 +121,12 @@ export function AttachButton({
   published: boolean;
 }) {
   const [state, action, pending] = useActionState(setWorkMedia, {});
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    published ? publicChange(mediaId ? "Use it" : "Remove it") : null,
+  );
   const hydrated = useHydrated();
   return (
-    <form
-      action={action}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (
-          published &&
-          !window.confirm("This work is published: readers will see the change at once. Continue?")
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="slot" value={slot} />
       <input type="hidden" name="mediaId" value={mediaId} />
@@ -152,6 +139,7 @@ export function AttachButton({
         {pending ? "Working…" : label}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
@@ -196,21 +184,13 @@ export function SharedCoverForm({
         .filter(Boolean)
         .join(" ")
     : "";
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    work && (work.published || work.cover)
+      ? question(`Use ${filename} as the cover of “${work.title}”? ${effect}`, "Use as cover")
+      : null,
+  );
   return (
-    <form
-      action={action}
-      className="space-y-2"
-      data-testid="shared-cover-form"
-      onSubmit={(event) => {
-        if (!work) event.preventDefault();
-        else if (
-          (work.published || work.cover) &&
-          !window.confirm(`Use ${filename} as the cover of “${work.title}”? ${effect}`)
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="space-y-2" data-testid="shared-cover-form" onSubmit={onSubmit}>
       <input type="hidden" name="slot" value="cover" />
       <input type="hidden" name="mediaId" value={mediaId} />
       <label htmlFor={`${id}-work`} className="text-sm font-medium">
@@ -246,6 +226,7 @@ export function SharedCoverForm({
         {pending ? "Working…" : "Use as cover"}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }

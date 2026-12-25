@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   listRevisions,
   previewRevision,
@@ -222,6 +224,7 @@ export function HistoryPanel({
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<(RevisionPreview & { id: string }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
   const headingId = useId();
 
   useEffect(() => {
@@ -254,9 +257,12 @@ export function HistoryPanel({
   async function restore(revision: RevisionSummary) {
     const when = dateTimeFormat.format(new Date(revision.createdAt));
     if (
-      !window.confirm(
-        `Restore the version from ${when}? Your current draft is kept in the history.`,
-      )
+      !(await confirm(
+        question(
+          `Restore the version from ${when}? Your current draft is kept in the history.`,
+          "Restore this version",
+        ),
+      ))
     ) {
       return;
     }
@@ -273,6 +279,7 @@ export function HistoryPanel({
       data-testid="history"
       className="space-y-3 rounded border border-parchment p-4"
     >
+      {confirmDialog}
       <div className="flex items-center justify-between gap-2">
         <h2 id={headingId} className="font-semibold">
           History

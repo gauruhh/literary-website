@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import { AdminThemeSync } from "@/components/admin/AdminThemeSync";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { SkipLink } from "@/components/layout/SkipLink";
+import { ThemeScript } from "@/components/layout/ThemeScript";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { Icon } from "@/components/ui/Icon";
 import { siteConfig } from "@/config/site";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
+import "@/styles/studio.css";
 
 /**
  * Root layout of the admin area: English-only (owner decision 2026-12-03), never indexed, never
@@ -12,7 +18,10 @@ import "@/styles/globals.css";
  * `lang` on each work container, so Nepali text still renders with the Devanagari face.
  */
 export const metadata: Metadata = {
-  title: { default: "Admin", template: `%s · Admin · ${siteConfig.name.en}` },
+  title: {
+    default: "Author studio",
+    template: `%s · Author studio · ${siteConfig.name.en}`,
+  },
   robots: { index: false, follow: false },
 };
 
@@ -25,29 +34,42 @@ export const instant = false;
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className={fontVariables} suppressHydrationWarning>
-      <body className="flex min-h-dvh flex-col antialiased">
-        <AdminThemeSync />
-        <a
-          href="#content"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
-        >
-          Skip to content
-        </a>
-        <header className="border-b border-parchment">
-          <div className="layout-viewport flex items-center justify-between gap-4 py-3">
-            <p className="font-display text-lg">
-              {siteConfig.name.en} <span className="text-ink-muted">· Admin</span>
-            </p>
-          </div>
+      <head>
+        <ThemeScript nonce={nonce} />
+      </head>
+      <body className="studio antialiased">
+        <SkipLink label="Skip to content" />
+        <header className="studio-header">
+          <Link href="/admin" className="studio-brand">
+            <BrandMark />
+            Author studio
+          </Link>
+          <Link href="/" prefetch={false} className="studio-view-site">
+            View website
+            <Icon name="external" className="site-icon" />
+          </Link>
+          <ThemeToggle
+            labels={{
+              label: "Theme",
+              toLight: "Switch to light theme",
+              toDark: "Switch to dark theme",
+            }}
+          >
+            <Icon name="moon" className="site-icon dark:hidden" />
+            <Icon name="sun" className="site-icon hidden dark:block" />
+          </ThemeToggle>
         </header>
-        <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
-          <div className="layout-viewport py-10">
-            {/* Pages read the session; the boundary streams them after the header. */}
-            <Suspense fallback={<p className="text-ink-muted">Loading…</p>}>{children}</Suspense>
-          </div>
+        {/* A signed-in page is its navigation, then its content; the sign-in pages have no
+            navigation and take the whole width (studio.css). */}
+        <main id="content" tabIndex={-1} className="studio-body">
+          {children}
         </main>
+        <footer className="studio-footer">
+          <p>Private author workspace. Times are Nepal time.</p>
+        </footer>
       </body>
     </html>
   );

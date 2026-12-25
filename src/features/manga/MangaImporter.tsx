@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { question } from "@/components/admin/question";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useState } from "react";
 import { adminStyles } from "@/components/admin/styles";
 import { mangaImportLimits } from "@/config/media";
@@ -95,6 +97,7 @@ export function MangaImporter({
   const [result, setResult] = useState<ConvertResult | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const { confirm, confirmDialog } = useConfirm();
 
   function convert(text: string, format: "html" | "svg", rule?: PageRule) {
     setResult(convertManga(text, format, rule));
@@ -147,9 +150,12 @@ export function MangaImporter({
     if (!file || !result?.ok || !workId || !sectionId || !version) return;
     if (
       hasPages &&
-      !window.confirm(
-        "Replace this chapter's pages with the pages of this file? Earlier versions stay in the history.",
-      )
+      !(await confirm(
+        question(
+          "Replace this chapter's pages with the pages of this file? Earlier versions stay in the history.",
+          "Replace the pages",
+        ),
+      ))
     ) {
       return;
     }
@@ -249,6 +255,7 @@ export function MangaImporter({
 
   return (
     <div className="space-y-4" data-testid="manga-importer">
+      {confirmDialog}
       <div className="flex flex-col gap-1">
         <label htmlFor={`manga-file-${mode}`} className="font-medium">
           HTML or SVG manga file

@@ -336,3 +336,15 @@ export async function loadWorkSummary(
     return null;
   }
 }
+
+/** The last seven days of the whole site, for the Studio's dashboard; null if not available. */
+export async function loadWeekSummary(): Promise<ReturnType<typeof sum> | null> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const health = await loadHealth(supabase);
+    if (!health) return null;
+    return sum(await loadDays(supabase, periodRanges(health.today, 7).current));
+  } catch {
+    return null;
+  }
+}

@@ -33,3 +33,20 @@ export const eyeOff =
 export const sliders = "M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4";
 /** Full screen. */
 export const expand = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5";
+
+/* ── The Author Studio (P7-7 C to F) ─────────────────────────────────────────────────────── */
+export const grid = "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z";
+export const picture =
+  "M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z";
+export const chart = "M4 4v16h16M8 16v-4M12 16V8M16 16v-6";
+export const trash = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5";
+export const external = "M13 4h7v7M20 4l-9 9M18 14v6H4V6h6";
+export const signOut = "M10 4H5v16h5M9 12h11m-4-4 4 4-4 4";
+export const plus = "M12 5v14M5 12h14";
+export const pencil = "M4 20l1-5L16 4l4 4L9 19l-5 1ZM13.5 6.5l4 4";
+export const dots = "M5.5 12h.01M12 12h.01M18.5 12h.01";
+export const down = "m6 9 6 6 6-6";
+export const history = "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2";
+export const download = "M12 4v11m-4.5-4.5L12 15l4.5-4.5M4 19h16";
+export const archive = "M4 5h16v4H4zM5.5 9v10h13V9M10 13h4";
+export const check = "m5 12.5 4.5 4.5L19 7.5";

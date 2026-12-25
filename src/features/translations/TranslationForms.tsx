@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useId } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { linkTranslation, unlinkTranslation, type TranslationState } from "./actions";
@@ -92,17 +94,12 @@ export function LinkTranslationForm({
 /** Removes one work's link (asks first). */
 export function UnlinkTranslationButton({ workId, label }: { workId: string; label: string }) {
   const [state, formAction, pending] = useActionState(unlinkTranslation, {});
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question("Remove this translation link? Both works stay as they are.", "Remove the link"),
+  );
   const hydrated = useHydrated();
   return (
-    <form
-      action={formAction}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (!window.confirm("Remove this translation link? Both works stay as they are.")) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={formAction} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <button
         type="submit"
@@ -113,6 +110,7 @@ export function UnlinkTranslationButton({ workId, label }: { workId: string; lab
         {pending ? "Removing…" : "Remove link"}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }

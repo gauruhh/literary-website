@@ -136,8 +136,10 @@ export function ChaptersPanel({
           action: trashChapter,
           label: "Trash",
           ariaLabel: "Move “{title}” to Trash",
-          confirm:
-            "Move this chapter to Trash? It is unpublished at once and can be restored from Trash.",
+          confirm: {
+            text: "Move this chapter to Trash? It is unpublished at once and can be restored from Trash.",
+            label: "Move to Trash",
+          },
         }}
         label="Chapters, in reading order"
         emptyText="No chapters yet."

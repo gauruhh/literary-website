@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   clearRecoveryStore,
   countRecoveryCopies,
@@ -201,12 +202,23 @@ export function TotpEnrollment() {
  * lack MFA) nothing is asked and the copies are left alone, so no other account can destroy
  * them.
  */
-export function SignOutButton({ label = "Sign out", userId }: { label?: string; userId?: string }) {
+export function SignOutButton({
+  label = "Sign out",
+  userId,
+  className = secondaryButton,
+  icon,
+}: {
+  label?: string;
+  userId?: string;
+  className?: string;
+  icon?: ReactNode;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
-  const confirmed = useRef(false);
+  const agreed = useRef(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    if (!userId || confirmed.current) return;
+    if (!userId || agreed.current) return;
     event.preventDefault();
     await flushBeforeSignOut();
     let count = 0;
@@ -221,13 +233,14 @@ export function SignOutButton({ label = "Sign out", userId }: { label?: string; 
       count > 0
         ? `Unsaved writing from ${count === 1 ? "1 work is" : `${count} works are`} kept only on this device and will be deleted. `
         : "";
-    if (
-      !window.confirm(
-        `${here}Signing out also makes any unsaved writing kept on your other devices unrecoverable. Sign out?`,
-      )
-    ) {
-      return;
-    }
+    const signingOut = await confirm({
+      title: "Sign out?",
+      text: `${here}Signing out also makes any unsaved writing kept on your other devices unrecoverable.`,
+      confirm: "Sign out now",
+      cancel: "Stay signed in",
+      danger: true,
+    });
+    if (!signingOut) return;
     if (ownCopies) {
       try {
         await clearRecoveryStore();
@@ -235,15 +248,17 @@ export function SignOutButton({ label = "Sign out", userId }: { label?: string; 
         // Nothing to delete.
       }
     }
-    confirmed.current = true;
+    agreed.current = true;
     formRef.current?.requestSubmit();
   }
 
   return (
     <form ref={formRef} action={signOut} onSubmit={(event) => void onSubmit(event)}>
-      <button type="submit" className={secondaryButton}>
+      <button type="submit" className={className}>
+        {icon}
         {label}
       </button>
+      {confirmDialog}
     </form>
   );
 }

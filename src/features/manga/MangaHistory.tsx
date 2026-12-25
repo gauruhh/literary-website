@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
 import { REVISION_REASON_LABELS } from "@/features/works/schema";
 import { useHydrated } from "@/lib/react/use-hydrated";
@@ -26,12 +28,19 @@ export function MangaHistory({
   revisions: MangaRevision[];
 }) {
   const [state, action, pending] = useActionState(restoreMangaRevision, {});
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(
+      "Restore this version into the draft? The current pages are kept in the history first.",
+      "Restore this version",
+    ),
+  );
   const hydrated = useHydrated();
   if (revisions.length === 0) {
     return <p className="text-sm text-ink-muted">No earlier versions yet.</p>;
   }
   return (
     <div className="space-y-2">
+      {confirmDialog}
       <ol className="divide-y divide-parchment" data-testid="manga-history">
         {revisions.map((revision) => {
           const label = `${REVISION_REASON_LABELS[revision.reason] ?? revision.reason}, ${when.format(new Date(revision.createdAt))} UTC`;
@@ -44,18 +53,7 @@ export function MangaHistory({
               <span>
                 {label} · {revision.pages} page{revision.pages === 1 ? "" : "s"}
               </span>
-              <form
-                action={action}
-                onSubmit={(event) => {
-                  if (
-                    !window.confirm(
-                      "Restore this version into the draft? The current pages are kept in the history first.",
-                    )
-                  ) {
-                    event.preventDefault();
-                  }
-                }}
-              >
+              <form action={action} onSubmit={onSubmit}>
                 <input type="hidden" name="workId" value={workId} />
                 <input type="hidden" name="sectionId" value={sectionId} />
                 <input type="hidden" name="revisionId" value={revision.id} />
