@@ -27,10 +27,18 @@ const row = (page: Page) => page.getByTestId("work-row").filter({ hasText: work.
 const cover = () =>
   sql(`select coalesce(cover_media_id::text, '') from public.works where id = ${quote(work.id)}`);
 
-async function accessible(page: Page, label: string) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
+/** The whole page is scanned; `layer` names an open layer to check target sizes in, alone. */
+async function accessible(page: Page, label: string, layer?: string) {
+  const scan = () =>
+    new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]);
+  const results = await (layer ? scan().disableRules(["target-size"]) : scan()).analyze();
+  if (layer) {
+    const inside = await new AxeBuilder({ page })
+      .include(layer)
+      .withRules(["target-size"])
+      .analyze();
+    results.violations.push(...inside.violations);
+  }
   expect(
     results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`),
     label,
@@ -135,6 +143,12 @@ test.describe("with the admin session", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Focus", exact: true })).toBeVisible();
     await expect(page.getByRole("tablist")).toBeVisible();
+    // From within the text too, where the editor itself also handles the key.
+    await page.getByRole("button", { name: "Focus", exact: true }).click();
+    await content(page).click();
+    await expect(content(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("tablist")).toBeVisible();
     await expect(content(page)).toHaveText("Placeholder studio paragraph.");
   });
 
@@ -208,12 +222,15 @@ test.describe("with the admin session", () => {
     await expect(page).toHaveURL(/status=draft/);
     await expect(row(page)).toBeVisible();
 
+    await accessible(page, "works list");
     const menu = row(page).getByLabel("More actions");
     await menu.click();
     await expect(row(page).getByRole("link", { name: "Export (ZIP)" })).toBeVisible();
     // Only a published work can be unpublished.
     await expect(row(page).getByRole("button", { name: "Unpublish" })).toHaveCount(0);
-    await accessible(page, "row menu");
+    // The open menu lies over the rows below and may leave part of a button there in view. Target
+    // sizes are therefore checked on the closed list (above) and inside the open menu.
+    await accessible(page, "row menu", ".row-menu[open]");
     await page.keyboard.press("Escape");
     await expect(row(page).getByRole("link", { name: "Export (ZIP)" })).toBeHidden();
     await expect(menu).toBeFocused();

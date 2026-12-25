@@ -228,7 +228,7 @@ export function MangaImporter({
     if (!finished.ok) return setPhase({ kind: "failed", message: finished.error });
     setPhase({
       kind: "done",
-      message: `Imported ${finished.pages} page${finished.pages === 1 ? "" : "s"} in ${(finished.ms / 1000).toFixed(1)} s. Review them below and confirm the appearance.`,
+      message: `Imported ${finished.pages} page${finished.pages === 1 ? "" : "s"} in ${(finished.ms / 1000).toFixed(1)} s. Review them and confirm the appearance.`,
     });
     setFile(null);
     setResult(null);

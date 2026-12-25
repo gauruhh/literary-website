@@ -608,7 +608,10 @@ export function LiteraryEditor({
         controllerRef.current?.saveNow();
       } else if (
         event.key === "Escape" &&
-        !event.defaultPrevented &&
+        !event.isComposing &&
+        // The text itself marks every Escape as handled, although it does nothing with it.
+        (!event.defaultPrevented ||
+          (event.target as Element | null)?.closest?.(".literary-editor-content")) &&
         focusMode &&
         !panel &&
         !pasteRequest &&

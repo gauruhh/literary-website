@@ -71,7 +71,7 @@ export async function MangaChapter({
     }));
 
   const importPages = (
-    <section aria-labelledby="import-pages" className="studio-section">
+    <section key="import" aria-labelledby="import-pages" className="studio-section">
       <h2 id="import-pages">{count > 0 ? "Replace the pages" : "Import pages"}</h2>
       <MangaImporter
         mode="import"
@@ -84,7 +84,12 @@ export async function MangaChapter({
     </section>
   );
   const addPages = (
-    <section aria-labelledby="add-pages" className="studio-section" data-testid="add-pages">
+    <section
+      key="add"
+      aria-labelledby="add-pages"
+      className="studio-section"
+      data-testid="add-pages"
+    >
       <h2 id="add-pages">Add image or PDF pages</h2>
       <p className="text-sm">
         Upload images (several at once) or a PDF to this work, then choose which become pages.
@@ -103,12 +108,6 @@ export async function MangaChapter({
 
   return (
     <>
-      {count === 0 ? (
-        <>
-          {importPages}
-          {addPages}
-        </>
-      ) : null}
       {count > 0 && !doc.import ? (
         <section
           aria-labelledby="pages-confirm"
@@ -251,12 +250,9 @@ export async function MangaChapter({
           </PageFrame>
         </section>
       ) : null}
-      {count > 0 ? (
-        <>
-          {addPages}
-          {importPages}
-        </>
-      ) : null}
+      {/* Always here, with keys: a chapter's first pages must not rebuild these forms, which would
+          lose their messages and any upload still running. */}
+      {count > 0 ? [addPages, importPages] : [importPages, addPages]}
     </>
   );
 }
