@@ -599,6 +599,16 @@ any literary content:
   - No new dependency or migration; migrations 17 and 18 unapplied; no merge or deployment. No push
     before the scheduled Backup succeeds and storage headroom is checked; eb62995 goes with it.
     Stop for acceptance before P7-6 C. Report: `docs/status/2026-12-25-phase-7-p7-6-b-report.md`.
+- **P7-6 B accepted for development progression (owner, 2026-12-26), with finding 13 open.** Not production
+  release approval. Decisions:
+  1. Findings 7 and 13: the reload workaround may be investigated; the original failing steps stay as
+     separate diagnostic tests; no assertion removed, no check weakened, no failure hidden; workaround and
+     root cause are kept apart. Findings 7, 11, 12 and 13 stay open until verified and resolved.
+  2. Manual testing in a normal Firefox before launch includes unlocking a protected work and
+     accessibility interactions.
+  3. COVER-01, COVER-02 and COVER-03 next, locally; report before the next push and before P7-6 C.
+  4. The Firefox retention and 200 MB limit proposals wait for separate approval.
+  - Report: `docs/status/2026-12-26-cover-fixes-report.md`.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

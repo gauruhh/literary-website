@@ -208,6 +208,11 @@ remain open and are release gates.
      8 runs on 22a2a33 and 8 of 8 on P7-5 F; from a plain script it never did (48 of 48, no
      finding). A relationship is not established: tracked separately as **finding 12** (below), at
      the owner's request. Reproducer kept with the evidence.
+   - **Reproduced on demand (2026-12-26, laptop, fabricated data):** an accessibility scan of the account
+     page, then a language change without a reload, crashes 6 of 6; without the scan 0 of 6. With a fresh
+     load before and after the scan 0 of 15 (a reload only after it is not enough: 10 of 21). The journeys
+     use that as a **workaround, not a fix**, in Firefox only; the original steps stay as a failing test in
+     `e2e-auth/firefox-diagnostics.spec.ts`. The cause inside Firefox is still not established.
    - **Next:** further investigation is deferred to Phase 8, with the released-Firefox manual
      check. Firefox CI stays enabled; its failures are reported as they are.
 
@@ -257,8 +262,12 @@ remain open and are release gates.
       the version before it. Without the scan, or with a reload after it, never (26 runs).
     - **Consequence:** the rest of that test (revoke, change the key, make public) did not run in Firefox.
       It passes in Chromium and WebKit; the P7-6 B journeys unlock works in Firefox.
-    - **Status:** the exact cause is not established; never skipped or reported as passed. Details:
-      P7-6 B report, section 9.
+    - **Workaround, not a fix (owner, 2026-12-26):** the same as for finding 7; the original steps stay as a
+      failing test in `e2e-auth/firefox-diagnostics.spec.ts`. The two findings behave alike, but stay
+      separate until their cause is shown.
+    - **Status:** open. The exact cause is not established; never skipped or reported as passed. A manual
+      check in a normal Firefox, with unlocking and accessibility interactions, is required before launch.
+      Details: P7-6 B report, section 9; cover report of 2026-12-26, section 4.
 
 ## 3. Open items (not passed)
 
