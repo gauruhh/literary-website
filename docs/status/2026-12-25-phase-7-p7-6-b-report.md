@@ -165,4 +165,9 @@ pass, and 7 of 7 new browser tests pass in each of Chromium, WebKit and Firefox 
 
 Checked locally: Chromium, WebKit and Firefox all send the previous address in full when the
 language link is pressed. A browser that hides it would behave as today. Option A needs the same
-hostile-address tests. Suggested place: P7-7 A, with your approval.
+hostile-address tests.
+
+**Owner, 2026-12-25:** approved for investigation in P7-7 A, together with OI-S8; not built in P7-6 B.
+Conditions: no added script on public pages; the previous page's address (the `Referer` header) is
+optional and untrusted; strict destination checks stay; without a valid one, a safe fallback (the
+account page, as today).

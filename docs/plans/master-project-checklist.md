@@ -128,7 +128,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, integrated as edd1aaf through PR #19; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Accepted by the owner 2026-12-25** (81ed6e6, report eb62995; draft PR #20, not merged; required checks pass except Firefox findings 7 and 12) (`2026-12-25-phase-7-p7-6-a-report.md`) | — |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | **Authorised 2026-12-25; built and tested locally, not pushed: waits for the next scheduled Backup and storage headroom, then CI, then the owner's acceptance** (`2026-12-25-phase-7-p7-6-b-report.md`) | — |
-| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them** | Planned | OD-09 |
+| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them**; investigates OI-S8 and OI-S9 (owner, 2026-12-25) | Planned | OD-09 |
 | P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
 | Reader checkpoint | Integrated reader-facing review before Author Studio | Planned | P7-5 E to P7-7 B |
 | P7-7 C | Author dashboard | Planned | OD-11 (layouts approved first) |
@@ -595,7 +595,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | STUDIO-12 | Editor toolbar band near the end of chaptered works | OPEN | P7-7 E |
 | AUTH-01, AUTH-03 | Registration return path; D7 wrong-email correction | Corrected and built locally 2026-12-25; CI and owner review pending | P7-6 B |
 | OI-S8 | The account pages (sign-in, registration, key form) show nothing without JavaScript: their content is streamed and a script puts it in place. Older than P7-6 B, found there; reading public works is not affected | OPEN | P7-7 A (investigation, owner 2026-12-25) |
-| OI-S9 | The header's language switch drops the return address on the sign-in and registration pages (as before P7-6 B). A way without added script is described in the P7-6 B report, section 11; not built | OPEN (owner decision) | Suggested: P7-7 A |
+| OI-S9 | The header's language switch drops the return address on the sign-in and registration pages (as before P7-6 B). A way without added script is described in the P7-6 B report, section 11; not built | OPEN | P7-7 A (investigation with OI-S8, owner 2026-12-25): no added public-page script; `Referer` optional and untrusted; strict destination checks; safe fallback |
 | Skips | 10 documented `skip(` calls in e2e and e2e-auth; each must keep its written justification | VERIFICATION ONLY | 8 F |
 | iOS | Safari iOS 16+ (NFR-10) on a real iPhone | VERIFICATION ONLY | 8 D |
 | Dev branch | `diag/p75-batch-c-249fffb` kept for housekeeping review | OWNER (no deletion) | housekeeping |
