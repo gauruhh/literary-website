@@ -15,7 +15,7 @@ import { defineConfig, devices } from "@playwright/test";
  * publishing.spec.ts (published works), as a separate, separately reported step.
  */
 const READER_JOURNEYS =
-  /(reader-(account|moderation)|comments-order|protected-works|search|analytics)\.spec\.ts$/;
+  /(reader-(account|moderation)|reading-navigation|comments-order|protected-works|search|analytics)\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 
 export default defineConfig({

@@ -339,6 +339,55 @@
   .collection-works {
     padding-block: 1.5rem 3rem;
   }
+  .collection-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+  }
+  .collection-time {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .collection-time::before {
+    content: "·" / "";
+    margin-inline-end: 0.5rem;
+  }
+  /* Other collections (P7-5 F): a sideways shelf on phones, side by side from 48rem. */
+  .collection-more {
+    padding-block-end: 3rem;
+  }
+  .collection-shelf {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(82%, 20rem);
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    margin-block-end: 1rem;
+    padding-block-end: 0.75rem;
+  }
+  .collection-shelf > li {
+    min-inline-size: 0;
+    scroll-snap-align: start;
+  }
+  .collection-shelf > li:only-child {
+    inline-size: 100%;
+  }
+  .collection-shelf .collection-card {
+    gap: 0.85rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+  }
+  @media (min-width: 48rem) {
+    .collection-shelf {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible;
+    }
+  }
   @media (min-width: 48rem) {
     .collection-landing {
       grid-template-columns: 14rem minmax(0, 1fr);

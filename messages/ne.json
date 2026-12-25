@@ -188,7 +188,16 @@
       "ongoing": "जारी",
       "complete": "पूरा"
     },
-    "translationLabel": "अनुवाद"
+    "translationLabel": "अनुवाद",
+    "chapterOf": "अध्याय {number} / {total}",
+    "startOver": "सुरुदेखि पढ्नुहोस्",
+    "allChapters": "सबै अध्याय",
+    "earlierChapters": "अघिल्ला अध्यायहरू",
+    "laterChapters": "पछिल्ला अध्यायहरू",
+    "inCollections": "सङ्ग्रह:",
+    "andMore": "र थप {count}",
+    "moreCollections": "थप सङ्ग्रह",
+    "exploreCollections": "सबै सङ्ग्रह हेर्नुहोस्"
   },
   "MangaReader": {
     "region": "मङ्गा पाठक",

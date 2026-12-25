@@ -203,6 +203,8 @@ issue: OI-28 stays open, to be watched.
 
 ## 5. Accessibility
 
+- **Correction (2026-12-25):** "no sideways overflow", here and in the table above, is true of the
+  reader pages. The run also recorded six narrow Author Studio states that overflow (P7-7).
 - **Design review:** 310 page states (P7-0 current site 218, P7-1 specimens 92), every one axe
   clean (WCAG 2.2 AA) with no sideways overflow, including the manga chapter, manga work, manga
   catalogue, image and PDF pages, PDF work and About, in both languages and both themes.

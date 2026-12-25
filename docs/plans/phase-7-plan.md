@@ -570,6 +570,13 @@ any literary content:
     SEARCH-08):** no popover. The desktop Search pill and the phone's search icon behave the same:
     both open the search page directly. The redesigned search page, its filters, results, recent
     works and active states are kept; only the popover implementation is removed.
+- **P7-5 F authorised (owner, 2026-12-25), one milestone, one push, one review:** story and manga
+  opening pages with Start, Continue and restart; chapter sidebar and phone chapter list; reading
+  times; collection membership, total time, up to two other collections, Explore all and the phone
+  shelf. Manga chapter pictures wait for a separately approved migration; the footer between manga
+  chapters is compact (logo, tagline, Back to top, copyright), the completed work's ending stays.
+  No migration, dependency, raised limit or script on reading pages. Report:
+  `docs/status/2026-12-25-phase-7-p7-5-f-report.md`.
 - **D3, D5, D9 and D10 approved in functional scope.** The answers to Q1–Q12 are in
   `phase-7-feature-proposals.md` section 2. Migration files are prepared and tested within their
   milestones. Applying a migration to the hosted database needs separate owner approval,

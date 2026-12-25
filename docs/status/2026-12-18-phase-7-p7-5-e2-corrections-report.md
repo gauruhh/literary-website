@@ -112,7 +112,7 @@
 | Database 50282033954 | success |
 | CI 50282033959 | success: unit; E2E in four browser projects **457 passed, 59 skipped, 0 failed, 0 flaky** |
 | Admin auth 50282033947 | Chromium and WebKit **221 passed**; Firefox: **finding 7 only** (`reader-account.spec.ts:87`), the second Firefox step 18/18 |
-| Design review 50282025516 | success: 310 page states, all axe-clean, no overflow; manga chapter clean in all four variants (**OI-S3 closed**) |
+| Design review 50282025516 | success: 310 page states, all axe-clean; no overflow on reader pages, but six narrow Author Studio states overflow (P7-7; corrected 2026-12-25, this report first said "no overflow"); manga chapter clean in all four variants (**OI-S3 closed**) |
 
 **Local runs:**
 - 746 unit tests;

@@ -6,6 +6,7 @@ import { loadCatalogue } from "@/features/catalogue/queries";
 import { estimateReadingMinutes } from "@/lib/content/reading-time";
 import { WorkEnding } from "@/features/reading/WorkEnding";
 import {
+  getWorkMinutes,
   loadFigureSources,
   loadTranslationPartners,
   type getCollectionNeighbours,
@@ -15,7 +16,11 @@ import {
 import { WorkCover } from "@/features/reading/WorkCover";
 import { LazyReader } from "@/features/manga/reader/LazyReader";
 import { readerLabelsFor } from "@/features/manga/reader/labels";
-import { ResumeLink } from "@/features/reading/ResumeLink";
+import { ChapterCards } from "@/features/reading/ChapterCards";
+import { Membership } from "@/features/reading/Membership";
+import { WorkActions } from "@/features/reading/WorkActions";
+import { TypeCover } from "@/components/literary/TypeCover";
+import { formOf } from "@/features/catalogue/catalogue";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { inLanguage, schemaType, translationLd } from "@/lib/seo/metadata";
@@ -67,8 +72,12 @@ export async function WorkView({
   const pdfLabels = pdf ? await readerLabelsFor(locale, "pdf") : null;
   // One quiet line of facts under the title (as on the cards).
   const facts: string[] = [];
-  if (work.chapters.length > 0) facts.push(workT("chapters", { count: work.chapters.length }));
-  else if (pdf) facts.push(workT("pages", { count: pdf.pages }));
+  if (work.chapters.length > 0) {
+    facts.push(workT("chapters", { count: work.chapters.length }));
+    // The whole work's time, only when every chapter's is known; never for a protected work.
+    const minutes = perRequest ? null : await getWorkMinutes(work.slug).catch(() => null);
+    if (minutes) facts.push(workT("minutes", { minutes }));
+  } else if (pdf) facts.push(workT("pages", { count: pdf.pages }));
   else if (listing && !listing.wordCount && (listing.figureCount ?? 0) > 0)
     facts.push(workT("images", { count: listing.figureCount! }));
   else if (listing && estimateReadingMinutes(listing) > 0)
@@ -84,6 +93,30 @@ export async function WorkView({
       end={textEnd}
     />
   );
+
+  // P7-5 F: a chaptered work opens with its cover beside the title and "Start reading" (a story
+  // without a cover keeps the plain opening; a manga shows a typographic one, as on its card).
+  const chaptered = work.chapters.length > 0;
+  const manga = formOf(work.kind) === "manga";
+  const beside = chaptered && (manga || media.cover.length > 0);
+  const header = (
+    <ReadingHeader
+      locale={locale}
+      kind={work.kind}
+      lang={work.lang}
+      title={work.title}
+      subtitle={work.subtitle}
+      publishedAt={work.publishedAt}
+      facts={facts}
+      completion={completion}
+    >
+      <Membership collections={collections} locale={locale} />
+      <TranslationLinks partners={partners} locale={locale} />
+    </ReadingHeader>
+  );
+  const actions = chaptered ? (
+    <WorkActions work={work} basePath={basePath} locale={locale} paged={manga} />
+  ) : null;
 
   return (
     <article className={pdf ? "layout-viewport" : "layout-reading"} data-testid="work">
@@ -102,19 +135,36 @@ export async function WorkView({
           }}
         />
       )}
-      <ReadingHeader
-        locale={locale}
-        kind={work.kind}
-        lang={work.lang}
-        title={work.title}
-        subtitle={work.subtitle}
-        publishedAt={work.publishedAt}
-        facts={facts}
-        completion={completion}
-      >
-        <TranslationLinks partners={partners} locale={locale} />
-      </ReadingHeader>
-      <WorkCover cover={media.cover} locale={locale} compact={Boolean(pdf)} />
+      {beside ? (
+        <div className="work-landing" data-testid="work-landing">
+          {header}
+          {media.cover.length > 0 ? (
+            <WorkCover cover={media.cover} locale={locale} landing />
+          ) : (
+            <div className="work-landing-cover">
+              <TypeCover form="manga" />
+            </div>
+          )}
+          <div className="work-landing-body">
+            {manga && !hasIntro && work.excerpt?.trim() ? (
+              <p
+                className="work-description"
+                lang={textLang(work.lang)}
+                data-testid="work-description"
+              >
+                {work.excerpt}
+              </p>
+            ) : null}
+            {actions}
+          </div>
+        </div>
+      ) : (
+        <>
+          {header}
+          <WorkCover cover={media.cover} locale={locale} compact={Boolean(pdf)} />
+          {actions}
+        </>
+      )}
       {hasIntro ? (
         <div className="reading-body text-lg">
           <WorkText
@@ -132,39 +182,36 @@ export async function WorkView({
           <h2 id="chapters" className="text-2xl">
             {t("chapters")}
           </h2>
-          <ol className="mt-6 space-y-3" data-testid="chapters">
-            {work.chapters.map((chapter, index) => (
-              <li key={chapter.slug} className="flex flex-wrap items-baseline gap-3">
-                {chapter.part && chapter.part.slug !== work.chapters[index - 1]?.part?.slug ? (
-                  <h3
-                    className="mt-4 w-full text-xl"
+          {manga ? (
+            <ChapterCards work={work} basePath={basePath} locale={locale} />
+          ) : (
+            <ol className="mt-6 space-y-3" data-testid="chapters">
+              {work.chapters.map((chapter, index) => (
+                <li key={chapter.slug} className="flex flex-wrap items-baseline gap-3">
+                  {chapter.part && chapter.part.slug !== work.chapters[index - 1]?.part?.slug ? (
+                    <h3
+                      className="mt-4 w-full text-xl"
+                      lang={textLang(work.lang)}
+                      data-testid="part-heading"
+                    >
+                      {chapter.part.title}
+                    </h3>
+                  ) : null}
+                  <span className="smallcaps min-w-16 text-sm text-ink-muted">
+                    {t("chapterNumber", { number: toLocaleDigits(index + 1, locale) })}
+                  </span>
+                  <Link
+                    href={`${basePath}/${work.slug}/${chapter.slug}`}
+                    prefetch={false}
                     lang={textLang(work.lang)}
-                    data-testid="part-heading"
+                    className="inline-flex min-h-6 items-center text-lg underline"
                   >
-                    {chapter.part.title}
-                  </h3>
-                ) : null}
-                <span className="smallcaps min-w-16 text-sm text-ink-muted">
-                  {t("chapterNumber", { number: toLocaleDigits(index + 1, locale) })}
-                </span>
-                <Link
-                  href={`${basePath}/${work.slug}/${chapter.slug}`}
-                  lang={textLang(work.lang)}
-                  className="inline-flex min-h-6 items-center text-lg underline"
-                >
-                  {chapter.title}
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <ResumeLink
-            workId={work.id}
-            workSlug={work.slug}
-            chapters={work.chapters}
-            basePath={basePath}
-            label={t("continueReading")}
-            lang={textLang(work.lang)}
-          />
+                    {chapter.title}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
         </nav>
       ) : null}
       {pdf && pdfLabels ? (

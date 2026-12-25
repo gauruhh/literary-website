@@ -62,7 +62,7 @@ private material), the code and the tests.
     (headroom 266/285 B); no added script on text reading pages.
   - E2 runs under the owner's **E2-only JavaScript exception** (section 3.10, HDR-01;
     `phase-7-plan.md` section 9b).
-  - **E3 built, done for review (2026-12-19;** report `docs/status/2026-12-19-phase-7-p7-5-e3-report.md`):
+  - **E3 built (2026-12-19;** report `docs/status/2026-12-19-phase-7-p7-5-e3-report.md`):
     full-screen phone menu (NAV-02), search page S2 (SEARCH-01 to -03, -05 to -07), desktop pill
     opening the search page (SEARCH-08, owner's update: no popover), ACCT-05 (development-only
     cause). No script added: every page 11 B smaller than the E2 baseline.
@@ -72,11 +72,13 @@ private material), the code and the tests.
     `#top` target) or a mouse-focused header link counted as "focus inside". Now only keyboard
     focus on a header control (`:focus-visible`) or the open menu keeps it in view; regression
     tests 10c and 10d.
-  - **E3 pushed 02700c0 (2026-12-25). CI is not green:** besides Firefox finding 7, three E2E tests
-    failed and one was flaky, all from E3 (E3 report sections 4 and 4a). Corrected locally; the
-    corrective push needs the owner's approval, then full CI, then E3 acceptance.
-- **Not merged:** no Phase 7 work is in `develop` yet (PRs #14–#18 are stacked drafts); the
-  integration recommendation is in the E3 report.
+  - **E3 accepted by the owner 2026-12-25** (pushed 330ccee, code 04f19c1, report d182838). The first push (02700c0) had four findings of its
+    own; the approved corrective push fixed them. Required checks pass except Firefox finding 7.
+    Work 164,076 B, chapter 164,057 B, listing 161,693 B: all below E2. Report sections 4 to 4b.
+- **Integrated 2026-12-25:** Phase 7 up to P7-5 E is in `develop` as one squash commit (22a2a33,
+  files identical to 330ccee). PRs #14 to #18 are closed and every branch is kept; public history
+  was not rewritten. **P7-5 F** (2026-12-25) is built on `design/p7-5-f-reading-navigation`, a
+  draft PR into `develop`, and waits for the owner's review.
 - **Hosted:** the dev Supabase project has migrations 1–16. Migrations 17 (favourites) and 18
   (completion) are written, tested in CI and security-reviewed, but **not applied**.
 - **Not deployed.** No production project, domain, email provider or monitoring yet.
@@ -120,9 +122,9 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | Step | Scope | Status | Depends on |
 |---|---|---|---|
 | P7-5 D | Master reconciliation (this document) | **Accepted 2026-12-18** | — |
-| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 pushed 02700c0 (2026-12-25); four CI findings corrected locally, corrective push awaiting approval** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
-| P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | Planned | OD-07 for manga default layout only if touched |
-| P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | Planned | OD-08 |
+| P7-5 E | Interaction polish: E1 small feedback; E2 returning header; E3 phone menu, desktop search panel, revised search page (sections 3.7–3.10) | **Approved 2026-12-18** (`p7-5-e-interaction-polish-proposal.md`, the recorded E2/E3 scope); **E1 accepted 2026-12-18** (conditional, conditions met: code 9d9d720 + corrections 1c869e4, 2675ce6; report `2026-12-18-phase-7-p7-5-e1-report.md` section 10); **E2 accepted 2026-12-18** (corrections 8c6a405, report 05a532d; K1, K2, OI-S3 closure accepted); **E3 authorised 2026-12-18** (full scope, with the header decision: NAV-01); **E3 accepted 2026-12-25 (code 04f19c1, pushed 330ccee, report d182838)** (report `2026-12-19-phase-7-p7-5-e3-report.md`; no script added) | — |
+| P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, PR #19, not merged; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
+| P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Proposed 2026-12-25, not authorised** (`p7-6-a-manga-pdf-proposal.md`) | OD-07, OD-08 |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | Planned | — |
 | P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them** | Planned | OD-09 |
 | P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
@@ -131,7 +133,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-7 D | Works management and new-work creation | Planned | OD-11 |
 | P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | Planned | OD-11 |
 | P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | Planned | OD-11 |
-| P7-8 A | Complete visual review of every template and state | Planned | all P7 |
+| P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) | Planned | all P7 |
 | P7-8 B | Artistic acceptance (DESIGN.md "Approved") | Planned | P7-8 A |
 | Phase 8 A | Final branding and owner content (may be supplied earlier) | Waiting for owner | section 8.2 |
 | Phase 8 B | Migrations 17 and 18 (when approved), hosted verification | Planned | owner approvals, Backups |
@@ -225,13 +227,13 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | COL-00 | Index, grouping by form, typographic covers (option c), description, count, Start reading, numbered owner order, locks, empty handling | ACCEPTED | P7-4, P7-5 B | Preserve | — | — | — |
-| COL-01 | Total reading time where reliable | MISSING | Collection page shows count only | Sum of known times for text works; shown only when every listed work has a reliable estimate (no manga, images, PDFs or protected works guessed); otherwise omitted | P7-5 F | P3 | — |
-| COL-02/03 | "More collections": up to two others, current excluded, hidden when none | MISSING | — | Two eligible collections, public metadata only, no empty section | P7-5 F | P3 | — |
-| COL-04 | Explore all collections at the end | MISSING | Index exists (`/collections`) | Link at the collection page's end | P7-5 F | P3 | — |
-| COL-05 | Phone bookshelf / compact covers | DESIGN ONLY | Collection cards exist | Swipeable shelf on phones per reference | P7-5 F | P3 | — |
+| COL-01 | Total reading time where reliable | VERIFICATION ONLY (built 2026-12-25, owner review) | `collectionMinutes`; left out unless every entry is a public text with a known time | Sum of known times for text works; shown only when every listed work has a reliable estimate (no manga, images, PDFs or protected works guessed); otherwise omitted | P7-5 F | P3 | — |
+| COL-02/03 | "More collections": up to two others, current excluded, hidden when none | VERIFICATION ONLY (built 2026-12-25, owner review) | `otherCollections`; current and empty ones left out | Two eligible collections, public metadata only, no empty section | P7-5 F | P3 | — |
+| COL-04 | Explore all collections at the end | VERIFICATION ONLY (built 2026-12-25, owner review) | Collection page, last line | Link at the collection page's end | P7-5 F | P3 | — |
+| COL-05 | Phone bookshelf / compact covers | VERIFICATION ONLY (built 2026-12-25, owner review) | Sideways shelf on phones (CSS scroll snap) | Swipeable shelf on phones per reference | P7-5 F | P3 | — |
 | COL-06 | Previous/next works within a collection | ACCEPTED | Read next (`WorkEnding.tsx`, `uniqueNeighbours`) | Preserve | — | — | — |
-| COL-07 | Membership near the work opening (quiet link) | MISSING | Membership shown only in Read next | One quiet line under the title: "In: <collection>" | P7-5 F | P2 | — |
-| COL-08 | Works in several collections | PARTIAL | Read next offers each once | Opening line shows at most one or two, then "and N more" without clutter | P7-5 F | P3 | — |
+| COL-07 | Membership near the work opening (quiet link) | VERIFICATION ONLY (built 2026-12-25, owner review) | `Membership.tsx` | One quiet line under the title: "In: <collection>" | P7-5 F | P2 | — |
+| COL-08 | Works in several collections | VERIFICATION ONLY (built 2026-12-25, owner review) | Two by name, then "and N more" | Opening line shows at most one or two, then "and N more" without clutter | P7-5 F | P3 | — |
 | COL-09 | No collection-level comments or reactions | ACCEPTED (rule) | — | Keep | — | — | — |
 
 ### 3.4 Individual literary reading (FR-02, FR-04, FR-07, FR-17, FR-19)
@@ -252,30 +254,30 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | STORY-00 | Chapter list with parts, parent body kept, local resume | ACCEPTED | `WorkView.tsx`, `ResumeLink` | Preserve | — | — | — |
-| STORY-01 | Prominent Start reading | PARTIAL | Only chapter links; no primary action | A primary "Start reading" to chapter 1 above the list | P7-5 F | P1 | — |
-| STORY-02 | Continue reading hierarchy | PARTIAL | `ResumeLink` appears below the list | Returning readers see Continue first, Start reading secondary; no script added (the existing island only) | P7-5 F | P2 | — |
-| STORY-03 | Restart without losing progress | PARTIAL | Chapter 1 link exists | Start from the beginning visible; saved place kept | P7-5 F | P3 | — |
-| STORY-04 | Total reading time | MISSING | Chapter count only | Only when reliable (sum of chapter estimates) | P7-5 F | P3 | — |
+| STORY-01 | Prominent Start reading | VERIFICATION ONLY (built 2026-12-25, owner review) | `WorkActions.tsx` | A primary "Start reading" to chapter 1 above the list | P7-5 F | P1 | — |
+| STORY-02 | Continue reading hierarchy | VERIFICATION ONLY (built 2026-12-25, owner review) | Continue takes the place of Start; nothing moves | Returning readers see Continue first, Start reading secondary; no script added (the existing island only) | P7-5 F | P2 | — |
+| STORY-03 | Restart without losing progress | VERIFICATION ONLY (built 2026-12-25, owner review) | Shown to returning readers; a story keeps the saved place until they scroll in chapter 1 | Start from the beginning visible; saved place kept | P7-5 F | P3 | — |
+| STORY-04 | Total reading time | VERIFICATION ONLY (built 2026-12-25, owner review) | `getWorkMinutes`; cached with the work, public works only | Only when reliable (sum of chapter estimates) | P7-5 F | P3 | — |
 | STORY-05/06/07 | Description, cover, count, ordered index | ACCEPTED | P7-5 A | Preserve | — | — | — |
 | STORY-08 | Completion presentation | ACTIVATION PENDING | Code; migration 18 | After MIG-18; never inferred | 8 B | P2 | Yes |
 | CHAPTER-00 | Number, title, parent link, text, previous / all chapters / next, local resume, no recommendations, D5 endings | ACCEPTED (these functions only) | `ChapterView.tsx` | Preserve. Chapter navigation as a whole is **not** complete: CHAPTER-01 to 05 below are missing | — | — | — |
-| CHAPTER-01/02 | Desktop chapter sidebar, current chapter marked in scarlet | MISSING | — | Server-rendered sidebar on wide screens; current marked (scarlet + `aria-current`); prose width unchanged | P7-5 F | P1 | — |
-| CHAPTER-03/04 | Phone expandable chapter list, direct selection | MISSING | — | Native `<details>` list, no script | P7-5 F | P1 | — |
-| CHAPTER-05 | Chapter reading time | MISSING | Data availability per chapter to be confirmed | Shown only where an estimate exists | P7-5 F | P3 | — |
-| CHAPTER-07 | Long titles, many chapters | VERIFICATION ONLY | — | Fabricated 60-chapter fixture | P7-5 F | P3 | — |
+| CHAPTER-01/02 | Desktop chapter sidebar, current chapter marked in scarlet | VERIFICATION ONLY (built 2026-12-25, owner review) | `ChapterList.tsx`, from 1280 px; the text column does not move | Server-rendered sidebar on wide screens; current marked (scarlet + `aria-current`); prose width unchanged | P7-5 F | P1 | — |
+| CHAPTER-03/04 | Phone expandable chapter list, direct selection | VERIFICATION ONLY (built 2026-12-25, owner review) | Native `<details>`, no script | Native `<details>` list, no script | P7-5 F | P1 | — |
+| CHAPTER-05 | Chapter reading time | VERIFICATION ONLY (built 2026-12-25, owner review) | `textMinutes`; none for protected works | Shown only where an estimate exists | P7-5 F | P3 | — |
+| CHAPTER-07 | Long titles, many chapters | VERIFICATION ONLY (built 2026-12-25, owner review) | Fabricated 60-chapter story: the near ten shown, none fetched ahead | Fabricated 60-chapter fixture | P7-5 F | P3 | — |
 | CHAPTER-09 | Protected chapter confidentiality | ACCEPTED (security) | Phase 5 C7 | Re-verified in P7-6 B | P7-6 | P1 | — |
-| CHAPTER-10 | **No added script on chapter pages** | Rule | 163,798–163,799 B | Byte comparison in P7-5 F | — | P1 | — |
+| CHAPTER-10 | **No added script on chapter pages** | Rule | 163,798–163,799 B | Byte comparison in the P7-5 F report | — | P1 | — |
 
 ### 3.6 Manga and PDF (FR-05, FR-11, FR-24–FR-28, SR-14)
 
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | MANGA-00 | Reader: one/two pages, scroll, LTR default, RTL, saved settings, keys, swipe, pinch, 50–400% even zoom, arrows, page-turn position, bottom turns, next chapter, reader themes, real and fallback full screen, focus and scroll restoration, direct links, progress, image/PDF/HTML pages, sandbox, private originals | ACCEPTED | Batch C (39cd2b1) | Preserve; MANGA-04 keeps the regression tests | — | — | — |
-| MANGA-LANDING-01/02 | Start / Continue reading | PARTIAL (shared) | The manga landing is the shared chaptered landing: chapter links and a Continue link below the list | Built once with STORY-01/02; verified on a manga work | P7-5 F | P2 | — |
-| MANGA-LANDING-03/04 | Desktop cover-and-information layout; compact phone landing | DESIGN ONLY | Generic work landing | Reference layout (cover beside information; centred cover and full-width button on phones) | P7-5 F | P2 | — |
-| MANGA-LANDING-05/06 | Chapter cards; safe thumbnails | MISSING | Text chapter list | Cards; thumbnails only from authorised public covers (chapter cover, FR-26), never protected panels, never invented | P7-5 F | P3 | — |
+| MANGA-LANDING-01/02 | Start / Continue reading | VERIFICATION ONLY (built 2026-12-25, owner review) | Shared with STORY-01/02; restart opens page 1 | Built once with STORY-01/02; verified on a manga work | P7-5 F | P2 | — |
+| MANGA-LANDING-03/04 | Desktop cover-and-information layout; compact phone landing | VERIFICATION ONLY (built 2026-12-25, owner review) | `.work-landing`; typographic cover without a picture | Reference layout (cover beside information; centred cover and full-width button on phones) | P7-5 F | P2 | — |
+| MANGA-LANDING-05/06 | Chapter cards; safe thumbnails | Cards: VERIFICATION ONLY (built 2026-12-25, owner review). Pictures: **DEFERRED** (owner, 2026-12-25) until a separately approved migration | `ChapterCards.tsx`, grouped by part, without pictures | Pictures need a reader function that links a chapter cover to its public copy; never protected panels, never invented | P7-5 F; pictures later | P3 | Yes (pictures) |
 | MANGA-LANDING-07 | Chapter counts, completion | PARTIAL | Count shown; completion label waits for MIG-18 (ACTIVATION PENDING, CAT-01) | Count accepted; completion through CAT-01 | 8 B | P3 | — |
-| MANGA-LANDING-08 | Quieter intermediate-chapter footer | INVESTIGATION | Full site footer on chapter pages | Reference says no large footer in intermediate manga chapters; propose | P7-5 F | P3 | Yes |
+| MANGA-LANDING-08 | Quieter intermediate-chapter footer | VERIFICATION ONLY (built 2026-12-25, owner review) | Mark, tagline, copyright and Back to top only, between chapters (owner, 2026-12-25); the last chapter keeps the full footer | Reference says no large footer in intermediate manga chapters; propose | P7-5 F | P3 | — |
 | MANGA-01 | Physical-device check | VERIFICATION ONLY | Emulation only | iPhone and Android, tall pages, full screen, pinch | 8 D | P2 | — |
 | MANGA-02 | Default layout on desktop and phones | OWNER DECISION | One page everywhere (saved choice wins) | OD-07; not the reading direction (LTR, settled) | P7-6 A | P3 | Yes |
 | MANGA-03 | Completion on unusually tall final pages (concern D) | OWNER DECISION | Rule unchanged (owner, 2026-12-18) | Proposal first: page fits → shown counts; taller → bottom visible; leaving halfway stays unfinished; spreads and scroll reviewed; links, Continue, refresh, settings kept; analytics effect stated | P7-6 A | P2 | Yes |
@@ -296,7 +298,7 @@ are resolved.
 |---|---|---|---|---|---|---|---|
 | NAV-00 | Desktop header (logo, four forms, Search, ने/EN, theme, account/avatar); `<details>` menu that works without script, Escape, outside click | ACCEPTED | P7-3 (`SiteNav.tsx`) | Preserve | — | — | — |
 | NAV-01 | Phone top bar | **ACCEPTED AS BUILT (owner, 2026-12-18; supersedes the earlier "Logo · ने/EN · Search · Menu" plan)** | Logo · Search · Menu · ने / EN · Theme · Account, all in the header (P7-3) | Keep exactly; never move theme or account into the menu; spacing changes only against clipping, overlap or accessibility problems; usable from 320 px | — | P1 | — |
-| NAV-02 | Full-screen phone menu: logo, close, large rows (कविता, कथा, लेखन, चित्रकथा, सङ्ग्रह र शृङ्खला), scarlet outline icons, thin separators, scarlet arrows, whole row actionable. **No account, theme or search controls in it and no filler bottom area** (owner, 2026-12-18, superseding the reference's bottom area) | BUILT, FOR REVIEW (E3, 2026-12-19) | Small `<details>` panel with the four forms | Built per reference; scroll lock, background hidden from keyboard and assistive technology, Escape, focus return, position kept, scrollable on short screens and landscape, 200% zoom, no-script fallback, 320 px, reduced motion; no nested menus; works with the returning header | P7-5 E3 | P2 | — |
+| NAV-02 | Full-screen phone menu: logo, close, large rows (कविता, कथा, लेखन, चित्रकथा, सङ्ग्रह र शृङ्खला), scarlet outline icons, thin separators, scarlet arrows, whole row actionable. **No account, theme or search controls in it and no filler bottom area** (owner, 2026-12-18, superseding the reference's bottom area) | ACCEPTED (E3, 2026-12-25) | Small `<details>` panel with the four forms | Built per reference; scroll lock, background hidden from keyboard and assistive technology, Escape, focus return, position kept, scrollable on short screens and landscape, 200% zoom, no-script fallback, 320 px, reduced motion; no nested menus; works with the returning header | P7-5 E3 | P2 | — |
 
 ### 3.8 Returning header
 
@@ -309,14 +311,14 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | SEARCH-00 | Engine: catalogue metadata, Unicode, ranking, protected rules; no logging of queries | ACCEPTED | FR-22, `docs/security/fr-22-search-review.md` | Preserve | — | — | — |
-| SEARCH-01 | Phone search opens the existing page (no overlay) | BUILT, FOR REVIEW (E3) | The icon already links to `/search` (accepted) | Missing: the scarlet active state of the header icon on the search page | P7-5 E | P3 | — |
-| SEARCH-02 | One rounded field: magnifier left, short placeholder never cut, clear button, round submit arrow inside with an accessible name; remove the separate large button | BUILT, FOR REVIEW (E3) | Field plus a separate button | As listed | P7-5 E (Part 3) | P2 | — |
-| SEARCH-03 | Remove the language row; search both languages; old `lang` links open without error | BUILT, FOR REVIEW (E3) | Two filter rows (`show`, `lang`), accepted in P7-4 | `lang` ignored (or redirected without it); stated in the report | P7-5 E (Part 3) | P2 | — |
+| SEARCH-01 | Phone search opens the existing page (no overlay) | ACCEPTED (E3, 2026-12-25) | The icon already links to `/search` (accepted) | Missing: the scarlet active state of the header icon on the search page | P7-5 E | P3 | — |
+| SEARCH-02 | One rounded field: magnifier left, short placeholder never cut, clear button, round submit arrow inside with an accessible name; remove the separate large button | ACCEPTED (E3, 2026-12-25) | Field plus a separate button | As listed | P7-5 E (Part 3) | P2 | — |
+| SEARCH-03 | Remove the language row; search both languages; old `lang` links open without error | ACCEPTED (E3, 2026-12-25) | Two filter rows (`show`, `lang`), accepted in P7-4 | `lang` ignored (or redirected without it); stated in the report | P7-5 E (Part 3) | P2 | — |
 | SEARCH-04 | One sideways row All · Poetry · Stories · Writings · Manga · Collections, selected in view, query kept | ACCEPTED (row) | P7-5 B | Preserve | — | — | — |
-| SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | BUILT, FOR REVIEW (E3) | Six newest and Collections-all exist (accepted) | Missing: the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
-| SEARCH-06 | Results: compact rows, covers or form icons, time or chapters, thin separators, scarlet diagonal arrows, count, helpful no-results, less empty space, discreet collapsible tips | BUILT, FOR REVIEW (E3) | Result list exists | Per reference | P7-5 E (Part 3) | P3 | — |
-| SEARCH-07 | Introduction, decorative line, Browse by form on the search page | **Decided: S2** (owner, 2026-12-18); BUILT, FOR REVIEW (E3) | Present | Keep heading and introduction; remove the scarlet rule and the repeated Browse by form; keep Browse by form in the no-results state | P7-5 E3 | P3 | — |
-| SEARCH-08 | Desktop pill (cream, dark version, plain magnifier, "Search"/"खोज") that **opens the search page directly**, exactly like the phone's search icon (owner 2026-12-18, E3 decision update: no popover panel; ~~opening a small panel: focused box, form and collection shortcuts, Escape, outside click, close, focus return~~ SUPERSEDED); scarlet outline on the search page | BUILT, FOR REVIEW (E3) | Text link with icon | As listed; no live results, history, popular searches or tracking | P7-5 E (Part 3) | P2 | — |
+| SEARCH-05 | Empty state: six newest of the chosen kind; "See all" only when more than six (All → Recently published; forms → their catalogue); Collections shows all | ACCEPTED (E3, 2026-12-25) | Six newest and Collections-all exist (accepted) | Missing: the conditional "See all" links | P7-5 E (Part 3) | P3 | — |
+| SEARCH-06 | Results: compact rows, covers or form icons, time or chapters, thin separators, scarlet diagonal arrows, count, helpful no-results, less empty space, discreet collapsible tips | ACCEPTED (E3, 2026-12-25) | Result list exists | Per reference | P7-5 E (Part 3) | P3 | — |
+| SEARCH-07 | Introduction, decorative line, Browse by form on the search page | **Decided: S2** (owner, 2026-12-18); ACCEPTED (E3, 2026-12-25) | Present | Keep heading and introduction; remove the scarlet rule and the repeated Browse by form; keep Browse by form in the no-results state | P7-5 E3 | P3 | — |
+| SEARCH-08 | Desktop pill (cream, dark version, plain magnifier, "Search"/"खोज") that **opens the search page directly**, exactly like the phone's search icon (owner 2026-12-18, E3 decision update: no popover panel; ~~opening a small panel: focused box, form and collection shortcuts, Escape, outside click, close, focus return~~ SUPERSEDED); scarlet outline on the search page | ACCEPTED (E3, 2026-12-25) | Text link with icon | As listed; no live results, history, popular searches or tracking | P7-5 E (Part 3) | P2 | — |
 | SEARCH-09 | Heading "Find something to read." with italic emphasis | VERIFICATION ONLY | Present | Nepali in wording review | 8 A | P3 | Yes |
 
 ### 3.10 Interaction polish (Part 1)
@@ -374,7 +376,7 @@ are resolved.
 | ACCT-02 | Protected works: valid grants only vs today's "(ended)" entries | OWNER DECISION | Ended grants listed with "(ended)" | OD-10 | P7-7 B | P3 | Yes |
 | ACCT-03 | Deliberately expanded deletion section | DESIGN ONLY | Deletion form always visible | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
 | ACCT-04 | Avatar consistency (header, phone menu, account, comments, replies) | PARTIAL | Header and account | With COMMENT-01 to 05 | P7-7 B | P2 | — |
-| ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | RESOLVED, FOR REVIEW (E3): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
+| ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | RESOLVED, ACCEPTED (E3, 2026-12-25): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
 | ACCT-06 | No public profiles, followers, messaging | Rule (OUTSIDE V1) | — | — | — | — | — |
 
 ### 3.15 About, Contact, Privacy, Terms, footer (D8)
@@ -515,8 +517,8 @@ A feature is never reported as hosted and working only because its migration and
 | OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | **Decided 2026-12-18: S2** | Browse by form kept in the no-results state; placeholders approved provisionally |
 | OD-09 | Keep the email after a failed sign-in | P7-7 A | Keep email, clear password (owner's preferred option) |
 | OD-10 | Account protected works: valid grants only, or keep ended ones marked | P7-7 B | Valid only (original design) unless the owner finds the history useful |
-| OD-08 | Manga completion on tall final pages (MANGA-03) | P7-6 A | Proposal first |
-| OD-07 | Default manga layout on desktop and phones | P7-6 A | Reference proposed one page (desktop), scroll (phones); saved choices win |
+| OD-08 | Manga completion on tall final pages (MANGA-03) | P7-6 A | Recommended: finished when the bottom of the last page has been on screen (`p7-6-a-manga-pdf-proposal.md`) |
+| OD-07 | Default manga layout on desktop and phones | P7-6 A | Recommended: one page on computers and tablets; scroll on phones for image and HTML manga, with conditions; PDFs one page; saved choices win (`p7-6-a-manga-pdf-proposal.md`) |
 | OD-14 | Long reading-page dates ("17 December 2026") | Optional | Short dates are accepted; change only if wanted |
 | OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | Before P7-7 C | Proposals shown before implementation |
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
@@ -557,9 +559,16 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 |---|---|---|---|
 | Finding 7 | Firefox (Playwright) page crash at C2 and other points; never skipped or reported as passed | OPEN | 8 D (released-Firefox manual check) |
 | Finding 11 | Firefox crash during the admin sign-in scan (2/40) | OPEN | 8 D |
+| Finding 12 | Firefox crash during the accessibility scan of a work page showing Continue reading (every time under Playwright's test runner, also on 22a2a33; never from a plain script, 48 of 48). Separate from finding 7 until a relationship is established (owner, 2026-12-25) | OPEN | 8 D |
+| VIS-01 | Long Continue reading button labels (owner's review of P7-5 F, 2026-12-25) | OPEN, minor; not now | P7-8 A |
+| VIS-02 | Phone footer link distribution (same review) | OPEN, minor; not now | P7-8 A |
+| VIS-03 | Excessive vertical spacing where applicable (same review) | OPEN, minor; not now | P7-8 A |
+| VIS-04 | Desktop chapter sidebar readability at 100% zoom (same review) | OPEN, minor; not now | P7-8 A |
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
 | OI-S2 | Manga `ECONNRESET` on a media request (Batch B, once) | OPEN (watch) | 8 D |
+| OI-S4 | Phone WebKit menu test needed its retry once (CI 51617283952): it measured the button while the header slid in, so the tap could miss (E3 report 4b) | CLOSED 2026-12-25 (CI 51682715508 on 1335c17: every phone menu test passes without a retry, without JavaScript and during the slide). The first correction hung in Firefox without JavaScript; replaced (P7-5 F report, sections 6 to 8) | P7-5 F |
+| OI-S5 | The new protected-work test (`reading-navigation.spec.ts`) expects an English address after sign-in, but sign-in opens the reader's saved language (Nepali for the test reader). It stops the rest of that test and the 14-state accessibility test after it, in every browser | CLOSED 2026-12-25 (Admin auth 51682715439 on 1335c17: passes in Chromium, WebKit and Firefox; test fault, corrected and made stricter; P7-5 F report, sections 7 and 8) | P7-5 F |
 | OI-S3 | Design review: axe `scrollable-region-focusable` on the manga chapter reader (1 of 4 variants, en light, run 50229736274; clean in Batch C). Likely a check-timing race: axe runs straight after the window returns from 3440 to 1440 px, before the reader re-measures; the reader's code and CSS were unchanged in E1 (E1 report, section 5). Root cause not established. **Settled 2026-12-18 (E1 report section 10.2):** reproduced; for two frames after the return to 1440 px the pages are still sized for 3440 px, and axe run at once reports exactly this row (12 of 12), after settling never (0 of 12); 375 + 135 coverage checks clean; the reader is correct. Test-only fix 2675ce6 (settle before axe; a reader resize regression check) | **CLOSED** (design review 50282025516 on 8c6a405 clean in all four manga chapter variants) | — |
 | OI-37 / PDF-07 | TBT; PDF work 148–307 ms (reported target 200 ms) | INVESTIGATION | 8 D |
 | OI-39 / OI-41 | Devanagari font swap and Latin subset (230 KB allowance on Nepali work pages) | OPEN | 8 D |
@@ -573,7 +582,7 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-14 | Dev-server "Could not validate instant" warning | Known, dev only | 8 C review |
 | OI-10/19/20 | Dependabot #6 held, #9 and Next 16.5 deferred, TypeScript 7 blocked | OWNER DECISION when relevant | 8 C |
 | OI-23/24 | Advisor warnings accepted (leaked-password check needs Pro; unused indexes) | Accepted | 8 C re-check |
-| ACCT-05 | Phone theme persistence | RESOLVED, FOR REVIEW (E3): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | P7-5 E |
+| ACCT-05 | Phone theme persistence | RESOLVED, ACCEPTED (E3, 2026-12-25): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | P7-5 E |
 | STUDIO-12 | Editor toolbar band near the end of chaptered works | OPEN | P7-7 E |
 | AUTH-01, AUTH-03 | Registration return path; D7 wrong-email correction | OPEN DEFECT; MISSING | P7-6 B (first item) |
 | Skips | 10 documented `skip(` calls in e2e and e2e-auth; each must keep its written justification | VERIFICATION ONLY | 8 F |
@@ -680,7 +689,7 @@ FR-07 and FR-19 acceptance (2026-12-14) and the Option B pass (2026-12-13) stand
     any private marker in added lines, messages or file names, and any `local/` branch;
   - the push was a plain fast-forward (no force-push), together with E1: 39cd2b1..9d9d720,
     2026-12-18, the pre-push checks passing;
-  - the squash-merge of PR #18 still needs its own approval.
+  - the squash of the Phase 7 stack into `develop` was approved and done 2026-12-25 (22a2a33).
 - The local design references (`docs/design/`) are excluded from git (`.git/info/exclude`) and
   stay local; their decisions are recorded here in words.
 - `.codex/` stays untracked and untouched.
@@ -763,21 +772,21 @@ the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and
 | 2–5 | Poetry, Stories, Writings, Manga catalogues | Latest feature, full listing, covers, openings, protected metadata | — | — | Completion labels (CAT-01, MIG-18); long titles (CAT-02) | — |
 | 6 | Recently published | Listing, form filters | — | — | — | — |
 | 7 | Collections index | Index, grouping, typographic covers | — | — | — | — |
-| 8–9 | Collection, series | Cover, description, count, Start reading, numbered order, locks; previous/next in Read next (COL-06) | Total reading time (COL-01); more collections (COL-02/03); Explore all at the end (COL-04) | Phone bookshelf (COL-05) | — | — |
-| 10–13 | Poem, standalone story, writing/essay, image-only | Full reading, figures, translations, endings | Membership line near the opening (COL-07, COL-08) | — | Mixed-language check (READ-10) | — |
-| 14 | Chaptered story landing | Chapter list with parts, parent body, Continue link | Prominent Start reading (STORY-01); total time (STORY-04) | Continue/Start hierarchy (STORY-02); restart (STORY-03) | Completion label (STORY-08, MIG-18) | — |
-| 15–16 | Chapter, intermediate chapter | Number, title, text, previous / all chapters / next, resume, navigation-only endings | Desktop sidebar with scarlet current mark (CHAPTER-01/02); phone chapter list and direct selection (CHAPTER-03/04); chapter time (CHAPTER-05) | — | Long titles and many chapters (CHAPTER-07) | — |
+| 8–9 | Collection, series | Cover, description, count, Start reading, numbered order, locks; previous/next in Read next (COL-06) | — | — | Total time, more collections, Explore all, phone shelf (COL-01 to 05): owner review | — |
+| 10–13 | Poem, standalone story, writing/essay, image-only | Full reading, figures, translations, endings | — | — | Membership line (COL-07, COL-08): owner review; mixed-language check (READ-10) | — |
+| 14 | Chaptered story landing | Chapter list with parts, parent body | — | — | Start, Continue, restart, total time (STORY-01 to 04): owner review; completion label (STORY-08, MIG-18) | — |
+| 15–16 | Chapter, intermediate chapter | Number, title, text, previous / all chapters / next, resume, navigation-only endings | — | — | Sidebar, phone list, time, many chapters (CHAPTER-01 to 05, 07): owner review | — |
 | 17 | Final chapter of a complete work | D5 ending code | — | — | MIG-18 activation | — |
 | 18 | Ongoing / not-set chaptered work | Engagement on the work page (today's behaviour) | — | — | Labels after MIG-18 | — |
-| 19 | Manga landing | Shared chaptered landing: cover, description, chapter list, Continue link | Start reading (shared STORY-01); chapter cards and safe thumbnails (MANGA-LANDING-05/06) | Desktop cover-and-information and compact phone layouts (MANGA-LANDING-03/04) | Completion label (MIG-18); quieter chapter footer to propose (MANGA-LANDING-08) | Default layout (OD-07) |
+| 19 | Manga landing | Description, parts, chapter addresses | Chapter pictures (deferred, needs a migration) | — | Layout, cards, Start/Continue, compact chapter footer (MANGA-LANDING-01 to 06, 08): owner review; completion label (MIG-18) | Default layout (OD-07) |
 | 20–22 | Image, HTML, PDF manga chapters | Batch C reader (MANGA-00) | — | — | Physical devices (MANGA-01) | Tall final page rule (OD-08) |
 | 23 | Standalone PDF | Batch C reader (PDF-00) | — | — | Hosted protected PDF, ranges, caching (PDF-01–04); devices (PDF-05); real artwork (PDF-06); blocking time (PDF-07); tall-cover test (PDF-08) | — |
 | 24 | Translation-linked works | FR-19 | — | — | — | — |
 | 25–29 | Locked work, key form, unlocked, protected chapter, protected manga/PDF | Security flow (PROT-00, PROT-02) | Return to the work after registration (AUTH-01); key show/hide (PROT-01) | All access states (PROT-01) | Hosted positive path, revocation, key change (PROT-03) | — |
-| 30 | Search, initial | Six newest per kind, Collections all, filter row | Conditional See all (SEARCH-05) | Rounded field (SEARCH-02); results (SEARCH-06) | — | Introduction trim (OD-13) |
-| 31–33 | Search results, filtered, no results | Engine, filters, counts, no-results help | Language row removal and old `lang` links (SEARCH-03); header icon active state (SEARCH-01) | Rows, arrows, spacing, tips (SEARCH-06) | — | — |
-| 34 | Phone menu | `<details>` menu with the four forms, Escape, outside click | Full-screen menu with Collections & Series (NAV-02; no account, theme or search inside, owner 2026-12-18); header order unchanged (NAV-01) | Rows, icons, arrows, separators (NAV-02) | — | — |
-| 35 | ~~Desktop search panel~~ (removed by the owner 2026-12-18: the pill opens the search page) | — | — | Pill (SEARCH-08) | — | — |
+| 30 | Search, initial | Six newest per kind, Collections all, filter row, rounded field, conditional See all, introduction (S2) (E3) | — | — | — | — |
+| 31–33 | Search results, filtered, no results | Engine, filters, counts, no-results help, one filter row, old `lang` links, compact rows, tips (E3) | — | — | — | — |
+| 34 | Phone menu | Full-screen menu with the four forms and Collections & Series (E3); header order unchanged (NAV-01) | — | — | Physical devices (8 D) | — |
+| 35 | ~~Desktop search panel~~ (removed by the owner 2026-12-18: the pill opens the search page) | Pill (SEARCH-08, E3) | — | — | — | — |
 | 36–38 | Reactions, comments and replies, guest prompt | Reactions, newest-first comments, replies, reporting, moderation, guest prompt | Avatars beside comments and replies (COMMENT-01–03); guest sign-up keeps the work (AUTH-01) | Reaction acknowledgement (POL-06) | Avatar updates and delivery (COMMENT-04–06) | Nepali strings (COMMENT-07) |
 | 39–40 | Sign-in, registration | Forms, validation, generic errors, safe `next` on sign-in | Return address on registration (AUTH-01); password show/hide and Continue as guest (AUTH-02) | Literary introduction, phone layout (AUTH-02) | — | Keep email after failure (OD-09) |
 | 41–42 | Registration confirmation, wrong-email correction | Generic anti-enumeration message | D7 correction (AUTH-03); resend to assess (AUTH-04) | — | — | — |
@@ -786,9 +795,9 @@ the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and
 | 47–53 | Account: profile and avatar, preferences, protected works, security, export, deletion | Every function (ACCT-00) | Avatar in comments and the phone menu (ACCT-04) | Sidebar and phone selector (ACCT-01); expandable deletion (ACCT-03) | Theme persistence (ACCT-05) | Ended grants (OD-10) |
 | 54 | About | Labelled placeholders, noindex, out of the sitemap | — | Final design after the text | — | About text (INFO-01) |
 | 55–57 | Contact, Privacy, Terms | — | Routes (INFO-02–04), after the owner's text | Design | — | Texts (INFO-02–04) |
-| 58 | Footer | Option C | Back to top (POL-05); informational links after INFO pages (FOOT-01) | Spacing, wrapping, logo tilt (POL-04) | — | Identity and signature (FOOT-01) |
+| 58 | Footer | Option C, Back to top, spacing, logo tilt (E1) | Informational links after INFO pages (FOOT-01) | — | — | Identity and signature (FOOT-01) |
 | 59–60 | Loading, empty, missing and error states | True 404s (STATE-00) | — | State matrix (STATE-01) | Each state captured in both themes and languages | — |
-| 61 | Shared: header, polish, returning header | Header, avatar, language and theme switches | Returning header (HDR-01) | Feedback states (POL-01–07) | — | Link hover (OD-06) |
+| 61 | Shared: header, polish, returning header | Header, avatar, language and theme switches, feedback states (E1), returning header (E2, E3) | — | — | Physical devices (8 D) | — |
 
 Each row is accepted only when its function and design are complete in English and Nepali, light
 and dark, desktop and phone, by keyboard and touch, with accessibility, performance budgets,

@@ -178,6 +178,275 @@
     margin-inline-start: auto;
   }
 
+  /* ── A chaptered work's opening (P7-5 F): cover beside the title, then the first action ── */
+  .work-landing {
+    display: grid;
+    padding-block-end: 1.75rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .work-landing .reading-head {
+    padding-block-end: 1.25rem;
+    border-block-end: 0;
+  }
+  .work-landing-cover {
+    inline-size: 9rem;
+    margin-inline: auto;
+  }
+  .work-landing-cover img {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+  .work-landing-body {
+    min-inline-size: 0;
+  }
+  .work-description {
+    padding-block-start: 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+  /* "Continue reading" takes the place of "Start reading" once the browser has a saved place
+     (it needs script); "Start from the beginning" then shows in room that is always kept. */
+  .work-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem 1.25rem;
+    padding-block-start: 1.25rem;
+  }
+  .work-start,
+  .work-resume {
+    grid-area: 1 / 1;
+  }
+  .work-actions .button {
+    inline-size: 100%;
+  }
+  .work-resume .button {
+    justify-content: flex-start;
+    white-space: nowrap;
+  }
+  .work-resume .button > span {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .work-restart {
+    justify-self: center;
+    visibility: hidden;
+  }
+  .work-actions:has(.work-resume) .work-start {
+    display: none;
+  }
+  .work-actions:has(.work-resume) .work-restart {
+    visibility: visible;
+  }
+  .work-membership {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin-block-start: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+  .work-membership .site-icon {
+    flex: none;
+    align-self: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .work-membership a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.2em;
+  }
+  @media (min-width: 40rem) {
+    .work-landing {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 2.5rem;
+      align-items: start;
+    }
+    .work-landing .reading-head {
+      grid-area: 1 / 2;
+    }
+    .work-landing-cover {
+      grid-area: 1 / 1 / span 2 / 2;
+      inline-size: 100%;
+      padding-block-start: clamp(2rem, 1.25rem + 3vw, 4.5rem);
+    }
+    .work-landing-body {
+      grid-area: 2 / 2;
+    }
+    .work-actions {
+      grid-template-columns: minmax(0, max-content) max-content;
+    }
+    .work-actions .button {
+      inline-size: auto;
+      max-inline-size: 100%;
+    }
+  }
+
+  /* Chapter cards (manga): no pictures until a chapter cover's copy can be looked up. */
+  .chapter-cards {
+    display: grid;
+    gap: 1.75rem;
+    margin-block-start: 1.5rem;
+  }
+  .chapter-cards ol {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .chapter-cards h3 + ol {
+    margin-block-start: 0.75rem;
+  }
+  .chapter-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border-inline-start: 3px solid var(--rule-strong);
+    border-radius: var(--radius);
+  }
+  .chapter-card .card-title {
+    grid-column: 1;
+    font-size: 1.1875rem;
+  }
+  .chapter-card .card-arrow {
+    grid-area: 1 / 2 / span 2 / 3;
+  }
+  @media (min-width: 40rem) {
+    .chapter-cards ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* ── All chapters, on a chapter's page: beside the text, or folded away ───────────────── */
+  .chapter-list {
+    display: grid;
+  }
+  .chapter-list-part {
+    padding: 0.75rem 0.9rem 0.25rem;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+  .chapter-link {
+    display: grid;
+    align-content: center;
+    min-block-size: var(--target);
+    padding: 0.4rem 0.9rem;
+    border-inline-start: 3px solid transparent;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .chapter-link-n {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .chapter-link[aria-current="page"] {
+    background: var(--surface);
+    border-inline-start-color: var(--signature);
+  }
+  .chapter-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .chapter-fold summary,
+  .chapter-more summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .chapter-fold summary::-webkit-details-marker,
+  .chapter-more summary::-webkit-details-marker {
+    display: none;
+  }
+  .chapter-more summary {
+    padding-inline: 0.9rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .chapter-fold .site-icon,
+  .chapter-more .site-icon {
+    flex: none;
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+  .chapter-fold-count {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .chapter-fold > details > summary .chapter-fold-arrow,
+  .chapter-more > summary .site-icon {
+    rotate: 90deg;
+  }
+  .chapter-fold > details[open] > summary .chapter-fold-arrow,
+  .chapter-more[open] > summary .site-icon {
+    rotate: -90deg;
+  }
+  .chapter-fold {
+    border-block-end: 1px solid var(--rule);
+  }
+  .chapter-fold > details[open] {
+    padding-block-end: 1rem;
+  }
+  .chapter-side {
+    display: none;
+  }
+  /* Beside the text only where the margin holds it: the text column never moves or narrows. */
+  @media (min-width: 80rem) {
+    .chapter-page {
+      position: relative;
+    }
+    .chapter-page .chapter-fold {
+      display: none;
+    }
+    .chapter-side {
+      display: block;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: calc(100% - var(--gutter) + 2rem);
+      inline-size: 13.5rem;
+      border-inline-end: 1px solid var(--rule);
+    }
+    .chapter-side-inner {
+      position: sticky;
+      inset-block-start: 1rem;
+      max-block-size: calc(100dvh - 2rem);
+      padding-block: 1.5rem;
+      padding-inline-end: 1rem;
+      overflow-y: auto;
+    }
+    .chapter-side-heading {
+      margin-block-end: 0.75rem;
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      line-height: 1.2;
+    }
+  }
+  @media (min-width: 90rem) {
+    .chapter-side {
+      inline-size: 16rem;
+    }
+  }
+
   /* ── The ending: Read next, reactions, comments, explore ──────────────────────────────── */
   .read-next {
     display: grid;

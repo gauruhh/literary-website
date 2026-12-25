@@ -5,16 +5,19 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { IndexRow } from "@/components/literary/IndexRow";
+import { CollectionCard } from "@/components/literary/CollectionCard";
 import { SectionHead } from "@/components/literary/SectionHead";
 import { COVER_TONE, TypeCover } from "@/components/literary/TypeCover";
 import { Link } from "@/i18n/navigation";
 import {
   collectionEntries,
   collectionLook,
+  collectionMinutes,
+  otherCollections,
   startReadingHref,
 } from "@/features/catalogue/collection-page";
 import { getCatalogue } from "@/features/catalogue/queries";
-import { getPublishedCollection } from "@/features/reading/queries";
+import { getPublishedCollection, getWorkMinutes } from "@/features/reading/queries";
 import { textLang } from "@/features/reading/WorkText";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
@@ -24,6 +27,8 @@ import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
  * number of works, Start reading, and the works in the author's order. An entry appears only
  * when both the collection and the work are published (RLS); a protected work shows only its
  * catalogue fields and the lock (C7). Server-rendered: no script beyond the analytics beacon.
+ * P7-5 F: the whole reading time when every entry's is known, then up to two other collections
+ * (a sideways shelf on phones) and the way to all of them.
  *
  * The author's own collection cover is not shown: visitors cannot look up a cover's served
  * copies without a new database function (the media table's original_id is not readable by
@@ -68,6 +73,22 @@ export default async function CollectionPage({ params }: Props) {
   const start = startReadingHref(entries);
   const { tone } = collectionLook(collection.id, catalogue);
   const lang = textLang(collection.lang);
+  const workT = await getTranslations({ locale, namespace: "Work" });
+  const chaptered = new Map(
+    await Promise.all(
+      entries
+        .filter(({ work }) => work.chapterCount && !work.isProtected && work.form !== "manga")
+        .map(
+          async ({ work }) =>
+            [work.slug, await getWorkMinutes(work.slug).catch(() => null)] as const,
+        ),
+    ),
+  );
+  const kindOf = new Map(
+    collection.entries.flatMap((entry) => (entry.work ? [[entry.id, entry.work.kind]] : [])),
+  );
+  const minutes = collectionMinutes(entries, kindOf, chaptered);
+  const others = otherCollections(catalogue?.collections ?? [], collection.id);
 
   return (
     <article className="layout-wide" data-testid="collection">
@@ -88,7 +109,14 @@ export default async function CollectionPage({ params }: Props) {
             </p>
           ) : null}
           {entries.length > 0 ? (
-            <p className="card-meta">{kinds("works", { count: entries.length })}</p>
+            <div className="collection-facts">
+              <p className="card-meta">{kinds("works", { count: entries.length })}</p>
+              {minutes ? (
+                <p className="collection-time" data-testid="collection-time">
+                  {workT("minutes", { minutes })}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {start ? (
             <Link href={start} className="button" data-testid="start-reading">
@@ -117,6 +145,26 @@ export default async function CollectionPage({ params }: Props) {
             ))}
           </ol>
         )}
+      </section>
+      <section className="collection-more" aria-labelledby={others.length ? "more" : undefined}>
+        {others.length > 0 ? (
+          <>
+            <SectionHead id="more">{t("moreCollections")}</SectionHead>
+            <ul className="collection-shelf" data-testid="more-collections">
+              {others.map((other) => (
+                <li key={other.id}>
+                  <CollectionCard collection={other} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <p>
+          <Link href="/collections" className="text-link" data-testid="explore-collections">
+            <Icon name="list" className="site-icon" />
+            {t("exploreCollections")}
+          </Link>
+        </p>
       </section>
     </article>
   );

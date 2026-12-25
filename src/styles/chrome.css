@@ -398,6 +398,15 @@
     }
   }
 
+  /* Between a manga's chapters (owner, 2026-12-25): only the mark, the tagline, the copyright
+     and Back to top. The router keeps the previous page in the document, hidden with an inline
+     display: none; it must not count. */
+  body:has(#content [data-footer="compact"]:not([style*="none"]))
+    .site-footer
+    :is(.site-footer-name, .site-footer-rule, .card-kicker, nav) {
+    display: none;
+  }
+
   /* ── Shared card parts ──────────────────────────────────────────────────────────────────── */
 
   /* Kicker: the label style (interface sans, tracked capitals; Nepali near text size). */

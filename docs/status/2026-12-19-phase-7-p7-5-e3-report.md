@@ -4,8 +4,8 @@
 **Authorisation:** the owner's E2 acceptance and E3 authorisation (2026-12-18), plus the owner's
 decision update during E3: no desktop search popover. The navigation correction (section 1a) and
 the one push were authorised on 2026-12-25.
-**Status:** pushed; CI found four problems in E3 (section 4). They are corrected locally (section
-4a) and wait for the owner's approval of a corrective push. P7-5 F is not started.
+**Status: accepted by the owner 2026-12-25** (pushed 330ccee, code 04f19c1; report d182838). All
+required checks pass except Firefox finding 7 (section 4b). P7-5 F is not started.
 
 ## 1. What was built
 
@@ -142,20 +142,28 @@ Chromium and WebKit (phone, touch):
 - The navigation correction and the corrections of section 4a keep this: on the final local build
   About is 160,747 B, a catalogue 161,692 B and Search 163,052 B, all below the E2 baseline.
 
-**CI, commit 02700c0 (limit 164,351 B, unchanged):**
+**CI, final commit 330ccee (limit 164,351 B, unchanged):**
 
-| Page | E2 (8c6a405) | E3 pushed | Change | Headroom |
+| Page | E2 (8c6a405) | E3 final | Change | Headroom |
 |---|---|---|---|---|
-| Work | 164,085 B | 164,079 B | −6 B | 272 B |
-| Chapter | 164,066 B | 164,060 B | −6 B | 291 B |
-| Listing (home, catalogues) | 161,711 B | 161,697 B | −14 B | 2,654 B |
-| Search, several results | 161,986 B | 161,972 B | −14 B | 2,379 B |
-| Search, one result (English) | 161,986 B | 163,057 B | **+1,071 B** | 1,294 B |
-| Manga chapter | 208,126 B | 208,119 B | −7 B | — |
+| Work | 164,085 B | 164,076 B | −9 B | 275 B |
+| Chapter | 164,066 B | 164,057 B | −9 B | 294 B |
+| Listing (home, catalogues) | 161,711 B | 161,693 B | −18 B | 2,658 B |
+| Search, several results | 161,986 B | 161,968 B | −18 B | 2,383 B |
+| Search, one result (English) | 161,986 B | 163,053 B | **+1,067 B** | 1,298 B |
+| Manga chapter (reader loaded) | 208,126 B | 208,116 B | −10 B | — |
+| Cover and PDF (reader loaded) | 349,615 B | 349,607 B | −8 B | — |
+
+**Other limits, same run:** every page that is measured against them passes.
+- LCP at most 992 ms (limit 2,500 ms). Fonts at most 226 KB on Nepali work pages (limit 230 KB) and
+  198 KB elsewhere (limit 205 KB).
+- CLS at most 0.009; the manga chapter 0.08, as at E2 (limit 0.1).
+- TBT is reported, not enforced (target 200 ms): 125 to 175 ms, and 280 ms on the PDF page. That is
+  the known PDF-07, within its earlier range of 148 to 307 ms.
 
 - **The one increase is not added script.** The search page is shorter now, so with a single result
   the footer links come near the screen and Next.js prefetches one more catalogue file (1,085 B).
-  Checked on the same build: 163,057 B with the footer near the screen, 161,972 B without. The
+  Checked on the first pushed build: 163,057 B with the footer near the screen, 161,972 B without. The
   short, empty search page already loaded that file at E2 (163,070 B, first table).
 
 ## 3. Tests
@@ -224,12 +232,13 @@ Chromium and WebKit (phone, touch):
 
 ## 4. CI
 
-One push, 8c6a405 to 02700c0, a plain fast-forward (2026-12-25).
+**First push,** 8c6a405 to 02700c0, a plain fast-forward (2026-12-25). The final results are in
+section 4b.
 
 | Workflow (02700c0) | Result |
 |---|---|
 | Database (51600705111), Repository guard (51600704693) | Pass |
-| Design review (51600691237) | Pass: 218 page states, no accessibility finding. Overflow only on the narrow admin pages (six states, P7-7) |
+| Design review (51600691237) | Pass: 310 page states, no accessibility finding (section 4b) |
 | Admin auth, Chromium and WebKit (51600704650) | Pass: 221 passed, 8 skipped |
 | Admin auth, Firefox | **Fail: finding 7 only.** The same test, crash and counts as on 8c6a405 (`reader-account.spec.ts:87`, "Page crashed") |
 | CI (51600704616): types, lint, format, unit | Pass |
@@ -237,7 +246,7 @@ One push, 8c6a405 to 02700c0, a plain fast-forward (2026-12-25).
 
 **The CI failures are E3's own, not finding 7.** Section 4a has the causes and corrections.
 
-## 4a. Corrections after CI (local, not pushed)
+## 4a. Corrections after the first push
 
 Each was reproduced or measured before it was changed.
 
@@ -251,17 +260,62 @@ Each was reproduced or measured before it was changed.
 - **New or stricter tests:** the menu opened during the slide; the menu opened in the same instant
   as Back. No check was removed or loosened.
 - **Why these were missed:** before the push the full specs had run in Chromium on Windows only.
-- **Local results:** the menu, search and header specs in CI's four browser setups:
+- **Local results before the second push:** the menu, search and header specs in CI's four browser setups:
   112 passed, 32 skipped, 4 failed (148), all four in phone WebKit:
   - `11-12` is the known WebKit-on-Windows keyboard difference; it passes in CI.
   - The other three found the page's script not yet running after 5 s, late in a 29-minute run.
-    They then passed 15 of 15 repeats, so a slow start on this laptop is the likely cause. CI has
-    to confirm it.
+    They then passed 15 of 15 repeats, so a slow start on this laptop is the likely cause. CI
+    passed all three (section 4b).
   - The menu, header and navigation tests of `foundation`: 31 passed, 29 skipped, 0 failed.
   - Types, lint, formatting and the 748 unit tests pass.
-- **Not yet verified:** correction 1 on Linux itself. On Windows the words now take 172 of 190 px;
-  scaled from CI's measurement, about 180 px on Linux.
-- **A second push needs the owner's approval;** the full CI then has to run on it.
+
+## 4b. Final CI (330ccee)
+
+**Corrective push,** approved by the owner: 02700c0 to 330ccee, a plain fast-forward (2026-12-25).
+
+| Workflow | Result |
+|---|---|
+| CI (51617283952) | **Pass:** 510 passed, 85 skipped, 0 failed, 1 passed on retry (below) |
+| Database (51617283936), Repository guard (51617284296) | Pass |
+| Admin auth (51617284037), Chromium and WebKit | Pass: 221 passed, 8 skipped |
+| Admin auth, Firefox | **Fail: finding 7 only.** The same test and crash as at E2 |
+| Design review (51617275563) | Pass: 310 page states, no accessibility finding |
+
+**What the owner asked to have confirmed**
+
+| Point | Result in CI |
+|---|---|
+| Menu during the header's movement | Fills the window from the first frame, phone Chromium and WebKit (new test) |
+| Menu closing on navigation | Row, current row, Back, Forward, refresh, and opened in the same instant as Back: closes, phone Chromium and WebKit |
+| Placeholders at 320 px | English and Nepali fit whole on Linux, also at 360 and 390 px (Chromium) |
+| Header after Back to top | Tests 10, 10b, 10c and 10d pass in Chromium (desktop, phone), Firefox and WebKit |
+| Firefox keyboard tests | 7, 8, 10, 10c and 10d pass; no Firefox failure in the CI workflow |
+
+**WebKit: what remains**
+- **`11-12` fails on Windows only** (keyboard focus after the skip link). It passes in CI. Known since
+  E2; not a site fault that readers could meet.
+- **The three slow starts** seen on the laptop did not happen in CI.
+- **OI-S4 (new, open): one phone WebKit menu test needed its retry.** The test measures the button's
+  position and then taps it. Measured at the start of the header's 200 ms slide, that position is
+  above the window, so the tap misses.
+  - Tried locally in WebKit, quiet and under heavy load: a tap on such an old position left the menu
+    closed in 76 of 80 tries, as in CI. A tap that lands on the button opened it 240 of 240 times.
+  - So the likely cause is the test, not the menu. CI's own recording was not kept, so this rests on
+    the reproduction.
+  - **Test-only correction (approved 2026-12-25):** the tap helper waits for the slide to end before
+    it measures. No assertion changed; the menu opened during the slide keeps its own test, which
+    does not wait. Local: the affected test 30 of 30 (phone WebKit and Chromium, 15 each), then the
+    whole menu and search spec in both: 25 passed, 11 skipped, 0 failed. It goes with the next
+    authorised implementation push, and stays open until CI has run it.
+
+**Design review coverage: 310, not reduced**
+- The first version of this report gave 218. That is only the pages of the current site; the 92
+  specimen states were left out. 218 + 92 = 310.
+- Compared state by state, the E1, E2 and E3 runs hold the same 310. E2 and the final E3 run are
+  identical in every row: overflow, accessibility result and fonts.
+- Earlier reports corrected (2026-12-25): E1 said 312, but its run also holds 310. E2 and Batch C said
+  "no overflow", but their runs have the same six narrow Author Studio states as now (dashboard,
+  works and collections at 320 or 390 px, both themes; P7-7).
 
 ## 5. Evidence
 
@@ -274,7 +328,8 @@ Each was reproduced or measured before it was changed.
   search page starts left of the search column. It is the same in the accepted E2 state; noted for
   the visual review (P7-8 A).
 
-- `CI design review 02700c0\`: the run's summary and nine pictures of the search page with
+- `CI design review 330ccee (final)\`: the final run's summary.
+- `CI design review 02700c0\`: the first run's summary and nine pictures of the search page with
   fabricated works (at rest, with results, without).
 
 Each folder has SOURCE notes and SHA-256 checksums.
@@ -290,7 +345,7 @@ Each folder has SOURCE notes and SHA-256 checksums.
 ## 7. Open and unchanged
 
 - **Open findings and checks:**
-  - Firefox findings 7 and 11; OI-28; OI-S1; OI-S2;
+  - Firefox findings 7 and 11; OI-28; OI-S1; OI-S2; OI-S4 (new, section 4b);
   - PDF TBT (PDF-07);
   - physical-device checks, screen-reader listening and hosted verification;
   - AUTH-01, AUTH-03 and every release gate.
@@ -316,7 +371,7 @@ Not authorised, nothing built. Proposed as **one milestone, one push, one review
 | F2 Chapter list on chapter pages | CHAPTER-01 to -04, -07 | Previous and next only | Server-rendered list: a sidebar on wide screens, a native `<details>` on phones, the current chapter marked; prose width unchanged; no script. Links must not prefetch dozens of chapters; checked with a fabricated 60-chapter work |
 | F3 Reading times | CHAPTER-05, STORY-04, COL-01 | An estimate on text-work cards. `reading_minutes` columns exist, but nothing writes them | Calculated on the server from the published text with the existing estimator, so no migration. A total appears only when every part is reliable; nothing is calculated or shown for protected text |
 | F4 Collections | COL-02 to -05, -07, -08 | Collection pages, index, Read next | A quiet membership line near the title, "More collections", "Explore all"; public fields only; nothing shown when empty |
-| F5 Manga landing | MANGA-LANDING-03 to -06 | The shared landing | Cover beside the information, chapter cards; pictures only from authorised public chapter covers |
+| F5 Manga landing | MANGA-LANDING-03 to -06 | The shared landing | Cover beside the information, chapter cards without pictures. **Corrected 2026-12-25:** chapter pictures need a migration. A chapter cover's public copy may be served, but nothing readers may call says which copy belongs to which chapter |
 
 - **Main constraint:** reading pages have under 300 B of JavaScript headroom, so F1 to F3 must be
   server-rendered HTML and CSS. The exact bytes are measured after F2, before going on.
@@ -325,31 +380,38 @@ Not authorised, nothing built. Proposed as **one milestone, one push, one review
 
 ## 10. Planning only: merging the accepted Phase 7 stack
 
-**Recommendation:** after E3 is accepted and before P7-5 F starts, merge the whole stack into
-`develop` once, through PR #18, with a **merge commit**. Nothing was merged.
+**Recommendation (revised 2026-12-25):** before P7-5 F starts, bring the accepted stack into
+`develop` once, through PR #18 at 330ccee, as **one squashed commit**. Nothing was merged.
+
+**Why the first version was wrong.** It recommended a merge commit and overlooked the reason
+recorded on 2026-12-18 for squashing: eight earlier commits of the stack contain the laptop's folder
+path (nine lines), and the repository is public. The current files are clean. A merge commit would
+make those lines part of `develop` for good; a squash keeps them out. They stay visible on the
+design branches either way.
 
 **What was checked (read-only, 2026-12-25)**
 - PRs #14 to #18 form one straight line; #18 contains all the others.
-- `develop` has not moved since the stack began, so there is nothing to conflict, and the merged
-  files would be identical to the tested head of #18.
-- 199 files changed; no dependency change; migrations 17 and 18 are included as files only.
+- `develop` has not moved since the stack began, so nothing conflicts and the merged files would be
+  identical to the tested 330ccee.
+- No dependency change; migrations 17 and 18 are included as files only.
 
 **Steps**
-1. Mark #18 ready, change its base to `develop`, merge with a merge commit. Not a squash: the
-   reports and the checklist name individual commits.
-2. Point #15, #16 and #17 at `develop` so that they show as merged, or close them with a link to
-   #18. Keep every branch.
-3. Start P7-5 F from `develop` on a `design/...` branch: the design review runs only on those.
+1. Run the backup restore test by hand on the design branch: it normally runs on `develop` only, so
+   it has never run with migrations 17 and 18 in the repository. Stop if it fails.
+2. Change the base of #18 to `develop` and squash. The message lists the accepted milestones.
+3. Compare the files of `develop` with 330ccee: they must be identical.
+4. Let every check run on `develop`, then the next daily Backup.
+5. Close #14 to #17 with a link to #18. Keep every branch: the reports name their commits.
+6. Start P7-5 F from `develop` on a new `design/...` branch and carry over the local commits
+   (reports, acceptance, OI-S4). They go out with F's own push.
 
 **Risks**
 
 | Risk | Handling |
 |---|---|
-| The backup restore test runs on `develop` only, so it has never run with migrations 17 and 18 in the repository | Run it by hand on the E3 branch before merging |
-| `develop` then holds two migrations the hosted database does not have | Nothing applies migrations automatically and nothing is deployed. Confirm the pre-migration fallbacks (checklist section 7) before anyone relies on them |
+| `develop` then holds two migrations the hosted database does not have | Nothing applies migrations automatically and nothing is deployed; the pre-migration fallbacks are in the checklist, section 7 |
 | Admin auth on `develop` shows red because of Firefox finding 7 | Known and open; never reported as passed |
+| The single commit hides the steps | The design branches and reports keep them |
 | Dependabot #6 and #9 may need a rebase | They stay held or deferred |
 
-**Verification:** all required checks on the final #18 head; the restore test by hand; after the
-merge, CI, Database, Admin auth, the repository guard and the restore test on `develop`, then the
-next daily Backup. **Undo:** revert the merge commit; no database change is involved.
+**Undo:** revert the one commit; no database change is involved.

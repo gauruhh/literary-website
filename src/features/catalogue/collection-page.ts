@@ -1,5 +1,6 @@
 import type { CollectionTone, PublicationSummary } from "@/lib/content/types";
-import { cardLang, formOf, type Catalogue } from "./catalogue";
+import { estimateReadingMinutes } from "@/lib/content/reading-time";
+import { browsableCollections, cardLang, formOf, type Catalogue } from "./catalogue";
 
 /*
  * The opening of a collection or series page (P7-5 Batch B, owner 2026-12-17): the author's
@@ -62,6 +63,46 @@ export function collectionEntries(
  */
 export function startReadingHref(entries: readonly CollectionEntry[]): string | null {
   return entries.find((entry) => !entry.work.isProtected && entry.work.href)?.work.href ?? null;
+}
+
+const TEXT_KINDS = new Set(["poem", "story", "essay"]);
+
+/**
+ * COL-01: the reading time of the whole collection, or null unless every listed entry is a
+ * public text with a known time. Manga, PDFs, picture-only and protected works are never
+ * guessed. `chaptered` gives the minutes of works in chapters, by address.
+ */
+export function collectionMinutes(
+  entries: readonly CollectionEntry[],
+  kinds: ReadonlyMap<string, string>,
+  chaptered: ReadonlyMap<string, number | null>,
+): number | null {
+  let total = 0;
+  for (const { work, detailed } of entries) {
+    if (!detailed || work.isProtected || !TEXT_KINDS.has(kinds.get(work.id) ?? "")) return null;
+    const minutes = work.chapterCount
+      ? chaptered.get(work.slug)
+      : work.wordCount
+        ? estimateReadingMinutes(work)
+        : null;
+    if (!minutes) return null;
+    total += minutes;
+  }
+  return total || null;
+}
+
+/**
+ * COL-02/03: up to two other collections with listed works: those after this one in the
+ * catalogue's order first, then round to the newest, so neighbouring pages suggest others.
+ */
+export function otherCollections<T extends { id: string; workCount: number }>(
+  collections: readonly T[],
+  id: string,
+  count = 2,
+): T[] {
+  const at = collections.findIndex((collection) => collection.id === id);
+  const ordered = [...collections.slice(at + 1), ...collections.slice(0, Math.max(at, 0))];
+  return browsableCollections(ordered).slice(0, count);
 }
 
 /** The collection's tone and form as its catalogue card shows them (ink and poetry by default). */
