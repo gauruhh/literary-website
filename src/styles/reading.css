@@ -1046,6 +1046,27 @@
     width: 100%;
     aspect-ratio: 0.7071;
   }
+  /* A page that could not be shown, in the place it would have. */
+  .reader-failed {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: min(20%, 8rem) 1rem 1rem;
+    border: 1px dashed currentColor;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+  .reader-failed button {
+    min-block-size: var(--target);
+    padding-inline: 1.25rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
   /* The backup for full screen: the reader fills the browser window. */
   .reader-window {
     position: fixed;

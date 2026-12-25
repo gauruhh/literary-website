@@ -34,6 +34,7 @@ export const ADMIN_READER_LABELS: ReaderLabels = {
   nextChapter: "Next chapter",
   loading: "Loading the page…",
   failed: "This page could not be shown.",
+  retry: "Try again",
 };
 
 /**

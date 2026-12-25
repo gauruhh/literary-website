@@ -232,7 +232,8 @@
     "options": "Reading options",
     "nextChapter": "Next chapter",
     "loading": "Loading the page…",
-    "failed": "This page could not be shown."
+    "failed": "This page could not be shown.",
+    "retry": "Try again"
   },
   "Account": {
     "title": "Account",

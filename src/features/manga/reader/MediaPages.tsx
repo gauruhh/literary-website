@@ -16,31 +16,68 @@ type OnShown = (id: string, shown: boolean) => void;
  * the browser picks a sharp enough image and pdf.js draws at the size actually shown.
  */
 
+/** In place of a page that could not be shown (a lost connection, usually): try it again. */
+export function PageFailed({
+  text,
+  retry,
+  onRetry,
+}: {
+  text: string;
+  retry: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="reader-failed" data-testid="page-failed">
+      <p role="alert">{text}</p>
+      <button type="button" onClick={onRetry}>
+        {retry}
+      </button>
+    </div>
+  );
+}
+
 /** An image page: the derived WebP variants, the browser picks the width it needs. */
 export function ImagePage({
   page,
   alt,
+  failed,
+  retry,
   shownWidth,
   onShown,
 }: {
   page: ImagePageEntry;
   alt: string;
+  failed: string;
+  retry: string;
   /** Width on screen (CSS px) at the current zoom; null until the reader has measured. */
   shownWidth: number | null;
   onShown: OnShown;
 }) {
   const image = useRef<HTMLImageElement>(null);
-  // The server's HTML may have loaded the image before the reader started.
+  const [broken, setBroken] = useState(false);
+  // The server's HTML may have loaded the image, or failed to, before the reader started.
   useEffect(() => {
-    if (image.current?.complete && image.current.naturalWidth > 0) onShown(page.id, true);
+    const element = image.current;
+    if (element?.complete) {
+      if (element.naturalWidth > 0) onShown(page.id, true);
+      else if (element.currentSrc) setBroken(true);
+    }
     return () => onShown(page.id, false);
   }, [page.id, onShown]);
   const largest = page.img[page.img.length - 1]!;
+  if (broken) {
+    return (
+      <div className="relative" style={{ aspectRatio: `${page.w} / ${page.h}` }}>
+        <PageFailed text={failed} retry={retry} onRetry={() => setBroken(false)} />
+      </div>
+    );
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- served by our own media route
     <img
       ref={image}
       onLoad={() => onShown(page.id, true)}
+      onError={() => setBroken(true)}
       src={`/media/${largest.id}`}
       srcSet={page.img.map((variant) => `/media/${variant.id} ${variant.w}w`).join(", ")}
       sizes={shownWidth ? `${shownWidth}px` : "100vw"}
@@ -66,6 +103,7 @@ export function PdfPage({
   label,
   loading,
   failed,
+  retry,
   shownWidth,
   ratio,
   known,
@@ -77,6 +115,7 @@ export function PdfPage({
   label: string;
   loading: string;
   failed: string;
+  retry: string;
   /** Width on screen (CSS px) at the current zoom; null until the reader has measured. */
   shownWidth: number | null;
   /** The page's shape (width / height), or the best guess until it is known. */
@@ -92,6 +131,7 @@ export function PdfPage({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [close, setClose] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   /** The canvas holds the complete page (perhaps at another zoom). */
   const drawn = useRef(false);
   // One drawing at a time on the canvas (pdf.js refuses two); a newer size replaces an older.
@@ -149,7 +189,7 @@ export function PdfPage({
       }
     });
     return () => stop.abort();
-  }, [active, known, page.id, page.pdf, page.n, shownWidth, onSize, onShown]);
+  }, [active, known, page.id, page.pdf, page.n, shownWidth, attempt, onSize, onShown]);
 
   // Far from the screen, or gone: the drawing's memory is given back at once.
   useEffect(() => {
@@ -174,12 +214,18 @@ export function PdfPage({
       data-state={state}
     >
       <canvas ref={canvas} role="img" aria-label={label} className="block h-auto w-full" />
-      {state !== "ready" ? (
-        <p
-          role={state === "error" ? "alert" : undefined}
-          className="absolute inset-0 flex items-center justify-center text-sm opacity-70"
-        >
-          {state === "error" ? failed : loading}
+      {state === "error" ? (
+        <PageFailed
+          text={failed}
+          retry={retry}
+          onRetry={() => {
+            setState("loading");
+            setAttempt((count) => count + 1);
+          }}
+        />
+      ) : state === "loading" ? (
+        <p className="absolute inset-0 flex items-center justify-center text-sm opacity-70">
+          {loading}
         </p>
       ) : null}
     </div>
