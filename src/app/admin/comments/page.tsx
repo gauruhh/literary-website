@@ -9,14 +9,9 @@ import {
 import { commentLang } from "@/features/comments/schema";
 import { ActionButton } from "@/features/publishing/forms";
 import { requireAdminPage } from "@/lib/auth/session";
+import { studioDateTime } from "@/lib/studio-dates";
 
 export const metadata: Metadata = { title: "Comments" };
-
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 const STATUS: Record<ModerationComment["status"], string> = {
   approved: "Public",
@@ -38,30 +33,28 @@ export default async function CommentsPage() {
   return (
     <>
       <AdminNav current="/admin/comments" userId={viewer.userId} />
-      <div className="space-y-10">
-        <header className="space-y-2">
-          <h1 className="font-display text-3xl">Comments</h1>
-          <p className="text-ink-muted">
-            Readers&apos; comments are public at once. Hide or remove anything that breaks the house
-            rules; every action is recorded in the audit log.
-          </p>
+      <div className="studio-page">
+        <header className="studio-head">
+          <div>
+            <h1>Comments</h1>
+            <p>
+              Readers&apos; comments are public at once. Hide or remove anything that breaks the
+              house rules; every action is recorded.
+            </p>
+          </div>
         </header>
-        <section aria-labelledby="reported" className="space-y-4">
-          <h2 id="reported" className="text-2xl">
-            Reported ({reported.length})
-          </h2>
+        <section aria-labelledby="reported" className="studio-section">
+          <h2 id="reported">Reported ({reported.length})</h2>
           {reported.length === 0 ? (
-            <p className="text-ink-muted">No open reports.</p>
+            <p className="studio-note">No open reports.</p>
           ) : (
             <CommentList comments={reported} testId="reported-comments" />
           )}
         </section>
-        <section aria-labelledby="recent" className="space-y-4">
-          <h2 id="recent" className="text-2xl">
-            Recent
-          </h2>
+        <section aria-labelledby="recent" className="studio-section">
+          <h2 id="recent">Recent</h2>
           {recent.length === 0 ? (
-            <p className="text-ink-muted">No comments yet.</p>
+            <p className="studio-note">No comments yet.</p>
           ) : (
             <CommentList comments={recent} testId="recent-comments" />
           )}
@@ -73,22 +66,19 @@ export default async function CommentsPage() {
 
 function CommentList({ comments, testId }: { comments: ModerationComment[]; testId: string }) {
   return (
-    <ul className="divide-y divide-parchment" data-testid={testId}>
+    <ul className="studio-comments" data-testid={testId}>
       {comments.map((comment) => (
-        <li
-          key={comment.id}
-          className="space-y-3 py-4"
-          data-testid="moderation-comment"
-          data-status={comment.status}
-        >
-          <p className="flex flex-wrap gap-x-3 text-sm">
-            <span className="font-medium">{comment.author}</span>
-            <span className="text-ink-muted">on {comment.workTitle}</span>
-            <span className="text-ink-muted">
-              {dateTime.format(new Date(comment.createdAt))} UTC
-            </span>
-            {comment.editedAt ? <span className="text-ink-muted">Edited</span> : null}
-            <span className="font-medium" data-testid="moderation-status">
+        <li key={comment.id} data-testid="moderation-comment" data-status={comment.status}>
+          <p className="studio-note comment-facts">
+            <strong>{comment.author}</strong>
+            <span>on {comment.workTitle}</span>
+            <time dateTime={comment.createdAt}>{studioDateTime(comment.createdAt)}</time>
+            {comment.editedAt ? <span>Edited</span> : null}
+            <span
+              className="studio-status"
+              data-status={comment.status}
+              data-testid="moderation-status"
+            >
               {STATUS[comment.status]}
             </span>
           </p>
@@ -96,15 +86,15 @@ function CommentList({ comments, testId }: { comments: ModerationComment[]; test
             {comment.body}
           </p>
           {comment.reports.length > 0 ? (
-            <ul className="space-y-1 text-sm" aria-label="Reports">
+            <ul className="comment-reports" aria-label="Reports">
               {comment.reports.map((report, index) => (
                 <li key={index} className="whitespace-pre-wrap break-words">
-                  Report ({dateTime.format(new Date(report.createdAt))} UTC): {report.reason}
+                  Report ({studioDateTime(report.createdAt)}): {report.reason}
                 </li>
               ))}
             </ul>
           ) : null}
-          <div className="flex flex-wrap gap-3">
+          <div className="studio-actions">
             {comment.status === "approved" ? (
               <>
                 <ActionButton

@@ -1,7 +1,10 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import type { ActionState } from "./actions";
 
@@ -16,13 +19,13 @@ type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 function Outcome({ state }: { state: ActionState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-sm font-medium text-danger">
+      <p role="alert" className="studio-error">
         {state.error}
       </p>
     );
   }
   return (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -54,16 +57,13 @@ export function ActionButton({
   variant?: keyof typeof adminStyles;
   ariaLabel?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useStudioAction(action);
   const hydrated = useHydrated();
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    confirm ? question(confirm, label, variant === "danger") : null,
+  );
   return (
-    <form
-      action={formAction}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
-      }}
-    >
+    <form action={formAction} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <Hidden fields={fields} />
       <button
         type="submit"
@@ -74,6 +74,7 @@ export function ActionButton({
         {pending ? "Working…" : label}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
@@ -95,18 +96,15 @@ export function TypedConfirmForm({
   label: string;
   warning: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const [typed, setTyped] = useState("");
   const hydrated = useHydrated();
   const id = useId();
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(`${warning} This cannot be undone.`, label, true),
+  );
   return (
-    <form
-      action={formAction}
-      className="space-y-2"
-      onSubmit={(event) => {
-        if (!window.confirm(`${warning} This cannot be undone.`)) event.preventDefault();
-      }}
-    >
+    <form action={formAction} ref={keep} className="space-y-2" onSubmit={onSubmit}>
       <Hidden fields={fields} />
       <label htmlFor={id} className="block text-sm">
         To delete permanently, type <code className="font-mono">{slug}</code>
@@ -130,17 +128,23 @@ export function TypedConfirmForm({
         </button>
       </div>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
 
 /** Add a chapter: title and web address; it opens in the editor. */
 export function NewChapterForm({ action, workId }: { action: Action; workId: string }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form action={formAction} className="space-y-3" data-ready={hydrated ? "" : undefined}>
+    <form
+      action={formAction}
+      ref={keep}
+      className="space-y-3"
+      data-ready={hydrated ? "" : undefined}
+    >
       <input type="hidden" name="workId" value={workId} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
@@ -172,10 +176,15 @@ export function NewChapterForm({ action, workId }: { action: Action; workId: str
 }
 
 export function NewCollectionForm({ action }: { action: Action }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   return (
-    <form action={formAction} className="space-y-3" data-ready={hydrated ? "" : undefined}>
+    <form
+      action={formAction}
+      ref={keep}
+      className="space-y-3"
+      data-ready={hydrated ? "" : undefined}
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="font-medium">Kind</span>
@@ -228,15 +237,11 @@ export function WorkDescriptionForm({
   lang: string;
   description: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form
-      action={formAction}
-      className="space-y-2 rounded border border-parchment p-4"
-      data-testid="work-description"
-    >
+    <form action={formAction} ref={keep} className="studio-section" data-testid="work-description">
       <Hidden fields={{ workId }} />
       <label htmlFor={id} className="block text-sm font-medium">
         Description (optional)
@@ -251,7 +256,7 @@ export function WorkDescriptionForm({
         aria-describedby={`${id}-help`}
         className={adminStyles.field}
       />
-      <p id={`${id}-help`} className="text-sm text-ink-muted">
+      <p id={`${id}-help`} className="studio-note">
         Your own short description of the work, in its language. It is shown in listings and link
         previews, and it is the only text on a protected work&apos;s public page. Saved to the
         draft: readers see it after the next Publish.
@@ -277,10 +282,10 @@ export function CollectionDetailsForm({
   description: string;
   lang: string | undefined;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction} ref={keep} className="space-y-3">
       <input type="hidden" name="collectionId" value={collectionId} />
       <label className="block text-sm">
         <span className="font-medium">Title</span>
@@ -321,13 +326,13 @@ export function AddEntryForm({
   collectionId: string;
   candidates: { id: string; label: string }[];
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   if (candidates.length === 0) {
-    return <p className="text-sm text-ink-muted">Every work is already in this collection.</p>;
+    return <p className="studio-note">Every work is already in this collection.</p>;
   }
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-2">
+    <form action={formAction} ref={keep} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="collectionId" value={collectionId} />
       <label className="block text-sm">
         <span className="font-medium">Add a work</span>
@@ -362,21 +367,22 @@ export function AddFavouriteForm({
   candidates: { id: string; label: string }[];
   full: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   if (full) {
     return (
-      <p className="text-sm text-ink-muted" data-testid="favourites-full">
+      <p className="studio-note" data-testid="favourites-full">
         Three favourites are chosen. Remove one to choose another.
       </p>
     );
   }
   if (candidates.length === 0) {
-    return <p className="text-sm text-ink-muted">No other published work to choose.</p>;
+    return <p className="studio-note">No other published work to choose.</p>;
   }
   return (
     <form
       action={formAction}
+      ref={keep}
       className="flex flex-wrap items-end gap-2"
       data-testid="add-favourite"
     >

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { Icon } from "@/components/ui/Icon";
 import {
   addCollectionEntry,
   deleteCollection,
@@ -37,33 +38,36 @@ export default async function CollectionPage({ params }: PageProps<"/admin/colle
   return (
     <>
       <AdminNav current="/admin/collections" userId={viewer.userId} />
-      <div className="space-y-8">
-        <p className="text-sm text-ink-muted">
-          <Link href="/admin/collections" className="underline underline-offset-4">
+      <div className="studio-page">
+        <header>
+          <Link href="/admin/collections" className="studio-back">
+            <Icon name="left" className="site-icon" />
             Collections
-          </Link>{" "}
-          / {collection.kind === "series" ? "Series" : "Collection"} ·{" "}
-          {LANG_LABELS[collection.lang]} · <code>{collection.slug}</code>
-        </p>
-        <h1 lang={lang} className="font-display text-3xl">
-          {collection.title}
-        </h1>
+          </Link>
+          <div className="studio-head">
+            <div>
+              <h1 lang={lang}>{collection.title}</h1>
+              <p>
+                {collection.kind === "series" ? "Series" : "Collection"} ·{" "}
+                {LANG_LABELS[collection.lang]} · <code>{collection.slug}</code>
+              </p>
+            </div>
+          </div>
+        </header>
 
-        <section
-          aria-labelledby="publication"
-          data-testid="publication"
-          className="space-y-3 rounded border border-parchment p-4"
-        >
-          <h2 id="publication" className="font-semibold">
-            Publication
-          </h2>
-          <p className="text-sm" data-testid="publication-status" data-status={collection.status}>
-            {published ? "Published" : "Draft (not public)"}
+        <section aria-labelledby="publication" data-testid="publication" className="studio-section">
+          <h2 id="publication">Publication</h2>
+          <p>
+            <span
+              className="studio-status"
+              data-testid="publication-status"
+              data-status={collection.status}
+            >
+              {published ? "Published" : "Draft (not public)"}
+            </span>
           </p>
-          <p className="text-sm text-ink-muted">
-            Readers see only the published works in it, in this order.
-          </p>
-          <div className="flex flex-wrap items-start gap-2">
+          <p className="studio-note">Readers see only the published works in it, in this order.</p>
+          <div className="studio-actions">
             <ActionButton
               action={setCollectionPublished}
               fields={{ collectionId: collection.id, publish: published ? "0" : "1" }}
@@ -74,10 +78,8 @@ export default async function CollectionPage({ params }: PageProps<"/admin/colle
           {published ? <PublicLinks path={`/collections/${collection.slug}`} /> : null}
         </section>
 
-        <section aria-labelledby="entries" data-testid="entries-panel" className="space-y-4">
-          <h2 id="entries" className="text-xl font-semibold">
-            Works, in order
-          </h2>
+        <section aria-labelledby="entries" data-testid="entries-panel" className="studio-section">
+          <h2 id="entries">Works, in order</h2>
           <ReorderList
             items={collection.entries.map((entry) => ({
               id: entry.workId,
@@ -113,10 +115,8 @@ export default async function CollectionPage({ params }: PageProps<"/admin/colle
           />
         </section>
 
-        <section aria-labelledby="details" className="space-y-3">
-          <h2 id="details" className="text-xl font-semibold">
-            Details
-          </h2>
+        <section aria-labelledby="details" className="studio-section">
+          <h2 id="details">Details</h2>
           <CollectionDetailsForm
             action={updateCollection}
             collectionId={collection.id}
@@ -126,12 +126,10 @@ export default async function CollectionPage({ params }: PageProps<"/admin/colle
           />
         </section>
 
-        <section aria-labelledby="delete" className="space-y-3">
-          <h2 id="delete" className="text-xl font-semibold">
-            Delete
-          </h2>
+        <section aria-labelledby="delete" className="studio-section">
+          <h2 id="delete">Delete</h2>
           {published ? (
-            <p className="text-sm text-ink-muted">Unpublish the collection to delete it.</p>
+            <p className="studio-note">Unpublish the collection to delete it.</p>
           ) : (
             <TypedConfirmForm
               action={deleteCollection}

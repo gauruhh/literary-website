@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { Leave } from "@/components/system/Leave";
 import { AccessNotice } from "@/features/access/AccessNotice";
-import { KeyForm } from "@/features/access/KeyForm";
-import { accessEnded, catalogueEntry } from "@/features/access/reader-queries";
+import { LockedWork } from "@/features/access/LockedWork";
+import { catalogueEntry } from "@/features/access/reader-queries";
 import {
   getCollectionNeighbours,
   getReadableWork,
   isSlug,
   loadReadableWorkMedia,
 } from "@/features/reading/queries";
-import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { WorkView } from "@/features/reading/WorkView";
-import { Icon } from "@/components/ui/Icon";
-import { Link } from "@/i18n/navigation";
-import { connectionLabels } from "@/lib/i18n/connection-labels";
 import { getViewer } from "@/lib/auth/session";
 import { hasSupabaseEnv } from "@/lib/env";
 
@@ -25,9 +22,8 @@ import { hasSupabaseEnv } from "@/lib/env";
  * can_read_work) whether the text, chapters, PDF, comments and totals exist for this reader.
  * Without access the reader is asked for the work's key; a visitor is sent to sign in.
  *
- * P7-6 B, in the address: `chapter` (the chapter to open once unlocked: any well-formed slug,
- * whether or not it exists), `welcome` (the email was just confirmed) and `unlocked` (the key was
- * just accepted). None of them grants anything.
+ * P7-6 B, in the address: `welcome` (the email was just confirmed) and `unlocked` (the key was
+ * just accepted). Neither grants anything.
  */
 type Props = PageProps<"/[locale]/account/read/[slug]">;
 
@@ -44,12 +40,13 @@ export default async function ProtectedWorkPage({ params, searchParams }: Props)
   if (!isSlug(slug) || !hasSupabaseEnv()) notFound();
   const readingPath = `/${locale}/account/read/${slug}`;
   const viewer = await getViewer();
-  if (!viewer) redirect(`/${locale}/account/sign-in?next=${encodeURIComponent(readingPath)}`);
+  if (!viewer)
+    return <Leave to={`/${locale}/account/sign-in?next=${encodeURIComponent(readingPath)}`} />;
 
   const listing = await catalogueEntry(slug);
   if (!listing || !listing.title || !listing.published_at) notFound();
   // A public work is read on its public page.
-  if (listing.access_level === "public") redirect(`/${locale}/works/${slug}`);
+  if (listing.access_level === "public") return <Leave to={`/${locale}/works/${slug}`} />;
 
   const query = await searchParams;
   const t = await getTranslations({ locale, namespace: "Protected" });
@@ -58,69 +55,7 @@ export default async function ProtectedWorkPage({ params, searchParams }: Props)
     query.welcome === "1" ? <AccessNotice kind="welcome">{account("welcome")}</AccessNotice> : null;
 
   const work = await getReadableWork(slug);
-  if (!work) {
-    const chapter =
-      typeof query.chapter === "string" && isSlug(query.chapter) ? query.chapter : undefined;
-    // Unique per work: a page left behind stays in the document, hidden, for the way back.
-    const titleId = `key-title-${listing.id}`;
-    // Only this reader's own earlier access, and never why it ended (owner, 2026-12-25).
-    const ended = !viewer.isAdmin && (await accessEnded(listing.id));
-    return (
-      <article className="layout-reading pb-12" data-testid="protected-locked">
-        {welcome}
-        <ReadingHeader
-          locale={locale}
-          kind={listing.kind}
-          lang={listing.lang}
-          title={listing.title}
-          subtitle={listing.subtitle ?? null}
-          publishedAt={listing.published_at}
-        />
-        <section className="access-box access-box-key" aria-labelledby={titleId}>
-          <h2 id={titleId} className="access-box-title">
-            <Icon name="lock" className="access-box-icon" />
-            {t("keyTitle")}
-          </h2>
-          {ended ? (
-            <p className="access-ended" data-testid="access-ended">
-              {t("accessEnded")}
-            </p>
-          ) : (
-            <p className="access-box-text">{t("notice")}</p>
-          )}
-          <KeyForm
-            locale={locale}
-            workId={listing.id}
-            slug={slug}
-            chapter={chapter}
-            labelledBy={titleId}
-            labels={{
-              label: t("keyLabel"),
-              help: t("keyHelp"),
-              show: t("showKey"),
-              hide: t("hideKey"),
-              unlock: t("unlock"),
-              unlocking: t("unlocking"),
-              messages: {
-                invalid: t("invalid"),
-                tooMany: t("tooMany"),
-                unavailable: t("unavailable"),
-                failed: t("failed"),
-                confirmEmail: t("confirmEmail"),
-              },
-              connection: await connectionLabels(),
-            }}
-          />
-        </section>
-        <p className="access-more">
-          <Link href={`/works/${slug}`} className="text-link">
-            <Icon name="info" className="site-icon" />
-            {t("about")}
-          </Link>
-        </p>
-      </article>
-    );
-  }
+  if (!work) return <LockedWork locale={locale} slug={slug} listing={listing} notice={welcome} />;
 
   const collections = await getCollectionNeighbours(work.id).catch(() => []);
   const media = await loadReadableWorkMedia(work.id);

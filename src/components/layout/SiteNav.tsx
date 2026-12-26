@@ -164,6 +164,7 @@ const AUTH_COOKIE = /(?:^|;\s*)(sb-[^=]*-auth-token[^=]*=[^;]*)/;
 
 // One answer per session cookie for the life of the tab, so navigating does not ask again.
 let cached: { cookie: string; badge: Badge | null } | null = null;
+let reads = 0;
 
 async function readBadge(): Promise<Badge | null> {
   const cookie = AUTH_COOKIE.exec(document.cookie)?.[1];
@@ -176,8 +177,9 @@ async function readBadge(): Promise<Badge | null> {
       ? {
           initial: typeof (data as Badge).initial === "string" ? (data as Badge).initial : null,
           avatarUrl:
-            // This site's own address for it, whatever the answer says.
-            (data as Badge).avatarUrl ? "/api/avatar" : null,
+            // This site's own address for it, whatever the answer says; another one each time it
+            // is asked for, because a browser reuses a picture it already has under the same one.
+            (data as Badge).avatarUrl ? `/api/avatar?${reads++}` : null,
         }
       : null;
   cached = { cookie, badge };
@@ -204,7 +206,6 @@ export function AccountLink({ label, icon }: { label: string; icon: ReactNode })
     // The account pages say when the name or picture changed (COMMENT-05).
     const again = () => {
       cached = null;
-      setBadge(null);
       void read();
     };
     void read();

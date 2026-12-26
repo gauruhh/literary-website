@@ -25,6 +25,11 @@ on:
       - ".github/dependabot.yml"
       - "LICENSE"
   workflow_dispatch:
+    inputs:
+      full_reports:
+        description: "Also upload the full test reports and pictures (large; needs room below the storage limits)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,7 +66,7 @@ jobs:
           name: coverage-summary
           path: coverage/coverage-summary.json
           if-no-files-found: ignore
-          retention-days: 2
+          retention-days: ${{ job.status == 'success' && 1 || 3 }}
 
   e2e:
     name: Build · E2E · accessibility
@@ -95,18 +100,35 @@ jobs:
       - name: Media build checks (server-only libraries, traced PDF worker)
         run: node scripts/check-media-trace.mjs
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:e2e
-      # A failing run once produced a 270 MB report: upload it only while backups keep their
-      # headroom. The failures themselves are always in the job log.
-      - name: Storage headroom for the report
+      - name: Public site tests (E2E and accessibility)
+        id: e2e
+        run: npm run test:e2e
+      # A failing run once produced a 270 MB report. By default only a small bundle is uploaded:
+      # every failure's own details, picture and recording (5 MB, or 2 MB when storage is short).
+      # The full report comes when asked for (Run workflow, tick "full_reports") and while backups
+      # keep their headroom. The failures themselves are always in the job log.
+      - name: Storage headroom for what explains the failures
         id: headroom
-        if: failure()
+        if: failure() && steps.e2e.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NEW_MB: ${{ !inputs.full_reports && '5' || '' }}
         run: bash scripts/ci/artifact-headroom.sh playwright-report
       - uses: actions/upload-artifact@v7
-        if: failure() && steps.headroom.outputs.upload == 'true'
+        if: failure() && inputs.full_reports && steps.headroom.outputs.upload == 'true'
         with:
           name: playwright-report
           path: playwright-report
-          retention-days: 2
+          retention-days: 3
+      - name: Failure diagnostics (small bundle)
+        id: diagnostics
+        if: failure() && steps.headroom.outcome == 'success' && (!inputs.full_reports || steps.headroom.outputs.upload == 'false')
+        env:
+          DIAGNOSTICS_CAP_MB: ${{ steps.headroom.outputs.upload == 'true' && '5' || '2' }}
+        run: bash scripts/ci/failure-diagnostics.sh failure-diagnostics test-results
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.diagnostics.outputs.found == 'true'
+        with:
+          name: e2e-diagnostics
+          path: failure-diagnostics
+          retention-days: 3

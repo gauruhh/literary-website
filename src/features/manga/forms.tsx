@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
-import { confirmMangaImport, type ConfirmState } from "./actions";
+import { confirmMangaImport } from "./actions";
 
 /** "Confirm the imported appearance" (plan requirement 4; database function from migration 10). */
 export function ConfirmImportForm({
@@ -15,10 +15,10 @@ export function ConfirmImportForm({
   version: number;
   warnings: number;
 }) {
-  const [state, action, pending] = useActionState<ConfirmState, FormData>(confirmMangaImport, {});
+  const [state, action, pending, keep] = useStudioAction(confirmMangaImport);
   const hydrated = useHydrated();
   return (
-    <form action={action} className="space-y-2" data-testid="confirm-import">
+    <form action={action} ref={keep} className="space-y-2" data-testid="confirm-import">
       <input type="hidden" name="sectionId" value={sectionId} />
       <input type="hidden" name="version" value={version} />
       {warnings > 0 ? (

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
-import { env, quote, signInWithCode, sql } from "./support";
+import { answer, env, openTab, quote, signInWithCode, sql } from "./support";
 
 /*
  * FR-22 basic search, end to end against the LOCAL stack (CI). The administrator publishes
@@ -187,6 +187,7 @@ test("the administrator publishes placeholder works and protects one", async ({
   }
 
   await page.goto(`/admin/works/${guarded.id}`);
+  await openTab(page, "Access");
   const panel = page.getByTestId("access-panel");
   await panel.getByText("Make this work protected").click();
   const keys = page.getByTestId("protect-key");
@@ -405,14 +406,15 @@ test("unpublished and Trashed works are never found, from the next request on", 
 
   const context = await browser.newContext({ storageState: STORAGE });
   const page = await context.newPage();
-  page.on("dialog", (dialog) => void dialog.accept());
 
   // Found (and so cached), then unpublished: gone on the next request.
   for (let i = 0; i < 2; i += 1) {
     expect(results((await search("en", `lantern ${run}`)).html)).toEqual([workHref("en", enStory)]);
   }
   await page.goto(`/admin/works/${enStory.id}`);
+  await openTab(page, "Details");
   await page.getByRole("button", { name: "Unpublish" }).click();
+  await answer(page);
   await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
   for (const locale of ["ne", "en"] as const) {
     const after = await search(locale, `lantern ${run}`);
@@ -427,7 +429,9 @@ test("unpublished and Trashed works are never found, from the next request on", 
     ]);
   }
   await page.goto(`/admin/works/${nePoem.id}`);
+  await openTab(page, "Details");
   await page.getByRole("button", { name: "Move to Trash" }).click();
+  await answer(page);
   await expect(page).toHaveURL(/\/admin\/trash$/);
   for (const locale of ["ne", "en"] as const) {
     const after = await search(locale, `प्लेसहोल्डर ${runNe}`);

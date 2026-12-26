@@ -5,13 +5,9 @@ import type { FigureImage } from "@/features/media/queries";
 import { ReadingHeader } from "@/features/reading/ReadingHeader";
 import { WorkText } from "@/features/reading/WorkText";
 import type { ActionState } from "./actions";
+import { Icon } from "@/components/ui/Icon";
+import { studioDateTime } from "@/lib/studio-dates";
 import { ActionButton } from "./forms";
-
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 /**
  * The draft exactly as readers would see it, through the same renderer as the public pages.
@@ -69,29 +65,20 @@ export function DraftPreview({
     return [];
   });
   return (
-    <div className="space-y-6">
-      <p className="text-sm">
-        <Link href={backHref} className="underline underline-offset-4">
+    <div className="studio-page">
+      <section aria-labelledby="preview-heading" className="preview-bar">
+        <Link href={backHref} className="studio-back">
+          <Icon name="left" className="site-icon" />
           {backLabel}
         </Link>
-      </p>
-      <section
-        aria-labelledby="preview-heading"
-        className="space-y-3 rounded border-2 border-sepia-text p-4"
-      >
-        <h1 id="preview-heading" className="font-semibold">
-          Preview of the draft (not public)
-        </h1>
-        <p className="text-sm" data-testid="preview-version" data-version={version}>
-          Draft version {version}, saved {dateTime.format(new Date(savedAt))} (UTC). Publishing
-          makes exactly this text public; later edits stay in the draft until you publish again.
+        <h1 id="preview-heading">Preview of the draft (not public)</h1>
+        <p className="studio-note" data-testid="preview-version" data-version={version}>
+          Draft version {version}, saved {studioDateTime(savedAt)}. Publishing makes exactly this
+          text public; later edits stay in the draft until you publish again.
         </p>
-        {warning ? <p className="text-sm font-medium">{warning}</p> : null}
+        {warning ? <p className="studio-note preview-warning">{warning}</p> : null}
         {figureProblems.length > 0 ? (
-          <ul
-            className="list-disc space-y-1 pl-5 text-sm font-medium"
-            data-testid="figure-problems"
-          >
+          <ul className="studio-error list-disc space-y-1 ps-5" data-testid="figure-problems">
             {figureProblems.map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
@@ -104,7 +91,7 @@ export function DraftPreview({
           variant="primary"
         />
       </section>
-      <article className="layout-reading rounded border border-parchment" data-testid="preview">
+      <article className="layout-reading preview-page" data-testid="preview">
         <ReadingHeader
           locale="en"
           kind={kind}

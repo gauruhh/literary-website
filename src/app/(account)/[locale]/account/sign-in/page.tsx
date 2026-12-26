@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { redirect } from "next/navigation";
+import { Leave } from "@/components/system/Leave";
 import { SignInForm } from "@/features/reader-auth/forms";
 import { signInLabels } from "@/features/reader-auth/labels";
 import { AccountLink, AuthPage, PageNotice } from "@/features/reader-auth/page-parts";
@@ -23,7 +23,7 @@ export default async function SignInPage({
   const next = await returnAddress(query.next, locale, "sign-in");
   const reading = readingReturn(next);
   // Already signed in (for example a confirmation link opened twice): straight to the page.
-  if (viewer && !viewer.isAdmin) redirect(reading ?? `/${locale}/account`);
+  if (viewer && !viewer.isAdmin) return <Leave to={reading ?? `/${locale}/account`} />;
 
   const t = await getTranslations("Account");
   return (

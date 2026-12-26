@@ -54,21 +54,24 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem 0;
+    gap: 0.35rem 1.15rem;
+    /* The dots as in .card-meta: none at the start of a line. */
+    clip-path: inset(-0.25rem -0.25rem -0.25rem -0.15rem);
     margin-block-start: 0.75rem;
     font-family: var(--font-sans);
     font-size: 0.875rem;
     color: var(--muted);
   }
-  /* Each fact is one flex item, so its separator keeps its spacing (a flex item drops the
-     leading space of its text). */
   .reading-fact {
-    display: inline-flex;
-    gap: 0.45rem;
-    margin-inline-end: 0.45rem;
+    position: relative;
+  }
+  .reading-fact > [aria-hidden] {
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: 1.15rem;
+    text-align: center;
   }
   .reading-status {
-    margin-inline-start: 0.3rem;
     padding: 0.05rem 0.55rem;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
@@ -217,21 +220,50 @@
   .work-resume {
     grid-area: 1 / 1;
   }
+  /* The same height with one line or two, so nothing moves when one replaces the other. */
   .work-actions .button {
     inline-size: 100%;
+    block-size: 3.5rem;
   }
+  /* "Continue reading:" above the chapter's title, which so has the button's whole width. */
   .work-resume .button {
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    padding-block: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
     white-space: nowrap;
   }
   .work-resume .button > span {
-    min-inline-size: 0;
+    flex: none;
+    max-inline-size: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-size: 1rem;
   }
+  /* On phones the room kept for it is mostly the page's own space before the next part. */
   .work-restart {
     justify-self: center;
     visibility: hidden;
+  }
+  .work-landing:has(.work-actions),
+  .reading-head + .work-actions {
+    padding-block-end: 0.75rem;
+  }
+  /* A story without a cover: the button belongs to the opening, so no line stands between. */
+  .reading-head:has(+ .work-actions) {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+  .work-contents {
+    padding-block: 2rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  /* The opening beside a cover has its own line. */
+  .work-landing + .work-contents {
+    border-block-start: 0;
   }
   .work-actions:has(.work-resume) .work-start {
     display: none;
@@ -279,8 +311,16 @@
     .work-landing-body {
       grid-area: 2 / 2;
     }
+    .work-landing:has(.work-actions),
+    .reading-head + .work-actions {
+      padding-block-end: 1.75rem;
+    }
+    .work-contents {
+      padding-block: 2.5rem;
+    }
     .work-actions {
       grid-template-columns: minmax(0, max-content) max-content;
+      align-items: center;
     }
     .work-actions .button {
       inline-size: auto;
@@ -342,15 +382,19 @@
     padding: 0.4rem 0.9rem;
     border-inline-start: 3px solid transparent;
     font-family: var(--font-display);
-    font-size: 1rem;
-    line-height: 1.35;
+    font-size: 1.0625rem;
+    line-height: 1.4;
     color: var(--ink);
     text-decoration: none;
     overflow-wrap: anywhere;
   }
+  .chapter-link:lang(ne),
+  .chapter-link :lang(ne) {
+    line-height: 1.55;
+  }
   .chapter-link-n {
     font-family: var(--font-sans);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
   .chapter-link[aria-current="page"] {
@@ -443,7 +487,7 @@
   }
   @media (min-width: 90rem) {
     .chapter-side {
-      inline-size: 16rem;
+      inline-size: 17.5rem;
     }
   }
 
@@ -723,7 +767,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem 1.75rem;
-    padding-block: 1.5rem 2.5rem;
+    padding-block-start: 1.5rem;
     border-block-start: 1px solid var(--rule);
   }
 
@@ -1004,6 +1048,27 @@
     position: relative;
     width: 100%;
     aspect-ratio: 0.7071;
+  }
+  /* A page that could not be shown, in the place it would have. */
+  .reader-failed {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: min(20%, 8rem) 1rem 1rem;
+    border: 1px dashed currentColor;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+  .reader-failed button {
+    min-block-size: var(--target);
+    padding-inline: 1.25rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    cursor: pointer;
   }
   /* The backup for full screen: the reader fills the browser window. */
   .reader-window {

@@ -28,7 +28,7 @@ export async function FavouritesPanel() {
   const { favourites, candidates } = data;
   return (
     <div className="space-y-4" data-testid="favourites-panel">
-      <p className="text-sm text-ink-muted">
+      <p className="studio-note">
         Up to three published works, shown on the home page in this order. With none chosen, the
         home page has no favourites section.
       </p>

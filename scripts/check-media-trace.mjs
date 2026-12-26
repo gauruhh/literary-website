@@ -1,6 +1,7 @@
 // Build-output checks for the media pipeline (Phase 3 M5 checkpoint 2). Run after `next build`.
 // 1. sharp never reaches browser bundles; pdf.js only as the reader's on-demand chunk.
-// 2. The PDF worker and pdf.js are traced into the media page's server function (they are
+// 2. The PDF worker and pdf.js are traced into the server function of each page that takes
+//    uploads (they are
 //    loaded from disk at run time, so a missing file would only fail on the deployment).
 // 3. pdf.js's optional native drawing package (@napi-rs/canvas, ~36 MB) is not shipped.
 // 4. The editor (TipTap/ProseMirror) is never part of a public page (Phase 3 AC): no public
@@ -80,25 +81,30 @@ for (const manifest of routeManifests) {
 // Positive control: the admin editor pages must reach it, or the markers are stale.
 if (editorPages === 0) failures.push("no admin page reaches the editor (the check is stale)");
 
-const trace = JSON.parse(readFileSync(".next/server/app/admin/media/page.js.nft.json", "utf8"));
-for (const needed of [
-  "src/lib/media/pdf/worker.mjs",
-  "src/lib/media/pdf/inspect-core.mjs",
-  "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
-  "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
-]) {
-  if (!trace.files.some((file) => file.replaceAll("\\", "/").endsWith(needed))) {
-    failures.push(`${needed} is not traced into /admin/media`);
+// Every page that takes uploads runs the PDF check in its own server function.
+const UPLOAD_PAGES = ["admin/media", "admin/works/[id]/chapters/[sectionId]"];
+const traced = UPLOAD_PAGES.map((page) => {
+  const { files } = JSON.parse(readFileSync(`.next/server/app/${page}/page.js.nft.json`, "utf8"));
+  for (const needed of [
+    "src/lib/media/pdf/worker.mjs",
+    "src/lib/media/pdf/inspect-core.mjs",
+    "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+    "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+  ]) {
+    if (!files.some((file) => file.replaceAll("\\", "/").endsWith(needed))) {
+      failures.push(`${needed} is not traced into /${page}`);
+    }
   }
-}
-if (trace.files.some((file) => file.includes("@napi-rs"))) {
-  failures.push("@napi-rs/canvas is traced into /admin/media (not needed to parse PDFs)");
-}
+  if (files.some((file) => file.includes("@napi-rs"))) {
+    failures.push(`@napi-rs/canvas is traced into /${page} (not needed to parse PDFs)`);
+  }
+  return `${files.length} files traced into /${page}`;
+});
 
 if (failures.length > 0) {
   for (const failure of failures) console.error(`✗ ${failure}`);
   process.exit(1);
 }
 console.log(
-  `✓ media build checks passed (${trace.files.length} files traced into /admin/media; editor reachable only from ${editorPages} admin pages)`,
+  `✓ media build checks passed (${traced.join(", ")}; editor reachable only from ${editorPages} admin pages)`,
 );

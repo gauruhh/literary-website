@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { photoLike } from "../tests/support/media-fixtures";
-import { quote, signInWithCode, sql } from "./support";
+import { answer, createWork, openTab, quote, signInWithCode, sql } from "./support";
 import { captureBaseline } from "./design-baseline";
 
 /**
@@ -32,16 +32,9 @@ test.describe.configure({ mode: "serial" });
 
 const state = { imageId: "", copies: [] as string[] };
 
-async function createWork(page: Page, work: typeof original) {
+async function writeWork(page: Page, work: typeof original) {
   await page.goto("/admin/works/new");
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("poem");
-  await page.getByLabel("Language of the text").selectOption(work.lang);
-  await page.getByLabel("Title", { exact: true }).fill(work.title);
-  await page.getByLabel("Web address").fill(work.slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
-  work.id = new URL(page.url()).pathname.split("/").pop()!;
+  work.id = await createWork(page, { ...work, kind: "poem" });
   await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
   await page.locator(".literary-editor-content:visible").click();
   await page.keyboard.type("Placeholder line one.");
@@ -74,10 +67,9 @@ const draftDoc = (workId: string) =>
   JSON.parse(sql(`select doc::text from public.work_drafts where work_id = ${quote(workId)}`));
 
 test("set up: two placeholder works and an image of the first", async ({ page, context }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
-  await createWork(page, original);
-  await createWork(page, translation);
+  await writeWork(page, original);
+  await writeWork(page, translation);
 
   await page.goto("/admin/media");
   const form = page.getByTestId("media-upload-form");
@@ -106,9 +98,6 @@ test("set up: two placeholder works and an image of the first", async ({ page, c
 
 test.describe("with the admin session", () => {
   test.use({ storageState: STORAGE });
-  test.beforeEach(({ page }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
-  });
 
   test("FR-07: an image is inserted with alt text and a caption; alt text is required (F1)", async ({
     page,
@@ -234,6 +223,7 @@ test.describe("with the admin session", () => {
     browser,
   }) => {
     await page.goto(`/admin/works/${original.id}`);
+    await openTab(page, "Translations");
     const panel = page.getByTestId("translations-panel");
     await expect(panel).toContainText("not linked");
     const form = panel.getByTestId("link-translation");
@@ -295,7 +285,9 @@ test.describe("with the admin session", () => {
     browser,
   }) => {
     await page.goto(`/admin/works/${translation.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Move to Trash" }).click();
+    await answer(page);
     await expect
       .poll(() =>
         sql(`select deleted_at is not null from public.works where id = ${quote(translation.id)}`),
@@ -309,9 +301,11 @@ test.describe("with the admin session", () => {
     await en.context.close();
 
     await page.goto(`/admin/works/${original.id}`);
+    await openTab(page, "Translations");
     const panel = page.getByTestId("translations-panel");
     await expect(panel).toContainText("in Trash");
     await panel.getByRole("button", { name: `Remove the link to ${translation.title}` }).click();
+    await answer(page);
     await expect
       .poll(() =>
         sql(
@@ -337,7 +331,9 @@ test.describe("with the admin session", () => {
     const copy = `/media/${state.copies[0]}`;
     expect(await anonymousStatus(copy)).toBe(200);
     await page.goto(`/admin/works/${original.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish" }).click();
+    await answer(page);
     await expect
       .poll(() => sql(`select status from public.works where id = ${quote(original.id)}`))
       .toBe("draft");

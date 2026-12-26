@@ -9,6 +9,7 @@ import { displayNameSchema, localeSchema } from "./schema";
 export const themeSchema = z.enum(["system", "light", "dark"]);
 export type PreferredTheme = z.infer<typeof themeSchema>;
 
+/** The name; a picture sent with it is checked by the action itself (a file, never text). */
 export const profileFormSchema = z.object({
   locale: localeSchema,
   displayName: displayNameSchema,
@@ -36,7 +37,6 @@ export type ProfileMessageKey =
   | "saved"
   | "deletePasswordWrong"
   | "deleteConfirmMissing"
-  | "avatarSaved"
   | "avatarRemoved"
   | "avatarInvalid";
 

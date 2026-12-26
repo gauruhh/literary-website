@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import {
   accessTokenFromCookies,
+  answer,
   decodeJwt,
   emailLink,
   env,
@@ -32,7 +33,8 @@ const reader = {
   name: "Placeholder reader (fabricated)",
 };
 
-const message = (page: Page) => page.getByTestId("account-message");
+// The page left behind stays in the document, hidden, with its own message.
+const message = (page: Page) => page.getByTestId("account-message").filter({ visible: true });
 
 async function fillSignIn(page: Page, locale: "ne" | "en", email: string, password: string) {
   await page.goto(`/${locale}/account/sign-in`);
@@ -636,7 +638,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     const sections = page.getByRole("navigation", { name: "Account sections" });
     await sections.filter({ visible: true }).getByRole("link", { name }).click();
     await expect(page).toHaveURL(new RegExp(`/en/account/${path}$`));
-    await expect(page.getByRole("heading", { level: 2, name }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(
       page.locator('.account-nav a[aria-current="page"]').filter({ visible: true }),
     ).toHaveText(name);
@@ -773,23 +775,29 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   // C2b: the account page's picture upload. The server stores only its own 256 px WebP (never
   // the uploaded bytes) and removes the older file; a file that is not an image is refused.
   await page.goto("/en/account");
-  const avatarForm = page.locator('[data-testid="avatar-form"][data-ready]');
-  await avatarForm.locator('input[name="avatar"]').setInputFiles({
+  const editor = page.locator('[data-testid="profile-form"][data-ready]');
+  const said = page.getByTestId("profile-message");
+  await editor.locator('input[name="avatar"]').setInputFiles({
     name: "not-an-image.png",
     mimeType: "image/png",
     buffer: Buffer.from("text"),
   });
-  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText(/could not be used/);
-  await avatarForm
+  await expect(said).toHaveText(/could not be used/);
+  // The server refuses it too, whatever a browser sends: the action itself is unit-tested.
+  await editor
     .locator('input[name="avatar"]')
     .setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
-  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
+  await expect(page.getByTestId("avatar-preview")).toBeVisible();
+  // Only shown so far: nothing is stored before the reader saves.
+  expect(
+    sql(`select coalesce(avatar_path, '') from public.profiles where id = ${quote(userId)}`),
+  ).toBe("");
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(said).toHaveText("Saved.");
   await expect(page.getByTestId("avatar-image")).toBeVisible();
   // The header shows it at once, by an address without the account's number.
   const own = page.getByTestId("account-link").locator("img");
-  await expect(own).toHaveAttribute("src", "/api/avatar");
+  await expect(own).toHaveAttribute("src", /^\/api\/avatar\?\d+$/);
   await expect.poll(() => own.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256);
   expect(await page.content()).not.toContain(userId);
   expect(
@@ -829,17 +837,20 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   expect((await anyone.get("/api/avatar")).status()).toBe(404);
   await anyone.dispose();
   // Removed: the letter again, here, in the header and beside the comment.
-  await avatarForm.getByRole("button", { name: "Remove picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText("Picture removed.");
+  await editor.getByRole("button", { name: "Remove", exact: true }).click();
+  await answer(page);
+  await expect(said).toHaveText("Picture removed.");
   await expect(page.getByTestId("avatar-initial")).toBeVisible();
   await expect(own).toHaveCount(0);
   expect(await visitorPage()).not.toContain("/api/avatar/");
   // And once more, so that the deletion has a file to remove.
-  await avatarForm
+  await editor
     .locator('input[name="avatar"]')
     .setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
-  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
+  await expect(page.getByTestId("avatar-preview")).toBeVisible();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(said).toHaveText("Saved.");
+  await expect(page.getByTestId("avatar-image")).toBeVisible();
 
   // Deletion: opened on purpose, refused with a wrong password, then done with the right one.
   await page.goto("/en/account/privacy");

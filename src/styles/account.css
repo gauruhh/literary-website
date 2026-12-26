@@ -134,23 +134,43 @@
     block-size: 1.25rem;
     accent-color: var(--ink);
   }
-  .file-field {
-    display: block;
-    max-inline-size: 100%;
-    font-size: var(--fs-ui-sm);
+  /* Text that acts: beside a picture, or under the form's button. */
+  .plain-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--target);
+    padding-inline: 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--signature-text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .plain-button[aria-disabled="true"],
+  .file-button:has(input:disabled) {
     color: var(--muted);
   }
-  .file-field::file-selector-button {
-    min-block-size: var(--target);
-    margin-inline-end: 0.75rem;
-    padding: 0.5rem 1.25rem;
-    border: 1px solid var(--ink);
-    border-radius: 4px;
-    background: var(--paper);
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.9375rem;
+  /* The browser's own file control, under the words that open it: keyboard and screen readers use
+     the control itself, a press anywhere on the words reaches it too. */
+  .file-button {
+    position: relative;
+    overflow: hidden;
+  }
+  .file-button input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
     cursor: pointer;
+  }
+  .file-button input::file-selector-button {
+    cursor: pointer;
+  }
+  .file-button:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 2px;
   }
   .account-link {
     display: inline-flex;
@@ -238,101 +258,294 @@
     gap: 0.5rem;
   }
 
-  /* ── The reader's own account ────────────────────────────────────────────────────────── */
+  /* ── The reader's own account ──────────────────────────────────────────────────────────
+     Phones and tablets first, after the owner's approved mockup (2026-12-26): /account is the
+     way in, every other page one focused view with the way back. Measures are the mockup's at
+     390 px. From 64rem the sections stay beside the chosen one, as accepted in P7-7 B. */
   .account {
-    gap: 1.5rem;
+    gap: 0;
+    padding-block-end: 4rem;
   }
-  .account-title {
-    font-family: var(--font-display);
-    font-size: var(--fs-display-1);
-    line-height: 1.25;
-  }
-  .account-side {
+  .account-side,
+  .account-main {
     display: grid;
     align-content: start;
-    gap: 1rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 34rem;
+    margin-inline: auto;
+  }
+  .account-main {
+    gap: 1.25rem;
+  }
+  .account-main > section {
+    display: grid;
+    gap: 1.25rem;
     min-inline-size: 0;
   }
+  .account-title,
+  .account-heading {
+    font-family: var(--font-display);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .account-heading {
+    font-size: 2rem;
+    font-weight: 600;
+  }
+
+  /* Who is signed in: the picture, the name and the way to change them. */
   .account-who {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
+    display: grid;
+    justify-items: center;
     min-inline-size: 0;
+    padding-block-start: 1.25rem;
+    text-align: center;
   }
-  .account-who > span:last-child {
+  .account-picture {
+    position: relative;
+    display: block;
+  }
+  .account-camera {
+    position: absolute;
+    inset-block-end: 0.125rem;
+    inset-inline-end: 0.125rem;
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .account-camera .site-icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+  .account-who > p {
     display: grid;
     min-inline-size: 0;
-    font-size: var(--fs-ui-sm);
+    margin-block: 0.375rem 1.25rem;
+    font-size: 1.1875rem;
     color: var(--muted);
   }
   .account-who strong {
     overflow-wrap: anywhere;
-    font-size: 1.0625rem;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
     font-weight: 600;
+    line-height: 1.25;
     color: var(--ink);
   }
-  .account-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .account-edit {
+    min-inline-size: 10.75rem;
+    min-block-size: 2.875rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+  }
+
+  /* The sections: one row each, all of it pressable. */
+  .account-nav {
+    margin-block-start: 2.25rem;
+    border-block-start: 1px solid var(--rule);
   }
   .account-nav a,
   .account-sign-out {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    min-block-size: var(--target);
-    padding-inline: 0.875rem;
-    border-radius: 4px;
+    padding-inline: 0.5rem;
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    text-align: start;
     text-decoration: none;
+    cursor: pointer;
   }
   .account-nav a {
-    border: 1px solid var(--rule);
+    gap: 1.3125rem;
+    min-block-size: 3.375rem;
+    padding-block: 0.625rem;
+    border-block-end: 1px solid var(--rule);
+    font-size: 1.3125rem;
+    line-height: 1.35;
+  }
+  .account-nav a > span {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   .account-nav .site-icon,
   .account-sign-out .site-icon {
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
-    color: var(--muted);
+    flex: none;
+    inline-size: 1.8125rem;
+    block-size: 1.8125rem;
   }
-  .account-nav a[aria-current="page"] {
-    border-color: var(--ink);
+  .account .account-chevron {
+    flex: none;
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+    margin-inline-end: -0.375rem;
+  }
+  .account-nav a:active,
+  .account-sign-out:active {
     background: var(--surface);
-    font-weight: 600;
+  }
+  .account-leave {
+    margin-block-start: 1.75rem;
   }
   .account-sign-out {
-    color: var(--muted);
-    cursor: pointer;
+    gap: 0.75rem;
+    min-block-size: 3rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--signature-text);
   }
-  .account-main {
-    display: grid;
-    align-content: start;
-    gap: 1.25rem;
-    min-inline-size: 0;
+
+  /* The way back from a section. */
+  .account-back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.75rem;
+    min-block-size: var(--target);
+    margin-block-start: -0.6875rem;
+    padding-inline-end: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    text-decoration: none;
   }
-  .account-main > section {
-    display: grid;
-    gap: 1.25rem;
-    max-inline-size: 34rem;
+  .account-back .site-icon {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
   }
-  .account-main h2 {
+  .account-back + * {
+    margin-block-start: -0.375rem;
+  }
+
+  /* The name and picture. */
+  .account .avatar[data-size] {
+    --avatar: clamp(8.25rem, 42vw, 10.25rem);
+    inline-size: var(--avatar);
+    block-size: var(--avatar);
+    border-color: var(--rule);
     font-family: var(--font-display);
-    font-size: var(--fs-display-2);
-    line-height: 1.3;
+    font-size: 4rem;
   }
-  .account-main h3 {
-    margin-block-start: 1rem;
-    font-size: 1.0625rem;
+  .profile-editor {
+    justify-items: stretch;
+    gap: 1.75rem;
+    margin-block-start: 0.5rem;
+  }
+  .profile-picture {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .profile-picture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    margin-block-start: 0.375rem;
+  }
+  .profile-picture-actions > * + * {
+    position: relative;
+    margin-inline-start: 2.0625rem;
+  }
+  .profile-picture-actions > * + *::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.75rem;
+    inset-inline-start: -1.0625rem;
+    border-inline-start: 1px solid var(--muted);
+  }
+  .profile-picture .field-hint {
+    margin-block-start: 0.125rem;
+    font-size: 1rem;
+  }
+  .profile-editor .field label {
+    margin-block-end: 0.5rem;
+    font-size: 1.125rem;
     font-weight: 600;
   }
-  .account-main h2 + h3 {
-    margin-block-start: 0;
+  .profile-editor .field-box input {
+    padding-inline: 1.25rem;
+    font-size: 1.25rem;
   }
-  .avatar-form {
+  .profile-editor .field .field-hint {
+    margin-block-start: 0.5rem;
+    font-size: 1rem;
+  }
+  .form-actions {
     display: grid;
-    gap: 1rem;
+    gap: 0.5rem;
+  }
+  .form-actions .button,
+  .account-main .account-form > .button {
+    margin-block-start: 0.75rem;
+    inline-size: 100%;
+    min-block-size: 3rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+  }
+
+  /* A page in parts: each under a thin line, a heading and a few words. */
+  .account-lead {
+    margin-block-start: -0.75rem;
+    font-family: var(--font-sans);
+    color: var(--muted);
+  }
+  .account-part {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .account-part + .account-part {
+    margin-block-start: 0.5rem;
+  }
+  .account-part h2 {
+    font-family: var(--font-sans);
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .account-part h2[data-danger] {
+    color: var(--danger);
+  }
+  .account-part > p {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .account-part > .field-hint {
+    font-size: 0.9375rem;
+  }
+  .account-value {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .account-part > .button,
+  .disclosure > summary {
+    margin-block-start: 0.25rem;
+  }
+  .disclosure {
+    inline-size: 100%;
+  }
+  .disclosure > summary {
+    list-style: none;
+  }
+  .disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .disclosure[open] > form {
+    margin-block-start: 1.5rem;
+  }
+  .delete-account[open] > form {
+    padding: 1.25rem;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
   }
   .account-facts dt {
     font-size: 0.9375rem;
@@ -341,39 +554,155 @@
   .account-facts dd {
     overflow-wrap: anywhere;
   }
-  .account-works a {
-    display: flex;
+
+  /* Protected works: one entry each, the cover whole, the row leading to the work. */
+  .account-works {
+    border-block-start: 1px solid var(--rule);
+  }
+  .account-works > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.875rem;
-    min-block-size: 3.25rem;
-    padding-block: 0.625rem;
+    gap: 1.125rem;
+    padding: 1.125rem 0.5rem;
     border-block-end: 1px solid var(--rule);
-    text-decoration: none;
   }
-  .account-works span {
-    flex: 1;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-    font-family: var(--font-display);
-    font-size: 1.125rem;
+  .account-works > li:active {
+    background: var(--surface);
   }
-  .account-works .site-icon {
-    flex: none;
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
+  .account-work-cover {
+    display: grid;
+    place-items: center;
+    align-self: start;
+  }
+  .account-work-cover img {
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: 100%;
+    max-block-size: 7rem;
+  }
+  .account-work-cover:not([data-art]) {
+    inline-size: 4.5rem;
+    block-size: 6rem;
+    background: var(--surface);
     color: var(--muted);
   }
-  .delete-account > summary {
-    list-style: none;
+  .account-work-cover .site-icon {
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
   }
-  .delete-account > summary::-webkit-details-marker {
+  .account-work-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.35;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .account-work-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .account-work-title:focus-visible {
+    outline: none;
+  }
+  .account-work-title:focus-visible::after {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .account-work-go {
+    margin-block-start: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    color: var(--signature-text);
+  }
+  .account-work-open {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+  .account-work-go:has(.work-resume) .account-work-open {
     display: none;
   }
-  .delete-account[open] > form {
-    margin-block-start: 1.25rem;
-    padding: 1.25rem;
-    border: 1px solid var(--danger);
-    border-radius: 6px;
+  /* "Continue reading" keeps its own link, above the row's. */
+  .account-work-go .work-resume .button {
+    position: relative;
+    display: inline;
+    inline-size: auto;
+    block-size: auto;
+    min-block-size: 0;
+    padding: 0.75rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .account-work-go .work-resume {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  @media (max-width: 63.99rem) {
+    /* The first page: its heading is for screen readers, the name says the same to the eye. */
+    .account[data-hub] .account-title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .account[data-hub] .account-main > section,
+    .account[data-hub] .account-main:not(:has(> .access-notice)),
+    .account-nav li[data-section="profileTitle"],
+    .account:not([data-hub]) > :is(.account-title, .account-side) {
+      display: none;
+    }
+    /* Preferences: each question a group of rows, the chosen answer marked at the end. */
+    .account .choice {
+      inline-size: 100%;
+    }
+    .account .choice legend {
+      margin-block-end: 0.75rem;
+      font-size: 1.1875rem;
+      font-weight: 600;
+    }
+    .account .choice > div {
+      display: grid;
+      gap: 0;
+      border-block-start: 1px solid var(--rule);
+    }
+    .account .choice label {
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: space-between;
+      gap: 1rem;
+      min-block-size: 3.375rem;
+      padding: 0.5rem;
+      border-block-end: 1px solid var(--rule);
+      font-size: 1.125rem;
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .account .choice label + label {
+      margin: 0;
+    }
+    .account .choice label:has(:checked) {
+      font-weight: 600;
+    }
+    .account .choice label:active {
+      background: var(--surface);
+    }
+
+    /* What has just happened comes before who is signed in. */
+    .account[data-hub] .account-main {
+      order: -1;
+    }
   }
 
   /* ── A reader's picture or letter ────────────────────────────────────────────────────── */
@@ -415,15 +744,16 @@
 
   @media (hover: hover) and (pointer: fine) {
     .account-nav a:hover,
-    .account-sign-out:hover {
+    .account-sign-out:hover,
+    .account-works > li:hover,
+    .account .choice label:hover {
       background: var(--surface);
     }
-    .account-sign-out:hover {
-      color: var(--ink);
+    .account-camera:hover {
+      color: var(--signature-text);
     }
-    .account-works a:hover span {
+    :is(.plain-button, .account-back):hover {
       text-decoration: underline;
-      text-decoration-color: var(--signature);
       text-decoration-thickness: 1px;
       text-underline-offset: 0.25em;
     }
@@ -452,10 +782,76 @@
     }
     .account-title {
       grid-column: 1 / -1;
+      font-size: var(--fs-display-1);
+    }
+    .account-heading {
+      font-size: var(--fs-display-2);
+      font-weight: 400;
+      line-height: 1.3;
+    }
+    .account-side,
+    .account-main {
+      max-inline-size: none;
+      margin-inline: 0;
+    }
+    .account-side {
+      gap: 1rem;
+    }
+    .account-main {
+      padding-block-start: 0.25rem;
+    }
+    .account-main > section {
+      max-inline-size: 34rem;
+    }
+    .account-back + * {
+      margin-block-start: 0;
+    }
+    .account-back,
+    .account-camera,
+    .account-edit,
+    .account-chevron {
+      display: none;
+    }
+    .account-who {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      padding: 0;
+      text-align: start;
+    }
+    .account-who > p {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--fs-ui-sm);
+    }
+    .account-who strong {
+      font-family: var(--font-sans);
+      font-size: 1.0625rem;
+      line-height: inherit;
+    }
+    .account .avatar[data-size="medium"] {
+      --avatar: 3.25rem;
+      font-family: var(--font-sans);
+      font-size: 1.25rem;
+    }
+    .account .avatar[data-size="large"] {
+      --avatar: 6rem;
+      font-size: 2.25rem;
+    }
+    .account-nav {
+      margin: 0;
+      border: 0;
     }
     .account-nav ul {
       display: grid;
       gap: 0.125rem;
+    }
+    .account-nav a,
+    .account-sign-out {
+      gap: 0.6rem;
+      min-block-size: var(--target);
+      padding: 0 0.875rem;
+      font-size: 0.9375rem;
     }
     .account-nav a {
       border: 0;
@@ -464,12 +860,74 @@
     }
     .account-nav a[aria-current="page"] {
       border-inline-start-color: var(--signature);
+      background: var(--surface);
+      font-weight: 600;
+    }
+    .account-nav .site-icon,
+    .account-sign-out .site-icon {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      color: var(--muted);
+    }
+    .account-leave {
+      margin: 0;
     }
     .account-sign-out {
       padding-inline-start: calc(0.875rem + 3px);
+      border-radius: 4px;
+      font-weight: 400;
+      color: var(--muted);
     }
-    .account-main {
-      padding-block-start: 0.25rem;
+    /* The profile beside the sections: the picture and its actions on one line. */
+    .profile-editor {
+      gap: 1.25rem;
+      margin-block-start: 0;
+    }
+    .profile-picture {
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      column-gap: 1.25rem;
+      text-align: start;
+    }
+    .profile-picture > :first-child {
+      grid-row: span 2;
+    }
+    .profile-picture-actions {
+      align-self: end;
+      margin: 0 0 0 -0.5rem;
+    }
+    .profile-editor .field label,
+    .plain-button {
+      font-size: 0.9375rem;
+    }
+    .plain-button {
+      font-weight: 400;
+    }
+    .profile-picture .field-hint {
+      font-size: var(--fs-ui-sm);
+    }
+    .profile-editor .field-box input {
+      padding-inline: 0.875rem;
+      font-size: 1.0625rem;
+    }
+    .profile-editor .field .field-hint {
+      font-size: var(--fs-ui-sm);
+    }
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .form-actions .button,
+    .account-main .account-form > .button {
+      margin: 0;
+      inline-size: auto;
+      min-block-size: var(--target);
+      font-size: 0.9375rem;
+      font-weight: 400;
+    }
+    .account-lead {
+      margin-block-start: -0.5rem;
     }
   }
 }

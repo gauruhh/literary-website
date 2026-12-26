@@ -133,16 +133,16 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, integrated as edd1aaf through PR #19; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Accepted by the owner 2026-12-25** (81ed6e6, report eb62995; draft PR #20, not merged; required checks pass except Firefox findings 7 and 12) (`2026-12-25-phase-7-p7-6-a-report.md`) | — |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | **Accepted for development progression 2026-12-26** with finding 13 open (ff425df, draft PR #21, not merged); look of the protected screens not separately approved (`2026-12-25-phase-7-p7-6-b-report.md`) | — |
-| P7-6 C | Reader-facing system screens: 404, general errors, loading, confirmation dialogs, offline and reconnection messages, visual review of the protected-work screens (owner, 2026-12-26) | **Authorised, in progress** | — |
-| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them**; investigates OI-S8 and OI-S9 (owner, 2026-12-25) | Planned | OD-09 |
-| P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | Planned | OD-10 |
-| Reader checkpoint | Integrated reader-facing review before Author Studio | Planned | P7-5 E to P7-7 B |
-| P7-7 C | Author dashboard | Planned | OD-11 (layouts approved first) |
-| P7-7 D | Works management and new-work creation | Planned | OD-11 |
-| P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | Planned | OD-11 |
-| P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | Planned | OD-11 |
-| P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) and the home tile proportions (HOME-10) | Planned | all P7 |
-| P7-8 B | Artistic acceptance (DESIGN.md "Approved") | Planned | P7-8 A |
+| P7-6 C | Reader-facing system screens: 404, general errors, loading, confirmation dialogs, offline and reconnection messages, visual review of the protected-work screens (owner, 2026-12-26) | **Built 2026-12-26** (draft PR #22), for the owner's review | — |
+| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them**; investigates OI-S8 and OI-S9 (owner, 2026-12-25) | **Built 2026-12-26** (draft PR #22), for the owner's review | OD-09 |
+| P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | **Built 2026-12-26** (draft PR #22), for the owner's review | OD-10 |
+| Reader checkpoint | Integrated reader-facing review before Author Studio | **Done 2026-12-26** within P7-8 A | P7-5 E to P7-7 B |
+| P7-7 C | Author dashboard | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 (layouts approved first) |
+| P7-7 D | Works management and new-work creation | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
+| P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
+| P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
+| P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) and the home tile proportions (HOME-10) | **Built 2026-12-26** (draft PR #23); results in the final report, for the owner's review | all P7 |
+| P7-8 B | Artistic acceptance (DESIGN.md "Approved") | **Prepared; waits for the owner** | P7-8 A |
 | Phase 8 A | Final branding and owner content (may be supplied earlier) | Waiting for owner | section 8.2 |
 | Phase 8 B | Migrations 17 and 18 (when approved), hosted verification | Planned | owner approvals, Backups |
 | Phase 8 C | Security, privacy, recovery | Planned | — |
@@ -220,7 +220,7 @@ are resolved.
 | HOME-07 | Favourites hosted activation | ACTIVATION PENDING | Migration 17 unapplied | MIG-17 (section 7) | 8 B | P2 | Yes |
 | HOME-08 | Returning header | Cross-reference | — | Tracked once as HDR-01 | P7-5 E | — | — |
 | HOME-09 | Interaction polish | Cross-reference | — | Tracked once as POL-01 to POL-08 | P7-5 E | — | — |
-| HOME-10 | Final responsive acceptance, and the cover tile proportions: 16:10 kept for now, 4:3 compared with fabricated artwork (audit section 6; owner, 2026-12-26) | VERIFICATION ONLY | Design review captures; local tile comparison | P7-8 A: the owner chooses the tile | P7-8 | P3 | Yes |
+| HOME-10 | Final responsive acceptance, and the cover tile proportions: 16:10 kept for now, 4:3 compared with fabricated artwork (audit section 6; owner, 2026-12-26) | DECIDED AND BUILT 2026-12-26 (Claude's judgement, as the owner asked), for the owner's review | 4:3 tiles, every cover whole: upright covers are larger than in 16:10, wide ones lose little | P7-8 A: the owner chooses the tile | P7-8 | P3 | Yes |
 
 ### 3.2 Catalogues and Recently published
 
@@ -353,9 +353,9 @@ are resolved.
 |---|---|---|---|---|---|---|---|
 | END-00 | Ending order: content/chapter list, closing mark, reactions, comment field, comments, Read next, up to two same-form works, Explore and Search; D5 placement (standalone: own ending; complete: final chapter; ongoing/not set: parent page; intermediate: navigation only); no duplicates; no unread tracking | ACCEPTED | Ending/comments (17e3525), D5 code | Preserve | — | — | — |
 | COMMENT-00 | Five reactions with counts and selected state; guest prompt; newest three threads, replies oldest first under their parent, "Show all comments (N)" label unchanged, immediate post/edit, reporting, moderation, per-work toggle, post-moderation; newest-300 boundary with its note ("Only the newest N comments are shown here.") | ACCEPTED | Phase 5, ending/comments report | Preserve | — | — | — |
-| COMMENT-01/02/03 | Avatar beside comments and replies; initial fallback | MISSING | Header avatar only (`SiteNav.tsx`) | Derived avatar (existing sanitised image) or initial; no avatar on reactions; no public profile | P7-7 B | P2 | — |
-| COMMENT-04/05 | Avatar change and removal update every surface | VERIFICATION ONLY | Header and account update | Header, account, comments, replies (never the phone menu: NAV-01) | P7-7 B | P2 | — |
-| COMMENT-06 | Private-safe avatar delivery | INVESTIGATION | Avatars live in a **public** bucket with `no-cache` (account page comment) | Confirm this is acceptable for comment avatars (no email or private data in the path; deletion removes the file) | P7-7 B | P2 | — |
+| COMMENT-01/02/03 | Avatar beside comments and replies; initial fallback | BUILT 2026-12-26, for the owner's review | Picture or first letter beside comments and replies; none on reactions; no public profile | Derived avatar (existing sanitised image) or initial; no avatar on reactions; no public profile | P7-7 B | P2 | — |
+| COMMENT-04/05 | Avatar change and removal update every surface | BUILT 2026-12-26, for the owner's review | Header, account, comments and replies change together | Header, account, comments, replies (never the phone menu: NAV-01) | P7-7 B | P2 | — |
+| COMMENT-06 | Private-safe avatar delivery | BUILT 2026-12-26, for the owner's review | Served as `/api/avatar/<comment>`: the stored file's name (it contains the account number) no longer appears in any page | Confirm this is acceptable for comment avatars (no email or private data in the path; deletion removes the file) | P7-7 B | P2 | — |
 | COMMENT-07 | Two new comment strings in the Nepali review | OWNER CONTENT | Rows in `ne-ui-review.md` | Owner's wording review | 8 A | P3 | Yes |
 
 ### 3.12 Protected reading (FR-29) and the return path
@@ -373,11 +373,11 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | AUTH-00 | Email + password registration with verification, sign-in, sign-out, reset, generic anti-enumeration answers, honeypot, rate limits, password rule (12+, mixed case, digit) | ACCEPTED | Phase 5 C1/C2 | Preserve | — | — | — |
-| AUTH-02 | Presentation: literary introduction (desktop), compact phone layout, show/hide password, "Continue as guest", clear validation | PARTIAL | Plain forms; **no show/hide password; no "Continue as guest"** | Per reference | P7-7 A | P2 | — |
+| AUTH-02 | Presentation: literary introduction (desktop), compact phone layout, show/hide password, "Continue as guest", clear validation | BUILT 2026-12-26, for the owner's review | Introduction on wide screens, one compact column on phones, show/hide password, Continue as guest, clear answers | Per reference | P7-7 A | P2 | — |
 | **AUTH-03** | **D7 wrong-email correction** (approved) | **BUILT 2026-12-25** (CI passed; accepted for development progression 2026-12-26) | `SignUpSent` in `forms.tsx`: the same answer for every address, the entered email (in the browser only), "Use a different email" | Generic safe confirmation; the entered email shown; spam/junk hint; "Use a different email" returns to the form without a refresh, password cleared; rate limits and anti-enumeration unchanged; nothing in URL or storage; no auto-deletion of unverified accounts | P7-6 B, first item with AUTH-01 (approved 2026-12-18); P7-7 A verifies | **P1** | — |
-| AUTH-04 | Safe resend with cooldown | INVESTIGATION | Not present | Assess Supabase `resend` with existing limits; propose before building | P7-7 A | P3 | Yes (scope) |
-| AUTH-05 | Keep the email after a failed sign-in | OWNER DECISION | Both fields cleared (React form reset) | OD-09; recommended: keep email, clear password | P7-7 A | P2 | Yes |
-| AUTH-06 | Password recovery journey: request, confirmation, email, new password with confirmation and show/hide, invalid and expired links, success, phone email-link, cross-device HTTPS | PARTIAL | Routes exist (`forgot-password`, `new-password`, `link=invalid`) | Presentation, show/hide, hosted HTTPS and cross-device check | P7-7 A / 8 B | P2 | — |
+| AUTH-04 | Safe resend with cooldown | BUILT 2026-12-26, for the owner's review | Offered after every refused sign-in, so it never says whether an address is known; existing limits apply | Assess Supabase `resend` with existing limits; propose before building | P7-7 A | P3 | Yes (scope) |
+| AUTH-05 | Keep the email after a failed sign-in | BUILT 2026-12-26, for the owner's review | The email stays, the password is cleared | OD-09; recommended: keep email, clear password | P7-7 A | P2 | Yes |
+| AUTH-06 | Password recovery journey: request, confirmation, email, new password with confirmation and show/hide, invalid and expired links, success, phone email-link, cross-device HTTPS | BUILT 2026-12-26, for the owner's review; hosted HTTPS and another device remain (8 B) | Presentation of every step, show/hide on the new password | Presentation, show/hide, hosted HTTPS and cross-device check | P7-7 A / 8 B | P2 | — |
 | AUTH-07 | Phone email-verification redirect failed locally (owner observation) | INVESTIGATION | Laptop link worked | Expected on local HTTP (site URL); verify on hosted HTTPS | 8 B | P2 | — |
 
 ### 3.14 Reader account (FR-13, FR-18, NFR-08)
@@ -385,11 +385,12 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | ACCT-00 | Profile, avatar upload, preferences (language, theme), protected works, password change, export (JSON), deletion with recent password, acknowledgement, admin refusal, cascade and session end | ACCEPTED | Phase 5 C2, C5 | Preserve | — | — | — |
-| ACCT-01 | Desktop sidebar and phone section selector; sections Profile, Preferences, Protected works, Security, Privacy | DESIGN ONLY | One column of sections | Per reference; no new controls | P7-7 B | P2 | — |
-| ACCT-02 | Protected works: valid grants only vs today's "(ended)" entries | OWNER DECISION | Ended grants listed with "(Access ended)", without the reason since P7-6 B | OD-10 | P7-7 B | P3 | Yes |
-| ACCT-03 | Deliberately expanded deletion section | DESIGN ONLY | Deletion form always visible | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
-| ACCT-04 | Avatar consistency (header, account, comments, replies; not the phone menu: NAV-01) | PARTIAL | Header and account | With COMMENT-01 to 05 | P7-7 B | P2 | — |
+| ACCT-01 | Desktop sidebar and phone section selector; sections Profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26, for the owner's review; phones and tablets rebuilt the same day after the owner's approved picture | Wide screens: a column beside the section. Phones and tablets: the account page leads to one page for each section, each with its way back; the name and picture have their own edit page and change only when saved | Per reference; no new controls | P7-7 B | P2 | — |
+| ACCT-02 | Protected works: valid grants only vs today's "(ended)" entries | BUILT 2026-12-26, for the owner's review | Only what the reader can open now | OD-10 | P7-7 B | P3 | Yes |
+| ACCT-03 | Deliberately expanded deletion section | BUILT 2026-12-26, for the owner's review | Behind a deliberate click; every safeguard unchanged | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
+| ACCT-04 | Avatar consistency (header, account, comments, replies; not the phone menu: NAV-01) | BUILT 2026-12-26, for the owner's review | With COMMENT-01 to 05 | With COMMENT-01 to 05 | P7-7 B | P2 | — |
 | ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | RESOLVED, ACCEPTED (E3, 2026-12-25): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
+| ACCT-07 | Phone account after the owner's picture (2026-12-26): account page, Edit profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26. Visual direction approved by the owner 2026-12-27 (picture about 164 px, spacing, rows, edit page) with small wording and colour changes, made the same day; **Protected works waits for the owner's visual review**; final artistic acceptance (P7-8 B) pending | `e2e-auth/account-pages.spec.ts`; completion report, section 3a | The approved picture; no wrapped buttons, nothing repeated | P7-7 B | P1 | — |
 | ACCT-06 | No public profiles, followers, messaging | Rule (OUTSIDE V1) | — | — | — | — | — |
 
 ### 3.15 About, Contact, Privacy, Terms, footer (D8)
@@ -421,16 +422,16 @@ content are preserved.
 | ID | Item | Status | Phase | Notes |
 |---|---|---|---|---|
 | STUDIO-00 | Dashboard, works, editor (literary blocks, figures, image-only), chapters, parts, collections, series, media, PDF, manga import (image, PDF, HTML), page order, protected-work management, comment moderation and reports, analytics, Trash with explicit permanent deletion, admin sign-in, MFA, audit | ACCEPTED (function) | — | Preserve |
-| STUDIO-01 | Dashboard: responsive sidebar, phone navigation, welcome, quick create, real published/draft/collection counts, recent drafts and publications, favourites panel, analytics summary when active, audit activity, expandable security; remove stale milestone text | DESIGN ONLY | P7-7 C | Favourites panel exists |
-| STUDIO-02 | Works: title search, status/form/language filters, sorting, desktop table, phone cards; edit, preview, export, history, access, publish, unpublish, Trash safeguards | PARTIAL (filters to confirm) | P7-7 D | |
-| STUDIO-03 | New work: four form choices, language, title, editable suggested address, uniqueness, correct Devanagari handling, private draft | PARTIAL | P7-7 D | "Both" language not adopted (superseded) |
-| STUDIO-04 | Editor layout: writing first; Writing/Details/Access/Translations/History; word count; save state; preview; publish | DESIGN ONLY | P7-7 E | |
-| STUDIO-05 | Focus mode: spacious canvas, minimal toolbar, save state, word count, exit and Escape, cursor/selection/undo kept, no remount, unsaved content kept | MISSING | P7-7 E | |
-| STUDIO-06 | Remaining admin pages redesigned: collections and ordering, media, manga import/edit/preview/page order, PDF, protected works, moderation, reports, analytics, Trash, login, MFA, security, audit | DESIGN ONLY | P7-7 F | |
-| STUDIO-07 | Admin overflow at 320 and 390 px | VERIFICATION ONLY | P7-7 C–F | Phase 5 finding 4 fixed the nav; re-check all pages |
+| STUDIO-01 | Dashboard: responsive sidebar, phone navigation, welcome, quick create, real published/draft/collection counts, recent drafts and publications, favourites panel, analytics summary when active, audit activity, expandable security; remove stale milestone text | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 C | Favourites panel exists |
+| STUDIO-02 | Works: title search, status/form/language filters, sorting, desktop table, phone cards; edit, preview, export, history, access, publish, unpublish, Trash safeguards | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 D | |
+| STUDIO-03 | New work: four form choices, language, title, editable suggested address, uniqueness, correct Devanagari handling, private draft | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 D | "Both" language not adopted (superseded) |
+| STUDIO-04 | Editor layout: writing first; Writing/Details/Access/Translations/History; word count; save state; preview; publish | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 E | |
+| STUDIO-05 | Focus mode: spacious canvas, minimal toolbar, save state, word count, exit and Escape, cursor/selection/undo kept, no remount, unsaved content kept | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 E | |
+| STUDIO-06 | Remaining admin pages redesigned: collections and ordering, media, manga import/edit/preview/page order, PDF, protected works, moderation, reports, analytics, Trash, login, MFA, security, audit | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 F | |
+| STUDIO-07 | Admin overflow at 320 and 390 px | CHECKED 2026-12-26: no Studio page is wider than the window from 320 to 1920 px | P7-7 C–F | Phase 5 finding 4 fixed the nav; re-check all pages |
 | STUDIO-08 | Editor completion control (D5) | ACTIVATION PENDING | 8 B | Shows "available once migration 18 is applied" |
-| STUDIO-12 | Toolbar/status-bar band at the end of a chaptered work's editor | OPEN DEFECT (carried) | P7-7 E | Plan 9b (P7-4); check top and bottom of long editors |
-| STUDIO-13 | Covers, **proposed improvements for the owner's review (2026-12-25; not authorised, nothing begun):** (a) cover upload inside the work editor; (b) preview before uploading; (c) the current cover shown; (d) replace and remove controls; (e) media library with thumbnails; (f) reuse of eligible existing images; (g) safe deletion of unused images with dependency checks; (h) recommended dimensions beside the uploader | PROPOSED | P7-7 D/E (a–d, h), P7-7 F (e–g) | Today: Media page only, file names without pictures, no deletion; a shared image has no cover button (corrected earlier, COVER-03). Collection, series and chapter covers stay deferred (BL-12, MANGA-LANDING-05/06) |
+| STUDIO-12 | Toolbar/status-bar band at the end of a chaptered work's editor | CORRECTED 2026-12-26: the status line follows the text and never covers the toolbar | P7-7 E | Plan 9b (P7-4); check top and bottom of long editors |
+| STUDIO-13 | Covers, **proposed improvements for the owner's review (2026-12-25; authorised with P7-7 on 2026-12-26):** (a) cover upload inside the work editor; (b) preview before uploading; (c) the current cover shown; (d) replace and remove controls; (e) media library with thumbnails; (f) reuse of eligible existing images; (g) safe deletion of unused images with dependency checks; (h) recommended dimensions beside the uploader | BUILT 2026-12-26 (a to h; authorised with P7-7), for the owner's review | P7-7 D/E (a–d, h), P7-7 F (e–g) | Today: Media page only, file names without pictures, no deletion; a shared image has no cover button (corrected earlier, COVER-03). Collection, series and chapter covers stay deferred (BL-12, MANGA-LANDING-05/06) |
 
 **Author Studio page inventory (for P7-7 and P7-8):** login · MFA · dashboard · works list ·
 new work · work editor (writing, details, access, translations, history, preview) · chapter editor
@@ -529,12 +530,12 @@ A feature is never reported as hosted and working only because its migration and
 |---|---|---|---|
 | OD-06 | Link hover: thin scarlet underline or colour only | **Decided 2026-12-18: A** | Text colour kept, 150 ms, instant with reduced motion |
 | OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | **Decided 2026-12-18: S2** | Browse by form kept in the no-results state; placeholders approved provisionally |
-| OD-09 | Keep the email after a failed sign-in | P7-7 A | Keep email, clear password (owner's preferred option) |
-| OD-10 | Account protected works: valid grants only, or keep ended ones marked | P7-7 B | Valid only (original design) unless the owner finds the history useful |
+| OD-09 | Keep the email after a failed sign-in | **Built 2026-12-26** | Email kept, password cleared (owner's preferred option) |
+| OD-10 | Account protected works: valid grants only, or keep ended ones marked | **Built 2026-12-26** | Valid only; ended access is not listed |
 | OD-08 | Manga completion on tall final pages (MANGA-03) | **Decided 2026-12-25** | Finished when the bottom of the last page has genuinely been on screen; separate from the author's completion status |
 | OD-07 | Default manga layout on desktop and phones | **Decided 2026-12-25** | One page on computers and tablets; scroll on phones for image and HTML manga; PDFs one page; saved choices win |
 | OD-14 | Long reading-page dates ("17 December 2026") | Optional | Short dates are accepted; change only if wanted |
-| OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | Before P7-7 C | Proposals shown before implementation |
+| OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | **Delegated to Claude 2026-12-26** | Built; for the owner's review with P7-8 B |
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
 | OD-16–20 | Domain; hosting; transactional email provider; Turnstile; monitoring | Phase 8 E | Costs approved separately |
 | OD-21 | Launch and its costs | Phase 8 G | — |
@@ -544,7 +545,7 @@ A feature is never reported as hosted and working only because its migration and
 
 Website name · original smiley/logo · signature · favicon (from the logo) · homepage
 introduction · favourites heading · the three favourite works · About (author and site) ·
-contact information · privacy text · terms · copyright wording · final Nepali wording (337
+contact information · privacy text · terms · copyright wording · final Nepali wording (386
 strings in `docs/i18n/ne-ui-review.md`, including completion, reader, About and the two comment
 strings) · remaining English wording · owner-approved representative real works for the final
 content check.
@@ -574,10 +575,10 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | Finding 7 | Firefox (Playwright) page crash at C2 and other points; never skipped or reported as passed | OPEN; reproduced on demand 2026-12-26 (scan, then a step without a reload); workaround as for finding 13, not a fix | 8 D (released-Firefox manual check) |
 | Finding 11 | Firefox crash during the admin sign-in scan (2/40) | OPEN | 8 D |
 | Finding 12 | Firefox crash during the accessibility scan of a work page showing Continue reading (every time under Playwright's test runner, also on 22a2a33; never from a plain script, 48 of 48). Separate from finding 7 until a relationship is established (owner, 2026-12-25) | OPEN | 8 D |
-| VIS-01 | Long Continue reading button labels (owner's review of P7-5 F, 2026-12-25) | OPEN, minor; not now | P7-8 A |
-| VIS-02 | Phone footer link distribution (same review) | OPEN, minor; not now | P7-8 A |
-| VIS-03 | Excessive vertical spacing where applicable (same review) | OPEN, minor; not now | P7-8 A |
-| VIS-04 | Desktop chapter sidebar readability at 100% zoom (same review) | OPEN, minor; not now | P7-8 A |
+| VIS-01 | Long Continue reading button labels (owner's review of P7-5 F, 2026-12-25) | CORRECTED 2026-12-26: the label takes two lines; Start and Continue are equally high; for the owner's review | P7-8 A |
+| VIS-02 | Phone footer link distribution (same review) | CORRECTED 2026-12-26: three and two links, never one alone, in every browser; for the owner's review | P7-8 A |
+| VIS-03 | Excessive vertical spacing where applicable (same review) | CORRECTED 2026-12-26: one line per opening, smaller gaps; for the owner's review | P7-8 A |
+| VIS-04 | Desktop chapter sidebar readability at 100% zoom (same review) | CORRECTED 2026-12-26: larger titles and numbers, a wider column from 1440 px; for the owner's review | P7-8 A |
 | OI-28 | Autosave crashed-tab test intermittent; owner-approved context-level blocking in place (6319ab0); passed since; not closed by passes | OPEN (watch) | 8 D |
 | OI-S1 | Manga sandbox intermittent failure (seen once, P7-0 run 1) | OPEN | 8 D |
 | OI-S2 | Manga `ECONNRESET` on a media request (a pooled connection of the test, closed by the server while idle) | CLOSED 2026-12-25 (owner): test-only correction, own connection for each check; passed in all six runs since | P7-6 A |
@@ -599,12 +600,20 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-10/19/20 | Dependabot #6 held, #9 and Next 16.5 deferred, TypeScript 7 blocked | OWNER DECISION when relevant | 8 C |
 | OI-23/24 | Advisor warnings accepted (leaked-password check needs Pro; unused indexes) | Accepted | 8 C re-check |
 | ACCT-05 | Phone theme persistence | RESOLVED, ACCEPTED (E3, 2026-12-25): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | P7-5 E |
-| STUDIO-12 | Editor toolbar band near the end of chaptered works | OPEN | P7-7 E |
+| STUDIO-12 | Editor toolbar band near the end of chaptered works | CORRECTED 2026-12-26 (P7-7 E) | P7-7 E |
 | AUTH-01, AUTH-03 | Registration return path; D7 wrong-email correction | Built 2026-12-25; CI passed in Chromium and WebKit, new journeys pass in Firefox; accepted for development progression 2026-12-26 | P7-6 B |
-| OI-S8 | The account pages (sign-in, registration, key form) show nothing without JavaScript: their content is streamed and a script puts it in place. Older than P7-6 B, found there; reading public works is not affected | OPEN | P7-7 A (investigation, owner 2026-12-25) |
-| OI-S9 | The header's language switch drops the return address on the sign-in and registration pages (as before P7-6 B). A way without added script is described in the P7-6 B report, section 11; not built | OPEN | P7-7 A (investigation with OI-S8, owner 2026-12-25): no added public-page script; `Referer` optional and untrusted; strict destination checks; safe fallback |
+| OI-S8 | The account pages (sign-in, registration, key form) show nothing without JavaScript: their content is streamed and a script puts it in place. Older than P7-6 B, found there; reading public works is not affected | CORRECTED 2026-12-26 (P7-7 A): the forms arrive in the page itself and work without JavaScript; a refused form's sentence is still not shown without it (Next.js) | P7-7 A (investigation, owner 2026-12-25) |
+| OI-S9 | The header's language switch drops the return address on the sign-in and registration pages (as before P7-6 B). A way without added script is described in the P7-6 B report, section 11; not built | CORRECTED 2026-12-26 (P7-7 A): the switch keeps the work or chapter; no script added to public pages | P7-7 A (investigation with OI-S8, owner 2026-12-25): no added public-page script; `Referer` optional and untrusted; strict destination checks; safe fallback |
 | OI-S10 | `manga-layouts.spec.ts:588` in Firefox: a late security-policy message from the previous page is counted against the manga page (Admin auth 51794729454). Test timing; no site fault found | Test-only correction approved and made 2026-12-26 (586bc32): the reader signs in on a separate page, every assertion kept. Rehearsed locally in Firefox: old version failed 20 of 20, corrected one passed 20 of 20; a real refusal still fails the test in all three browsers. CI pending with the next approved push | Next push |
 | Finding 13 | Firefox crashes when a work is unlocked right after an accessibility scan on the same page (Admin auth 51775910304; reproduced locally; not seen without the scan) | OPEN; workaround in the journeys (fresh load around the scan, Firefox only), original steps kept as failing diagnostics (cover report, section 4) | 8 D (normal-Firefox manual check, with unlocking and accessibility interactions) |
+| OI-S11 | Coming back with the browser's Back opened the editor with an old draft and a false conflict; a refresh while saves failed locked it (P7-8 A review) | CORRECTED 2026-12-26 (08dbda1), tested in three browsers; OI-43 report, section 10 | P7-8 A |
+| OI-S12 | A wrong address under the account or the Studio was a blank page | CORRECTED 2026-12-26 (c9abf03); it answers with status 200 (private, `noindex`) | P7-8 A |
+| OI-S13 | The database does not refuse to delete a picture that stands inside a text; the application checks before every deletion | OWNER DECISION: a small migration would add the second lock; not prepared | 8 C |
+| OI-S14 | `autosave.spec.ts:116` reached its 90 s limit once in the design-review job (adbe939), passed in the other job | CORRECTED 2026-12-26 (00e86b3): a test fault. It pressed "New work" while the Studio was still changing to the Works page, then waited for the button of the page it had left. It now waits for the Works page; confirmed in CI (design review of 0836058: 255 passed) | P7-8 A |
+| OI-S16 | Test artifacts filled the storage and delayed pushes and Backups | CORRECTED 2026-12-27: 54 superseded artifacts removed after verified copies; small bundles by default, 1 and 3 days, a 200 MB limit of their own (`docs/status/2026-12-27-ci-storage-report.md`). Confirmed on 0836058: five uploads, 1.6 MB | 8 F |
+| OI-S17 | On a 320 px phone the last footer link could stand alone on its line, depending on the system font (Firefox in CI, 0836058, all three attempts) | CORRECTED 2026-12-27: balanced lines with real spaces between the links; no lonely link in 324 combinations of browser, language, width and letter size. CI pending | P7-8 A |
+| OI-S18 | The Chromium and WebKit sign-in job was stopped at its 35-minute limit (0836058): 239 tests passed, 1 skipped, 97 without a result | CORRECTED 2026-12-27: limit 45 minutes, no test changed. CI pending | P7-8 A |
+| OI-S15 | After one account picture replaced another, the header kept the old one until the page was loaded again (since P7-7 B; the browser reuses a picture it already has under the same address) | CORRECTED 2026-12-26, tested in three browsers | P7-8 A |
 | COVER-01 | Covers taller than their box are cut off at the bottom: home and Recently published tiles (42–45% of a portrait cover seen), search rows (about 70%), story cards (89%); all three browsers (cover investigation, 2026-12-25). The picture keeps its natural height inside `.card-art` and `.result-cover` | **ACCEPTED for functional completion 2026-12-26** (CI passed in three browsers, ff425df; `docs/status/2026-12-26-cover-fixes-report.md`). Approved conditions: the whole cover without cropping, stretching or distortion, for portrait, landscape and square pictures, in the approved Phase 7 design; checked on every affected page, phone and desktop, both themes and languages, all three browsers; before-and-after pictures for the owner | After P7-6 B |
 | COVER-02 | A cover's alternative text saved after the page was read stays old for readers until the work's cache expires (`saveAltText` expires no cache tag; same investigation) | **ACCEPTED for functional completion 2026-12-26** (CI passed in three browsers, ff425df): every work with the cover is refreshed. Approved with COVER-01, same conditions | After P7-6 B |
 | COVER-03 | A shared image has no cover button on the Media page, although the database accepts it as any work's cover (cover investigation, 2026-12-25) | **ACCEPTED for functional completion 2026-12-26** (CI passed in three browsers, ff425df). Approved conditions: choose the work for an eligible shared image from a list; reuse without a second upload; image ownership and references kept; one work's cover never affects another's; public and protected rules intact; a published work asks for confirmation. No migration. Claude never assigns a cover to the owner's works | After P7-6 B |

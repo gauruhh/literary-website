@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { slugSchema } from "@/features/works/schema";
@@ -62,7 +63,12 @@ export async function redeemKey(_: KeyFormState, formData: FormData): Promise<Ke
     return { message: "failed" };
   }
   // Straight to the work or chapter, which says once that the key worked. Never the key itself.
-  if (result === "granted") redirect(`${readingPath}?unlocked=1`);
+  if (result === "granted") {
+    // What this reader may open has just changed: the browser's router must forget the answers it
+    // remembers from before (a locked chapter's redirect here would otherwise be followed again).
+    refresh();
+    redirect(`${readingPath}?unlocked=1`);
+  }
   if (result === "unavailable") return { message: "unavailable" };
   return { message: "invalid" };
 }

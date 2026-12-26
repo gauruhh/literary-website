@@ -1,20 +1,23 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useId } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { linkTranslation, unlinkTranslation, type TranslationState } from "./actions";
 
 function Outcome({ state }: { state: TranslationState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-sm font-medium text-danger">
+      <p role="alert" className="studio-error">
         {state.error}
       </p>
     );
   }
   return (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -33,14 +36,14 @@ export function LinkTranslationForm({
   candidates: { id: string; label: string }[];
   fixedRole?: "original";
 }) {
-  const [state, formAction, pending] = useActionState(linkTranslation, {});
+  const [state, formAction, pending, keep] = useStudioAction(linkTranslation);
   const hydrated = useHydrated();
   const roleName = useId();
   if (candidates.length === 0) {
-    return <p className="text-sm text-ink-muted">No other work can be linked now.</p>;
+    return <p className="studio-note">No other work can be linked now.</p>;
   }
   return (
-    <form action={formAction} className="space-y-2" data-testid="link-translation">
+    <form action={formAction} ref={keep} className="space-y-2" data-testid="link-translation">
       <input type="hidden" name="workId" value={workId} />
       <label className="block text-sm">
         <span className="font-medium">
@@ -91,18 +94,13 @@ export function LinkTranslationForm({
 
 /** Removes one work's link (asks first). */
 export function UnlinkTranslationButton({ workId, label }: { workId: string; label: string }) {
-  const [state, formAction, pending] = useActionState(unlinkTranslation, {});
+  const [state, formAction, pending] = useStudioAction(unlinkTranslation);
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question("Remove this translation link? Both works stay as they are.", "Remove the link"),
+  );
   const hydrated = useHydrated();
   return (
-    <form
-      action={formAction}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (!window.confirm("Remove this translation link? Both works stay as they are.")) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={formAction} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <button
         type="submit"
@@ -113,6 +111,7 @@ export function UnlinkTranslationButton({ workId, label }: { workId: string; lab
         {pending ? "Removing…" : "Remove link"}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }

@@ -29,7 +29,41 @@ export const eye =
   "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
 export const eyeOff =
   "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4.5 4.5l15 15";
+/** The rows of the reader's account (the owner's approved mockup, 2026-12-26). */
+export const chevron = "m9.5 6 6 6-6 6";
+export const knobs =
+  "M3 8h4.8m4.4 0H21M10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM3 16h9.8m4.4 0H21M15 18.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z";
+export const shield = "M12 3.5 19 6v5.5c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6Z";
+export const camera =
+  "M4 8h3.5L9 5.5h6L16.5 8H20v11H4Zm8 8.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z";
 /** Reading options (the manga and PDF reader's disclosure on narrow screens). */
 export const sliders = "M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4";
 /** Full screen. */
 export const expand = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5";
+
+/* ── The Author Studio (P7-7 C to F) ─────────────────────────────────────────────────────── */
+export const grid = "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z";
+export const picture =
+  "M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z";
+export const chart = "M4 4v16h16M8 16v-4M12 16V8M16 16v-6";
+export const trash = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5";
+export const external = "M13 4h7v7M20 4l-9 9M18 14v6H4V6h6";
+export const signOut = "M10 4H5v16h5M9 12h11m-4-4 4 4-4 4";
+export const plus = "M12 5v14M5 12h14";
+export const pencil = "M4 20l1-5L16 4l4 4L9 19l-5 1ZM13.5 6.5l4 4";
+export const dots = "M5.5 12h.01M12 12h.01M18.5 12h.01";
+export const down = "m6 9 6 6 6-6";
+export const history = "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2";
+export const download = "M12 4v11m-4.5-4.5L12 15l4.5-4.5M4 19h16";
+export const archive = "M4 5h16v4H4zM5.5 9v10h13V9M10 13h4";
+export const check = "m5 12.5 4.5 4.5L19 7.5";
+export const bold = "M7 4.5h6a3.6 3.6 0 0 1 0 7.2H7Zm0 7.2h6.8a3.9 3.9 0 0 1 0 7.8H7Z";
+export const italic = "M10.5 4.5h7M6.5 19.5h7M14 4.5l-4 15";
+export const link =
+  "M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2";
+export const undo = "M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3";
+export const redo = "m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3";
+/** Leaving the full window. */
+export const shrink = "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5";
+export const cloud = "M7 18.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.2A4.6 4.6 0 0 1 17 18.5Z";
+export const warning = "M12 4 3 19.5h18ZM12 10v4.5m0 2.3v.2";

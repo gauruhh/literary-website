@@ -38,7 +38,7 @@ The private key never touches GitHub, so a GitHub compromise cannot read old bac
 
 | Limit | Allowance | Our use |
 |---|---|---|
-| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. CI reports and design screenshots kept 2 days; the large ones are skipped above 300 MB in total. Leaves ≈ 100 MB for backups |
+| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. Test artifacts: 1 day after success, 3 days after a failure, at most 200 MB (and 300 MB with the backups). Leaves at least 200 MB of the cap for backups |
 | Actions minutes | 2,000 min/month for private repos (≈ $12 credit); unlimited for public | ≈ 340 billable min in the first two (setup-heavy) days; backups add ≈ 60 min/month |
 | Charges | None without a payment method; with one, only above the allowance unless a budget stops usage | See section 4, step 1 |
 
@@ -67,6 +67,24 @@ storage to about 1.8 GB. Since then:
 - when an Admin auth report does not fit, `scripts/ci/failure-diagnostics.sh` uploads at most 2 MB for
   each job instead: every failure's error details, then pictures, then recordings, smallest first.
   `INDEX.txt` lists what was left out.
+
+**Small by default (owner, 2026-12-27; replaces the retention times and default uploads above).** The storage had
+reached 295 MB, 258 MB of it test output, mostly full Firefox reports of older builds. Since then:
+
+| What | Uploaded | Kept |
+|---|---|---|
+| Suite that passes | Nothing but the coverage figures, the generated types and the design findings (under 0.1 MB) | 1 day |
+| Suite that fails | One bundle: each failure's details, picture and recording, first attempt only. At most 5 MB; 2 MB for Firefox, for the design review, and when storage is short | 3 days |
+| Full test report, placeholder pictures | Only on request: *Run workflow*, tick **full_reports** (CI, Admin auth) | 1 or 3 days |
+| Design pictures | Only on request: *Run workflow*, **pictures** = batch or full | 1 or 3 days |
+| Database and originals Backups | As before | 30 and 15 days, unchanged |
+
+- No test, browser, check or picture taken in a run was removed. Only uploads changed.
+- `artifact-headroom.sh` now has two limits: 300 MB in total (unchanged) and **200 MB for test artifacts alone**.
+  Backups stop at 400 MB (unchanged), so test output can never leave them less than 200 MB.
+- `scripts/ci/push-check.sh` reads the real storage, adds the most a push can bring (14 MB) and checks the last
+  Backup. Run it before every push.
+- Open a recording with `npx playwright show-trace <trace.zip>`.
 
 **Before a push (owner, 2026-12-25; replaces waiting for the next scheduled Backup):**
 - a successful Backup less than 24 hours old, scheduled or started by hand;

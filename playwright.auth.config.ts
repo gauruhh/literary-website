@@ -16,7 +16,7 @@ import { defineConfig, devices } from "@playwright/test";
  * publishing.spec.ts (published works), as a separate, separately reported step.
  */
 const READER_JOURNEYS =
-  /(reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|covers|protected-(journeys|works)|search|analytics)\.spec\.ts$/;
+  /(account-pages|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|covers|protected-(journeys|works)|search|analytics)\.spec\.ts$/;
 /** The original failing steps of open Firefox findings 7 and 13: they fail while Firefox crashes. */
 const FIREFOX_DIAGNOSTICS = /firefox-diagnostics\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);

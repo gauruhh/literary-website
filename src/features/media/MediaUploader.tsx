@@ -3,14 +3,12 @@
 import { useId, useRef, useState } from "react";
 import { adminStyles } from "@/components/admin/styles";
 import { useHydrated } from "@/lib/react/use-hydrated";
-import { finalizeMediaUpload, prepareMediaUpload } from "./actions";
 import { ACCEPT_ATTRIBUTE, formatBytes } from "./schema";
+import { uploadMedia } from "./upload";
 
 /*
- * Upload panel (Phase 3 M5 checkpoint 2). Each file: the server prepares a private path, the
- * browser sends the file straight to the private bucket with the administrator's own session
- * (showing progress), then the server checks it completely and makes the derived files.
- * Files are handled one after another. Every outcome is announced in a live region.
+ * Upload panel (Phase 3 M5 checkpoint 2): several files, one after another (upload.ts). Every
+ * outcome is announced in a live region.
  */
 
 type WorkOption = { id: string; label: string };
@@ -23,43 +21,6 @@ type Row = {
   percent: number;
   message: string;
 };
-
-const BUSY_RETRIES = 10;
-const BUSY_DELAY_MS = 3_000;
-
-function sendToStorage(
-  upload: { url: string; apikey: string; token: string },
-  file: File,
-  contentType: string,
-  onProgress: (percent: number) => void,
-): Promise<{ ok: boolean; status: number }> {
-  return new Promise((resolve) => {
-    const request = new XMLHttpRequest();
-    request.open("POST", upload.url);
-    request.setRequestHeader("Authorization", `Bearer ${upload.token}`);
-    request.setRequestHeader("apikey", upload.apikey);
-    request.setRequestHeader("Content-Type", contentType);
-    // Stored with the object; Storage returns it on every read (owner decision: no-cache).
-    request.setRequestHeader("Cache-Control", "no-cache");
-    request.setRequestHeader("x-upsert", "false");
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
-    };
-    request.onload = () =>
-      resolve({ ok: request.status >= 200 && request.status < 300, status: request.status });
-    request.onerror = () => resolve({ ok: false, status: 0 });
-    request.onabort = () => resolve({ ok: false, status: 0 });
-    request.send(file);
-  });
-}
-
-function storageError(status: number): string {
-  if (status === 0) return "The connection was lost during the upload. Try again.";
-  if (status === 413) return "Storage refused the file because it is too large.";
-  if (status === 401 || status === 403)
-    return "Storage refused the upload. Sign in again and retry.";
-  return `Storage refused the upload (status ${status}). Try again.`;
-}
 
 export function MediaUploader({
   works,
@@ -80,39 +41,13 @@ export function MediaUploader({
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
   async function uploadOne(file: File, key: string, work: string | null) {
-    const prepared = await prepareMediaUpload({
-      filename: file.name,
-      type: file.type,
-      bytes: file.size,
-      workId: work,
-    });
-    if (!prepared.ok) return update(key, { phase: "failed", message: prepared.error });
-
-    update(key, { phase: "uploading", message: "Uploading…" });
-    const sent = await sendToStorage(prepared.upload, file, prepared.contentType, (percent) =>
-      update(key, { percent }),
+    const result = await uploadMedia(file, work, (step) => update(key, step));
+    update(
+      key,
+      result.ok
+        ? { phase: "done", message: result.summary }
+        : { phase: "failed", message: result.error },
     );
-    if (!sent.ok) return update(key, { phase: "failed", message: storageError(sent.status) });
-
-    update(key, {
-      phase: "checking",
-      percent: 100,
-      message: "Checking the file and making copies…",
-    });
-    for (let attempt = 0; ; attempt += 1) {
-      const result = await finalizeMediaUpload({
-        id: prepared.id,
-        ext: prepared.ext,
-        filename: file.name,
-        workId: work,
-      });
-      if (result.ok) return update(key, { phase: "done", message: result.summary });
-      if (!result.busy || attempt >= BUSY_RETRIES) {
-        return update(key, { phase: "failed", message: result.error });
-      }
-      update(key, { message: result.error });
-      await new Promise((resolve) => setTimeout(resolve, BUSY_DELAY_MS));
-    }
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -136,11 +71,7 @@ export function MediaUploader({
     setRunning(true);
     try {
       for (const [i, file] of files.entries()) {
-        try {
-          await uploadOne(file, queued[i]!.key, work);
-        } catch {
-          update(queued[i]!.key, { phase: "failed", message: "The upload failed. Try again." });
-        }
+        await uploadOne(file, queued[i]!.key, work);
       }
     } finally {
       setRunning(false);
@@ -149,22 +80,12 @@ export function MediaUploader({
   }
 
   return (
-    <section aria-labelledby={`${fileId}-heading`} className="space-y-4">
-      <h2 id={`${fileId}-heading`} className="font-display text-2xl">
-        Upload
-      </h2>
-      <form onSubmit={onSubmit} className="space-y-4" data-testid="media-upload-form">
-        <div>
-          <label htmlFor={workId} className="font-medium">
-            Belongs to
-          </label>
-          <select
-            id={workId}
-            name="workId"
-            defaultValue={defaultWork ?? ""}
-            className={adminStyles.field}
-            disabled={running}
-          >
+    <section aria-labelledby={`${fileId}-heading`} className="studio-section">
+      <h2 id={`${fileId}-heading`}>Upload</h2>
+      <form onSubmit={onSubmit} className="media-upload" data-testid="media-upload-form">
+        <div className="studio-field">
+          <label htmlFor={workId}>Belongs to</label>
+          <select id={workId} name="workId" defaultValue={defaultWork ?? ""} disabled={running}>
             <option value="">Shared image (no work)</option>
             {works.map((work) => (
               <option key={work.id} value={work.id}>
@@ -172,23 +93,20 @@ export function MediaUploader({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-sm text-ink-muted">A PDF must belong to a work.</p>
+          <p className="studio-note">A PDF must belong to a work.</p>
         </div>
-        <div>
-          <label htmlFor={fileId} className="font-medium">
-            Files
-          </label>
+        <div className="studio-field">
+          <label htmlFor={fileId}>Files</label>
           <input
             ref={inputRef}
             id={fileId}
             type="file"
             multiple
             accept={ACCEPT_ATTRIBUTE}
-            className={adminStyles.field}
             disabled={running}
             aria-describedby={`${fileId}-hint`}
           />
-          <p id={`${fileId}-hint`} className="mt-1 text-sm text-ink-muted">
+          <p id={`${fileId}-hint`} className="studio-note">
             JPEG, PNG, WebP or AVIF images up to 15 MB and 30 megapixels; PDFs up to 25 MB and 500
             pages. Originals are kept unchanged and are never shown to visitors.
           </p>
@@ -203,7 +121,7 @@ export function MediaUploader({
           {rows.map((row) => (
             <li key={row.key} className="space-y-1 py-3" data-phase={row.phase}>
               <p className="font-medium">
-                {row.name} <span className="text-sm text-ink-muted">({formatBytes(row.size)})</span>
+                {row.name} <span className="studio-note">({formatBytes(row.size)})</span>
               </p>
               {(row.phase === "uploading" || row.phase === "checking") && (
                 <progress
@@ -215,11 +133,7 @@ export function MediaUploader({
               )}
               <p
                 role={row.phase === "failed" ? "alert" : "status"}
-                className={
-                  row.phase === "failed"
-                    ? "text-sm font-medium text-danger"
-                    : "text-sm text-ink-muted"
-                }
+                className={row.phase === "failed" ? "studio-error" : "studio-note"}
               >
                 {row.phase === "uploading" ? `Uploading… ${row.percent}%` : row.message}
               </p>

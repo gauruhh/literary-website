@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
+import { accountGate } from "./lib/auth/account-gate";
 import { adminGate, isAdminPath } from "./lib/auth/admin-gate";
 import { viewerFromClaims } from "./lib/auth/claims";
 import {
@@ -116,12 +117,25 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
 /**
  * Reader account pages (`/ne/account/...`, `/en/account/...`; Phase 5 C1). Rendered per request
  * by their own root layout, so, like the admin area, they get a strict per-request nonce CSP,
- * are never cached and never indexed (ADR-013). There is no gate here: each page checks the
- * session itself, and RLS decides every read and write.
+ * are never cached and never indexed (ADR-013). Pages opened on the way to somewhere else are
+ * redirected here (accountGate); each page still checks the session itself, and RLS decides every
+ * read and write.
  */
 async function handleAccount(request: NextRequest): Promise<NextResponse> {
   const refreshed = NextResponse.next();
-  await refreshSession(request, refreshed);
+  const claims = await refreshSession(request, refreshed);
+
+  // Never a form being sent: its Server Action answers for itself.
+  if ((request.method === "GET" || request.method === "HEAD") && hasSupabaseEnv()) {
+    const to = accountGate(request.nextUrl, viewerFromClaims(claims));
+    if (to) {
+      const response = NextResponse.redirect(new URL(to, request.url), 303);
+      for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
+      response.headers.set("Cache-Control", PRIVATE);
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return response;
+    }
+  }
 
   const isDev = process.env.NODE_ENV !== "production";
   const supabase = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
@@ -140,7 +154,7 @@ async function handleAccount(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
   response.headers.set("Content-Security-Policy", csp);
-  response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0");
+  response.headers.set("Cache-Control", PRIVATE);
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
@@ -178,6 +192,8 @@ function handleSpecimen(): NextResponse {
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
+
+const PRIVATE = "private, no-cache, no-store, must-revalidate, max-age=0";
 
 const ACCOUNT_PATH = /^\/(?:ne|en)\/account(?:\/|$)/;
 

@@ -445,6 +445,24 @@
     font-size: 1rem;
     color: var(--muted);
   }
+  /* The narrowest phones: the longest Nepali name still leaves the arrow its own place. */
+  @media (max-width: 22.5rem) {
+    .browse-list li {
+      gap: 0.25rem;
+      padding-inline: 0.5rem;
+    }
+    .browse-list a {
+      column-gap: 0.5rem;
+    }
+    .browse-icon {
+      inline-size: 1.375rem;
+      block-size: 1.375rem;
+    }
+    .browse-list .card-arrow {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
   @media (min-width: 64rem) {
     .browse-list {
       grid-template-columns: repeat(4, minmax(0, 1fr));

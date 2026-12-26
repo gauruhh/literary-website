@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { siteConfig } from "@/config/site";
@@ -38,10 +39,14 @@ export function SiteFooter() {
           </p>
           <nav aria-label={t("explore")}>
             <ul className="site-footer-links">
+              {/* The spaces are real places to break the line: without them Firefox does not balance
+                  the two lines (chrome.css). */}
               {NAV_ITEMS.map((item) => (
-                <li key={item.key}>
-                  <Link href={item.href}>{nav(item.key)}</Link>
-                </li>
+                <Fragment key={item.key}>
+                  <li>
+                    <Link href={item.href}>{nav(item.key)}</Link>
+                  </li>{" "}
+                </Fragment>
               ))}
               <li>
                 <Link href="/collections">{t("collections")}</Link>

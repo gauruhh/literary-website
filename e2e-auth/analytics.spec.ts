@@ -9,7 +9,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
-import { env, publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+import { env, openTab, publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
 
 /*
  * Phase 6 visitor analytics, end to end against the LOCAL stack (CI). The administrator
@@ -198,6 +198,7 @@ test("the administrator publishes placeholder works and protects one", async ({
     await expect(page).toHaveURL(/\?published=1$/);
   }
   await page.goto(`/admin/works/${guarded.id}`);
+  await openTab(page, "Access");
   const panel = page.getByTestId("access-panel");
   await panel.getByText("Make this work protected").click();
   const keys = page.getByTestId("protect-key");
@@ -511,7 +512,7 @@ test("the dashboard shows the aggregates as estimates, accessibly, and exports t
   const row = page
     .getByTestId("analytics-works")
     .getByRole("row", { name: new RegExp(long.title) });
-  await expect(row.getByRole("cell")).toHaveText([/poem · en · public/, "3", "2", "1", "–"]);
+  await expect(row.getByRole("cell")).toHaveText([/^Poem · English$/, "3", "2", "1", "–"]);
   await expect(page.getByTestId("analytics-referrers")).toContainText(`news-${run}.example.org`);
   await expect(page.getByTestId("chart-views")).toBeVisible();
 

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { BASELINE, ROOT, captureBaseline } from "./design-baseline";
-import { quote, signInWithCode, sql } from "./support";
+import { openTab, quote, signInWithCode, sql } from "./support";
 
 /**
  * Phase 7 P7-5 Batch A: the reading pages' ending, with fabricated placeholder works created
@@ -104,6 +104,7 @@ async function visitorPage(browser: Browser, path: string) {
 
 async function setCompletion(page: Page, state: "unset" | "ongoing" | "complete") {
   await page.goto(`/admin/works/${story.id}`);
+  await openTab(page, "Details");
   const form = page.locator("[data-testid=completion]");
   await expect(form.getByRole("button", { name: "Save completion status" })).toBeEnabled();
   await form.getByLabel("Completion status").selectOption(state);

@@ -585,6 +585,40 @@ async function swipe(
   await touch.detach();
 }
 
+test("a page that cannot be loaded says so, and Try again brings it: pictures, vector pages, PDF", async ({
+  browser,
+}) => {
+  const { context, page, open, errors } = await visitor(browser, { viewport: DESKTOP });
+  let connected = false;
+  await page.route(/\/media\/[0-9a-f-]{36}/, (route) =>
+    connected ? route.fallback() : route.abort(),
+  );
+  for (const chapter of ["normal", "html", "pdf"] as const) {
+    connected = false;
+    await open(address(chapter));
+    const failed = reader(page).getByTestId("page-failed").first();
+    await expect(failed.getByRole("alert")).toHaveText("This page could not be shown.");
+    connected = true;
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await expect(reader(page).getByTestId("page-failed")).toHaveCount(0);
+    if (chapter === "normal") {
+      const picture = reader(page).getByTestId("manga-image-page").first();
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    } else if (chapter === "pdf") {
+      await expect(reader(page).getByTestId("manga-pdf-page").first()).toHaveAttribute(
+        "data-state",
+        "ready",
+      );
+    } else {
+      await expect(reader(page).getByTestId("manga-page").first()).toBeVisible();
+    }
+  }
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test("a protected manga opens the same way, under the private page's script policy", async ({
   browser,
 }) => {

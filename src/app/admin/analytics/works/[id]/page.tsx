@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { describeWork } from "@/features/works/labels";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { Icon } from "@/components/ui/Icon";
 import { DayChart } from "@/features/analytics/DayChart";
 import { EstimatesNote, Tile } from "@/features/analytics/DashboardParts";
 import { loadWorkReport } from "@/features/analytics/dashboard";
@@ -43,24 +45,31 @@ export default async function WorkAnalyticsPage({
   return (
     <>
       <AdminNav current="/admin/analytics" userId={viewer.userId} />
-      <div className="space-y-10" data-testid="work-analytics">
-        <header className="space-y-3">
-          <p>
-            <Link
-              href={`/admin/analytics?days=${period}`}
-              className="inline-flex min-h-6 items-center underline"
-            >
-              All analytics
-            </Link>
-          </p>
-          <h1 className="font-display text-3xl">
+      <div className="studio-page" data-testid="work-analytics">
+        <header>
+          <Link href={`/admin/analytics?days=${period}`} className="studio-back">
+            <Icon name="left" className="site-icon" />
+            All analytics
+          </Link>
+          <div className="studio-head">
+            <div>
+              <h1>
+                {report.state === "ready" ? (
+                  <span lang={report.work.lang === "mixed" ? undefined : report.work.lang}>
+                    {report.work.title}
+                  </span>
+                ) : (
+                  "Work analytics"
+                )}
+              </h1>
+              {report.state === "ready" ? <p>{describeWork(report.work)}</p> : null}
+            </div>
             {report.state === "ready" ? (
-              <span lang={report.work.lang}>{report.work.title}</span>
-            ) : (
-              "Work analytics"
-            )}
-          </h1>
-          <EstimatesNote />
+              <Link href={`/admin/works/${report.work.id}`} className="button button-quiet">
+                Edit the work
+              </Link>
+            ) : null}
+          </div>
         </header>
         {report.state === "unavailable" ? (
           <p role="status">
@@ -69,29 +78,18 @@ export default async function WorkAnalyticsPage({
           </p>
         ) : (
           <>
-            <p>
-              {report.work.kind} · {report.work.lang} · {report.work.accessLevel} ·{" "}
-              <Link
-                href={`/admin/works/${report.work.id}`}
-                className="inline-flex min-h-6 items-center underline"
-              >
-                Edit the work
-              </Link>
-            </p>
-            <nav aria-label="Period" className="flex flex-wrap gap-x-4 gap-y-2">
-              <span className="text-ink-muted">Period:</span>
+            <nav aria-label="Period" className="works-tabs">
               {PERIODS.map((option) => (
                 <Link
                   key={option.days}
                   href={`/admin/analytics/works/${report.work.id}?days=${option.days}`}
                   aria-current={option.days === period ? "page" : undefined}
-                  className="inline-flex min-h-6 items-center underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
                 >
                   {option.label}
                 </Link>
               ))}
             </nav>
-            <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" data-testid="work-tiles">
+            <dl className="analytics-tiles" data-testid="work-tiles">
               <Tile
                 label="Views"
                 value={formatCount(report.now.views)}
@@ -115,7 +113,7 @@ export default async function WorkAnalyticsPage({
                 delta={`shown from ${MIN_RATE_VIEWS} views`}
               />
             </dl>
-            <div className="grid gap-8 xl:grid-cols-3">
+            <div className="analytics-charts">
               <DayChart
                 id="work-views"
                 title="Views"
@@ -132,18 +130,14 @@ export default async function WorkAnalyticsPage({
                 data={report.days.map((d) => ({ day: d.day, value: d.reads }))}
               />
             </div>
-            <section aria-labelledby="engagement" className="space-y-3">
-              <h2 id="engagement" className="text-2xl">
-                Reactions and comments (all time)
-              </h2>
-              <table className="text-sm" data-testid="work-engagement">
+            <section aria-labelledby="engagement" className="studio-section">
+              <h2 id="engagement">Reactions and comments (all time)</h2>
+              <table className="studio-table" data-testid="work-engagement">
                 <tbody>
                   {REACTIONS.map(([key, label]) => (
                     <tr key={key}>
-                      <th scope="row" className="pe-6 text-start font-normal">
-                        {label}
-                      </th>
-                      <td className="text-end tabular-nums">
+                      <th scope="row">{label}</th>
+                      <td className="studio-number">
                         {report.engagement ? formatCount(report.engagement[key] ?? 0) : "–"}
                       </td>
                     </tr>
@@ -156,22 +150,19 @@ export default async function WorkAnalyticsPage({
                     ] as const
                   ).map(([label, value]) => (
                     <tr key={label}>
-                      <th scope="row" className="pe-6 text-start font-normal">
-                        {label}
-                      </th>
-                      <td className="text-end tabular-nums">
-                        {value === null ? "–" : formatCount(value)}
-                      </td>
+                      <th scope="row">{label}</th>
+                      <td className="studio-number">{value === null ? "–" : formatCount(value)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               <p className="text-sm">
-                <Link href="/admin/comments" className="inline-flex min-h-6 items-center underline">
+                <Link href="/admin/comments" className="studio-link">
                   Reported comments are on the Comments page
                 </Link>
               </p>
             </section>
+            <EstimatesNote />
           </>
         )}
       </div>

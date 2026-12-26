@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { question } from "@/components/admin/question";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { adminStyles } from "@/components/admin/styles";
@@ -39,7 +41,7 @@ export type RowAction = {
   action: Action;
   label: string;
   ariaLabel: string;
-  confirm?: string;
+  confirm?: { text: string; label: string };
 };
 
 type Message = { kind: "status" | "error"; text: string } | null;
@@ -80,6 +82,7 @@ export function ReorderList({
   const listRef = useRef<HTMLOListElement>(null);
   const messageRef = useRef<HTMLDivElement>(null);
   const total = items.length;
+  const { confirm, confirmDialog } = useConfirm();
 
   // Reload the saved order. Inside the transition, so focus is restored only after it arrives.
   const resync = () => startTransition(() => router.refresh());
@@ -155,9 +158,14 @@ export function ReorderList({
     });
   }
 
-  function runRowAction(item: ReorderItem, index: number) {
+  async function runRowAction(item: ReorderItem, index: number) {
     if (!rowAction || !hydrated || busy.current) return;
-    if (rowAction.confirm && !window.confirm(rowAction.confirm)) return;
+    if (rowAction.confirm) {
+      busy.current = true;
+      const agreed = await confirm(question(rowAction.confirm.text, rowAction.confirm.label, true));
+      busy.current = false;
+      if (!agreed) return;
+    }
     busy.current = true;
     setMessage({ kind: "status", text: "Working…" });
     startTransition(async () => {
@@ -188,7 +196,7 @@ export function ReorderList({
   return (
     <div className="space-y-2">
       {total === 0 ? (
-        <p className="text-sm text-ink-muted">{emptyText}</p>
+        <p className="studio-note">{emptyText}</p>
       ) : (
         <ol
           ref={listRef}
@@ -249,7 +257,7 @@ export function ReorderList({
                       aria-label={withTitle(rowAction.ariaLabel, item.title)}
                       aria-disabled={!hydrated ? true : undefined}
                       className={adminStyles.rowAction}
-                      onClick={() => runRowAction(item, index)}
+                      onClick={() => void runRowAction(item, index)}
                     >
                       {rowAction.label}
                     </button>
@@ -260,11 +268,12 @@ export function ReorderList({
           })}
         </ol>
       )}
+      {confirmDialog}
       <div ref={messageRef} tabIndex={-1} data-testid={messageTestId} className="min-h-6">
-        <p role="status" className="text-sm text-ink-muted">
+        <p role="status" className="studio-note">
           {message?.kind === "status" ? message.text : ""}
         </p>
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="studio-error">
           {message?.kind === "error" ? message.text : ""}
         </p>
       </div>

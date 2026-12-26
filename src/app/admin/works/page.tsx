@@ -1,80 +1,167 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
-import { listWorks } from "@/features/works/queries";
+import { Icon } from "@/components/ui/Icon";
+import {
+  countByStatus,
+  filterWorks,
+  parseWorksFilter,
+  worksHref,
+  type StatusFilter,
+} from "@/features/works/filter";
+import { KIND_ICON, SHORT_STATUS } from "@/features/works/labels";
+import { listWorks, type WorkListItem } from "@/features/works/queries";
 import { KIND_LABELS, LANG_LABELS } from "@/features/works/schema";
+import { WorkRowMenu } from "@/features/works/WorkRowMenu";
+import { WorksFilterForm } from "@/features/works/WorksFilterForm";
 import { requireAdminPage } from "@/lib/auth/session";
+import { studioDate, studioDateTime } from "@/lib/studio-dates";
 
 export const metadata: Metadata = { title: "Works" };
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
+const STATUS_NAMES: Record<StatusFilter, string> = {
+  all: "All works",
+  published: "Published",
+  draft: "Drafts",
+  changed: "Changes waiting",
+};
 
-export default async function AdminWorksPage() {
+export default async function AdminWorksPage({ searchParams }: PageProps<"/admin/works">) {
   const viewer = await requireAdminPage();
-  const works = await listWorks();
+  const [works, query] = await Promise.all([listWorks(), searchParams]);
+  const filter = parseWorksFilter(query);
+  const counts = countByStatus(works);
+  const shown = filterWorks(works, filter);
+  const statuses = (Object.keys(STATUS_NAMES) as StatusFilter[]).filter(
+    (status) => status !== "changed" || counts.changed > 0 || filter.status === "changed",
+  );
+  const filtered = worksHref(filter, { sort: "edited" }) !== "/admin/works";
 
   return (
     <>
       <AdminNav current="/admin/works" userId={viewer.userId} />
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-display text-3xl">Works</h1>
-          <Link
-            href="/admin/works/new"
-            className="inline-flex min-h-11 items-center rounded bg-ink px-5 font-medium text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text"
-          >
+      <div className="studio-page">
+        <header className="studio-head">
+          <div>
+            <h1>Works</h1>
+            <p>Write, organise and publish.</p>
+          </div>
+          <Link href="/admin/works/new" className="button">
+            <Icon name="plus" className="site-icon" />
             New work
           </Link>
-        </div>
+        </header>
         {works.length === 0 ? (
-          <p className="text-ink-muted">No works yet.</p>
+          <p className="studio-note">No works yet. Your first one starts as a private draft.</p>
         ) : (
-          <table className="w-full text-left text-sm" data-testid="works">
-            <thead className="text-ink-muted">
-              <tr>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Title
-                </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Form
-                </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Language
-                </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="py-2 font-medium">
-                  Last edited (UTC)
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {works.map((work) => (
-                <tr key={work.id} className="border-t border-parchment">
-                  <td className="py-2 pr-4">
-                    <Link
-                      href={`/admin/works/${work.id}`}
-                      lang={work.lang === "mixed" ? undefined : work.lang}
-                      className="text-base underline underline-offset-4"
-                    >
-                      {work.title}
-                    </Link>
-                  </td>
-                  <td className="py-2 pr-4">{KIND_LABELS[work.kind]}</td>
-                  <td className="py-2 pr-4">{LANG_LABELS[work.lang]}</td>
-                  <td className="py-2 pr-4">{work.status}</td>
-                  <td className="py-2">{dateTime.format(new Date(work.updatedAt))}</td>
-                </tr>
+          <>
+            <nav aria-label="Works by status" className="works-tabs">
+              {statuses.map((status) => (
+                <Link
+                  key={status}
+                  href={worksHref(filter, { status })}
+                  aria-current={status === filter.status ? "page" : undefined}
+                >
+                  <strong>{counts[status]}</strong> {STATUS_NAMES[status]}
+                </Link>
               ))}
-            </tbody>
-          </table>
+            </nav>
+            <WorksFilterForm
+              filter={filter}
+              resetHref={filtered ? "/admin/works" : null}
+              icon={<Icon name="search" className="site-icon" />}
+            />
+            <p role="status" className="studio-note">
+              {shown.length === 1 ? "1 work" : `${shown.length} works`}
+              {filtered ? ` of ${works.length}` : ""}
+            </p>
+            {shown.length === 0 ? (
+              <p>No work matches these filters.</p>
+            ) : (
+              <div className="works-table">
+                {/* The columns' names, for the eye; every cell says its own meaning. */}
+                <div className="works-columns" aria-hidden="true">
+                  <span>Title</span>
+                  <span>Form and language</span>
+                  <span>Status</span>
+                  <span>Last edited</span>
+                </div>
+                <ul data-testid="works">
+                  {shown.map((work) => (
+                    <WorkRow key={work.id} work={work} />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
         )}
       </div>
     </>
+  );
+}
+
+function WorkRow({ work }: { work: WorkListItem }) {
+  const published = work.publication !== "draft";
+  const titleId = `work-${work.id}`;
+  const icon = (name: Parameters<typeof Icon>[0]["name"]) => (
+    <Icon name={name} className="site-icon" />
+  );
+  return (
+    <li data-testid="work-row">
+      <Icon name={KIND_ICON[work.kind]} className="site-icon works-kind" />
+      <Link
+        id={titleId}
+        href={`/admin/works/${work.id}`}
+        lang={work.lang === "mixed" ? undefined : work.lang}
+        className="studio-row-title"
+      >
+        {work.title}
+      </Link>
+      <p className="works-form">
+        {KIND_LABELS[work.kind]} <span aria-hidden="true">·</span>{" "}
+        <span>{LANG_LABELS[work.lang]}</span>
+      </p>
+      <p className="works-status">
+        <span className="studio-status" data-status={work.publication}>
+          {SHORT_STATUS[work.publication]}
+        </span>
+        {work.isProtected ? (
+          <Icon name="lock" className="site-icon" label="Protected with a key" />
+        ) : null}
+      </p>
+      <p className="works-edited">
+        <span>Edited </span>
+        <time dateTime={work.updatedAt} title={studioDateTime(work.updatedAt)}>
+          {studioDate(work.updatedAt)}
+        </time>
+      </p>
+      <div className="works-actions">
+        {published ? (
+          <a
+            href={`/${work.lang === "en" ? "en" : "ne"}/works/${work.slug}`}
+            aria-label="View the published page"
+            aria-describedby={titleId}
+            title="View the published page"
+          >
+            {icon("external")}
+          </a>
+        ) : null}
+        <WorkRowMenu
+          workId={work.id}
+          title={work.title}
+          titleId={titleId}
+          published={published}
+          icons={{
+            dots: icon("dots"),
+            eye: icon("eye"),
+            history: icon("history"),
+            download: icon("download"),
+            lock: icon("lock"),
+            archive: icon("archive"),
+            trash: icon("trash"),
+          }}
+        />
+      </div>
+    </li>
   );
 }

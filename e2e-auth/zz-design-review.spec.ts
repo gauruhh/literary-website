@@ -9,7 +9,7 @@ import {
   recordExpected,
   shootUrl,
 } from "./design-baseline";
-import { env, quote, signInWithCode, sql } from "./support";
+import { createWork, env, quote, signInWithCode, sql } from "./support";
 
 /**
  * Phase 7 design review (design-review.yml only; skipped everywhere else). Runs last, after the
@@ -64,19 +64,11 @@ async function save(page: Page) {
 test("P7-0: an image-only work, and the admin area", async ({ page, context, browser }) => {
   baselineOnly();
   test.setTimeout(600_000);
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
 
   // An image-only work (FR-07): a placeholder image with alt text, no text.
   await page.goto("/admin/works/new");
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("essay");
-  await page.getByLabel("Language of the text").selectOption("en");
-  await page.getByLabel("Title", { exact: true }).fill(imageOnly.title);
-  await page.getByLabel("Web address").fill(imageOnly.slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
-  imageOnly.id = new URL(page.url()).pathname.split("/").pop()!;
+  imageOnly.id = await createWork(page, { ...imageOnly, kind: "essay", lang: "en" });
 
   const file = `placeholder-image-only-${run}.jpg`;
   await page.goto("/admin/media");
@@ -137,7 +129,11 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
   await captureBaseline(browser, "latest", "/ne/latest");
   await captureBaseline(browser, "latest-filtered", "/en/latest?show=manga");
 
-  // The admin area (English only), both themes.
+  // The admin area (English only), both themes: every kind of page of the Author Studio.
+  await captureBaseline(browser, "admin-login", "/admin/login");
+  const imageId = sql(
+    `select id from public.media where role = 'original' and filename = ${quote(file)}`,
+  );
   mkdirSync("test-results", { recursive: true });
   await context.storageState({ path: ADMIN });
   for (const [name, path] of [
@@ -145,7 +141,13 @@ test("P7-0: an image-only work, and the admin area", async ({ page, context, bro
     ["admin-works", "/admin/works"],
     ["admin-new-work", "/admin/works/new"],
     ["admin-editor", `/admin/works/${imageOnly.id}`],
+    ["admin-work-details", `/admin/works/${imageOnly.id}#details`],
+    ["admin-work-access", `/admin/works/${imageOnly.id}#access`],
+    ["admin-work-history", `/admin/works/${imageOnly.id}#history`],
+    ["admin-preview", `/admin/works/${imageOnly.id}/preview`],
     ["admin-media", "/admin/media"],
+    ["admin-media-file", `/admin/media/${imageId}`],
+    ["admin-manga-check", "/admin/media/manga-check"],
     ["admin-collections", "/admin/collections"],
     ["admin-comments", "/admin/comments"],
     ["admin-analytics", "/admin/analytics"],

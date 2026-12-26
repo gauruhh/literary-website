@@ -1,4 +1,5 @@
 import "server-only";
+import type { WorkKind, WorkLang } from "@/features/works/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   addDays,
@@ -34,8 +35,8 @@ export type WorkRow = {
   id: string;
   slug: string;
   title: string;
-  kind: string;
-  lang: string;
+  kind: WorkKind;
+  lang: WorkLang;
   accessLevel: string;
   status: string;
   views: number;
@@ -332,6 +333,18 @@ export async function loadWorkSummary(
     if (!health) return null;
     const { current } = periodRanges(health.today, 30);
     return sum(await loadWorkDays(supabase, workId, current));
+  } catch {
+    return null;
+  }
+}
+
+/** The last seven days of the whole site, for the Studio's dashboard; null if not available. */
+export async function loadWeekSummary(): Promise<ReturnType<typeof sum> | null> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const health = await loadHealth(supabase);
+    if (!health) return null;
+    return sum(await loadDays(supabase, periodRanges(health.today, 7).current));
   } catch {
     return null;
   }

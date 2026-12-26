@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import {
+  answer,
   env,
+  openTab,
   passwordToken,
   publishableKey,
   quote,
@@ -100,12 +102,12 @@ test.afterAll(() => {
 
 test("protect, unlock, revoke, change the key and make public again", async ({ page, browser }) => {
   test.setTimeout(240_000);
-  page.on("dialog", (dialog) => void dialog.accept());
 
   // The administrator writes the work's description (catalogue metadata, saved to the draft),
   // publishes the placeholder, then protects it with a key.
   await signInWithCode(page);
   await page.goto(`/admin/works/${work.id}`);
+  await openTab(page, "Details");
   const description = page.getByTestId("work-description");
   await description.getByLabel("Description (optional)").fill(work.excerpt);
   await description.getByRole("button", { name: "Save description" }).click();
@@ -121,6 +123,7 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
   expect((await visitorGet(`/en/works/${work.slug}`)).html).toContain(work.text);
 
   await page.goto(`/admin/works/${work.id}`);
+  await openTab(page, "Access");
   const panel = page.getByTestId("access-panel");
   await expect(panel).toHaveAttribute("data-level", "public");
   await panel.getByText("Make this work protected").click();
@@ -221,6 +224,7 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
     .getByTestId("revoke-grant-form")
     .getByRole("button", { name: "Revoke" })
     .click();
+  await answer(page);
   await expect(page.getByTestId("access-summary")).toContainText("0 readers have access");
   await reader.goto(`/en/account/read/${work.slug}`);
   await expect(reader.getByTestId("protected-locked")).toBeVisible();
@@ -241,6 +245,7 @@ test("protect, unlock, revoke, change the key and make public again", async ({ p
 
   // Public again: everyone reads it; the changes are audited.
   await page.getByTestId("make-public-form").getByRole("button", { name: "Make public" }).click();
+  await answer(page);
   await expect(panel).toHaveAttribute("data-level", "public");
   expect((await visitorGet(`/en/works/${work.slug}`)).html).toContain(work.text);
   expect(

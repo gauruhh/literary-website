@@ -363,13 +363,24 @@
     border: 0;
     border-block-start: 1px solid var(--rule);
   }
+  /* On phones the names may need two lines: three and two, never a lonely last link, whatever
+     the width of the reader's own system font. */
   .site-footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 1rem;
     margin-block-start: 0.25rem;
     font-family: var(--font-sans);
+    text-wrap: balance;
+  }
+  @supports not (text-wrap: balance) {
+    @media (max-width: 28rem) {
+      .site-footer-links {
+        max-inline-size: 16rem;
+        margin-inline: auto;
+      }
+    }
+  }
+  .site-footer-links li {
+    display: inline-block;
+    margin-inline: 0.5rem;
   }
   .site-footer-links a {
     display: inline-flex;
@@ -407,6 +418,16 @@
     display: none;
   }
 
+  /* A word longer than its line (Nepali compounds, addresses) breaks instead of widening the page.
+     Titles and descriptions only: the works' own texts keep their reading styles. */
+  main :is(h1, h2, h3, h4):not(.reading-body *),
+  main :is(h2, h3, h4):not(.reading-body *) > a,
+  :is(.feature-desc, .entry-desc, .result-desc, .read-next-label, .read-next-title),
+  :is(.text-link, .work-contents a, .reader-turn-title),
+  :is(.reading-back, .reading-head a, .index-preview, .chapter-nav-title) {
+    overflow-wrap: anywhere;
+  }
+
   /* ── Shared card parts ──────────────────────────────────────────────────────────────────── */
 
   /* Kicker: the label style (interface sans, tracked capitals; Nepali near text size). */
@@ -433,15 +454,24 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.15rem 0.5rem;
+    gap: 0.15rem 1.2rem;
+    /* Each dot stands in the gap before its fact; before a line's first fact it is cut off. */
+    clip-path: inset(-0.25rem -0.25rem -0.25rem -0.15rem);
     font-family: var(--font-sans);
     font-size: 0.875rem;
     color: var(--muted);
+  }
+  .card-meta > * {
+    position: relative;
   }
   .card-meta:lang(ne) {
     font-size: 0.9375rem;
   }
   .card-meta-sep {
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: 1.2rem;
+    text-align: center;
     color: var(--rule-strong);
   }
   .card-lock {
@@ -549,8 +579,10 @@
   }
 
   /* Tile: artwork or typographic panel, form, title, metadata (home, catalogues: P7-4). */
+  /* 4:3 (P7-8, HOME-10): most covers are portraits, and here they are a fifth larger than in a
+     wider tile. The whole picture is always shown. */
   .work-tile-art {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 4 / 3;
     margin-block-end: 1rem;
   }
   .work-tile-type {
