@@ -116,6 +116,8 @@ function readRecovery(page: Page) {
 test("sign in and create a work for the autosave tests", async ({ page, context }) => {
   await signInWithCode(page);
   await adminNav(page, "Works").click();
+  // The dashboard has a "New work" link of its own: only once Works is open is it the right one.
+  await expect(page).toHaveURL(/\/admin\/works$/);
   await page.getByRole("link", { name: "New work" }).click();
   await createWork(page, {
     kind: "poem",

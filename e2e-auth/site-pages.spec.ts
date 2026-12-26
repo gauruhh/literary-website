@@ -87,6 +87,30 @@ test("home: at most four recent works, each with artwork or a type cover", async
   await expect(page.locator(".bookshelf, [data-testid=collection-shelf]")).toHaveCount(0);
 });
 
+test("home on narrow phones: the forms' names stay clear of their arrows", async ({ page }) => {
+  for (const locale of ["en", "ne"]) {
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/${locale}`);
+      const forms = page.getByTestId("browse-forms").locator("li");
+      await expect(forms).toHaveCount(4);
+      const gaps = await forms.evaluateAll((items) =>
+        items.map((item) => {
+          const range = document.createRange();
+          const names = [...item.querySelectorAll("span")].map((name) => {
+            range.selectNodeContents(name);
+            return range.getBoundingClientRect().right;
+          });
+          return (
+            item.querySelector(".card-arrow")!.getBoundingClientRect().left - Math.max(...names)
+          );
+        }),
+      );
+      expect(Math.min(...gaps), `${locale}, ${width} px: name and arrow`).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+
 test("catalogues: one feature; poetry's opening keeps its line breaks", async ({ page }) => {
   for (const [path, form] of [
     ["/en/poetry", "poem"],
