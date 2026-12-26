@@ -117,7 +117,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 
 ## Next steps
 
-1. Push this branch once (phone account and two test corrections), when the artifact storage has room and the last
-   Backup is less than 24 hours old. Expected after 14:45 UTC on 2026-12-26 (about 37 MB expire until then).
+1. Pushed on 2026-12-27 with the phone account, two test corrections and the smaller CI uploads
+   (`docs/status/2026-12-27-ci-storage-report.md`).
 2. Read the CI; correct genuine failures; complete the final report (section 8).
 3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.

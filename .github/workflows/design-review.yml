@@ -33,9 +33,10 @@ on:
         options: [full, specimens-only]
         default: full
       pictures:
-        description: "Acceptance run: also upload the full picture set (110 to 170 MB, kept 2 days)"
-        type: boolean
-        default: false
+        description: "Pictures to upload: none, batch (about 6 MB) or full (110 to 170 MB, for acceptance)"
+        type: choice
+        options: [none, batch, full]
+        default: none
 
 permissions:
   contents: read
@@ -139,9 +140,12 @@ jobs:
         if: always()
         run: node scripts/design-review-report.mjs
 
-      # Retention (owner, 2026-12-17): screenshots are kept 2 days, and only while backups keep
-      # their headroom. Accepted evidence is downloaded and verified before it expires
-      # (docs/runbooks/backup-restore.md, section 3). The findings are always uploaded.
+      # Retention (owner, 2026-12-27; docs/runbooks/backup-restore.md, section 3): 1 day after a
+      # successful suite, 3 days after a failed one. The findings are always uploaded (under 0.1 MB)
+      # and are also in the run's summary, which does not expire with them. Every run takes every
+      # picture and runs every check; pictures are uploaded only for a run started by hand that asks
+      # for them, and only while backups keep their headroom. Accepted evidence is downloaded and
+      # verified before it expires.
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -150,12 +154,21 @@ jobs:
             test-results/design-review/summary.md
             test-results/design-review/report.jsonl
           if-no-files-found: warn
-          retention-days: 14
-      # The batch under review (owner, 2026-12-17): a few phone (390) and desktop (1440)
-      # screenshots of the pages it changes, small enough to fit when the full set does not.
-      # Same headroom check and limit; kept 2 days, saved on the owner's laptop after review.
+          retention-days: ${{ steps.suite.outcome == 'success' && 1 || 3 }}
+      # What explains a failure of the suite: at most 2 MB (the same tests also run in Admin auth).
+      - name: Failure diagnostics (small bundle)
+        id: diagnostics
+        if: always() && steps.suite.outcome == 'failure'
+        run: bash scripts/ci/failure-diagnostics.sh failure-diagnostics test-results
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.diagnostics.outputs.found == 'true'
+        with:
+          name: design-review-diagnostics
+          path: failure-diagnostics
+          retention-days: 3
+      # The batch under review: a few phone (390) and desktop (1440) screenshots.
       - name: Select the review batch's screenshots
-        if: always()
+        if: always() && inputs.pictures == 'batch'
         env:
           # P7-5 E1: hover pictures, footer (Back to top), cards and the reading ending.
           BATCH_SHOTS: e1-hover home latest poetry reading-poem-series reading-chaptered chapter about not-found sign-in
@@ -166,35 +179,19 @@ jobs:
             done
           done
           find test-results/design-review-batch -type f 2>/dev/null | wc -l
-      - name: Storage headroom for the batch screenshots
-        id: batch-headroom
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/artifact-headroom.sh test-results/design-review-batch
-      - uses: actions/upload-artifact@v7
-        if: always() && steps.batch-headroom.outputs.upload == 'true'
-        with:
-          name: design-review-batch
-          path: test-results/design-review-batch
-          if-no-files-found: warn
-          retention-days: 2
-      # The full picture set only for an acceptance run asked for by hand (owner, 2026-12-25): two
-      # of them took more than half of the storage the backups need. Every run still takes every
-      # picture, runs every check and uploads the findings and the batch above.
       - name: Storage headroom for the screenshots
         id: headroom
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.pictures
+        if: always() && (inputs.pictures == 'batch' || inputs.pictures == 'full')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/artifact-headroom.sh test-results/design-review
+        run: bash scripts/ci/artifact-headroom.sh ${{ inputs.pictures == 'full' && 'test-results/design-review' || 'test-results/design-review-batch' }}
       - uses: actions/upload-artifact@v7
         if: always() && steps.headroom.outputs.upload == 'true'
         with:
-          name: design-review
-          path: test-results/design-review
+          name: ${{ inputs.pictures == 'full' && 'design-review' || 'design-review-batch' }}
+          path: ${{ inputs.pictures == 'full' && 'test-results/design-review' || 'test-results/design-review-batch' }}
           if-no-files-found: warn
-          retention-days: 2
+          retention-days: ${{ steps.suite.outcome == 'success' && 1 || 3 }}
 
       - name: Suite outcome (failures are reported, never hidden)
         if: steps.suite.outcome == 'failure'

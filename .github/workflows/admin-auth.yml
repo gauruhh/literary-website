@@ -48,6 +48,11 @@ on:
       - "supabase/config.jsonc"
       - ".github/workflows/admin-auth.yml"
   workflow_dispatch:
+    inputs:
+      full_reports:
+        description: "Also upload the full test reports and pictures (large; needs room below the storage limits)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -197,54 +202,49 @@ jobs:
           sudo dmesg -T | grep -iE "out of memory|oom-kill|killed process" | tail -20 || echo "no out-of-memory kills"
           docker stats --no-stream --format "{{.Name}} {{.MemUsage}}" || true
 
-      # Artifact storage (owner, 2026-12-12): routine reports are kept 2 days, and each report is
-      # uploaded only when its own suite failed, so the open Firefox failure does not also upload
-      # a passing Chromium and WebKit report on every run. Backups need the headroom (their
-      # upload is refused above BACKUP_STORAGE_CAP_MB). Evidence worth keeping longer is recorded
-      # in the docs (run ids and results), not kept as artifacts.
-      # Owner, 2026-12-25: these reports also stop at 300 MB in total (artifact-headroom.sh), and
-      # the Firefox one is kept 1 day (findings 7 and 12 fill it on every run). When a report does
-      # not fit, a bundle of at most 2 MB with the failures' own details is uploaded instead. No
-      # upload decision skips, shortens or changes a test: every suite has finished by then.
-      # Screenshots of fabricated placeholder pages for the owner's visual review (Phase 4).
+      # Artifact storage (owner, 2026-12-27; docs/runbooks/backup-restore.md, section 3). By default
+      # a failed suite uploads one small bundle: every failure's own details, picture and recording
+      # (trace). A suite that passes uploads nothing. The full report and the pictures of the
+      # placeholder pages come only when asked for: Run workflow, tick "full_reports". Failed runs
+      # are kept 3 days, successful ones 1 day. No upload decision skips, shortens or changes a
+      # test: every suite has finished by then, and every failure is in the job log.
       - uses: actions/upload-artifact@v7
-        if: (success() || failure()) && matrix.suite == 'main'
+        if: (success() || failure()) && matrix.suite == 'main' && inputs.full_reports
         with:
           name: placeholder-screenshots
           path: test-results/screenshots
           if-no-files-found: ignore
-          retention-days: 2
-      - name: Storage headroom for the report
+          retention-days: ${{ job.status == 'success' && 1 || 3 }}
+      - name: Storage headroom for what explains the failures
         id: headroom
         if: failure() && (steps.main.outcome == 'failure' || steps.firefox.outcome == 'failure' || steps.firefox_setup.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NEW_MB: ${{ !inputs.full_reports && '5' || '' }}
         run: bash scripts/ci/artifact-headroom.sh playwright-report playwright-report-firefox playwright-report-firefox-setup
       - uses: actions/upload-artifact@v7
-        if: failure() && matrix.suite == 'main' && steps.headroom.outputs.upload == 'true'
+        if: failure() && inputs.full_reports && steps.headroom.outputs.upload == 'true'
         with:
-          name: admin-auth-report
-          path: playwright-report
-          retention-days: 2
-      - uses: actions/upload-artifact@v7
-        if: failure() && matrix.suite == 'firefox' && steps.headroom.outputs.upload == 'true'
-        with:
-          name: admin-auth-report-firefox
+          name: admin-auth-report-${{ matrix.suite }}
           path: |
+            playwright-report
             playwright-report-firefox
             playwright-report-firefox-setup
           if-no-files-found: ignore
-          retention-days: 1
-      - name: Failure diagnostics (small bundle, when the report does not fit)
+          retention-days: 3
+      # 5 MB, or 2 MB when storage is short; Firefox 2 MB (its open findings fail on every run).
+      - name: Failure diagnostics (small bundle)
         id: diagnostics
-        if: failure() && steps.headroom.outputs.upload == 'false'
+        if: failure() && steps.headroom.outcome == 'success' && (!inputs.full_reports || steps.headroom.outputs.upload == 'false')
+        env:
+          DIAGNOSTICS_CAP_MB: ${{ matrix.suite == 'main' && steps.headroom.outputs.upload == 'true' && '5' || '2' }}
         run: bash scripts/ci/failure-diagnostics.sh failure-diagnostics test-results test-results-firefox test-results-firefox-setup
       - uses: actions/upload-artifact@v7
         if: failure() && steps.diagnostics.outputs.found == 'true'
         with:
           name: admin-auth-diagnostics-${{ matrix.suite }}
           path: failure-diagnostics
-          retention-days: ${{ matrix.suite == 'firefox' && 1 || 2 }}
+          retention-days: 3
       - name: Stop Supabase
         if: always()
         run: npx -y "$SUPABASE_CLI" stop --no-backup
