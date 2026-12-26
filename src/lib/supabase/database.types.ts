@@ -223,14 +223,14 @@ isOneToOne: true
                   ]
                 },"reactions": {
                   Row: {
-                    "created_at": string,"kind": Database["public"]['Enums']["reaction_kind"],"user_id": string,"work_id": string
+                    "created_at": string,"kind": Database["public"]['Enums']["reaction_kind"],"shown_as": string | null,"user_id": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"kind": Database["public"]['Enums']["reaction_kind"],"user_id"?: string,"work_id": string
+                    "created_at"?: string,"kind": Database["public"]['Enums']["reaction_kind"],"shown_as"?: string | null,"user_id"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"kind"?: Database["public"]['Enums']["reaction_kind"],"user_id"?: string,"work_id"?: string
+                    "created_at"?: string,"kind"?: Database["public"]['Enums']["reaction_kind"],"shown_as"?: string | null,"user_id"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -627,6 +627,9 @@ isOneToOne: false
 "purge_work":
 { Args: { "p_confirm_slug": string,"p_work_id": string }; Returns: string
                            },
+"reaction_picture":
+{ Args: { "p_ref": string }; Returns: string
+                           },
 "record_visit":
 { Args: { "p_collection_id"?: string,"p_event": string,"p_locale": string,"p_page_kind": string,"p_prehash": string,"p_referrer_host"?: string,"p_work_id"?: string }; Returns: undefined
                            },
@@ -906,6 +909,11 @@ isOneToOne: false
 "work_figure_media":
 { Args: { "p_section_id"?: string,"p_work_id": string }; Returns: {
               "height": number,"id": string,"original_id": string,"width": number
+            }[]
+                           },
+"work_reactions":
+{ Args: { "p_after"?: string[],"p_kind"?: Database["public"]['Enums']["reaction_kind"],"p_work_id": string }; Returns: {
+              "display_name": string,"has_picture": boolean,"kind": Database["public"]['Enums']["reaction_kind"],"ref": string
             }[]
                            },
 "work_served_media":
