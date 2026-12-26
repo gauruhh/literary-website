@@ -119,5 +119,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 
 1. Pushed on 2026-12-27 with the phone account, two test corrections and the smaller CI uploads
    (`docs/status/2026-12-27-ci-storage-report.md`).
-2. Read the CI; correct genuine failures; complete the final report (section 8).
+2. CI of 0836058: design review 255 passed (phone account and both test corrections confirmed); public tests 543 passed,
+   1 failed (OI-S17, a real fault, corrected); Firefox 78 passed, 3 known failures; the Chromium and WebKit job was
+   stopped at its time limit (OI-S18, corrected). One corrective push; then read its CI and complete the final report.
 3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.

@@ -47,7 +47,11 @@ the originals can grow to about 60 MB a copy before the guard refuses.
 | Now, only the known Firefox failures | about 1 to 2 |
 | Now, at most (every suite fails) | 14 |
 
-@@MEASURED@@
+**Measured on the first push with the new settings (0836058):** five uploads, 1.6 MB in total: the Firefox failures
+1.14 MB and the public tests' failure 0.40 MB (kept 3 days), the design findings, the coverage summary and the database
+types under 0.01 MB each (kept 1 day). All artifacts together were 76.0 MB afterwards: 29.2 MB of Backups and 46.9 MB
+of test artifacts. The Chromium and WebKit job uploaded nothing because GitHub stopped it at its time limit; a job
+stopped that way leaves only its log.
 
 ## What can still cause a delay
 
