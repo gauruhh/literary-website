@@ -68,7 +68,8 @@ Authority: the owner's authorisation of 2026-12-26 (`docs/plans/phase-7-plan.md`
 **Your review of 2026-12-27:** the visual direction, the picture of about 164 px, the spacing, the rows and the edit
 page are approved. Your wording and colour changes are made in both languages. "Saved." is now read out reliably by
 design, also after a change of language, when a new page opens and its notice takes the focus (listening with a real
-screen reader is still a person's check). **Protected works waits for your visual review.**
+screen reader is still a person's check). **Protected works:** visually reviewed and
+approved by you on 2026-12-27.
 
 **How it behaves**
 - Name and picture are saved together, with one request however often the button is pressed. A refused, failed or

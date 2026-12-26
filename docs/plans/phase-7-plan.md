@@ -667,6 +667,10 @@ any literary content:
 
 Not authorised with it: applying migrations, touching existing reactions or comments, merging, deployment, Phase 8.
 
+**P7-8 B begun (owner, 2026-12-27).** The P7-8 A report is acknowledged. Protected works is visually reviewed and
+approved. The covers stay 4:3 for the review. The owner reviews the reader-facing pages on the local site and gives
+consolidated feedback; no design change before that. Artistic acceptance is not granted yet.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:

@@ -142,7 +142,7 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
 | P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
 | P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) and the home tile proportions (HOME-10) | **Built 2026-12-26** (draft PR #23); results in the final report, for the owner's review | all P7 |
-| P7-8 B | Artistic acceptance (DESIGN.md "Approved") | **Prepared; waits for the owner** | P7-8 A |
+| P7-8 B | Artistic acceptance (DESIGN.md "Approved") | **Owner's review under way since 2026-12-27** (page by page, consolidated feedback to follow; no design changes meanwhile); not accepted yet | P7-8 A |
 | Phase 8 A | Final branding and owner content (may be supplied earlier) | Waiting for owner | section 8.2 |
 | Phase 8 B | Migrations 17 and 18 (when approved), hosted verification | Planned | owner approvals, Backups |
 | Phase 8 C | Security, privacy, recovery | Planned | — |
@@ -220,7 +220,7 @@ are resolved.
 | HOME-07 | Favourites hosted activation | ACTIVATION PENDING | Migration 17 unapplied | MIG-17 (section 7) | 8 B | P2 | Yes |
 | HOME-08 | Returning header | Cross-reference | — | Tracked once as HDR-01 | P7-5 E | — | — |
 | HOME-09 | Interaction polish | Cross-reference | — | Tracked once as POL-01 to POL-08 | P7-5 E | — | — |
-| HOME-10 | Final responsive acceptance, and the cover tile proportions: 16:10 kept for now, 4:3 compared with fabricated artwork (audit section 6; owner, 2026-12-26) | DECIDED AND BUILT 2026-12-26 (Claude's judgement, as the owner asked), for the owner's review | 4:3 tiles, every cover whole: upright covers are larger than in 16:10, wide ones lose little | P7-8 A: the owner chooses the tile | P7-8 | P3 | Yes |
+| HOME-10 | Final responsive acceptance, and the cover tile proportions: 16:10 kept for now, 4:3 compared with fabricated artwork (audit section 6; owner, 2026-12-26) | DECIDED AND BUILT 2026-12-26 (Claude's judgement, as the owner asked); 4:3 kept for the owner's review (owner, 2026-12-27) | 4:3 tiles, every cover whole: upright covers are larger than in 16:10, wide ones lose little | P7-8 A: the owner chooses the tile | P7-8 | P3 | Yes |
 
 ### 3.2 Catalogues and Recently published
 
@@ -394,7 +394,7 @@ are resolved.
 | ACCT-03 | Deliberately expanded deletion section | BUILT 2026-12-26, for the owner's review | Behind a deliberate click; every safeguard unchanged | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
 | ACCT-04 | Avatar consistency (header, account, comments, replies; not the phone menu: NAV-01) | BUILT 2026-12-26, for the owner's review | With COMMENT-01 to 05 | With COMMENT-01 to 05 | P7-7 B | P2 | — |
 | ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | RESOLVED, ACCEPTED (E3, 2026-12-25): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
-| ACCT-07 | Phone account after the owner's picture (2026-12-26): account page, Edit profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26. Visual direction approved by the owner 2026-12-27 (picture about 164 px, spacing, rows, edit page) with small wording and colour changes, made the same day; **Protected works waits for the owner's visual review**; final artistic acceptance (P7-8 B) pending | `e2e-auth/account-pages.spec.ts`; completion report, section 3a | The approved picture; no wrapped buttons, nothing repeated | P7-7 B | P1 | — |
+| ACCT-07 | Phone account after the owner's picture (2026-12-26): account page, Edit profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26. Visual direction approved by the owner 2026-12-27 (picture about 164 px, spacing, rows, edit page) with small wording and colour changes, made the same day; **Protected works visually reviewed and approved by the owner 2026-12-27**; final artistic acceptance (P7-8 B) pending | `e2e-auth/account-pages.spec.ts`; completion report, section 3a | The approved picture; no wrapped buttons, nothing repeated | P7-7 B | P1 | — |
 | ACCT-06 | No public profiles, followers, messaging | Rule (OUTSIDE V1) | — | — | — | — | — |
 
 ### 3.15 About, Contact, Privacy, Terms, footer (D8)

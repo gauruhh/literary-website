@@ -126,4 +126,6 @@ file, then `git log` on the current branch. Update it at every commit that finis
    **Reactions and comments (owner, 2026-12-27; COMMENT-08 to 11):** built and verified, with migrations 19 and 20
    prepared, not applied. CI of 81ab050: everything passes (355 signed-in tests in Chromium and WebKit, 544 public, 1,047
    database, 887 unit, 268 design review) except Firefox findings 7, 12 and 13. **P7-8 A done.**
-3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.
+3. **P7-8 B, the owner's artistic review, is under way (2026-12-27).** Protected works is visually approved; the 4:3
+   covers stay for the review; no design change until the owner's consolidated feedback. No merge, deployment or
+   migration, and no Phase 8.
