@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { filterMedia, mediaHref, parseMediaFilter } from "./filter";
 
 const items = [
-  { id: "a", kind: "image", filename: "Placeholder-Cover.png" },
-  { id: "b", kind: "image", filename: "नमुना.jpg" },
-  { id: "c", kind: "pdf", filename: "placeholder.pdf" },
+  { id: "a", kind: "image", filename: "Placeholder-Cover.png", derived: [] },
+  { id: "b", kind: "image", filename: "नमुना.jpg", derived: [{ id: "b-960" }] },
+  { id: "c", kind: "pdf", filename: "placeholder.pdf", derived: [] },
 ];
 const ids = (q: string, show: string, used: Set<string> | null = new Set(["a"])) =>
   filterMedia(items, parseMediaFilter({ q, show }), used).map((item) => item.id);
@@ -25,6 +25,8 @@ describe("the media library's filter", () => {
   it("calls a file unused only when that is known", () => {
     expect(ids("", "unused")).toEqual(["b", "c"]);
     expect(ids("", "unused", null)).toEqual([]);
+    // A manga page names a prepared copy, never the original.
+    expect(ids("", "unused", new Set(["b-960"]))).toEqual(["a", "c"]);
   });
 
   it("keeps the rest of the filter in the address", () => {

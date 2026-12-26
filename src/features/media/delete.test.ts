@@ -28,7 +28,13 @@ let details: { private_path: string }[] = [];
 let left: string[] = [];
 
 vi.mock("./queries", () => ({ listMedia: async () => [{ id, derived: [{ id: copy }] }] }));
-vi.mock("./uses", () => ({ usesOf: async () => uses }));
+vi.mock("./uses", () => ({
+  usesOf: async (original: string, prepared: string) => {
+    // Manga pages name the prepared copy: without it their use would go unseen.
+    expect([original, prepared]).toEqual([id, copy]);
+    return uses;
+  },
+}));
 vi.mock("@/lib/media/storage-rest", () => ({
   removeObjects: async (_token: string, paths: string[]) => {
     steps.push(`files ${paths.join()}`);

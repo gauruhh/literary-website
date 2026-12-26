@@ -4,7 +4,13 @@ import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { Icon } from "@/components/ui/Icon";
 import { LibraryPicture } from "@/features/media/CoverPanel";
-import { filterMedia, MEDIA_SHOW, mediaHref, parseMediaFilter } from "@/features/media/filter";
+import {
+  filterMedia,
+  inUse,
+  MEDIA_SHOW,
+  mediaHref,
+  parseMediaFilter,
+} from "@/features/media/filter";
 import { MediaUploader } from "@/features/media/MediaUploader";
 import {
   copiesOf,
@@ -131,7 +137,11 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
               ) : (
                 <ul className="picture-grid media-grid" data-testid="media-list">
                   {shown.map((item) => (
-                    <MediaCard key={item.id} item={item} used={used?.has(item.id)} />
+                    <MediaCard
+                      key={item.id}
+                      item={item}
+                      used={used ? inUse(used, item) : undefined}
+                    />
                   ))}
                 </ul>
               )}

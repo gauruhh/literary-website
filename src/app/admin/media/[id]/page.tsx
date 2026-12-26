@@ -25,9 +25,10 @@ export default async function MediaItemPage({ params }: PageProps<"/admin/media/
   const viewer = await requireAdminPage();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [media, works, uses] = await Promise.all([listMedia(), listWorks(), usesOf(id)]);
+  const [media, works] = await Promise.all([listMedia(), listWorks()]);
   const item = media.find((candidate) => candidate.id === id);
   if (!item) notFound();
+  const uses = await usesOf(id, item.derived[0]?.id);
   const image = item.kind === "image";
   const owner = item.workId ? works.find((work) => work.id === item.workId) : undefined;
   const published = owner?.status === "published";

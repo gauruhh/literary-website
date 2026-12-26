@@ -6,6 +6,7 @@ export const MEDIA_SHOW = {
   pdf: "PDFs",
   unused: "Not used",
 } as const;
+type LibraryFile = { id: string; derived: { id: string }[] };
 export type MediaFilter = { q: string; show: keyof typeof MEDIA_SHOW };
 
 export function parseMediaFilter(
@@ -31,7 +32,7 @@ export function mediaHref(filter: MediaFilter, change: Partial<MediaFilter>): st
 }
 
 /** `used` is null when it could not be established: then nothing is called unused. */
-export function filterMedia<T extends { id: string; kind: string; filename: string }>(
+export function filterMedia<T extends LibraryFile & { kind: string; filename: string }>(
   items: T[],
   filter: MediaFilter,
   used: Set<string> | null,
@@ -41,8 +42,12 @@ export function filterMedia<T extends { id: string; kind: string; filename: stri
     (item) =>
       (filter.show === "all" ||
         (filter.show === "unused"
-          ? used !== null && !used.has(item.id)
+          ? used !== null && !inUse(used, item)
           : item.kind === filter.show)) &&
       (q === "" || item.filename.normalize("NFC").toLocaleLowerCase().includes(q)),
   );
 }
+
+/** Whether a library file, or one of its prepared copies, is among the files in use. */
+export const inUse = (used: Set<string>, item: LibraryFile) =>
+  used.has(item.id) || item.derived.some((copy) => used.has(copy.id));

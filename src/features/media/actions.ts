@@ -471,12 +471,6 @@ export async function deleteMedia(
   const item = (await listMedia()).find((candidate) => candidate.id === parsed.data.id);
   if (!item) return { error: "That file was not found. It may already be deleted." };
 
-  const uses = await usesOf(item.id);
-  if (uses === null) {
-    return { error: "Where this file is used could not be checked. Nothing was deleted." };
-  }
-  if (uses.length > 0) return { error: STILL_USED };
-
   const ids = [item.id, ...item.derived.map((copy) => copy.id)];
   const { data: details, error: detailsError } = await supabase.rpc("admin_media_details", {
     p_ids: ids,
@@ -484,6 +478,12 @@ export async function deleteMedia(
   if (detailsError || details.length !== ids.length) {
     return { error: "The file could not be deleted. Nothing was changed; try again." };
   }
+  // Last before the deletion, so that hardly any time is left for a new use.
+  const uses = await usesOf(item.id, item.derived[0]?.id);
+  if (uses === null) {
+    return { error: "Where this file is used could not be checked. Nothing was deleted." };
+  }
+  if (uses.length > 0) return { error: STILL_USED };
   const { error } = await supabase.from("media").delete().in("id", ids);
   if (error) {
     return {

@@ -42,23 +42,59 @@ export type MediaItem = {
   downloadAllowed?: boolean;
 };
 
+/** One answer of the database holds at most this many rows (`max_rows`); a picture has several. */
+const PAGE = 1000;
+
+/** Every row of an ordered query, page by page; null when one page fails. */
+async function everyRow<Row>(
+  read: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: unknown }>,
+): Promise<Row[] | null> {
+  const all: Row[] = [];
+  for (;;) {
+    const { data, error } = await read(all.length, all.length + PAGE - 1);
+    if (error || !data) return null;
+    all.push(...data);
+    if (data.length < PAGE) return all;
+  }
+}
+
+/** File location, name and owner of the given rows, page by page; null when one page fails. */
+async function detailsOf(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  ids: string[],
+) {
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil(ids.length / PAGE) }, (_, page) =>
+      supabase.rpc("admin_media_details", {
+        p_ids: ids.slice(page * PAGE, (page + 1) * PAGE),
+      }),
+    ),
+  );
+  if (pages.some((page) => page.error)) return null;
+  return pages.flatMap((page) => page.data ?? []);
+}
+
 /** Every file of the library, newest first. Read once per request, however many panels ask. */
 export const listMedia = cache(async (): Promise<MediaItem[]> => {
   const supabase = await createSupabaseServerClient();
-  const { data: rows, error } = await supabase
-    .from("media")
-    .select(
-      "id, kind, role, mime, bytes, width, height, pages, alt_text_ne, alt_text_en, created_at",
-    )
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) throw new Error("Could not load media");
+  const rows = await everyRow((from, to) =>
+    supabase
+      .from("media")
+      .select(
+        "id, kind, role, mime, bytes, width, height, pages, alt_text_ne, alt_text_en, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (!rows) throw new Error("Could not load media");
   if (rows.length === 0) return [];
 
-  const { data: details, error: detailsError } = await supabase.rpc("admin_media_details", {
-    p_ids: rows.map((row) => row.id),
-  });
-  if (detailsError) throw new Error("Could not load media details");
+  const details = await detailsOf(
+    supabase,
+    rows.map((row) => row.id),
+  );
+  if (!details) throw new Error("Could not load media details");
   const detail = new Map(details.map((row) => [row.id, row]));
 
   const { data: works } = await supabase
@@ -199,12 +235,17 @@ export async function listOrphans(): Promise<Orphan[] | null> {
       ...(await listObjects(token, "derived")),
     ];
     if (objects.length === 0) return [];
-    const { data: rows } = await supabase.from("media").select("id").limit(5000);
-    const ids = (rows ?? []).map((row) => row.id);
-    const { data: details } = ids.length
-      ? await supabase.rpc("admin_media_details", { p_ids: ids })
-      : { data: [] };
-    const known = new Set((details ?? []).map((row) => row.private_path));
+    const rows = await everyRow((from, to) =>
+      supabase.from("media").select("id").order("id").range(from, to),
+    );
+    const details =
+      rows &&
+      (await detailsOf(
+        supabase,
+        rows.map((row) => row.id),
+      ));
+    if (!details) return null; // never a file "without a record" only because one was not read
+    const known = new Set(details.map((row) => row.private_path));
     return objects.filter((object) => !known.has(object.name));
   } catch {
     return null;

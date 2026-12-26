@@ -27,12 +27,19 @@ type WorkRef = {
   work_drafts: { title: string } | null;
 };
 
-/** Everything that uses one file, or null when it could not be established completely. */
-export async function usesOf(mediaId: string): Promise<MediaUse[] | null> {
+/**
+ * Everything that uses one file, or null when it could not be established completely. Manga pages
+ * name the file's prepared copies, never the original: `copyId` is any one of them (a page lists
+ * them all).
+ */
+export async function usesOf(
+  mediaId: string,
+  copyId: string | undefined,
+): Promise<MediaUse[] | null> {
   const supabase = await createSupabaseServerClient();
   // Figures are always top-level blocks of a text (doc/model.ts), so containment finds them all.
   const figure = { content: [{ type: "figure", attrs: { mediaId } }] };
-  const page = { media: [mediaId] };
+  const page = { media: [copyId ?? mediaId] };
   const answers = await Promise.all([
     supabase.from("works").select(WORK).eq("cover_media_id", mediaId),
     supabase.from("works").select(WORK).eq("pdf_media_id", mediaId),
@@ -121,7 +128,8 @@ export async function usesOf(mediaId: string): Promise<MediaUse[] | null> {
 /**
  * The files in use now, for the library's list: covers, PDFs, manga pages and pictures in drafts
  * and published texts. Saved versions are left out here (there can be hundreds); a file's own
- * page, and every deletion, checks them as well. Null when it could not be established.
+ * page, and every deletion, checks them as well. Null when it could not be established. Holds
+ * originals and, for manga pages, prepared copies: ask with `inUse` (filter.ts).
  */
 export async function usedNow(): Promise<Set<string> | null> {
   const supabase = await createSupabaseServerClient();

@@ -1237,6 +1237,21 @@ test.describe("with the admin session", () => {
       .selectOption({ label: "placeholder.pdf (2 pages)" });
     await pdfForm.getByRole("button", { name: "Add every page of the PDF" }).click();
     await expect(pdfForm.getByRole("status")).toHaveText("2 PDF pages added.");
+
+    // The library knows these files are in use, though the pages name only their prepared copies.
+    const library = await page.context().newPage();
+    for (const name of ["page-10.png", "placeholder.pdf"]) {
+      const id = sql(
+        `select id from public.media where filename = ${quote(name)} and work_id = ${quote(work.id)} and role = 'original'`,
+      );
+      await library.goto(`/admin/media/${id}`);
+      await expect(library.getByTestId("media-uses")).toContainText("manga page of a draft");
+      await expect(library.getByRole("button", { name: "Delete this file" })).toHaveCount(0);
+      await library.goto("/admin/media?show=unused");
+      await expect(library.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(library.locator(`a[href="/admin/media/${id}"]`)).toHaveCount(0);
+    }
+    await library.close();
     expect(draft(chapters.five!).doc.pages.map((p) => p.id)).toEqual([
       "img1",
       "img2",
