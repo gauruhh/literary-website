@@ -220,6 +220,39 @@ for (const [name, viewport] of [
   });
 }
 
+test("a very long word in a title never makes a page wider than a phone", async ({ browser }) => {
+  const { page, close } = await visit(browser, "/en/stories", { width: 320, height: 800 });
+  for (const path of [
+    "/en",
+    "/en/stories",
+    "/en/latest",
+    `/en/works/${story.slug}`,
+    `/en/works/${story.slug}/c-2`,
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
+    // Every visible title becomes one long word (nothing is stored). Parts may still be arriving.
+    const lengthen = () =>
+      page.evaluate(() => {
+        const walker = document.createTreeWalker(
+          document.querySelector("main")!,
+          NodeFilter.SHOW_TEXT,
+        );
+        const titles: Text[] = [];
+        while (walker.nextNode()) {
+          const text = walker.currentNode as Text;
+          const title = /placeholder|नमुना/i.test(text.data) && text.data.length <= 90;
+          if (title && !text.parentElement!.closest("script")) titles.push(text);
+        }
+        for (const title of titles) title.data = "अन्तर्राष्ट्रियकरणसम्बन्धी".repeat(4);
+        return titles.length;
+      });
+    await expect.poll(lengthen, { message: path }).toBeGreaterThan(0);
+    await noSidewaysScroll(page);
+  }
+  await close();
+});
+
 test("the chapter list: beside the text on wide screens, folded above it on phones", async ({
   browser,
 }) => {

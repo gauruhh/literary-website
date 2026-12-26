@@ -414,6 +414,16 @@
     display: none;
   }
 
+  /* A word longer than its line (Nepali compounds, addresses) breaks instead of widening the page.
+     Titles and descriptions only: the works' own texts keep their reading styles. */
+  main :is(h1, h2, h3, h4):not(.reading-body *),
+  main :is(h2, h3, h4):not(.reading-body *) > a,
+  :is(.feature-desc, .entry-desc, .result-desc, .read-next-label, .read-next-title),
+  :is(.text-link, .work-contents a, .reader-turn-title),
+  :is(.reading-back, .reading-head a, .index-preview) {
+    overflow-wrap: anywhere;
+  }
+
   /* ── Shared card parts ──────────────────────────────────────────────────────────────────── */
 
   /* Kicker: the label style (interface sans, tracked capitals; Nepali near text size). */
