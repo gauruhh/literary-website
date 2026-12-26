@@ -5,16 +5,15 @@ import { Link } from "@/i18n/navigation";
 import type { LiteraryForm } from "@/lib/content/types";
 import type { Catalogue } from "@/features/catalogue/catalogue";
 import { formOf } from "@/features/catalogue/catalogue";
-import { Reactions } from "@/features/engagement/Reactions";
-import { Comments } from "@/features/comments/Comments";
+import { Engagement } from "@/features/engagement/Engagement";
 import type { CollectionNeighbours } from "./queries";
 import { GUEST_PROMPT_ID } from "./guest";
 import { otherWorks, uniqueNeighbours } from "./read-next";
 import { textLang } from "./WorkText";
 
 /**
- * The ending of a work (owner's order, 2026-12-17, replacing Batch A's): reactions, comments,
- * Read next (the next and previous work of each collection and its "All works in …"), more of
+ * The ending of a work (owner's order, 2026-12-17; the toolbar 2026-12-27): reactions and
+ * comments, Read next (the next and previous work of each collection and its "All works in …"), more of
  * the same form, then all of this form and search. It follows a standalone work's text, a
  * chaptered work's page, or (D5) the final chapter of a work the author marked complete.
  * Server-rendered: the guest prompt is a native popover, so visitors download no script.
@@ -42,8 +41,7 @@ export async function WorkEnding({
   const form = formOf(work.kind);
   return (
     <div className="work-ending">
-      <Reactions workId={work.id} locale={locale} perRequest={perRequest} />
-      <Comments workId={work.id} locale={locale} perRequest={perRequest} />
+      <Engagement workId={work.id} locale={locale} perRequest={perRequest} />
       <ReadNext
         work={work}
         form={form}

@@ -15,9 +15,9 @@
      colours change at once, so a theme change is never a fade (K1, owner 2026-12-18).
    - Cards and Read next: the title underline, the arrow moves 3 px and the cover rises 2 px. No
      zoom and no new shadows.
-   - Reactions: one short movement on the reaction being pressed (300 ms, the single recorded
-     exception to the 200 ms rule, DESIGN.md). It is tied to the press itself (:active), so it
-     can never play when the page loads or when the saved reactions arrive.
+   - Reactions: the emoji under the mouse, the focus or the finger grows a little (150 ms; the
+     300 ms exception of 2026-12-17 is gone). The toolbar's own buttons never scale: their
+     pressable area reaches beyond them and must not shrink under the finger.
    - With reduced motion: no movement at all (no scale, rise, slide or tilt).
    The Author Studio is outside this milestone: rules for buttons inside the page are scoped to
    the reader site (its pages have the site header; the Studio's do not). */
@@ -52,8 +52,7 @@
      (and below 4.5:1 half-way) while the rest of the page switched at once. */
   .site-tool,
   .search-clear,
-  .button,
-  .reaction {
+  .button {
     transition: scale 100ms ease-out;
   }
   .button:disabled,
@@ -111,7 +110,7 @@
   }
   .reaction-emoji {
     display: inline-block;
-    transition: scale 300ms ease-out;
+    transition: scale 150ms ease-out;
   }
 
   /* ── Hover: only where a real pointer hovers (no movement here) ────────────────────────── */
@@ -143,33 +142,34 @@
     :is(.button-quiet, .button-danger):hover:not(:disabled) {
       background: var(--surface);
     }
-    .reaction:hover:not(:disabled) {
-      background: var(--surface);
+    .engage-button:hover:not(:disabled),
+    .comment-actions button:hover:not(:disabled) {
+      color: var(--signature-text);
     }
   }
 
   /* ── Movement: only when the reader has not asked for reduced motion ───────────────────── */
   @media (prefers-reduced-motion: no-preference) {
-    /* The reaction being pressed: one short movement (300 ms, DESIGN.md's single exception). */
-    .reaction:active:not(:disabled) .reaction-emoji {
-      scale: 1.18;
-      transition-duration: 0ms;
+    .reaction:is(:focus-visible, :active) .reaction-emoji {
+      scale: 1.2;
     }
     /* Pressed: 0.98, buttons and icons of the reader site (not links, not the readers). */
     .button:active:not(:disabled),
     .site-tool:active,
     .search-clear:active,
     .chips a:active,
-    .reaction:active:not(:disabled),
     .site-header
       ~ #content
       button:not(:disabled):not(.manga-reader *):not([data-testid="pdf-reader"] *):not(
         .reaction
-      ):active {
+      ):not(.engage-button):active {
       scale: 0.98;
     }
   }
   @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .reaction:hover .reaction-emoji {
+      scale: 1.2;
+    }
     .card:hover .card-art {
       translate: 0 -2px;
     }

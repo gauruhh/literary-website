@@ -1,42 +1,21 @@
 import { z } from "zod";
+import { REACTION_KINDS } from "./kinds";
 
-/** The five reactions (FR-14; the owner's provisional labels are in messages/*.json). */
-export const REACTION_KINDS = [
-  "loved",
-  "heartbreaking",
-  "thought_provoking",
-  "beautiful",
-  "emotional",
-] as const;
-export type ReactionKind = (typeof REACTION_KINDS)[number];
-
-/**
- * D4 (owner, 2026-12-17): each reaction is shown as its emoji with its count; its label
- * (messages, Reactions.*) is the accessible name. Presentation only: ids and data unchanged.
- */
-export const REACTION_EMOJI: Readonly<Record<ReactionKind, string>> = {
-  loved: "❤️",
-  heartbreaking: "💔",
-  thought_provoking: "🤔",
-  beautiful: "✨",
-  emotional: "🥹",
-};
-export type ReactionCounts = Record<ReactionKind, number>;
-
+/** Inputs to the reaction Server Actions (Phase 5 C3; one reaction per reader, 2026-12-27). */
 export const reactionKindSchema = z.enum(REACTION_KINDS);
 
-export const toggleReactionSchema = z.object({
+/** `kind` is the reader's one reaction to the work; null takes it back. */
+export const setReactionSchema = z.object({
   workId: z.uuid(),
-  kind: reactionKindSchema,
-  on: z.boolean(),
+  kind: reactionKindSchema.nullable(),
 });
 
 export const workIdSchema = z.uuid();
 
-export const emptyCounts = (): ReactionCounts => ({
-  loved: 0,
-  heartbreaking: 0,
-  thought_provoking: 0,
-  beautiful: 0,
-  emotional: 0,
+/** Who reacted: one kind or all (null), after the names already shown (their numbers). */
+export const PEOPLE_PER_PAGE = 20;
+export const listReactionsSchema = z.object({
+  workId: z.uuid(),
+  kind: reactionKindSchema.nullable(),
+  after: z.array(z.uuid()).max(PEOPLE_PER_PAGE),
 });

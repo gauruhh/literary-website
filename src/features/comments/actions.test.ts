@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * Unit tests for the reader comment and reaction actions (Phase 5 C3 to C5): signed-out
+ * Unit tests for the reader comment actions (Phase 5 C4 and C5; reactions: ../engagement/actions.test.ts): signed-out
  * readers are told to sign in and nothing is written, every write is scoped to the reader's
  * own rows, the honeypot answers like success without writing, a held comment is never
  * reported as public, and database codes become fixed answers. RLS and the database limiter
@@ -49,7 +49,6 @@ vi.mock("@/lib/auth/claims", () => ({
 }));
 
 const { deleteComment, editComment, postComment, reportComment } = await import("./actions");
-const { toggleReaction } = await import("@/features/engagement/actions");
 
 const workId = "11111111-1111-4111-8111-111111111111";
 const commentId = "22222222-2222-4222-8222-222222222222";
@@ -148,41 +147,6 @@ describe("reportComment", () => {
     result = { data: null, error: { code: "23505" } };
     expect(await reportComment({ workId, commentId, reason: "Placeholder reason" })).toEqual({
       ok: true,
-    });
-  });
-});
-
-describe("toggleReaction", () => {
-  it("signed out: sign in first, nothing written", async () => {
-    signedIn = false;
-    expect(await toggleReaction({ workId, kind: "loved", on: true })).toEqual({
-      ok: false,
-      error: "signIn",
-    });
-    expect(wrote()).toBe(false);
-  });
-
-  it("refuses an unknown reaction", async () => {
-    expect(await toggleReaction({ workId, kind: "angry", on: true })).toEqual({
-      ok: false,
-      error: "failed",
-    });
-    expect(wrote()).toBe(false);
-  });
-
-  it("removes only the reader's own reaction", async () => {
-    expect(await toggleReaction({ workId, kind: "loved", on: false })).toEqual({ ok: true });
-    expect(calls).toContainEqual(["eq", "user_id", READER]);
-    expect(updateTag.mock.calls).toEqual([[`engagement:${workId}`]]);
-  });
-
-  it("a repeated reaction holds; the limiter is reported", async () => {
-    result = { data: null, error: { code: "23505" } };
-    expect(await toggleReaction({ workId, kind: "loved", on: true })).toEqual({ ok: true });
-    result = { data: null, error: { code: "PT429" } };
-    expect(await toggleReaction({ workId, kind: "loved", on: true })).toEqual({
-      ok: false,
-      error: "rateLimited",
     });
   });
 });

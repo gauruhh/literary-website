@@ -29,7 +29,7 @@ export function OwnAvatar({
   /** Whether the reader has a picture; without one the letter shows. */
   has: boolean;
   initial: string | null;
-  size: "medium" | "large";
+  size: "small" | "medium" | "large";
 }) {
   const now = useSyncExternalStore(
     subscribe,

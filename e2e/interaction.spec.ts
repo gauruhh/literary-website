@@ -184,7 +184,7 @@ for (const locale of ["en", "ne"] as const) {
  */
 // The controls, and the page around them (they must switch together to stay readable).
 const K1_CONTROLS =
-  "html, body, .site-header, h1, .site-tool, .site-tool-text, .search-clear, .button, .reaction";
+  "html, body, .site-header, h1, .site-tool, .site-tool-text, .search-clear, .button, .engage-button";
 
 /** Starts sampling in the page; resolves with the samples once the theme has changed. */
 async function sampleThemeChange(page: Page, change: () => Promise<unknown>) {

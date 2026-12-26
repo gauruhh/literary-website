@@ -21,6 +21,8 @@ vi.mock("@/lib/auth/session", () => ({ getViewer: async () => viewer }));
 type Row = { avatar_path?: string | null; profiles?: { avatar_path: string | null } | null } | null;
 let asVisitor: Row = null;
 let asReader: Row = null;
+/** What the database answers for a reaction: the path, or null for "not for you". */
+let ofReaction: string | null = null;
 const asked: string[] = [];
 const client = (name: string, row: () => Row) => {
   const builder = {
@@ -38,7 +40,13 @@ vi.mock("@/lib/supabase/public", () => ({
   createSupabasePublicClient: () => client("visitor", () => asVisitor),
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServerClient: async () => client("reader", () => asReader),
+  createSupabaseServerClient: async () => ({
+    ...client("reader", () => asReader),
+    rpc: async (name: string, args: object) => {
+      asked.push(`${name} ${JSON.stringify(args)}`);
+      return { data: ofReaction };
+    },
+  }),
 }));
 
 const storage = vi.fn<typeof fetch>();
@@ -46,6 +54,7 @@ vi.stubGlobal("fetch", storage);
 
 const own = await import("./route");
 const byComment = await import("./[comment]/route");
+const byReaction = await import("./reaction/[ref]/route");
 
 const request = (headers: Record<string, string> = {}) =>
   new Request("http://site.invalid/api/avatar", { headers });
@@ -56,11 +65,35 @@ beforeEach(() => {
   viewer = null;
   asVisitor = null;
   asReader = null;
+  ofReaction = null;
   asked.length = 0;
   storage.mockReset();
   storage.mockImplementation(
     async () => new Response("bytes", { headers: { ETag: '"v1"', "Content-Type": "text/html" } }),
   );
+});
+
+describe("the picture of a reader who reacted", () => {
+  const ask = (ref: string) => byReaction.GET(request(), { params: Promise.resolve({ ref }) });
+
+  it("is asked for with the reader's own session, by the reaction's number", async () => {
+    ofReaction = PATH;
+    const response = await ask(COMMENT);
+    expect(response.status).toBe(200);
+    expect(asked).toEqual([`reaction_picture {"p_ref":"${COMMENT}"}`]);
+    expect(response.headers.get("cache-control")).toBe("private, max-age=60, must-revalidate");
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(JSON.stringify([...response.headers])).not.toContain(ACCOUNT);
+  });
+
+  it("gives one answer without access, without a picture and for a bad address", async () => {
+    for (const response of [await ask(COMMENT), await ask("../secret")]) {
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(asked).toHaveLength(1);
+    expect(storage).not.toHaveBeenCalled();
+  });
 });
 
 describe("a comment author's picture", () => {

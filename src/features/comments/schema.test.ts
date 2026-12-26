@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { commentError, commentLang, postCommentSchema, reportCommentSchema } from "./schema";
+import { commentError, postCommentSchema, reportCommentSchema } from "./schema";
+import { commentLang } from "./text";
 
 const workId = "00000000-0000-4000-8000-000000000001";
 

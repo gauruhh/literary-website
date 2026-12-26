@@ -630,11 +630,11 @@ test("returning header: real listing pages hide and return it; a work page keeps
 
 /**
  * K1 (owner's option B, 2026-12-18): on a real work page, a theme change while the pointer
- * rests on a reaction and keyboard focus is on the theme switch. No colour or background
+ * rests on Like and keyboard focus is on the theme switch. No colour or background
  * transition runs at any frame for 200 ms, and the reactions, buttons and the page have their
  * final colours from the change on (E1 had faded them over 150 ms).
  */
-test("K1: a theme change over the reactions is instant", async ({ browser }) => {
+test("K1: a theme change over the reactions toolbar is instant", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     storageState: { cookies: [], origins: [] },
@@ -643,7 +643,7 @@ test("K1: a theme change over the reactions is instant", async ({ browser }) => 
   try {
     await page.goto(`/en/works/${poems.newest.slug}`);
     await expect(page.locator('[data-testid="reactions"][data-ready]')).toBeVisible();
-    const reaction = page.locator(".reaction").first();
+    const reaction = page.getByTestId("like");
     await reaction.scrollIntoViewIfNeeded();
     await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     for (const to of ["dark", "light"]) {
@@ -658,7 +658,7 @@ test("K1: a theme change over the reactions is instant", async ({ browser }) => 
       const sampled = page.evaluate(
         () =>
           new Promise<{ at: number; running: string[]; colours: string[] }[]>((resolve) => {
-            const selector = "html, body, .reaction, .button, .site-tool";
+            const selector = "html, body, .engage-button, .button, .site-tool";
             const samples: { at: number; running: string[]; colours: string[] }[] = [];
             const read = (start: number) =>
               samples.push({

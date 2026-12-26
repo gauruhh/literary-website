@@ -338,10 +338,16 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   const total = () =>
     Number(
       sql(
-        `select coalesce((select loved from public.work_engagement where work_id = ${quote(workId)}), 0)`,
+        `select coalesce((select loved + heartbreaking + thought_provoking + beautiful + emotional
+                          from public.work_engagement where work_id = ${quote(workId)}), 0)`,
       ),
     );
   const before = total();
+  // The total stands above the toolbar; a work without reactions shows none, never a zero.
+  const shows = (target: Page, count: number) =>
+    count === 0
+      ? expect(target.getByTestId("reactions-total")).toHaveCount(0)
+      : expect(target.getByTestId("reactions-total")).toHaveText(String(count));
 
   // A visitor: the totals; trying to react opens the guest prompt (P7-5: shown only when a
   // visitor tries to take part), which leads to sign-in and back to the work. Nothing is
@@ -350,12 +356,12 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/en/works/${slug}`);
   const visitorBar = visitor.locator('[data-testid="reactions"][data-ready]');
-  await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
+  await shows(visitor, before);
   const prompt = visitor.getByTestId("guest-prompt");
   await expect(prompt).toBeHidden();
-  const visitorLoved = visitorBar.locator('button[data-kind="loved"]');
-  await expect(visitorLoved).toHaveAccessibleName(`Loved it ${before}`);
-  await visitorLoved.click();
+  const visitorLike = visitorBar.getByTestId("like");
+  await expect(visitorLike).toHaveAccessibleName("Like");
+  await visitorLike.click();
   await expect(prompt).toBeVisible();
   await expect(prompt.getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
@@ -368,7 +374,7 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   );
   await visitor.keyboard.press("Escape");
   await expect(prompt).toBeHidden();
-  await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
+  await shows(visitor, before);
   expect(total()).toBe(before);
 
   // The reader reacts; the total and the pressed state follow, and survive a reload.
@@ -377,16 +383,17 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   await expect(page).toHaveURL(/\/en\/account$/);
   await page.goto(`/en/works/${slug}`);
   let bar = page.locator('[data-testid="reactions"][data-ready]');
-  const loved = bar.locator('button[data-kind="loved"]');
-  await expect(loved).toHaveAttribute("aria-pressed", "false");
-  await loved.click();
-  await expect(loved).toHaveAttribute("aria-pressed", "true");
-  await expect(bar.getByTestId("count-loved")).toHaveText(String(before + 1));
+  const like = bar.getByTestId("like");
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like).toHaveAccessibleName("Love");
+  await shows(page, before + 1);
   await expect.poll(total).toBe(before + 1);
   await page.reload();
   bar = page.locator('[data-testid="reactions"][data-ready]');
-  await expect(bar.locator('button[data-kind="loved"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(bar.getByTestId("count-loved")).toHaveText(String(before + 1));
+  await expect(bar.getByTestId("like")).toHaveAttribute("aria-pressed", "true");
+  await shows(page, before + 1);
   await axe(page);
 
   // The served HTML holds the shared total only: never the reader's own state or identity.
@@ -406,14 +413,12 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   expect(html).not.toContain(reader.email);
   // Others see the new total (the engagement tag was expired, not the work's text).
   await visitor.reload();
-  await expect(
-    visitor.locator('[data-testid="reactions"][data-ready]').getByTestId("count-loved"),
-  ).toHaveText(String(before + 1));
+  await shows(visitor, before + 1);
   await visitorContext.close();
 
   // And back off.
-  await bar.locator('button[data-kind="loved"]').click();
-  await expect(bar.locator('button[data-kind="loved"]')).toHaveAttribute("aria-pressed", "false");
+  await bar.getByTestId("like").click();
+  await expect(bar.getByTestId("like")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(total).toBe(before);
 });
 

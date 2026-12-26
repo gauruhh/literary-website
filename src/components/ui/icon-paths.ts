@@ -20,6 +20,11 @@ export const pen = "M4 20h7M15 5l4 4L9 19H5v-4L15 5Z";
 export const panels = "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z";
 export const lock = "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 15v2";
 export const comment = "M4 5h16v11H9l-5 4V5Z";
+/** The reactions and comments toolbar (the owner's approved pictures, 2026-12-27). */
+export const heart =
+  "M12 20c-4.9-3.5-8.3-6.6-8.3-10.4A4.5 4.5 0 0 1 8.2 5c1.6 0 3 .8 3.8 2.2A4.4 4.4 0 0 1 15.8 5a4.5 4.5 0 0 1 4.5 4.6C20.3 13.4 16.9 16.5 12 20Z";
+export const bubble =
+  "M12 4.5c-5 0-8.7 2.8-8.7 6.6 0 2 1 3.7 2.8 4.9-.1 1.3-.7 2.5-1.7 3.5 2 0 3.7-.7 5-1.9.8.1 1.7.2 2.6.2 5 0 8.7-2.9 8.7-6.7S17 4.5 12 4.5Z";
 export const shelf = "M5 4v16M9 4v16M13 5l4 15M3 20h18";
 export const globe =
   "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z";

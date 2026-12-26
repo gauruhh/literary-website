@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { emptyCounts, REACTION_KINDS, type ReactionCounts } from "./schema";
+import { emptyCounts, REACTION_KINDS, type ReactionCounts } from "./kinds";
 
 /**
  * A work's public reaction totals (Phase 5 C3), read as `anon` (RLS: published works only) and
@@ -27,7 +27,8 @@ export async function getReadableReactionCounts(workId: string): Promise<Reactio
   return readCounts(await createSupabaseServerClient(), workId);
 }
 
-async function readCounts(
+/** The totals as `client` may read them (RLS decides). */
+export async function readCounts(
   client: SupabaseClient<Database>,
   workId: string,
 ): Promise<ReactionCounts> {

@@ -168,14 +168,16 @@ test("0, 1 and 3 comments: no disclosure; replies under their comment, oldest fi
   browser,
 }) => {
   const none = await visit(browser, `/en/works/${works.none.slug}`);
-  await expect(none.page.getByTestId("comments")).toContainText("No comments yet.");
+  // Nothing empty is announced (owner, 2026-12-27).
+  await expect(none.page.getByTestId("comments")).toBeVisible();
+  await expect(none.page.getByTestId("comment-list")).toHaveCount(0);
   await expect(none.page.getByTestId("comments-count")).toHaveCount(0);
   await expect(none.page.getByTestId("comments-more")).toHaveCount(0);
   await none.close();
 
   const one = await visit(browser, `/en/works/${works.one.slug}`);
   expect(await threadLabels(one.page)).toEqual([["only"]]);
-  await expect(one.page.getByTestId("comments-count")).toHaveText("1");
+  await expect(one.page.getByTestId("comments-count")).toHaveText("1 comment");
   await expect(one.page.getByTestId("comments-more")).toHaveCount(0);
   await one.close();
 
@@ -185,7 +187,7 @@ test("0, 1 and 3 comments: no disclosure; replies under their comment, oldest fi
     ["t2", "t2-reply-old", "t2-reply-new"],
     ["t1"],
   ]);
-  await expect(three.page.getByTestId("comments-count")).toHaveText("5");
+  await expect(three.page.getByTestId("comments-count")).toHaveText("5 comments");
   await expect(three.page.getByTestId("comments-more")).toHaveCount(0);
   // The writing box comes before the comments.
   const order = await three.page.evaluate(() => {
@@ -213,19 +215,21 @@ test("4 comments: the newest three, the rest behind Show all comments (keyboard,
     const more = page.getByTestId("comments-more");
     const toggle = more.locator("summary");
     await expect(toggle).toHaveText("Show all comments (5)");
-    await expect(page.getByTestId("comments-count")).toHaveText("5");
+    await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
     await expect(more.getByText(body("f1"))).toBeHidden();
     // 24 px target at least; clean before and after opening.
     expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(24);
     expect(
-      (await new AxeBuilder({ page }).include(".comments").withTags(AXE_TAGS).analyze()).violations,
+      (await new AxeBuilder({ page }).include(".engagement").withTags(AXE_TAGS).analyze())
+        .violations,
     ).toEqual([]);
     await toggle.focus();
     await page.keyboard.press("Enter");
     await expect(more).toHaveAttribute("open", "");
     expect(await threadLabels(page)).toEqual([["f4"], ["f3"], ["f2"], ["f1", "f1-reply"]]);
     expect(
-      (await new AxeBuilder({ page }).include(".comments").withTags(AXE_TAGS).analyze()).violations,
+      (await new AxeBuilder({ page }).include(".engagement").withTags(AXE_TAGS).analyze())
+        .violations,
     ).toEqual([]);
     await page.keyboard.press("Enter");
     await expect(more).not.toHaveAttribute("open", "");
@@ -236,7 +240,7 @@ test("4 comments: the newest three, the rest behind Show all comments (keyboard,
   await expect(nepali.page.getByTestId("comments-more").locator("summary")).toHaveText(
     "सबै टिप्पणी देखाउनुहोस् (५)",
   );
-  await expect(nepali.page.getByTestId("comments-count")).toHaveText("५");
+  await expect(nepali.page.getByTestId("comments-count")).toHaveText("५ टिप्पणी");
   await nepali.close();
   await captureBaseline(browser, "comments-four", `/ne/works/${works.four.slug}`);
   await captureBaseline(browser, "comments-open", `/ne/works/${works.four.slug}`, {
@@ -270,7 +274,7 @@ test("more than 300 comments: the newest are read, a reply keeps its comment, th
 }) => {
   test.setTimeout(90_000);
   const { page, close } = await visit(browser, `/en/works/${works.many.slug}`);
-  await expect(page.getByTestId("comments-count")).toHaveText("307");
+  await expect(page.getByTestId("comments-count")).toHaveText("307 comments");
   const more = page.getByTestId("comments-more");
   await expect(more.locator("summary")).toHaveText("Show all comments (307)");
   await expect(page.getByTestId("comments-older")).toHaveText(

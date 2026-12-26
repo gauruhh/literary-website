@@ -6,7 +6,7 @@ import {
   removeComment,
   setCommentStatus,
 } from "@/features/comments/moderation-actions";
-import { commentLang } from "@/features/comments/schema";
+import { commentLang } from "@/features/comments/text";
 import { ActionButton } from "@/features/publishing/forms";
 import { requireAdminPage } from "@/lib/auth/session";
 import { studioDateTime } from "@/lib/studio-dates";

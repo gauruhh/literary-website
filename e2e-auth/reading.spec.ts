@@ -116,8 +116,8 @@ async function setCompletion(page: Page, state: "unset" | "ongoing" | "complete"
 // (the collections' next and previous, then more of the same form), then all of the form and
 // search.
 const AFTER_TEXT = [
-  "#reactions-heading",
-  "#comments-heading",
+  "[data-testid=engagement-toolbar]",
+  "[data-testid=comments]",
   "[data-testid=read-next]",
   "[data-testid=read-next-others]",
   "[data-testid=explore-links]",
@@ -229,7 +229,7 @@ test("a poem ends with the closing mark, reactions, comments, Read next, then ex
     ).toBe("poem:published:true:true");
   }
   // Reactions, then the field to write, then the comments (owner, 2026-12-17).
-  await inOrder(page, ["#reactions-heading", ".comment-start", ".comment-list"]);
+  await inOrder(page, ["[data-testid=engagement-toolbar]", ".comment-start", ".comment-list"]);
 
   // Nothing here knows what a reader has read.
   expect(await page.locator("main").innerText()).not.toMatch(/unread|not read/i);
@@ -313,9 +313,9 @@ test("the guest prompt opens only when a visitor tries to react or comment", asy
     const { page, close } = await visitorPage(browser, path);
     const prompt = page.getByTestId("guest-prompt");
     await expect(prompt).toBeHidden();
-    const loved = page.locator('[data-testid="reactions"][data-ready] button[data-kind="loved"]');
-    await expect(loved.locator(".reaction-emoji")).toHaveText("❤️");
-    await loved.focus();
+    const like = page.locator('[data-testid="reactions"][data-ready]').getByTestId("like");
+    await expect(like).toHaveAccessibleName(locale === "en" ? "Like" : "मन पराउनुहोस्");
+    await like.focus();
     await page.keyboard.press("Enter");
     await expect(prompt).toBeVisible();
     await expect(
@@ -343,7 +343,7 @@ test("the guest prompt opens only when a visitor tries to react or comment", asy
   await captureBaseline(browser, "reading-poem-series", `/ne/works/${poems.a.slug}`);
 });
 
-test("P7-5 E1: cards and Read next move a little on hover; a reaction moves only when pressed", async ({
+test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays still", async ({
   browser,
 }) => {
   const translate = (page: Page, selector: string) =>
@@ -377,34 +377,33 @@ test("P7-5 E1: cards and Read next move a little on hover; a reaction moves only
   await shots(catalogue.page, "card-hover");
   await catalogue.close();
 
-  // Read next: the arrow moves 3 px. The reactions: nothing moves when the page loads, or when
-  // the saved reactions arrive; pressing one gives the short movement.
+  // Read next: the arrow moves 3 px. The toolbar: nothing moves when the page loads, and its
+  // buttons keep their size when pressed (the choice of reactions: engagement.spec.ts).
   const { page, close } = await visitorPage(browser, `/en/works/${poems.a.slug}`);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const loved = page.locator('[data-testid="reactions"][data-ready] button[data-kind="loved"]');
-  await expect(loved).toBeEnabled();
+  const like = page.locator('[data-testid="reactions"][data-ready]').getByTestId("like");
+  await expect(like).toBeEnabled();
   expect(
     await page.evaluate(
       () =>
         document
           .getAnimations()
-          .filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.(".reactions"))
+          .filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.(".engagement"))
           .length,
     ),
   ).toBe(0);
-  const emoji = loved.locator(".reaction-emoji");
-  expect(await emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   const next = page.locator(".read-next-primary").first();
   await next.hover();
   await expect
     .poll(() => translate(page, ".read-next-primary:hover .read-next-arrow"))
     .toMatch(/^3px /);
   await shots(page, "read-next-hover");
-  await loved.hover();
+  await like.hover();
   await page.mouse.down();
-  await expect.poll(() => emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("1.18");
+  await expect.poll(() => like.evaluate((el) => el.matches(":active"))).toBe(true);
+  expect(await like.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   await page.mouse.up();
-  await expect.poll(() => emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
+  await expect(page.getByTestId("guest-prompt")).toBeVisible();
   await page.keyboard.press("Escape");
   await close();
 });

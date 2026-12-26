@@ -6,13 +6,14 @@ import { cacheTags } from "@/lib/cache-tags";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { initialOf } from "@/features/reader-auth/initial";
+import type { CommentError } from "./text";
 import {
   commentError,
   deleteCommentSchema,
   editCommentSchema,
   postCommentSchema,
   reportCommentSchema,
-  type CommentError,
 } from "./schema";
 
 /*
@@ -22,7 +23,13 @@ import {
  * the same answers. No service-role key. Success expires only the work's engagement tag.
  */
 
-export type MyComments = { signedIn: boolean; own: string[]; reported: string[] };
+export type MyComments = {
+  signedIn: boolean;
+  own: string[];
+  reported: string[];
+  /** Beside the reader's own writing field: the letter of their name, and whether to ask for a picture. */
+  me: { initial: string | null; hasPicture: boolean };
+};
 export type CommentResult = { ok: true; id?: string } | { ok: false; error: CommentError };
 
 async function signedInReader() {
@@ -32,13 +39,18 @@ async function signedInReader() {
   return viewer ? { supabase, viewer } : null;
 }
 
-/** Which of a work's comments are the reader's own, and which they have reported. */
+/** Which of a work's comments are the reader's own or reported by them, and their picture. */
 export async function myComments(workId: unknown): Promise<MyComments> {
-  const none: MyComments = { signedIn: false, own: [], reported: [] };
+  const none: MyComments = {
+    signedIn: false,
+    own: [],
+    reported: [],
+    me: { initial: null, hasPicture: false },
+  };
   if (!z.uuid().safeParse(workId).success || !hasSupabaseEnv()) return none;
   const session = await signedInReader();
   if (!session) return none;
-  const [own, reported] = await Promise.all([
+  const [own, reported, profile] = await Promise.all([
     session.supabase
       .from("comments")
       .select("id")
@@ -50,11 +62,20 @@ export async function myComments(workId: unknown): Promise<MyComments> {
       .select("comment_id, comments!inner(work_id)")
       .eq("reporter_id", session.viewer.userId)
       .eq("comments.work_id", workId as string),
+    session.supabase
+      .from("profiles")
+      .select("display_name, avatar_path")
+      .eq("id", session.viewer.userId)
+      .maybeSingle(),
   ]);
   return {
     signedIn: true,
     own: own.data?.map((row) => row.id) ?? [],
     reported: reported.data?.map((row) => row.comment_id) ?? [],
+    me: {
+      initial: initialOf(profile.data?.display_name),
+      hasPicture: Boolean(profile.data?.avatar_path),
+    },
   };
 }
 
