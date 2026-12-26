@@ -152,6 +152,106 @@ test.describe("with the admin session", () => {
     await expect(content(page)).toHaveText("Placeholder studio paragraph.");
   });
 
+  test("coming back with the browser's Back shows the text as it was last written; a refresh does not interrupt", async ({
+    page,
+  }) => {
+    const status = page.getByTestId("save-status").filter({ visible: true });
+    const write = async (text: string) => {
+      await content(page).click();
+      await page.keyboard.press("ControlOrMeta+End");
+      await page.keyboard.type(text);
+    };
+    const stored = () =>
+      sql(`select doc::text from public.work_drafts where work_id = ${quote(work.id)}`);
+    await page.goto(`/admin/works/${work.id}`);
+    await expect(content(page)).toHaveText("Placeholder studio paragraph.");
+    let text = "Placeholder studio paragraph.";
+    for (const [round, leave] of [
+      ["preview", page.getByRole("link", { name: "Preview and publish" })],
+      ["works", adminNav(page, "Works")],
+    ] as const) {
+      await write(` After ${round}.`);
+      text += ` After ${round}.`;
+      // Left at once: the last words are sent on the way out.
+      await leave.filter({ visible: true }).first().click();
+      await expect(page).not.toHaveURL(new RegExp(`${work.id}$`));
+      await expect.poll(stored).toContain(`After ${round}.`);
+      await page.goBack();
+      await expect(content(page)).toHaveText(text);
+      // Writing goes on from there: no false conflict, nothing overwritten.
+      await write(" More.");
+      text += " More.";
+      await expect(status).toHaveText(/^Saved at /);
+      await expect(page.getByText(/changed in another window/)).toHaveCount(0);
+      expect(stored()).toContain(`After ${round}. More.`);
+    }
+    // The preview, opened again, shows the newest text.
+    await page.getByRole("link", { name: "Preview and publish" }).first().click();
+    await expect(page).toHaveURL(/\/preview$/);
+    await expect(page.locator("main").filter({ visible: true })).toContainText(text);
+    await page.goBack();
+
+    // Saves fail; the page is refreshed (as after a cover or a description): the author goes on.
+    await expect(content(page)).toHaveText(text);
+    await page.route(`**/admin/works/${work.id}`, (route) =>
+      route.request().method() === "POST" ? route.abort() : route.fallback(),
+    );
+    await write(" Unsaved.");
+    await expect(status).toHaveText(/^Save failed/);
+    await page.evaluate(() =>
+      (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh(),
+    );
+    await page.waitForTimeout(1_500);
+    await expect(page.getByText("Unsaved writing was found")).toHaveCount(0);
+    await write(" Still writing.");
+    await expect(content(page)).toHaveText(`${text} Unsaved. Still writing.`);
+    await page.unroute(`**/admin/works/${work.id}`);
+    await page.getByRole("button", { name: "Retry now" }).filter({ visible: true }).click();
+    await expect(status).toHaveText(/^Saved at /);
+    // As the next tests expect it.
+    await content(page).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Placeholder studio paragraph.");
+    await expect.poll(stored).not.toContain("Unsaved");
+  });
+
+  test("a form that is refused, or cannot be sent, keeps what was typed and the page around it", async ({
+    page,
+  }) => {
+    await page.goto("/admin/collections");
+    const form = page.locator("form[data-ready]").filter({ visible: true });
+    const title = form.getByLabel("Title");
+    const address = form.getByLabel("Web address");
+    await form.getByLabel("Kind").selectOption("collection");
+    await title.fill("Placeholder kept title");
+    await address.fill("Not An Address");
+    const create = form.getByRole("button", { name: "Create" });
+    const kept = async () => {
+      await expect(title).toHaveValue("Placeholder kept title");
+      await expect(address).toHaveValue("Not An Address");
+      await expect(form.getByLabel("Kind")).toHaveValue("collection");
+    };
+    await create.click();
+    await expect(form.getByRole("alert")).toBeVisible();
+    await kept();
+
+    await page.route("**/admin/collections", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.fallback(),
+    );
+    await create.click();
+    await expect(form.getByRole("alert")).toContainText("could not be reached");
+    await kept();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Collections and series" }),
+    ).toBeVisible();
+  });
+
+  test("a wrong address in the Studio says so instead of staying blank", async ({ page }) => {
+    await page.goto("/admin/no-such-page");
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
+    await expect(page.locator("main a").filter({ visible: true }).first()).toBeVisible();
+  });
+
   test("the cover panel: a preview before anything is sent, then the cover; removing it asks", async ({
     page,
   }) => {
@@ -241,6 +341,12 @@ test.describe("with the admin session", () => {
     expect(sql(`select deleted_at is null from public.works where id = ${quote(work.id)}`)).toBe(
       "t",
     );
+    // Escape answers the question only: the menu it came from stays open.
+    await row(page).getByRole("button", { name: "Move to Trash" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(row(page).getByRole("link", { name: "Export (ZIP)" })).toBeVisible();
 
     await row(page).getByRole("link", { name: "Version history" }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/works/${work.id}#history$`));

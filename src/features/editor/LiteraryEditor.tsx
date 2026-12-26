@@ -61,6 +61,7 @@ import { FigureImageList, FigurePanel } from "./FigurePanel";
 import type { FigureImage } from "@/features/media/queries";
 import { ToolbarMenu } from "./ToolbarMenu";
 import { PasteFormattingDialog, type PasteChoice } from "./PasteFormattingDialog";
+import { draftToOpen, followSave } from "./draft-on-return";
 import { freshEditorState } from "./replace-content";
 import { registerSignOutFlush } from "./sign-out-flush";
 import { formattingAtRisk, normalizeLineEnds, type PasteRisk } from "./paste-formatting";
@@ -141,7 +142,7 @@ type Recovery =
   | { status: "checking" }
   | { status: "ready"; lostCopy?: boolean }
   | { status: "unavailable"; reason: string }
-  | { status: "found"; copy: RecoveryCopy & { doc: LiteraryDoc } };
+  | { status: "found"; copy: RecoveryCopy & { doc: LiteraryDoc }; olderBase: boolean };
 
 export function LiteraryEditor({
   workId,
@@ -347,14 +348,13 @@ export function LiteraryEditor({
           if (content === undefined && !current) {
             return Promise.reject(new Error("Editor not ready"));
           }
-          return saveDraft({
-            workId,
-            sectionId,
-            title: titleRef.current,
-            doc: JSON.stringify(content ?? current!.getJSON()),
-            expectedVersion,
-            mode,
-          });
+          const sent = { title: titleRef.current, doc: content ?? current!.getJSON() };
+          const doc = JSON.stringify(sent.doc);
+          return followSave(
+            docId,
+            sent,
+            saveDraft({ workId, sectionId, title: sent.title, doc, expectedVersion, mode }),
+          );
         },
         capture: () => editorRef.current?.getJSON(),
         onState: setSaveState,
@@ -418,11 +418,56 @@ export function LiteraryEditor({
     [enqueueRecovery, userId, docId],
   );
 
-  // Check for a recovery copy before allowing edits, so a found copy is never overwritten.
+  const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {
+    const current = editorRef.current;
+    if (current) {
+      // OI-43: a replacement starts a new editing session with an empty undo history, so Undo
+      // can never step back across it and bring the replaced text back (which autosave would
+      // then store). Not an update: nothing to save. The empty transaction refreshes the
+      // toolbar (Undo is now unavailable).
+      current.view.updateState(freshEditorState(current.state, editorContent(doc)));
+      current.view.dispatch(
+        current.state.tr.setMeta("addToHistory", false).setMeta("preventUpdate", true),
+      );
+    }
+    titleRef.current = nextTitle;
+    setTitleState(nextTitle);
+    setRevision((value) => value + 1);
+  }, []);
+
+  // The page's own draft, as it is now. Read when an editor opens, and only then: a refresh of
+  // the page (a cover, a description) brings a new copy of it, and must not start the check
+  // below again while the author is writing.
+  const pageDraft = useRef({
+    title: initialTitle,
+    doc: initialDoc,
+    version: initialVersion,
+    savedAt: initialSavedAt as string | null,
+  });
+  useEffect(() => {
+    pageDraft.current = {
+      title: initialTitle,
+      doc: initialDoc,
+      version: initialVersion,
+      savedAt: initialSavedAt,
+    };
+  }, [initialTitle, initialDoc, initialVersion, initialSavedAt]);
+
+  // Open with the newest draft (draft-on-return.ts), then check for a recovery copy, before
+  // allowing edits, so a found copy is never overwritten.
   useEffect(() => {
     if (!editor) return;
     let cancelled = false;
     (async () => {
+      setRecovery({ status: "checking" });
+      const { draft, returning } = await draftToOpen(docId, pageDraft.current, () =>
+        loadDraft(workId, sectionId),
+      );
+      if (cancelled) return;
+      if (returning) {
+        replaceText(draft.title, draft.doc);
+        controllerRef.current?.reset(draft.version, draft.savedAt);
+      }
       if (!recoveryKey || !recoveryAvailable()) {
         setRecovery({
           status: "unavailable",
@@ -441,12 +486,14 @@ export function LiteraryEditor({
           const parsed = parseLiteraryDoc(copy.doc);
           if (!parsed.ok) {
             await deleteRecoveryCopy(docId);
-          } else if (
-            fingerprint(copy.title, parsed.doc) === fingerprint(initialTitle, initialDoc)
-          ) {
+          } else if (fingerprint(copy.title, parsed.doc) === fingerprint(draft.title, draft.doc)) {
             await deleteRecoveryCopy(docId); // identical to the saved draft
           } else {
-            setRecovery({ status: "found", copy: { ...copy, doc: parsed.doc } });
+            setRecovery({
+              status: "found",
+              copy: { ...copy, doc: parsed.doc },
+              olderBase: copy.baseVersion !== draft.version,
+            });
             return;
           }
         }
@@ -466,7 +513,7 @@ export function LiteraryEditor({
     return () => {
       cancelled = true;
     };
-  }, [editor, recoveryKey, userId, docId, initialTitle, initialDoc]);
+  }, [editor, recoveryKey, userId, docId, workId, sectionId, replaceText]);
 
   // Editing is allowed once there is no recovery decision pending.
   useEffect(() => {
@@ -475,23 +522,6 @@ export function LiteraryEditor({
     // trigger an autosave and a recovery copy on every page load).
     editor.setEditable(recovery.status === "ready" || recovery.status === "unavailable", false);
   }, [editor, recovery.status]);
-
-  const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {
-    const current = editorRef.current;
-    if (current) {
-      // OI-43: a replacement starts a new editing session with an empty undo history, so Undo
-      // can never step back across it and bring the replaced text back (which autosave would
-      // then store). Not an update: nothing to save. The empty transaction refreshes the
-      // toolbar (Undo is now unavailable).
-      current.view.updateState(freshEditorState(current.state, editorContent(doc)));
-      current.view.dispatch(
-        current.state.tr.setMeta("addToHistory", false).setMeta("preventUpdate", true),
-      );
-    }
-    titleRef.current = nextTitle;
-    setTitleState(nextTitle);
-    setRevision((value) => value + 1);
-  }, []);
 
   const setTitle = (value: string) => {
     titleRef.current = value;
@@ -680,7 +710,7 @@ export function LiteraryEditor({
         {recovery.status === "found" ? (
           <RecoveryBanner
             writtenAt={recovery.copy.writtenAt}
-            olderBase={recovery.copy.baseVersion !== initialVersion}
+            olderBase={recovery.olderBase}
             onRestore={restoreRecovered}
             onDiscard={() => void discardRecovered()}
           />
