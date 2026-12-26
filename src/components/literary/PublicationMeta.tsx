@@ -36,7 +36,7 @@ export function PublicationMeta({ work, showDate = true, className = "" }: Publi
   return (
     <p className={`card-meta ${className}`}>
       {parts.map((part, index) => (
-        <span key={index} className="inline-flex items-center gap-2">
+        <span key={index}>
           {index > 0 && (
             <span aria-hidden="true" className="card-meta-sep">
               ·

@@ -450,15 +450,24 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.15rem 0.5rem;
+    gap: 0.15rem 1.2rem;
+    /* Each dot stands in the gap before its fact; before a line's first fact it is cut off. */
+    clip-path: inset(-0.25rem -0.25rem -0.25rem -0.15rem);
     font-family: var(--font-sans);
     font-size: 0.875rem;
     color: var(--muted);
+  }
+  .card-meta > * {
+    position: relative;
   }
   .card-meta:lang(ne) {
     font-size: 0.9375rem;
   }
   .card-meta-sep {
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: 1.2rem;
+    text-align: center;
     color: var(--rule-strong);
   }
   .card-lock {
