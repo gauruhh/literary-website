@@ -1,0 +1,122 @@
+# Phase 7 completion: P7-6 C to P7-8 A, and P7-8 B prepared
+
+**For the owner's artistic review. Artistic acceptance (P7-8 B) is not granted: it is the owner's decision.**
+Authority: the owner's authorisation of 2026-12-26 (`docs/plans/phase-7-plan.md`, section 9b).
+
+## 1. Summary
+
+- Everything authorised for Phase 7 is built: the reader's system screens, sign-in and registration, the reader's
+  account, the whole Author Studio, and the complete review.
+- Nothing was merged, deployed, bought or deleted. No migration was applied. No dependency, database, or workflow file
+  was changed. No existing work was read or modified; all test content is fabricated.
+- The review found one serious old fault and corrected it: after the browser's Back button, the editor could open an
+  **older version of a text** (section 6).
+- Test results: section 5. What stays open: section 9. What needs your decision: section 10.
+
+## 2. Status
+
+| Batch | State |
+|---|---|
+| P7-6 C System screens | Built |
+| P7-7 A Sign-in, registration, password recovery | Built |
+| P7-7 B Reader's account, pictures beside comments | Built |
+| P7-7 C Dashboard · P7-7 D Works and new work | Built |
+| P7-7 E Editor, focus mode, cover upload | Built |
+| P7-7 F Collections, media, manga, comments, analytics, Trash, admin sign-in | Built |
+| P7-8 A Complete review | Done |
+| P7-8 B Artistic acceptance | **Prepared; waits for you** |
+
+## 3. What was built
+
+**For readers**
+- *System screens:* the missing page with an open book and the brand mark, errors with "Try again", quiet loading,
+  one style of confirmation question, messages when the connection is lost, a manga or PDF page that can be tried again.
+- *Accounts:* a short literary introduction on wide screens and one compact column on phones; show and hide password;
+  the email stays after a refused sign-in; a way to ask for the confirmation email again; "Continue as guest"; the work
+  you came from is kept through every step, and when the language is switched. The forms work without JavaScript.
+- *Reader's account:* five pages (Profile, Preferences, Protected works, Security, Privacy) with one navigation.
+- *Comments:* the reader's picture or first letter. None on reactions, no public profiles, no email address, and no
+  account number in any page.
+
+**For you, in the Author Studio**
+- *Dashboard:* welcome, quick create, counts, continue writing, recently published, favourites, readership, activity.
+- *Works:* search, filters, order, a table on wide screens and cards on phones, all actions in one menu.
+- *New work:* five clear choices, a suggested web address, a private draft.
+- *Editor:* the text first; everything else in tabs; an icon toolbar; focus mode; the cover is chosen, previewed and
+  uploaded in the work itself.
+- *Media:* pictures in a grid, a page for each file with where it is used; only a file that nothing uses can be deleted.
+- *Collections, manga, comments, analytics, Trash, preview, sign-in:* the same design.
+
+**Your four visual remarks and the covers**
+- VIS-01: long "Continue reading" labels take two lines. VIS-02: the phone footer shows three and two links.
+- VIS-03: less empty space at the opening of a work. VIS-04: a larger chapter list beside the text.
+- HOME-10: cover tiles are now 4:3 instead of 16:10, compared with fabricated artwork. This is my judgement: you may
+  prefer the other.
+
+## 4. Pictures
+
+Saved on your laptop, outside the project, in `Phase 7 design evidence\P7-8 final review 2026-12-26 (fabricated data)`:
+- `sheet …`: every page of a group in one picture (public, reading, forms, account, studio), for computer and phone,
+  light and dark, Nepali and English;
+- `before and after …`: the same pages before (ff425df) and now;
+- one folder for each group with every page at full size (208 pictures).
+
+## 5. Tests
+
+@@TESTS@@
+
+## 6. Faults found and corrected in the review
+
+| Fault | Effect | Corrected |
+|---|---|---|
+| Back to the editor showed the draft as first opened | Old text, then a false "changed in another window"; the newer words could be given up by mistake. Possibly what happened in OI-43; not provable | 08dbda1 |
+| A page refresh while saving failed | The editor was locked behind a question | 08dbda1 |
+| A wrong address under the account or the Studio | A blank page | c9abf03 |
+| A refused or unsent Studio form | Typed answers lost, or the whole page replaced | 963f81d |
+| Manga pages in the media library | Shown as "not used" (they could not be deleted all the same) | 9c80516 |
+| A PDF uploaded from a chapter's page | Would have failed on the deployed site | 9c80516 |
+| Unlocking a protected chapter | Opened the work instead of the chapter | 2d30b4e |
+| Escape in focus mode; lost messages; very long words; stray dots | Small | 09669aa, c186e30, ba8111a, f8ce940 |
+
+## 7. Performance, accessibility and security
+
+- **Scripts** (compressed, limit 164,352 B): @@SIZES@@
+- **Accessibility:** WCAG 2.2 AA rules checked automatically on every page and state, keyboard and focus included.
+  Listening with a screen reader is still to be done by a person (release gate).
+- **Security:** the database's access rules are untouched. Every new server action checks the administrator's session
+  and two-step sign-in, and validates its input. No secret or service key is in reader code. An independent review of
+  the code found no security or privacy fault.
+
+## 8. Branches, Backup and storage
+
+@@BRANCHES@@
+
+## 9. Open faults and limits
+
+- **Firefox findings 7, 11, 12 and 13 stay open.** Playwright's Firefox crashes when axe's ARIA rules run under its
+  test runner; without the scan the same steps pass. Why the browser crashes is not known. A manual check in the normal
+  Firefox stays a release gate.
+- Without JavaScript, a refused form is refused correctly but the sentence that explains it is not shown (Next.js).
+- A wrong address under the account or the Studio shows the right page with status 200 instead of 404.
+- One word longer than a phone's line inside a poem widens the page: your line is never broken for you.
+- PDF blocking time (PDF-07) and the intermittent tests OI-28, OI-S1, OI-S6, OI-S14 are watched.
+- Built and waiting for a migration you have not applied: home favourites (17) and completion status (18).
+
+## 10. Decisions for you
+
+1. **P7-8 B:** accept the design, or name what should change.
+2. **Migrations 17 and 18:** when to apply them (each with a Backup before and after).
+3. **A small new migration** so that the database itself refuses to delete a picture inside a text. Recommended, not
+   prepared. Until then the application checks before every deletion.
+4. **Cover tiles:** 4:3 (now) or 16:10.
+5. **Artwork and words only you can give:** the original smiley file, the site's name, the About text, privacy and terms,
+   and the Nepali wording (386 lines in `docs/i18n/ne-ui-review.md`).
+6. **Changing the email address of an account** is not built: it needs new email templates and hosted settings.
+7. **Integration:** the draft PRs build on each other (#20, #21, #22, #23); #23 contains them all. Recommended after
+   your acceptance: one squash merge of #23 into `develop`, the others closed, every branch kept.
+
+## 11. Phase 8 readiness
+
+Phase 8 can start after your acceptance and the merge. Its first work: the manual checks (Firefox, screen readers, real
+phones), the hosted journeys (registration, protected reading, media), then email, hosting, monitoring and caching
+(checklist, section 10). The site is **not** ready for launch: every release gate is still open.

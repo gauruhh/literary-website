@@ -8,7 +8,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | Branch | Holds | Base | PR |
 |---|---|---|---|
 | `design/p7-reader-completion` | Six earlier local commits, P7-6 C, P7-7 A, P7-7 B, reader checkpoint | `design/p7-6-b-protected-access` (ff425df) | #22 (draft) |
-| `design/p7-author-studio` | P7-7 C to F, and the two corrections PR #22's CI asked for | `design/p7-reader-completion` | see Tests |
+| `design/p7-author-studio` | P7-7 C to F, P7-8 A, and every correction, those for PR #22 included | `design/p7-reader-completion` | #23 (draft) |
 
 ## Batches
 
@@ -17,13 +17,13 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | P7-6 C system screens | Built; CI of PR #22 read, corrections on the Studio branch | with P7-7 B |
 | P7-7 A authentication | Built; CI of PR #22 read, corrections on the Studio branch | with P7-7 B |
 | P7-7 B reader account | Built; CI of PR #22 read, corrections on the Studio branch | 4aa8eb2, 88aeed4, 2d30b4e, b25172e |
-| Reader checkpoint | After green CI: pictures and the checklist | |
-| P7-7 C dashboard | Built, checked locally; CI next | 82b0509 |
-| P7-7 D works management | Built, checked locally; CI next | 82b0509 |
-| P7-7 E editor | Built, checked locally; CI next | 8cb1ef9 |
-| P7-7 F remaining Studio | Built, checked locally; CI next | f5c8e53, d20ee06, 7e54424 |
-| P7-8 A complete review | Next | |
-| P7-8 B preparation | | |
+| Reader checkpoint | Done within P7-8 A | |
+| P7-7 C dashboard | Built; CI of PR #23 read, three corrections made | 82b0509 |
+| P7-7 D works management | Built; CI of PR #23 read, three corrections made | 82b0509 |
+| P7-7 E editor | Built; CI of PR #23 read, three corrections made | 8cb1ef9 |
+| P7-7 F remaining Studio | Built; CI of PR #23 read, three corrections made | f5c8e53, d20ee06, 7e54424 |
+| P7-8 A complete review | Done locally, with an independent review of the code; second CI run next | 0c00623 to f8ce940 |
+| P7-8 B preparation | Pictures done; report `docs/status/2026-12-26-phase-7-completion-report.md` waits for the CI results | |
 
 ## Design decisions
 
@@ -44,8 +44,23 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | 13 | Each library file has its own page: where it is used, alternative text, cover choices, deletion | The list stays a picture grid |
 | 14 | A file is deleted only when nothing uses it: works, drafts, saved versions, chapters, parts, collections, Trash. Rows first, then the files | An interruption can leave a private orphan file, never a broken work |
 
+| 15 | Cover tiles are 4:3 (they were 16:10) | HOME-10: more of a tall cover is seen, the row stays calm; compared with fabricated artwork |
+
 ## Defects found and corrected on the way
 
+- **An old draft after the browser's Back** (08dbda1): the kept page opened the editor with the text it was first
+  drawn with and then reported a false conflict; "Load" in that question would have lost the newer words. The editor
+  now waits for a save under way and reads the newest draft. Possibly what happened in OI-43 (its report, section 10).
+- A refresh of the page while saves were failing locked the editor behind the recovery question (08dbda1).
+- A wrong address under the account or the Studio was a blank page (c9abf03). It answers with status 200, is private
+  and `noindex`.
+- A refused Studio form was emptied; a request that failed on the way replaced the whole page (963f81d).
+- Files used as manga pages were shown as "not used" (the database refused their deletion all the same); a library
+  above 1,000 files was cut off; a PDF uploaded from a chapter's page would have failed once deployed (9c80516).
+- Escape did not leave focus mode from within the text; "3 image pages added." disappeared at once (09669aa).
+- A manga or PDF page that cannot be loaded says so and offers "Try again" (d80a93b).
+- A very long word in a title made phones scroll sideways (c186e30, ba8111a); a wrapped facts line began with a dot
+  (f8ce940).
 - Unlocking a protected chapter landed on the work's page: the router kept the locked page (2d30b4e).
 - After a save on another tab the Writing tab opened again: Next.js did not know the tab's address (7e54424).
 - Safari only: Escape did not close the Studio's phone menu (7e54424).
@@ -70,6 +85,17 @@ file, then `git log` on the current branch. Update it at every commit that finis
   axe finding and no overflow at 320, 390, 768, 1280, 1440 and 1920 px (Chromium; 390 and 1280 in WebKit).
 - Reading pages are unchanged by the Studio work: work 160,988 B, chapter 159,932 B, listing 158,653 B.
 
+- PR #23 (adbe939) in CI: guard, types, lint, unit, build, public E2E and accessibility pass. Admin auth 293 passed,
+  3 failed, 5 not run; design review 215 passed, 4 failed (the same three, and one timeout of `autosave.spec.ts:116`
+  that passed in the other job: watched), 20 not run. The design scan itself: 252 page states, no axe finding, no
+  overflow; specimens 92 of 92. The three failures are corrected (09669aa and a test that measured buttons under an
+  open menu). Firefox 66 passed, 3 failed: the two diagnostics and finding 12; OI-S10 did not come back.
+- After the P7-8 A corrections, local: 867 unit tests; `studio.spec.ts` 10 of 10 in Chromium and WebKit, and in
+  Firefox without the axe scan; `account-and-system.spec.ts` in three browsers (one WebKit time limit on this slow
+  laptop, repeated by hand without a fault). Scripts: work 160,987 B, chapter 159,931 B, listing 158,653 B.
+- Firefox findings: the crash needs Playwright's Firefox, its test runner and axe's ARIA-attribute rules together
+  (`aria-allowed-attr` alone: 3 of 3; colour contrast alone: 0 of 5). Why the browser crashes is not established.
+
 ## Open defects and limits
 
 - Firefox findings 7, 11, 12, 13: open. The corrected diagnostics (1808a36) and OI-S10 (586bc32) need CI. The steps
@@ -78,10 +104,14 @@ file, then `git log` on the current branch. Update it at every commit that finis
   answer back to the page; the same before this work). A missing page is blank without JavaScript (also Next.js).
 - The database itself does not refuse to delete a picture that stands inside a text; the application checks it before
   every deletion. A small migration would add the second lock (owner's decision, not prepared).
+- A single word longer than a phone's line inside a poem still widens the page: the author's line is not broken.
+- Two administrators' windows at the same instant: a picture placed in a text in the moment a deletion runs is not
+  protected by the database (same small migration as above).
 - The original smiley artwork is not in the project; the placeholder ring stays (D2).
 
 ## Next steps
 
-1. Push the Studio branch, draft PR, CI; correct genuine failures. Then bring the reader corrections to PR #22.
-2. Reader checkpoint: pictures and the checklist.
-3. P7-8 A, then prepare P7-8 B.
+1. Push this branch once, when the artifact storage is below 300 MB with room and the last Backup is less than 24
+   hours old. Expected after about 11:20 UTC on 2026-12-26 (21.6 MB expire then, 21.6 MB more at 14:02 UTC).
+2. Read the CI; correct genuine failures; complete the final report (section 8).
+3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.

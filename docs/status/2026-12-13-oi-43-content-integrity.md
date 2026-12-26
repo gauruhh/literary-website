@@ -363,3 +363,22 @@ conclusively identified**. These remain in force and are kept as written above:
 - the precautions for valuable originals (section 7).
 
 Any new unexplained change to a text is a new issue, reported at once with its time.
+
+## 10. Addendum (2026-12-26): a further way to lose text, found and corrected
+
+OI-43 stays closed as the owner decided. This is new evidence about its open question, the historical cause.
+
+**Found** in the Phase 7 review, with fabricated text: after writing, leaving the page (Preview, or the list of works)
+and coming back with the browser's Back, the editor opened the text as it was when the page was *first* opened. The
+newer words were safe in the database. But the next change was then refused as "changed in another window", and the
+author, seeing old text and a question, could choose the old one.
+
+**Cause:** Next.js keeps a page that was left and shows it again on Back, with the draft it was first given. The editor
+is made anew at that moment and trusted that draft.
+
+**Corrected** (08dbda1): on opening, the editor waits for a save that is still under way and reads the newest draft.
+Tested in Chromium, WebKit and Firefox: Back after Preview, Back after the list, the link, offline and back; also a
+test in `e2e-auth/studio.spec.ts` and unit tests.
+
+**What this says about 2026-12-03:** it fits a loss right after moving between pages. It cannot be proven from the
+records, so the conclusion "historical cause not conclusively identified" stands.
