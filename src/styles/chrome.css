@@ -363,15 +363,19 @@
     border: 0;
     border-block-start: 1px solid var(--rule);
   }
+  /* On phones the names may need two lines: three and two, never a lonely last link, whatever
+     the width of the reader's own system font. */
   .site-footer-links {
     margin-block-start: 0.25rem;
     font-family: var(--font-sans);
+    text-wrap: balance;
   }
-  /* Phones: the English names need two lines; three and two, never a lonely last link. */
-  @media (max-width: 28rem) {
-    .site-footer-links:lang(en) {
-      max-inline-size: 16rem;
-      margin-inline: auto;
+  @supports not (text-wrap: balance) {
+    @media (max-width: 28rem) {
+      .site-footer-links {
+        max-inline-size: 16rem;
+        margin-inline: auto;
+      }
     }
   }
   .site-footer-links li {
