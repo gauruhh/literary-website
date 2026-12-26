@@ -231,7 +231,8 @@ test("a very long word in a title never makes a page wider than a phone", async 
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
-    // Every visible title becomes one long word (nothing is stored). Parts may still be arriving.
+    // Every visible title becomes one long word (nothing is stored), except in the works' own texts.
+    // Parts of the page may still be arriving.
     const lengthen = () =>
       page.evaluate(() => {
         const walker = document.createTreeWalker(
@@ -242,7 +243,7 @@ test("a very long word in a title never makes a page wider than a phone", async 
         while (walker.nextNode()) {
           const text = walker.currentNode as Text;
           const title = /placeholder|नमुना/i.test(text.data) && text.data.length <= 90;
-          if (title && !text.parentElement!.closest("script")) titles.push(text);
+          if (title && !text.parentElement!.closest("script, .literary-text")) titles.push(text);
         }
         for (const title of titles) title.data = "अन्तर्राष्ट्रियकरणसम्बन्धी".repeat(4);
         return titles.length;

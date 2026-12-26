@@ -420,7 +420,7 @@
   main :is(h2, h3, h4):not(.reading-body *) > a,
   :is(.feature-desc, .entry-desc, .result-desc, .read-next-label, .read-next-title),
   :is(.text-link, .work-contents a, .reader-turn-title),
-  :is(.reading-back, .reading-head a, .index-preview) {
+  :is(.reading-back, .reading-head a, .index-preview, .chapter-nav-title) {
     overflow-wrap: anywhere;
   }
 
