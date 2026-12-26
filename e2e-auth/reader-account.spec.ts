@@ -468,9 +468,18 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   await page.goto(path);
   const thread = page.locator('[data-testid="comments"][data-ready]');
   const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
-  // The form comes before the comments (owner, 2026-12-17). Wait for the readers' island: the
+  // The form comes before the comments (owner, 2026-12-17), checked below once there is one: a
+  // work without comments shows no list (owner, 2026-12-27). Wait for the readers' island: the
   // visitors' thread it replaces also carries data-ready, without a form.
   await expect(form).toBeVisible();
+
+  // Post: public at once (post-moderation), marked as the reader's own.
+  const first = "Placeholder comment (fabricated), first.";
+  await form.locator("textarea").fill(first);
+  await form.getByRole("button", { name: "Post" }).click();
+  const mine = thread.locator('[data-testid="comment"][data-own]').filter({ hasText: first });
+  await expect(mine).toBeVisible();
+  await expect(form.locator("textarea")).toHaveValue("");
   expect(
     await thread.evaluate((element) => {
       const compose = element.querySelector('[data-testid="comment-compose"]');
@@ -480,14 +489,6 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
       );
     }),
   ).toBe(true);
-
-  // Post: public at once (post-moderation), marked as the reader's own.
-  const first = "Placeholder comment (fabricated), first.";
-  await form.locator("textarea").fill(first);
-  await form.getByRole("button", { name: "Post" }).click();
-  const mine = thread.locator('[data-testid="comment"][data-own]').filter({ hasText: first });
-  await expect(mine).toBeVisible();
-  await expect(form.locator("textarea")).toHaveValue("");
 
   // Plain text only: markup is shown as typed and never runs.
   const markup = '<b>Placeholder</b><img src=x onerror="window.__pwned=1"> (fabricated)';

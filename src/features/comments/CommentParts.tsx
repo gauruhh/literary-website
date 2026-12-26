@@ -24,7 +24,8 @@ export function CommentShell({
     <article
       className="comment"
       data-testid="comment"
-      data-own={own ? "" : undefined}
+      // Left out for everyone else: an undefined value would still be named in the page's data.
+      {...(own ? { "data-own": "" } : null)}
       aria-labelledby={`comment-${comment.id}`}
     >
       <Avatar

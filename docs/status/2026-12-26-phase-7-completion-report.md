@@ -153,7 +153,28 @@ The phone account is in `Phase 7 design evidence\P7-8 account redesign 2026-12-2
 
 ## 5. Tests
 
-@@TESTS@@
+Build f4b03a8 (reactions and comments), and the corrections after it:
+
+| Check | Result |
+|---|---|
+| Types, lint, format | Clean |
+| Unit tests | 887 passed, 0 failed |
+| Database tests | 1,047 passed, 0 failed (20 files; one reaction and who reacted included) |
+| Public site, three browsers | 544 passed, 0 failed, 88 skipped |
+| Signed-in journeys, Chromium and WebKit | 340 passed, 6 failed, 8 skipped, 9 not run |
+| Signed-in journeys, Firefox | 87 passed, 6 failed, 3 skipped, 1 not run (3 of the 6 are the known open findings) |
+| Design scan | 240 page states and 92 specimens: no accessibility finding, no overflow |
+
+**The new failures of that build** have five causes; none is a fault a reader would notice, and none was hidden:
+- a box compared before and after the page scrolled (test);
+- two older tests expected an empty comment list, which is not drawn any more (test);
+- the contrast scan ran during the 180 ms opening of the list (test);
+- a slow Firefox turned a quick movement into a long press (test; it now also checks that the choice stays closed);
+- the page a visitor receives named an unused mark, `data-own`, without any value (site, corrected; no personal data).
+
+**The corrected build:** waiting for CI.
+
+The skipped tests belong to one browser or one environment only, as before. No check was removed.
 
 ## 6. Faults found and corrected in the review
 
@@ -171,7 +192,9 @@ The phone account is in `Phase 7 design evidence\P7-8 account redesign 2026-12-2
 
 ## 7. Performance, accessibility and security
 
-- **Scripts** (compressed, limit 164,352 B): @@SIZES@@
+- **Scripts** (compressed, limit 164,352 B): the reactions and comments made reading pages about 90 B smaller (work 158,333 → 158,245 B,
+  chapter 158,358 → 158,271 B); home, catalogues and search are unchanged (same measure before and after, on the laptop).
+  Readers who sign in load their controls separately, and the list of who reacted only when they open it.
 - **Accessibility:** WCAG 2.2 AA rules checked automatically on every page and state, keyboard and focus included.
   Listening with a screen reader is still to be done by a person (release gate).
 - **Security:** no access rule of the database was changed; two prepared migrations wait for you. Every new server action checks the administrator's session
@@ -180,7 +203,10 @@ The phone account is in `Phase 7 design evidence\P7-8 account redesign 2026-12-2
 
 ## 8. Branches, Backup and storage
 
-@@BRANCHES@@
+- Everything is on `design/p7-author-studio` (draft PR #23). It contains #20, #21 and #22. Nothing is merged.
+- Backup: the last successful one before the pushes is of 26 December 2026, 00:23 UTC. No new original was uploaded since
+  the last Backup with originals (25 December).
+- Storage on GitHub: about 77 MB of 300 MB before the last pushes, 29 MB of it Backups.
 
 ## 9. Open faults and limits
 

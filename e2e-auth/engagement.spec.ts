@@ -126,6 +126,10 @@ async function open(
 }
 async function scan(page: Page, where: string) {
   if (test.info().project.name === "firefox") return;
+  // What is opening has opened: colours half-way through a fade are not the page's colours.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((one) => one.finished.catch(() => undefined))),
+  );
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.length}`)).toEqual([]);
 }
@@ -211,7 +215,8 @@ test("one reaction: given, changed, taken back; the totals and the database agre
   await expect(like(page)).toHaveAttribute("aria-pressed", "false");
   await expect(total(page)).toHaveText("1");
 
-  // Like is Love.
+  // Like is Love. The page is where the click will need it, so the two boxes can be compared.
+  await like(page).scrollIntoViewIfNeeded();
   const bar = await box(page.getByTestId("engagement-toolbar"));
   const visible = () =>
     like(page).evaluate((button) =>
@@ -415,27 +420,26 @@ test("a long press opens the choice and never reacts by itself; a tap does", asy
   });
   await like(page).scrollIntoViewIfNeeded();
   // Playwright cannot hold a finger down in every browser: the same events, in their order.
-  const finger = (type: string, y = 100) =>
-    like(page).evaluate(
-      (button, event) =>
+  const finger = (...events: [type: string, y?: number][]) =>
+    like(page).evaluate((button, all) => {
+      for (const [type, y] of all) {
         button.dispatchEvent(
-          new PointerEvent(event.type, {
+          new PointerEvent(type, {
             pointerType: "touch",
             pointerId: 7,
             isPrimary: true,
             bubbles: true,
             cancelable: true,
             clientX: 100,
-            clientY: event.y,
+            clientY: y ?? 100,
             detail: 1,
           }),
-        ),
-      { type, y },
-    );
-  await finger("pointerdown");
+        );
+      }
+    }, events);
+  await finger(["pointerdown"]);
   await expect(picker(page)).toBeVisible();
-  await finger("pointerup");
-  await finger("click");
+  await finger(["pointerup"], ["click"]);
   await page.waitForTimeout(400);
   await expect(picker(page)).toBeVisible();
   await expect(like(page)).toHaveAccessibleName("Like");
@@ -444,12 +448,15 @@ test("a long press opens the choice and never reacts by itself; a tap does", asy
   await expect(like(page)).toHaveAccessibleName("Beautiful");
   await expect.poll(() => stored(id, reader)).toBe("beautiful");
 
-  // A finger that moves is scrolling: nothing opens.
-  await finger("pointerdown");
-  await finger("pointermove", 140);
   await page.waitForTimeout(700);
   await expect(picker(page)).toHaveCount(0);
-  await finger("pointercancel");
+
+  // A finger that moves is scrolling: nothing opens. (Both at once: a slow test must not turn the
+  // time between them into a long press.)
+  await finger(["pointerdown"], ["pointermove", 140]);
+  await page.waitForTimeout(700);
+  await expect(picker(page)).toHaveCount(0);
+  await finger(["pointercancel"]);
 
   await like(page).tap();
   await expect(like(page)).toHaveAccessibleName("Like");

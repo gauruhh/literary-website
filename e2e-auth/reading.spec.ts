@@ -228,8 +228,11 @@ test("a poem ends with the closing mark, reactions, comments, Read next, then ex
       ),
     ).toBe("poem:published:true:true");
   }
-  // Reactions, then the field to write, then the comments (owner, 2026-12-17).
-  await inOrder(page, ["[data-testid=engagement-toolbar]", ".comment-start", ".comment-list"]);
+  // Reactions, then the field to write (owner, 2026-12-17). A work without comments shows no list
+  // and no empty message (owner, 2026-12-27); field before comments: reader-account.spec.ts, C4.
+  await inOrder(page, ["[data-testid=engagement-toolbar]", ".comment-start"]);
+  const commented = await page.getByTestId("comment").count();
+  await expect(page.locator(".comment-list")).toHaveCount(commented > 0 ? 1 : 0);
 
   // Nothing here knows what a reader has read.
   expect(await page.locator("main").innerText()).not.toMatch(/unread|not read/i);

@@ -912,7 +912,7 @@ isOneToOne: false
             }[]
                            },
 "work_reactions":
-{ Args: { "p_after"?: string[],"p_kind"?: Database["public"]['Enums']["reaction_kind"],"p_work_id": string }; Returns: {
+{ Args: { "p_after"?: (string)[],"p_kind"?: Database["public"]['Enums']["reaction_kind"],"p_work_id": string }; Returns: {
               "display_name": string,"has_picture": boolean,"kind": Database["public"]['Enums']["reaction_kind"],"ref": string
             }[]
                            },
