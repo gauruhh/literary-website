@@ -23,7 +23,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | P7-7 E editor | Built; CI of PR #23 read, three corrections made | 8cb1ef9 |
 | P7-7 F remaining Studio | Built; CI of PR #23 read, three corrections made | f5c8e53, d20ee06, 7e54424 |
 | Phone account redesign (owner, 2026-12-26) | Built and tested locally in three browsers; CI with the next push | this commit |
-| P7-8 A complete review | Done locally, with an independent review of the code; second CI run next | 0c00623 to f8ce940 |
+| P7-8 A complete review | Done; phone account and reactions included; CI of 81ab050 green except Firefox findings 7, 12, 13 | 0c00623 to f8ce940 |
 | P7-8 B preparation | Pictures done; report `docs/status/2026-12-26-phase-7-completion-report.md` waits for the CI results | |
 
 ## Design decisions
@@ -123,6 +123,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
    1 failed (OI-S17, a real fault, corrected); Firefox 78 passed, 3 known failures; the Chromium and WebKit job was
    stopped at its time limit (OI-S18, corrected). CI of 27a8328: everything passes except the three known Firefox
    failures.
-   **Reactions and comments (owner, 2026-12-27; COMMENT-08 to 11):** built, with migrations 19 and 20 prepared, not
-   applied. Next: one push, its CI, the final report.
+   **Reactions and comments (owner, 2026-12-27; COMMENT-08 to 11):** built and verified, with migrations 19 and 20
+   prepared, not applied. CI of 81ab050: everything passes (355 signed-in tests in Chromium and WebKit, 544 public, 1,047
+   database, 887 unit, 268 design review) except Firefox findings 7, 12 and 13. **P7-8 A done.**
 3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.
