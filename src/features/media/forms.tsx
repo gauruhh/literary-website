@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import { publicChange, question } from "@/components/admin/question";
 import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
   deleteMedia,
@@ -32,12 +33,12 @@ function Outcome({ state }: { state: MediaActionState }) {
 
 /** Alternative text in Nepali and English (each field keeps its own `lang`). */
 export function AltTextForm({ id, altNe, altEn }: { id: string; altNe: string; altEn: string }) {
-  const [state, action, pending] = useActionState(saveAltText, {});
+  const [state, action, pending, keep] = useStudioAction(saveAltText);
   const hydrated = useHydrated();
   const ne = useId();
   const en = useId();
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} ref={keep} className="space-y-2">
       <input type="hidden" name="id" value={id} />
       <div>
         <label htmlFor={ne} className="text-sm font-medium">
@@ -85,7 +86,7 @@ export function PdfDownloadButton({
   allowed: boolean;
   published: boolean;
 }) {
-  const [state, action, pending] = useActionState(setPdfDownload, {});
+  const [state, action, pending] = useStudioAction(setPdfDownload);
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
     published ? publicChange(allowed ? "Turn off downloads" : "Allow downloads") : null,
   );
@@ -126,7 +127,7 @@ export function AttachButton({
   filename: string;
   published: boolean;
 }) {
-  const [state, action, pending] = useActionState(setWorkMedia, {});
+  const [state, action, pending] = useStudioAction(setWorkMedia);
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
     published ? publicChange(mediaId ? "Use it" : "Remove it") : null,
   );
@@ -174,7 +175,7 @@ export function SharedCoverForm({
   filename: string;
   works: CoverWork[];
 }) {
-  const [state, action, pending] = useActionState(setWorkMedia, {});
+  const [state, action, pending, keep] = useStudioAction(setWorkMedia);
   const [workId, setWorkId] = useState("");
   const hydrated = useHydrated();
   const id = useId();
@@ -196,7 +197,13 @@ export function SharedCoverForm({
       : null,
   );
   return (
-    <form action={action} className="space-y-2" data-testid="shared-cover-form" onSubmit={onSubmit}>
+    <form
+      action={action}
+      ref={keep}
+      className="space-y-2"
+      data-testid="shared-cover-form"
+      onSubmit={onSubmit}
+    >
       <input type="hidden" name="slot" value="cover" />
       <input type="hidden" name="mediaId" value={mediaId} />
       <label htmlFor={`${id}-work`} className="text-sm font-medium">
@@ -239,7 +246,7 @@ export function SharedCoverForm({
 
 /** Deletes a file that nothing uses, for good. The server checks again before it does. */
 export function DeleteMediaForm({ id, filename }: { id: string; filename: string }) {
-  const [state, action, pending] = useActionState(deleteMedia, {});
+  const [state, action, pending] = useStudioAction(deleteMedia);
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
     question(
       `Delete ${filename}? The file and its copies are removed for good. This cannot be undone.`,

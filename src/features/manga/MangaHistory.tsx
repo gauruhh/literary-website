@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { question } from "@/components/admin/question";
 import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { REVISION_REASON_LABELS } from "@/features/works/schema";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { restoreMangaRevision } from "./page-actions";
@@ -27,7 +27,7 @@ export function MangaHistory({
   version: number;
   revisions: MangaRevision[];
 }) {
-  const [state, action, pending] = useActionState(restoreMangaRevision, {});
+  const [state, action, pending] = useStudioAction(restoreMangaRevision);
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
     question(
       "Restore this version into the draft? The current pages are kept in the history first.",

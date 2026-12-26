@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import { question } from "@/components/admin/question";
 import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import type { ActionState } from "./actions";
 
@@ -56,7 +57,7 @@ export function ActionButton({
   variant?: keyof typeof adminStyles;
   ariaLabel?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useStudioAction(action);
   const hydrated = useHydrated();
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
     confirm ? question(confirm, label, variant === "danger") : null,
@@ -95,7 +96,7 @@ export function TypedConfirmForm({
   label: string;
   warning: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const [typed, setTyped] = useState("");
   const hydrated = useHydrated();
   const id = useId();
@@ -103,7 +104,7 @@ export function TypedConfirmForm({
     question(`${warning} This cannot be undone.`, label, true),
   );
   return (
-    <form action={formAction} className="space-y-2" onSubmit={onSubmit}>
+    <form action={formAction} ref={keep} className="space-y-2" onSubmit={onSubmit}>
       <Hidden fields={fields} />
       <label htmlFor={id} className="block text-sm">
         To delete permanently, type <code className="font-mono">{slug}</code>
@@ -134,11 +135,16 @@ export function TypedConfirmForm({
 
 /** Add a chapter: title and web address; it opens in the editor. */
 export function NewChapterForm({ action, workId }: { action: Action; workId: string }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form action={formAction} className="space-y-3" data-ready={hydrated ? "" : undefined}>
+    <form
+      action={formAction}
+      ref={keep}
+      className="space-y-3"
+      data-ready={hydrated ? "" : undefined}
+    >
       <input type="hidden" name="workId" value={workId} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
@@ -170,10 +176,15 @@ export function NewChapterForm({ action, workId }: { action: Action; workId: str
 }
 
 export function NewCollectionForm({ action }: { action: Action }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   return (
-    <form action={formAction} className="space-y-3" data-ready={hydrated ? "" : undefined}>
+    <form
+      action={formAction}
+      ref={keep}
+      className="space-y-3"
+      data-ready={hydrated ? "" : undefined}
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="font-medium">Kind</span>
@@ -226,11 +237,11 @@ export function WorkDescriptionForm({
   lang: string;
   description: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form action={formAction} className="studio-section" data-testid="work-description">
+    <form action={formAction} ref={keep} className="studio-section" data-testid="work-description">
       <Hidden fields={{ workId }} />
       <label htmlFor={id} className="block text-sm font-medium">
         Description (optional)
@@ -271,10 +282,10 @@ export function CollectionDetailsForm({
   description: string;
   lang: string | undefined;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction} ref={keep} className="space-y-3">
       <input type="hidden" name="collectionId" value={collectionId} />
       <label className="block text-sm">
         <span className="font-medium">Title</span>
@@ -315,13 +326,13 @@ export function AddEntryForm({
   collectionId: string;
   candidates: { id: string; label: string }[];
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   if (candidates.length === 0) {
     return <p className="studio-note">Every work is already in this collection.</p>;
   }
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-2">
+    <form action={formAction} ref={keep} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="collectionId" value={collectionId} />
       <label className="block text-sm">
         <span className="font-medium">Add a work</span>
@@ -356,7 +367,7 @@ export function AddFavouriteForm({
   candidates: { id: string; label: string }[];
   full: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending, keep] = useStudioAction(action);
   const hydrated = useHydrated();
   if (full) {
     return (
@@ -371,6 +382,7 @@ export function AddFavouriteForm({
   return (
     <form
       action={formAction}
+      ref={keep}
       className="flex flex-wrap items-end gap-2"
       data-testid="add-favourite"
     >

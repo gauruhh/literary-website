@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import { question } from "@/components/admin/question";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import type { ActionState } from "@/features/publishing/actions";
 import { useHydrated } from "@/lib/react/use-hydrated";
@@ -119,11 +120,17 @@ function KeyFields({ target, testId }: { target: Target; testId: string }) {
 }
 
 function ProtectForm({ target }: { target: Target }) {
-  const [state, action, pending] = useActionState(setAccessLevel, {});
+  const [state, action, pending, keep] = useStudioAction(setAccessLevel);
   const hydrated = useHydrated();
   return (
     // Remounted after a success (key), so the typed key does not stay in the fields.
-    <form action={action} className="space-y-3" data-testid="protect-form" key={state.done ?? ""}>
+    <form
+      action={action}
+      ref={keep}
+      className="space-y-3"
+      data-testid="protect-form"
+      key={state.done ?? ""}
+    >
       <Hidden target={target} />
       <input type="hidden" name="level" value="protected" />
       <KeyFields target={target} testId="protect-key" />
@@ -164,7 +171,7 @@ function SimpleForm({
   /** Asked before the change is sent. */
   ask: string;
 }) {
-  const [state, action, pending] = useActionState(serverAction, {});
+  const [state, action, pending] = useStudioAction(serverAction);
   const hydrated = useHydrated();
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
     question(ask, label, style === adminStyles.danger),
@@ -186,11 +193,12 @@ function SimpleForm({
 }
 
 function ChangeKeyForm({ target }: { target: Target }) {
-  const [state, action, pending] = useActionState(changeAccessKey, {});
+  const [state, action, pending, keep] = useStudioAction(changeAccessKey);
   const hydrated = useHydrated();
   return (
     <form
       action={action}
+      ref={keep}
       className="space-y-3"
       data-testid="change-key-form"
       key={state.done ?? ""}

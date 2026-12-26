@@ -1,7 +1,8 @@
 "use client";
 
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { trashWork, unpublishWork, type ActionState } from "@/features/publishing/actions";
 import { useHydrated } from "@/lib/react/use-hydrated";
@@ -48,6 +49,8 @@ export function WorkRowMenu({
       className="row-menu"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !menu.current?.open) return;
+        // In a question opened from the menu, Escape answers the question only.
+        if ((event.target as Element).closest("dialog")) return;
         menu.current.open = false;
         summary.current?.focus();
       }}
@@ -121,7 +124,7 @@ function MenuAction({
   danger?: boolean;
   onDone?: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useStudioAction(action);
   const hydrated = useHydrated();
   const { onSubmit, confirmDialog } = useConfirmedSubmit(() => ({
     ...question,

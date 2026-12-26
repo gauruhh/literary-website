@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useId } from "react";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { addImagePages, addPdfPages, type PagesState } from "./page-actions";
 
@@ -35,8 +36,8 @@ export function PageSources({
   pdfs: PdfSource[];
 }) {
   const hydrated = useHydrated();
-  const [imageState, addImages, addingImages] = useActionState(addImagePages, {});
-  const [pdfState, addPdf, addingPdf] = useActionState(addPdfPages, {});
+  const [imageState, addImages, addingImages, keepAddImages] = useStudioAction(addImagePages);
+  const [pdfState, addPdf, addingPdf, keepAddPdf] = useStudioAction(addPdfPages);
   const id = useId();
   const hidden = (
     <>
@@ -47,7 +48,12 @@ export function PageSources({
   );
   return (
     <div className="space-y-6">
-      <form action={addImages} className="space-y-2" data-testid="add-image-pages">
+      <form
+        action={addImages}
+        ref={keepAddImages}
+        className="space-y-2"
+        data-testid="add-image-pages"
+      >
         {hidden}
         <fieldset className="space-y-1">
           <legend className="font-medium">Images of this work</legend>
@@ -89,7 +95,7 @@ export function PageSources({
         <Outcome state={imageState} />
       </form>
 
-      <form action={addPdf} className="space-y-2" data-testid="add-pdf-pages">
+      <form action={addPdf} ref={keepAddPdf} className="space-y-2" data-testid="add-pdf-pages">
         {hidden}
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor={`${id}-pdf`} className="font-medium">
