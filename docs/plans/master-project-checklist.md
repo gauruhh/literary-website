@@ -357,6 +357,10 @@ are resolved.
 | COMMENT-04/05 | Avatar change and removal update every surface | BUILT 2026-12-26, for the owner's review | Header, account, comments and replies change together | Header, account, comments, replies (never the phone menu: NAV-01) | P7-7 B | P2 | — |
 | COMMENT-06 | Private-safe avatar delivery | BUILT 2026-12-26, for the owner's review | Served as `/api/avatar/<comment>`: the stored file's name (it contains the account number) no longer appears in any page | Confirm this is acceptable for comment avatars (no email or private data in the path; deletion removes the file) | P7-7 B | P2 | — |
 | COMMENT-07 | Two new comment strings in the Nepali review | OWNER CONTENT | Rows in `ne-ui-review.md` | Owner's wording review | 8 A | P3 | Yes |
+| COMMENT-08 | Reactions and comments redesign after the owner's approved pictures (2026-12-27) | BUILT 2026-12-27, for the owner's review | Totals line, Like and Comment toolbar, floating choice, emoji alone once chosen, one line to write in with counter and guidelines, no empty-state text | Owner's visual review | P7-8 A | P1 | — |
+| COMMENT-09 | One reaction per reader and work | BUILT in the site; ACTIVATION PENDING in the database (migration 19) | Quick presses, two windows and parallel requests end with one | Owner's approval, Backup | P7-8 A | P1 | Yes |
+| COMMENT-10 | Who reacted: list with filters for signed-in readers | BUILT; ACTIVATION PENDING (migration 20): until then the list says the names cannot be shown yet | Earlier reactions are never named; notice under the toolbar | Owner's approval, Backup | P7-8 A | P1 | Yes |
+| COMMENT-11 | The browser's "Please fill out this field" popup | CORRECTED 2026-12-27 | Cause: `required` on the empty field; Chromium shows the hint when the mouse rests on it. Removed from comment, reply, edit and report forms; the disabled button, the server and the messages beside the form remain | — | P7-8 A | P1 | — |
 
 ### 3.12 Protected reading (FR-29) and the return path
 
@@ -520,6 +524,8 @@ nothing accepted but needs a proposal, not a fix.
 | After applying | Permissions, dashboard, public presentation, regression, audit records, post-migration Backup | The same |
 | Status | **ACTIVATION PENDING** | **ACTIVATION PENDING** |
 
+Migrations 19 (one reaction) and 20 (who reacted) are prepared too, not applied: `docs/security/migration-19-20-review.md`; 19 before 20, both independent of 17 and 18.
+
 A feature is never reported as hosted and working only because its migration and code exist.
 
 ## 8. Owner registers
@@ -611,8 +617,8 @@ The ROADMAP OI register remains the detailed history; this is the current list.
 | OI-S13 | The database does not refuse to delete a picture that stands inside a text; the application checks before every deletion | OWNER DECISION: a small migration would add the second lock; not prepared | 8 C |
 | OI-S14 | `autosave.spec.ts:116` reached its 90 s limit once in the design-review job (adbe939), passed in the other job | CORRECTED 2026-12-26 (00e86b3): a test fault. It pressed "New work" while the Studio was still changing to the Works page, then waited for the button of the page it had left. It now waits for the Works page; confirmed in CI (design review of 0836058: 255 passed) | P7-8 A |
 | OI-S16 | Test artifacts filled the storage and delayed pushes and Backups | CORRECTED 2026-12-27: 54 superseded artifacts removed after verified copies; small bundles by default, 1 and 3 days, a 200 MB limit of their own (`docs/status/2026-12-27-ci-storage-report.md`). Confirmed on 0836058: five uploads, 1.6 MB | 8 F |
-| OI-S17 | On a 320 px phone the last footer link could stand alone on its line, depending on the system font (Firefox in CI, 0836058, all three attempts) | CORRECTED 2026-12-27: balanced lines with real spaces between the links; no lonely link in 324 combinations of browser, language, width and letter size. CI pending | P7-8 A |
-| OI-S18 | The Chromium and WebKit sign-in job was stopped at its 35-minute limit (0836058): 239 tests passed, 1 skipped, 97 without a result | CORRECTED 2026-12-27: limit 45 minutes, no test changed. CI pending | P7-8 A |
+| OI-S17 | On a 320 px phone the last footer link could stand alone on its line, depending on the system font (Firefox in CI, 0836058, all three attempts) | CORRECTED 2026-12-27: balanced lines with real spaces between the links; no lonely link in 324 combinations of browser, language, width and letter size. Confirmed in CI (27a8328) | P7-8 A |
+| OI-S18 | The Chromium and WebKit sign-in job was stopped at its 35-minute limit (0836058): 239 tests passed, 1 skipped, 97 without a result | CORRECTED 2026-12-27: limit 45 minutes, no test changed. Confirmed in CI (27a8328) | P7-8 A |
 | OI-S15 | After one account picture replaced another, the header kept the old one until the page was loaded again (since P7-7 B; the browser reuses a picture it already has under the same address) | CORRECTED 2026-12-26, tested in three browsers | P7-8 A |
 | COVER-01 | Covers taller than their box are cut off at the bottom: home and Recently published tiles (42–45% of a portrait cover seen), search rows (about 70%), story cards (89%); all three browsers (cover investigation, 2026-12-25). The picture keeps its natural height inside `.card-art` and `.result-cover` | **ACCEPTED for functional completion 2026-12-26** (CI passed in three browsers, ff425df; `docs/status/2026-12-26-cover-fixes-report.md`). Approved conditions: the whole cover without cropping, stretching or distortion, for portrait, landscape and square pictures, in the approved Phase 7 design; checked on every affected page, phone and desktop, both themes and languages, all three browsers; before-and-after pictures for the owner | After P7-6 B |
 | COVER-02 | A cover's alternative text saved after the page was read stays old for readers until the work's cache expires (`saveAltText` expires no cache tag; same investigation) | **ACCEPTED for functional completion 2026-12-26** (CI passed in three browsers, ff425df): every work with the cover is refreshed. Approved with COVER-01, same conditions | After P7-6 B |

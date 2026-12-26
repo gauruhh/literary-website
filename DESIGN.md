@@ -9,7 +9,7 @@
 1. **The work comes first.** Titles and text carry the page; the author's name is a quiet byline. No hero portraits, skill bars or "about me" above the fold.
 2. **A book, a magazine, a library.** The magazine is the editorial grid of the homepage and listings. The book is the reading pages: measure, margins, running heads, ornaments. The library is the shelves of collections and series, browsing by form.
 3. **Quiet chrome.** Navigation recedes while reading: the header hides on scroll down and returns on scroll up; there's a progress hairline, no sticky clutter.
-4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change. **One exception (owner, 2026-12-17):** the short movement of a reaction being pressed may take 300 ms.
+4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change. (The 300 ms exception for pressed reactions ended with the new toolbar, 2026-12-27.)
 5. **Two scripts, one voice.** Latin and Devanagari get equal typographic care, each with its own metrics.
 
 Anti-patterns to avoid: SaaS cards with drop shadows everywhere, icon grids, gradient buttons, emoji-heavy UI, full-bleed stock photography, portfolio "hero + skills + contact".
@@ -88,7 +88,7 @@ Sizing and components: `--target` 44 px (comfortable touch target), `--target-mi
 - **Contents menu:** the mobile menu is a native `<details>`, so it works before hydration and without JavaScript (OI-17).
 - **Deferred to Phase 7 (artistic refinement):** "page N of M", end ornaments, drop caps and a contents drawer styled as a book.
 
-Common to all: reading-time estimate, progress hairline, reactions placed **after** the text (never interrupting it), comments collapsed by default below.
+Common to all: reading-time estimate, progress hairline, reactions placed **after** the text (never interrupting it). Owner, 2026-12-27: totals line, a toolbar with Like and Comment in two equal halves, one line to write in, then the comments. Once chosen, a reaction shows as its emoji alone (its name is read out). Who reacted opens as a sheet from the bottom on phones and a box in the middle on wider screens, without a visible heading.
 
 ## 5. Information architecture
 
@@ -149,8 +149,8 @@ All interactive components are keyboard operable, use native elements first (`<b
   - pressed buttons and icons scale to 0.98, and disabled buttons dim;
   - cards: the arrow moves 3 px and the cover rises 2 px; no zoom and no new shadows;
   - the footer mark tilts 4° on hover;
-  - the reaction being pressed gives one short movement (300 ms), tied to the press, so it never
-    plays on page load;
+  - in the floating choice of reactions the emoji under the pointer or the focus grows a little
+    (150 ms); the choice and the list of names appear in at most 180 ms; the toolbar never moves;
   - with reduced motion nothing moves, and the underline appears at once;
   - focus rings and current-page marks are unchanged.
 

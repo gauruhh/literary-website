@@ -121,5 +121,8 @@ file, then `git log` on the current branch. Update it at every commit that finis
    (`docs/status/2026-12-27-ci-storage-report.md`).
 2. CI of 0836058: design review 255 passed (phone account and both test corrections confirmed); public tests 543 passed,
    1 failed (OI-S17, a real fault, corrected); Firefox 78 passed, 3 known failures; the Chromium and WebKit job was
-   stopped at its time limit (OI-S18, corrected). One corrective push; then read its CI and complete the final report.
+   stopped at its time limit (OI-S18, corrected). CI of 27a8328: everything passes except the three known Firefox
+   failures.
+   **Reactions and comments (owner, 2026-12-27; COMMENT-08 to 11):** built, with migrations 19 and 20 prepared, not
+   applied. Next: one push, its CI, the final report.
 3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.

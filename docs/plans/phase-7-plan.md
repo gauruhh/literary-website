@@ -656,6 +656,17 @@ any literary content:
   - this is not production release approval;
   - temporary branding stays until the owner supplies the logo, the signature and the name.
 
+**Reactions and comments (owner, 2026-12-27, P7-8 A).** Three messages, one refinement:
+
+1. Redesign after three approved pictures: totals line, Like and Comment toolbar, floating choice, one reaction per
+   reader and work, one line to write in, clean comments, guests through the existing prompt.
+2. Who reacted: the totals open a list with filters, for signed-in readers with access only; a notice before reacting;
+   earlier reactions are not named without separate approval; no visible heading; no profile links. The browser's own
+   "Please fill out this field" popup is removed from comments and replies.
+3. Once chosen, only the emoji and the arrow are shown; the name stays for screen readers.
+
+Not authorised with it: applying migrations, touching existing reactions or comments, merging, deployment, Phase 8.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:
