@@ -60,10 +60,15 @@ Authority: the owner's authorisation of 2026-12-26 (`docs/plans/phase-7-plan.md`
 |---|---|
 | Account | One round picture with the camera on it, name, "Reader account", Edit profile, four full-width rows with separators, Sign out alone in red. No form, no email address, nothing twice |
 | Edit profile | Picture with Change picture and Remove, the name with its label, Save changes, Cancel. A chosen picture is only *shown* until you save |
-| Preferences | Language and theme as rows, the chosen one marked at the right |
+| Preferences | Language and theme ("System default", Light, Dark) as rows, the chosen one marked at the right; Save changes |
 | Protected works | Only what the reader can open now: whole cover, title, form, language, chapters, Continue or Start reading |
 | Security | Email address, and the password form behind "Change password" |
-| Privacy | What others see, Your data, Delete account; the deletion is red and still asks for the password |
+| Privacy | Profile visibility, Your data, Delete account; the deletion is red, heading included, and still asks for the password |
+
+**Your review of 2026-12-27:** the visual direction, the picture of about 164 px, the spacing, the rows and the edit
+page are approved. Your wording and colour changes are made in both languages. "Saved." is now read out reliably by
+design, also after a change of language, when a new page opens and its notice takes the focus (listening with a real
+screen reader is still a person's check). **Protected works waits for your visual review.**
 
 **How it behaves**
 - Name and picture are saved together, with one request however often the button is pressed. A refused, failed or
@@ -82,8 +87,7 @@ Authority: the owner's authorisation of 2026-12-26 (`docs/plans/phase-7-plan.md`
 - Red and dark brown are the site's approved colours, slightly brighter and darker than in the picture. The camera
   circle is the site's sand colour. The padlock is the site's own, with a keyhole.
 - The side margins are 17 px, in line with the header; the picture has about 24 px.
-- The round picture is about 164 px wide as in the image; your text said 100 to 112 px. It is one value to change.
-  Pictures are stored at 256 px, so a very sharp phone shows them slightly soft.
+- Pictures are stored at 256 px, so a very sharp phone shows the 164 px picture slightly soft.
 - The letters depend on the phone's system font.
 
 ## 4. Pictures
@@ -143,13 +147,14 @@ The phone account is in `Phase 7 design evidence\P7-8 account redesign 2026-12-2
 
 ## 10. Decisions for you
 
-1. **P7-8 B:** accept the design, or name what should change.
+1. **P7-8 B:** accept the design, or name what should change. Of the phone account, only Protected works is left to
+   review.
 2. **Migrations 17 and 18:** when to apply them (each with a Backup before and after).
 3. **A small new migration** so that the database itself refuses to delete a picture inside a text. Recommended, not
    prepared. Until then the application checks before every deletion.
 4. **Cover tiles:** 4:3 (now) or 16:10.
 5. **Artwork and words only you can give:** the original smiley file, the site's name, the About text, privacy and terms,
-   and the Nepali wording (404 lines in `docs/i18n/ne-ui-review.md`).
+   and the Nepali wording (402 lines in `docs/i18n/ne-ui-review.md`).
 6. **Changing the email address of an account** is not built: it needs new email templates and hosted settings.
 7. **Integration:** the draft PRs build on each other (#20, #21, #22, #23); #23 contains them all. Recommended after
    your acceptance: one squash merge of #23 into `develop`, the others closed, every branch kept.

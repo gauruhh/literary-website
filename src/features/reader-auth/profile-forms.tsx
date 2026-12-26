@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { THEME_STORAGE_KEY } from "@/components/layout/ThemeScript";
 import type { ConnectionLabels } from "@/lib/react/use-connection";
 import { useFormAction } from "@/lib/react/use-form-action";
@@ -25,7 +25,6 @@ export type ProfileFormLabels = PasswordLabels & {
   password: string;
   deleteOpen: string;
   deleteConfirm: string;
-  save: string;
   saving: string;
   deleteButton: string;
   deleting: string;
@@ -166,7 +165,11 @@ export function PreferencesForm({
         said={said(form, labels)}
         labels={labels}
       />
-      <SubmitButton pending={form.pending} label={labels.save} pendingLabel={labels.saving} />
+      <SubmitButton
+        pending={form.pending}
+        label={labels.saveChanges}
+        pendingLabel={labels.saving}
+      />
     </form>
   );
 }
@@ -227,8 +230,26 @@ export function DeleteAccountForm({
   );
 }
 
-/** After saving preferences in another language (a redirect), applies the saved theme here. */
-export function ApplySavedTheme({ theme }: { theme: PreferredTheme }) {
-  useEffect(() => applyTheme(theme), [theme]);
-  return null;
+/**
+ * After saving preferences in another language (a redirect): the page is a new one and the button
+ * that was pressed is gone, so the notice takes the focus and is read out, and the saved theme is
+ * applied here.
+ */
+export function SavedNotice({ theme, text }: { theme: PreferredTheme; text: string }) {
+  const notice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    applyTheme(theme);
+    notice.current?.focus();
+  }, [theme]);
+  return (
+    <p
+      ref={notice}
+      role="status"
+      tabIndex={-1}
+      className="access-notice"
+      data-testid="account-notice"
+    >
+      {text}
+    </p>
+  );
 }

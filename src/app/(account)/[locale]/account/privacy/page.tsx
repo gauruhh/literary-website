@@ -39,7 +39,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
         </a>
       </div>
       <div className="account-part">
-        <h2>{t("deleteTitle")}</h2>
+        <h2 data-danger="">{t("deleteTitle")}</h2>
         <p>{t("deleteIntro")}</p>
         <DeleteAccountForm locale={locale} labels={await profileFormLabels()} />
       </div>

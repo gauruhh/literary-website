@@ -4,8 +4,7 @@ import { Leave } from "@/components/system/Leave";
 import { AccountShell } from "@/features/reader-auth/AccountShell";
 import { accountReader } from "@/features/reader-auth/account-data";
 import { profileFormLabels } from "@/features/reader-auth/labels";
-import { PageNotice } from "@/features/reader-auth/page-parts";
-import { ApplySavedTheme, PreferencesForm } from "@/features/reader-auth/profile-forms";
+import { PreferencesForm, SavedNotice } from "@/features/reader-auth/profile-forms";
 import { themeSchema } from "@/features/reader-auth/profile-schema";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,20 +26,20 @@ export default async function PreferencesPage({
     .eq("user_id", reader.userId)
     .maybeSingle();
   const theme = themeSchema.safeParse(settings?.preferred_theme);
+  const preferredTheme = theme.success ? theme.data : "system";
   const t = await getTranslations("Account");
   return (
     <AccountShell
       locale={locale}
       reader={reader}
       section="preferencesTitle"
-      notice={saved ? <PageNotice testId="account-notice">{t("saved")}</PageNotice> : null}
+      notice={saved ? <SavedNotice theme={preferredTheme} text={t("saved")} /> : null}
     >
-      {saved && theme.success ? <ApplySavedTheme theme={theme.data} /> : null}
       <p className="account-lead">{t("preferencesHint")}</p>
       <PreferencesForm
         locale={locale}
         preferredLocale={settings?.preferred_locale === "en" ? "en" : "ne"}
-        preferredTheme={theme.success ? theme.data : "system"}
+        preferredTheme={preferredTheme}
         labels={await profileFormLabels()}
       />
     </AccountShell>

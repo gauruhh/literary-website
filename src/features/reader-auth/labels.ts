@@ -100,7 +100,6 @@ export async function profileFormLabels(): Promise<ProfileFormLabels> {
     hidePassword: t("hidePassword"),
     deleteOpen: t("deleteOpen"),
     deleteConfirm: t("deleteConfirm"),
-    save: t("save"),
     saving: t("saving"),
     deleteButton: t("deleteButton"),
     deleting: t("deleting"),

@@ -46,7 +46,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | 14 | A file is deleted only when nothing uses it: works, drafts, saved versions, chapters, parts, collections, Trash. Rows first, then the files | An interruption can leave a private orphan file, never a broken work |
 | 15 | Cover tiles are 4:3 (they were 16:10) | HOME-10: more of a tall cover is seen, the row stays calm; compared with fabricated artwork |
 
-| 16 | The phone account follows the owner's picture (`docs/design/references/`, local only). The account picture is about 164 px wide, as in the picture; the written text said 100 to 112 px. One value: `--avatar` in `account.css` | The owner made the picture the primary reference |
+| 16 | The phone account follows the owner's picture (`docs/design/references/`, local only). The account picture is about 164 px wide, as in the picture; the written text said 100 to 112 px. One value: `--avatar` in `account.css` | The owner made the picture the primary reference, and approved 164 px on 2026-12-27 |
 | 17 | The name and picture are saved together by one action, which checks everything before it writes | Nothing changes before "Save changes", and a refused picture leaves the name alone |
 | 18 | Leaving with unsaved entries asks; the browser's Back cannot be held, so Forward finds the entries again | No fragile history tricks |
 

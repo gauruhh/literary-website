@@ -30,7 +30,6 @@ export default async function SecurityPage({ params }: PageProps<"/[locale]/acco
       </div>
       <div className="account-part">
         <h2>{t("password")}</h2>
-        <p className="field-hint">{t("passwordHint")}</p>
         <NewPasswordForm
           locale={locale}
           labels={await accountFormLabels("savePassword")}

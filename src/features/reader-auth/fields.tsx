@@ -141,7 +141,8 @@ export function FormMessage({
   labels: { connection: ConnectionLabels };
   testId: string;
 }) {
-  const calm = said.ok || said.connection !== null;
+  // Empty, it is already the quiet kind: a screen reader then hears "Saved." arrive in it.
+  const calm = said.ok || said.connection !== null || !said.message;
   return (
     <p
       id={id}

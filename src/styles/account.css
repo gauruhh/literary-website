@@ -510,6 +510,9 @@
     font-weight: 600;
     line-height: 1.4;
   }
+  .account-part h2[data-danger] {
+    color: var(--danger);
+  }
   .account-part > p {
     margin: 0;
     font-family: var(--font-sans);

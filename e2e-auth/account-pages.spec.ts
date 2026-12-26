@@ -180,6 +180,18 @@ test("phones: the account leads to every section and back; nothing is repeated a
   // Every address still opens by itself.
   await page.goto("/en/account/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Profile visibility",
+    "Your data",
+    "Delete account",
+  ]);
+  // The heading has the warning colour of the button below it.
+  const colours = await page
+    .locator(".account-part h2[data-danger], .delete-account > summary")
+    .evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
+  expect(colours).toHaveLength(2);
+  expect(new Set(colours).size).toBe(1);
+  await expect(page.getByText(/It cannot be undone/)).toBeVisible();
   await close();
 });
 
@@ -439,6 +451,40 @@ test("the keyboard reaches the picture and the name; without script the name can
     })
     .toBe("Plain reader (fabricated)");
   await plain.close();
+});
+
+test("preferences: plain words, and saving is said aloud, also when the language changes", async ({
+  browser,
+}) => {
+  const { page, close } = await reader(browser);
+  await page.goto("/en/account/preferences");
+  const form = page
+    .locator('[data-testid="preferences-form"][data-ready]')
+    .filter({ visible: true });
+  await expect(form.getByRole("group", { name: "Language", exact: true })).toBeVisible();
+  await expect(form.getByRole("radio", { name: "System default" })).toBeChecked();
+  const said = form.getByTestId("preferences-message");
+  // The quiet message area is there before it says anything, so that what arrives is read out.
+  await expect(said).toHaveRole("status");
+  await expect(said).toHaveText("");
+  await form.getByRole("radio", { name: "Dark" }).check();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(said).toHaveText("Saved.");
+  await expect(said).toHaveRole("status");
+  await page.reload();
+  await expect(form.getByRole("radio", { name: "Dark" })).toBeChecked();
+
+  // In the other language the page is a new one: its notice has the focus.
+  await form.getByRole("radio", { name: "नेपाली" }).check();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/ne\/account\/preferences\?saved=1$/);
+  const notice = page.getByTestId("account-notice").filter({ visible: true });
+  await expect(notice).toHaveText("सुरक्षित भयो।");
+  await expect(notice).toBeFocused();
+  await expect(form.getByRole("group", { name: "भाषा", exact: true })).toBeVisible();
+  await expect(form.getByRole("radio", { name: "सिस्टमको डिफल्ट" })).toBeVisible();
+  await expect(form.getByRole("button", { name: "परिवर्तन सुरक्षित गर्नुहोस्" })).toBeVisible();
+  await close();
 });
 
 test("security: the password form waits to be asked for, and stays open to say what is wrong", async ({
