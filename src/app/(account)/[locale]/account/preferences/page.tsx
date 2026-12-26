@@ -36,6 +36,7 @@ export default async function PreferencesPage({
       notice={saved ? <PageNotice testId="account-notice">{t("saved")}</PageNotice> : null}
     >
       {saved && theme.success ? <ApplySavedTheme theme={theme.data} /> : null}
+      <p className="account-lead">{t("preferencesHint")}</p>
       <PreferencesForm
         locale={locale}
         preferredLocale={settings?.preferred_locale === "en" ? "en" : "ne"}

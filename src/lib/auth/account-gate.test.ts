@@ -9,7 +9,15 @@ const gate = (address: string, viewer: Viewer | null) =>
 
 describe("accountGate", () => {
   it("sends signed-out visitors of every private page to sign in", () => {
-    for (const page of ["", "/", "/preferences", "/privacy", "/protected-works", "/security"]) {
+    for (const page of [
+      "",
+      "/",
+      "/profile",
+      "/preferences",
+      "/privacy",
+      "/protected-works",
+      "/security",
+    ]) {
       expect(gate(`/ne/account${page}`, null), page).toBe("/ne/account/sign-in");
     }
   });

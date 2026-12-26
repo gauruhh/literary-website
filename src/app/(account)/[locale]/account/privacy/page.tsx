@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Leave } from "@/components/system/Leave";
+import { Icon } from "@/components/ui/Icon";
 import { AccountShell } from "@/features/reader-auth/AccountShell";
 import { accountReader } from "@/features/reader-auth/account-data";
 import { profileFormLabels } from "@/features/reader-auth/labels";
@@ -18,10 +19,14 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
   const t = await getTranslations("Account");
   return (
     <AccountShell locale={locale} reader={reader} section="privacyTitle">
-      <p>{t("whatOthersSee")}</p>
-      <h3>{t("dataTitle")}</h3>
-      <p>{t("exportIntro")}</p>
-      <p>
+      <div className="account-part">
+        <h2>{t("othersTitle")}</h2>
+        <p>{t("whatOthersSee")}</p>
+        <p>{t("picturePrivacy")}</p>
+      </div>
+      <div className="account-part">
+        <h2>{t("dataTitle")}</h2>
+        <p>{t("exportIntro")}</p>
         {/* A file download, not a page: a plain link (no client-side navigation). */}
         <a
           href={`/${locale}/account/export`}
@@ -29,12 +34,15 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
           data-testid="export-link"
           className="button button-quiet"
         >
+          <Icon name="download" className="site-icon" />
           {t("exportLink")}
         </a>
-      </p>
-      <h3>{t("deleteTitle")}</h3>
-      <p>{t("deleteIntro")}</p>
-      <DeleteAccountForm locale={locale} labels={await profileFormLabels()} />
+      </div>
+      <div className="account-part">
+        <h2>{t("deleteTitle")}</h2>
+        <p>{t("deleteIntro")}</p>
+        <DeleteAccountForm locale={locale} labels={await profileFormLabels()} />
+      </div>
     </AccountShell>
   );
 }

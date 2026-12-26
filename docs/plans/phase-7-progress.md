@@ -22,6 +22,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | P7-7 D works management | Built; CI of PR #23 read, three corrections made | 82b0509 |
 | P7-7 E editor | Built; CI of PR #23 read, three corrections made | 8cb1ef9 |
 | P7-7 F remaining Studio | Built; CI of PR #23 read, three corrections made | f5c8e53, d20ee06, 7e54424 |
+| Phone account redesign (owner, 2026-12-26) | Built and tested locally in three browsers; CI with the next push | this commit |
 | P7-8 A complete review | Done locally, with an independent review of the code; second CI run next | 0c00623 to f8ce940 |
 | P7-8 B preparation | Pictures done; report `docs/status/2026-12-26-phase-7-completion-report.md` waits for the CI results | |
 
@@ -43,10 +44,15 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | 12 | Every consequential Studio action asks in the page (one dialog component), and says what happens to readers | One component; the browser's own "leave?" question stays for unsaved text |
 | 13 | Each library file has its own page: where it is used, alternative text, cover choices, deletion | The list stays a picture grid |
 | 14 | A file is deleted only when nothing uses it: works, drafts, saved versions, chapters, parts, collections, Trash. Rows first, then the files | An interruption can leave a private orphan file, never a broken work |
-
 | 15 | Cover tiles are 4:3 (they were 16:10) | HOME-10: more of a tall cover is seen, the row stays calm; compared with fabricated artwork |
 
+| 16 | The phone account follows the owner's picture (`docs/design/references/`, local only). The account picture is about 164 px wide, as in the picture; the written text said 100 to 112 px. One value: `--avatar` in `account.css` | The owner made the picture the primary reference |
+| 17 | The name and picture are saved together by one action, which checks everything before it writes | Nothing changes before "Save changes", and a refused picture leaves the name alone |
+| 18 | Leaving with unsaved entries asks; the browser's Back cannot be held, so Forward finds the entries again | No fragile history tricks |
+
 ## Defects found and corrected on the way
+
+- The header kept the old account picture after a new one replaced it, until a reload (old; found by the new tests).
 
 - **An old draft after the browser's Back** (08dbda1): the kept page opened the editor with the text it was first
   drawn with and then reported a false conflict; "Load" in that question would have lost the newer words. The editor
@@ -111,7 +117,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 
 ## Next steps
 
-1. Push this branch once, when the artifact storage is below 300 MB with room and the last Backup is less than 24
-   hours old. Expected after about 11:20 UTC on 2026-12-26 (21.6 MB expire then, 21.6 MB more at 14:02 UTC).
+1. Push this branch once (phone account and two test corrections), when the artifact storage has room and the last
+   Backup is less than 24 hours old. Expected after 14:45 UTC on 2026-12-26 (about 37 MB expire until then).
 2. Read the CI; correct genuine failures; complete the final report (section 8).
 3. Stop for the owner: P7-8 B, artistic acceptance. No merge, deployment or migration.

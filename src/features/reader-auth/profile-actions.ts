@@ -58,7 +58,18 @@ async function refreshComments({ supabase, viewer }: NonNullable<Session>) {
 
 const signInPath = (locale: string) => `/${locale}/account/sign-in`;
 
-export async function updateProfile(
+const AVATAR_TYPES: readonly string[] = mediaLimits.avatar.types;
+
+/**
+ * The reader's name and, when they chose a new one, their picture: one answer for both, so
+ * nothing changes before the reader saves (the account's edit page).
+ *
+ * The server never stores the picture that was uploaded: it validates the image (whole decode,
+ * avatar size limits) and stores its own 256 × 256 WebP without metadata in the reader's own
+ * folder, with the reader's session (Storage policy: own folder only). Everything is checked
+ * before anything is written, so a refused picture leaves the name as it was too.
+ */
+export async function saveProfile(
   _previous: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
@@ -68,13 +79,39 @@ export async function updateProfile(
     displayName: field(formData, "displayName"),
   });
   if (!input.success) return { message: "invalidInput" };
+  const sent = formData.get("avatar");
+  // A form without a chosen file sends an empty one.
+  const file = sent instanceof File && sent.size > 0 ? sent : null;
+  if (file && (!AVATAR_TYPES.includes(file.type) || file.size > mediaLimits.avatar.maxBytes)) {
+    return { message: "avatarInvalid" };
+  }
   const session = await readerSession();
   if (!session) redirect(signInPath(input.data.locale));
+  const { supabase, viewer } = session;
 
-  const { data, error } = await session.supabase
+  let path: string | null = null;
+  if (file) {
+    const avatar = await makeAvatar(
+      Buffer.from(await file.arrayBuffer()),
+      file.type as (typeof mediaLimits.avatar.types)[number],
+    );
+    if (!avatar.ok) return { message: "avatarInvalid" };
+    path = avatarPath(viewer.userId);
+    const { error } = await supabase.storage.from("avatars").upload(path, avatar.bytes, {
+      contentType: "image/webp",
+      upsert: true,
+      cacheControl: "no-cache",
+    });
+    if (error) return { message: "failed" };
+    // Files of an older format, if any, go: one avatar per reader.
+    await supabase.storage
+      .from("avatars")
+      .remove(avatarObjectPaths(viewer.userId).filter((other) => other !== path));
+  }
+  const { data, error } = await supabase
     .from("profiles")
-    .update({ display_name: input.data.displayName })
-    .eq("id", session.viewer.userId)
+    .update({ display_name: input.data.displayName, ...(path ? { avatar_path: path } : {}) })
+    .eq("id", viewer.userId)
     .select("id");
   if (error || data.length !== 1) return { message: "failed" };
   await refreshComments(session);
@@ -112,54 +149,7 @@ export async function updatePreferences(
   return { ok: true, message: "saved", theme: input.data.preferredTheme };
 }
 
-const AVATAR_TYPES: readonly string[] = mediaLimits.avatar.types;
-
-/**
- * Optional avatar (Phase 5 C2b). The server never stores what was uploaded: it validates the
- * image (whole decode, avatar size limits) and stores its own 256 × 256 WebP without metadata
- * in the reader's own folder, with the reader's session (Storage policy: own folder only).
- */
-export async function uploadAvatar(
-  _previous: ProfileFormState,
-  formData: FormData,
-): Promise<ProfileFormState> {
-  if (!hasSupabaseEnv()) return { message: "unavailable" };
-  const locale = localeOf(formData);
-  const file = formData.get("avatar");
-  if (!(file instanceof File) || file.size === 0 || !AVATAR_TYPES.includes(file.type)) {
-    return { message: "avatarInvalid" };
-  }
-  if (file.size > mediaLimits.avatar.maxBytes) return { message: "avatarInvalid" };
-  const session = await readerSession();
-  if (!session) redirect(signInPath(locale));
-  const { supabase, viewer } = session;
-
-  const avatar = await makeAvatar(
-    Buffer.from(await file.arrayBuffer()),
-    file.type as (typeof mediaLimits.avatar.types)[number],
-  );
-  if (!avatar.ok) return { message: "avatarInvalid" };
-  const path = avatarPath(viewer.userId);
-  const { error: uploadError } = await supabase.storage.from("avatars").upload(path, avatar.bytes, {
-    contentType: "image/webp",
-    upsert: true,
-    cacheControl: "no-cache",
-  });
-  if (uploadError) return { message: "failed" };
-  // Files of an older format, if any, go: one avatar per reader.
-  await supabase.storage
-    .from("avatars")
-    .remove(avatarObjectPaths(viewer.userId).filter((other) => other !== path));
-  const { error } = await supabase
-    .from("profiles")
-    .update({ avatar_path: path })
-    .eq("id", viewer.userId);
-  if (error) return { message: "failed" };
-  await refreshComments(session);
-  refresh();
-  return { ok: true, message: "avatarSaved" };
-}
-
+/** Removes the picture at once: the page has asked first. */
 export async function removeAvatar(
   _previous: ProfileFormState,
   formData: FormData,

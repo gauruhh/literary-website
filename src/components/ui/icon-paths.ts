@@ -29,6 +29,13 @@ export const eye =
   "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
 export const eyeOff =
   "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4.5 4.5l15 15";
+/** The rows of the reader's account (the owner's approved mockup, 2026-12-26). */
+export const chevron = "m9.5 6 6 6-6 6";
+export const knobs =
+  "M3 8h4.8m4.4 0H21M10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM3 16h9.8m4.4 0H21M15 18.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z";
+export const shield = "M12 3.5 19 6v5.5c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6Z";
+export const camera =
+  "M4 8h3.5L9 5.5h6L16.5 8H20v11H4Zm8 8.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z";
 /** Reading options (the manga and PDF reader's disclosure on narrow screens). */
 export const sliders = "M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4";
 /** Full screen. */

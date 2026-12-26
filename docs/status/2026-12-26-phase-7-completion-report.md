@@ -34,7 +34,8 @@ Authority: the owner's authorisation of 2026-12-26 (`docs/plans/phase-7-plan.md`
 - *Accounts:* a short literary introduction on wide screens and one compact column on phones; show and hide password;
   the email stays after a refused sign-in; a way to ask for the confirmation email again; "Continue as guest"; the work
   you came from is kept through every step, and when the language is switched. The forms work without JavaScript.
-- *Reader's account:* five pages (Profile, Preferences, Protected works, Security, Privacy) with one navigation.
+- *Reader's account:* five pages (Profile, Preferences, Protected works, Security, Privacy) with one navigation;
+  on phones and tablets rebuilt after your approved picture (section 3a).
 - *Comments:* the reader's picture or first letter. None on reactions, no public profiles, no email address, and no
   account number in any page.
 
@@ -53,6 +54,38 @@ Authority: the owner's authorisation of 2026-12-26 (`docs/plans/phase-7-plan.md`
 - HOME-10: cover tiles are now 4:3 instead of 16:10, compared with fabricated artwork. This is my judgement: you may
   prefer the other.
 
+## 3a. The phone account, after your approved picture
+
+| Page | Now |
+|---|---|
+| Account | One round picture with the camera on it, name, "Reader account", Edit profile, four full-width rows with separators, Sign out alone in red. No form, no email address, nothing twice |
+| Edit profile | Picture with Change picture and Remove, the name with its label, Save changes, Cancel. A chosen picture is only *shown* until you save |
+| Preferences | Language and theme as rows, the chosen one marked at the right |
+| Protected works | Only what the reader can open now: whole cover, title, form, language, chapters, Continue or Start reading |
+| Security | Email address, and the password form behind "Change password" |
+| Privacy | What others see, Your data, Delete account; the deletion is red and still asks for the password |
+
+**How it behaves**
+- Name and picture are saved together, with one request however often the button is pressed. A refused, failed or
+  offline save keeps both as entered. Removing the picture asks first.
+- Leaving with unsaved changes asks. The browser's own Back button cannot be stopped; pressing Forward brings the
+  entries back.
+- A new picture shows at once in the header, the account and the edit page, and beside comments within a minute.
+- Computers keep the accepted layout. Three small things came along: Save changes and Cancel, the password form behind
+  its button, and the new icons.
+- No access rule, storage rule or database file was changed. The server still makes its own small picture without
+  location or camera details.
+
+**What still differs from your picture**
+- The header is the accepted one: the placeholder ring (the original smiley file is not in the project), three-line
+  menu icon and preview line.
+- Red and dark brown are the site's approved colours, slightly brighter and darker than in the picture. The camera
+  circle is the site's sand colour. The padlock is the site's own, with a keyhole.
+- The side margins are 17 px, in line with the header; the picture has about 24 px.
+- The round picture is about 164 px wide as in the image; your text said 100 to 112 px. It is one value to change.
+  Pictures are stored at 256 px, so a very sharp phone shows them slightly soft.
+- The letters depend on the phone's system font.
+
 ## 4. Pictures
 
 Saved on your laptop, outside the project, in `Phase 7 design evidence\P7-8 final review 2026-12-26 (fabricated data)`:
@@ -60,6 +93,11 @@ Saved on your laptop, outside the project, in `Phase 7 design evidence\P7-8 fina
   light and dark, Nepali and English;
 - `before and after …`: the same pages before (ff425df) and now;
 - one folder for each group with every page at full size (208 pictures).
+
+The phone account is in `Phase 7 design evidence\P7-8 account redesign 2026-12-26 (fabricated data)`:
+- `reference and built.png`: your picture beside the built pages at 390 px;
+- `sheet …`: the six pages on a phone, light and dark, English and Nepali; before and after; computer before and after;
+- `before` (35 pictures) and `after` (42 pictures) at full size.
 
 ## 5. Tests
 
@@ -76,6 +114,7 @@ Saved on your laptop, outside the project, in `Phase 7 design evidence\P7-8 fina
 | Manga pages in the media library | Shown as "not used" (they could not be deleted all the same) | 9c80516 |
 | A PDF uploaded from a chapter's page | Would have failed on the deployed site | 9c80516 |
 | Unlocking a protected chapter | Opened the work instead of the chapter | 2d30b4e |
+| Replacing the account picture | The header kept the old one until a reload | with the phone account |
 | Escape in focus mode; lost messages; very long words; stray dots | Small | 09669aa, c186e30, ba8111a, f8ce940 |
 
 ## 7. Performance, accessibility and security
@@ -99,7 +138,7 @@ Saved on your laptop, outside the project, in `Phase 7 design evidence\P7-8 fina
 - Without JavaScript, a refused form is refused correctly but the sentence that explains it is not shown (Next.js).
 - A wrong address under the account or the Studio shows the right page with status 200 instead of 404.
 - One word longer than a phone's line inside a poem widens the page: your line is never broken for you.
-- PDF blocking time (PDF-07) and the intermittent tests OI-28, OI-S1, OI-S6, OI-S14 are watched.
+- PDF blocking time (PDF-07) and the intermittent tests OI-28, OI-S1, OI-S6 are watched.
 - Built and waiting for a migration you have not applied: home favourites (17) and completion status (18).
 
 ## 10. Decisions for you
@@ -110,7 +149,7 @@ Saved on your laptop, outside the project, in `Phase 7 design evidence\P7-8 fina
    prepared. Until then the application checks before every deletion.
 4. **Cover tiles:** 4:3 (now) or 16:10.
 5. **Artwork and words only you can give:** the original smiley file, the site's name, the About text, privacy and terms,
-   and the Nepali wording (386 lines in `docs/i18n/ne-ui-review.md`).
+   and the Nepali wording (404 lines in `docs/i18n/ne-ui-review.md`).
 6. **Changing the email address of an account** is not built: it needs new email templates and hosted settings.
 7. **Integration:** the draft PRs build on each other (#20, #21, #22, #23); #23 contains them all. Recommended after
    your acceptance: one squash merge of #23 into `develop`, the others closed, every branch kept.

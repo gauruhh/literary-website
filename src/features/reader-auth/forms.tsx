@@ -517,15 +517,18 @@ export function NewPasswordForm({
   locale,
   next,
   labels,
+  open,
 }: {
   locale: string;
   next?: string | undefined;
   labels: AccountFormLabels;
+  /** On the account's security page the form waits behind a button with these words. */
+  open?: string | undefined;
 }) {
   const form = useFormAction<AccountFormState>(setNewPassword, FAILED);
   const formRef = useRef<HTMLFormElement>(null);
   const [password, setPassword] = useState("");
-  return (
+  const fields = (
     <AccountForm
       form={form}
       formRef={formRef}
@@ -555,5 +558,15 @@ export function NewPasswordForm({
         invalid={isWrong(form.state, "confirm")}
       />
     </AccountForm>
+  );
+  if (!open) return fields;
+  return (
+    // An answer keeps it open, also when the page came back without script.
+    <details className="disclosure" open={form.state.message ? true : undefined}>
+      <summary className="button button-quiet" data-testid="password-open">
+        {open}
+      </summary>
+      {fields}
+    </details>
   );
 }

@@ -399,6 +399,7 @@ async function leakCheck(who: string, context: BrowserContext | null) {
       `/account/read/${guarded.slug}/c-1`,
       `/account/read/${guarded.slug}?chapter=c-1&welcome=1&unlocked=1`,
       "/account",
+      "/account/protected-works",
       "/account/export",
     ]) {
       await read(`/${locale}${path}`);

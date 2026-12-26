@@ -32,4 +32,11 @@ export function accountGate(url: URL, viewer: Viewer | null): string | null {
   return (next.length === 1 ? readingReturn(next[0]) : undefined) ?? `/${locale}/account`;
 }
 
-const PRIVATE_PAGES = new Set(["", "preferences", "privacy", "protected-works", "security"]);
+const PRIVATE_PAGES = new Set([
+  "",
+  "profile",
+  "preferences",
+  "privacy",
+  "protected-works",
+  "security",
+]);

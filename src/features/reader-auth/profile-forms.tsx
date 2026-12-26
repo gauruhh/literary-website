@@ -1,30 +1,23 @@
 "use client";
 
-import { startTransition, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { THEME_STORAGE_KEY } from "@/components/layout/ThemeScript";
-import { Avatar } from "@/components/ui/Avatar";
 import type { ConnectionLabels } from "@/lib/react/use-connection";
 import { useFormAction } from "@/lib/react/use-form-action";
-import { Field, FormMessage, PasswordField, SubmitButton, type PasswordLabels } from "./fields";
-import {
-  deleteAccount,
-  removeAvatar,
-  updatePreferences,
-  uploadAvatar,
-  updateProfile,
-  type ProfileFormState,
-} from "./profile-actions";
+import { FormMessage, PasswordField, SubmitButton, type PasswordLabels } from "./fields";
+import { deleteAccount, updatePreferences, type ProfileFormState } from "./profile-actions";
 import type { PreferredTheme, ProfileMessageKey } from "./profile-schema";
 
 /*
- * Profile and data-rights forms (Phase 5 C2; look and states P7-7 B). Plain forms posting to
+ * Preferences and data-rights forms (Phase 5 C2; look and states P7-7 B; the name and picture are
+ * in ProfileEditor). Plain forms posting to
  * Server Actions (they work before hydration); `data-ready` marks hydration for the E2E tests.
  * Strings come as props.
  */
 
 export type ProfileFormLabels = PasswordLabels & {
   displayName: string;
-  displayNameHint: string;
+  displayNameShown: string;
   preferredLocale: string;
   localeNames: { ne: string; en: string };
   preferredTheme: string;
@@ -36,79 +29,36 @@ export type ProfileFormLabels = PasswordLabels & {
   saving: string;
   deleteButton: string;
   deleting: string;
-  avatar: string;
   avatarHint: string;
-  avatarUpload: string;
   avatarRemove: string;
+  remove: string;
+  changePicture: string;
+  addPicture: string;
+  undoPicture: string;
+  pictureChosen: string;
+  removeTitle: string;
+  removeText: string;
+  keepPicture: string;
+  saveChanges: string;
+  cancel: string;
+  leaveTitle: string;
+  leaveText: string;
+  leave: string;
+  stay: string;
   messages: Record<ProfileMessageKey, string>;
   connection: ConnectionLabels;
 };
 
 const FAILED: ProfileFormState = { message: "failed" };
-const useProfileForm = (action: Parameters<typeof useFormAction<ProfileFormState>>[0]) =>
+export const useProfileForm = (action: Parameters<typeof useFormAction<ProfileFormState>>[0]) =>
   useFormAction<ProfileFormState>(action, FAILED);
 type ProfileFormApi = ReturnType<typeof useProfileForm>;
 
-const said = (form: ProfileFormApi, labels: ProfileFormLabels, state = form.state) => ({
+export const said = (form: ProfileFormApi, labels: ProfileFormLabels, state = form.state) => ({
   message: state.message && !form.pending ? labels.messages[state.message] : undefined,
   ok: state.ok,
   connection: form.connection,
 });
-
-/** Tells the header that the name or picture it shows has changed (SiteNav). */
-function useBadgeRefresh(state: ProfileFormState) {
-  useEffect(() => {
-    if (state.ok) window.dispatchEvent(new Event("reader-badge"));
-  }, [state]);
-}
-
-export function ProfileForm({
-  locale,
-  displayName,
-  labels,
-}: {
-  locale: string;
-  displayName: string;
-  labels: ProfileFormLabels;
-}) {
-  const form = useProfileForm(updateProfile);
-  const statusId = useId();
-  // What was typed stays after a refused attempt; after a saved one the page brings the new name.
-  const [typed, setTyped] = useState(displayName);
-  useBadgeRefresh(form.state);
-  return (
-    <form
-      action={form.action}
-      onSubmit={(event) => {
-        setTyped(String(new FormData(event.currentTarget).get("displayName") ?? ""));
-        form.onSubmit(event);
-      }}
-      className="account-form"
-      aria-describedby={statusId}
-      data-testid="profile-form"
-      data-ready={form.hydrated ? "" : undefined}
-    >
-      <input type="hidden" name="locale" value={locale} />
-      <Field
-        label={labels.displayName}
-        hint={labels.displayNameHint}
-        name="displayName"
-        autoComplete="nickname"
-        required
-        maxLength={60}
-        defaultValue={typed}
-        invalid={form.state.message === "invalidInput"}
-      />
-      <FormMessage
-        id={statusId}
-        testId="profile-message"
-        said={said(form, labels)}
-        labels={labels}
-      />
-      <SubmitButton pending={form.pending} label={labels.save} pendingLabel={labels.saving} />
-    </form>
-  );
-}
 
 /** Applies a saved theme in this browser at once (the same key the header toggle uses). */
 function applyTheme(theme: PreferredTheme) {
@@ -236,7 +186,7 @@ export function DeleteAccountForm({
   const statusId = useId();
   return (
     // An answer keeps it open, also when the page came back without script.
-    <details className="delete-account" open={form.state.message ? true : undefined}>
+    <details className="disclosure delete-account" open={form.state.message ? true : undefined}>
       <summary className="button button-danger" data-testid="delete-open">
         {labels.deleteOpen}
       </summary>
@@ -274,153 +224,6 @@ export function DeleteAccountForm({
         />
       </form>
     </details>
-  );
-}
-
-/** Longest side the browser shrinks a chosen photo to before sending it (the server re-encodes). */
-const AVATAR_UPLOAD_SIDE = 512;
-
-/**
- * A chosen photo, made small in the browser: phone photos are far over the 1 MB a Server Action
- * accepts. Only a convenience: the server validates and re-encodes whatever arrives.
- */
-async function shrinkForUpload(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, AVATAR_UPLOAD_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/webp", 0.9),
-  );
-  if (!blob) throw new Error("encode");
-  // Browsers that cannot encode WebP return PNG: both are accepted.
-  return new File([blob], blob.type === "image/webp" ? "avatar.webp" : "avatar.png", {
-    type: blob.type,
-  });
-}
-
-/** The reader's picture: shown beside their comments and in the header; a letter without one. */
-export function AvatarForm({
-  locale,
-  src,
-  initial,
-  labels,
-}: {
-  locale: string;
-  /** This site's address for the reader's own picture, or null without one. */
-  src: string | null;
-  initial: string | null;
-  labels: ProfileFormLabels;
-}) {
-  const upload = useProfileForm(uploadAvatar);
-  const remove = useProfileForm(removeAvatar);
-  const [unreadable, setUnreadable] = useState(false);
-  const [preparing, setPreparing] = useState(false);
-  // The later answer is the one to show, whichever of the two forms it came from.
-  const [last, setLast] = useState<"upload" | "remove">("upload");
-  const picker = useRef<HTMLFormElement>(null);
-  const statusId = useId();
-  const hintId = useId();
-  const inputId = useId();
-  const active = last === "upload" ? upload : remove;
-  const busy = preparing || upload.pending;
-  useBadgeRefresh(upload.state);
-  useBadgeRefresh(remove.state);
-  // Same address, new picture: a changed key makes the browser ask for it again.
-  const [version, setVersion] = useState(0);
-  const [seen, setSeen] = useState(upload.state);
-  if (seen !== upload.state) {
-    setSeen(upload.state);
-    if (upload.state.ok) setVersion(version + 1);
-  }
-
-  return (
-    <div
-      className="avatar-form"
-      data-testid="avatar-form"
-      data-ready={upload.hydrated ? "" : undefined}
-    >
-      <div data-testid={src ? "avatar-image" : "avatar-initial"}>
-        <Avatar key={version} src={src} initial={initial} size="large" />
-      </div>
-      <form
-        ref={picker}
-        className="account-form"
-        aria-describedby={statusId}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const chosen = new FormData(event.currentTarget).get("avatar");
-          if (busy || !(chosen instanceof File) || chosen.size === 0) return;
-          setLast("upload");
-          setUnreadable(false);
-          if (!upload.online()) return;
-          setPreparing(true);
-          void shrinkForUpload(chosen)
-            .then((small) => {
-              const data = new FormData();
-              data.set("locale", locale);
-              data.set("avatar", small);
-              startTransition(() => upload.action(data));
-              picker.current?.reset();
-            })
-            .catch(() => setUnreadable(true))
-            .finally(() => setPreparing(false));
-        }}
-      >
-        <div className="field">
-          <label htmlFor={inputId}>{labels.avatar}</label>
-          <input
-            id={inputId}
-            className="file-field"
-            type="file"
-            name="avatar"
-            accept="image/jpeg,image/png,image/webp"
-            required
-            aria-describedby={hintId}
-          />
-          <p id={hintId} className="field-hint">
-            {labels.avatarHint}
-          </p>
-        </div>
-        <FormMessage
-          id={statusId}
-          testId="avatar-message"
-          said={
-            unreadable
-              ? { message: labels.messages.avatarInvalid, connection: null }
-              : said(active, labels)
-          }
-          labels={labels}
-        />
-        <SubmitButton
-          pending={busy}
-          label={labels.avatarUpload}
-          pendingLabel={labels.saving}
-          disabled={!upload.hydrated}
-        />
-      </form>
-      {src ? (
-        <form
-          action={remove.action}
-          onSubmit={(event) => {
-            setLast("remove");
-            setUnreadable(false);
-            remove.onSubmit(event);
-          }}
-        >
-          <input type="hidden" name="locale" value={locale} />
-          <SubmitButton
-            pending={remove.pending}
-            label={labels.avatarRemove}
-            pendingLabel={labels.saving}
-            className="button-quiet"
-          />
-        </form>
-      ) : null}
-    </div>
   );
 }
 
