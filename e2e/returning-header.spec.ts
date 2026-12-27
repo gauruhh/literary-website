@@ -161,8 +161,15 @@ test("8: Tab or Shift+Tab into a hidden header shows it at once and the page sta
   page,
 }) => {
   await openListing(page);
+  // The first control below the header, whatever the list shows: works, "Try again" or nothing.
+  await page
+    .locator("#content")
+    .locator("a[href], button, input, summary")
+    .filter({ visible: true })
+    .first()
+    .evaluate((element) => element.setAttribute("data-after-header", ""));
   for (const [key, from] of [
-    ["Shift+Tab", "#spacer-link-1"],
+    ["Shift+Tab", "[data-after-header]"],
     ["Tab", "a[href='#content']"],
   ] as const) {
     await page.evaluate(() => window.scrollTo(0, 900));
