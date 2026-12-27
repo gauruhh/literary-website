@@ -40,6 +40,19 @@ page says that messages cannot be sent yet and the form is switched off.
 Set them in the hosting platform's private settings, then build the site again: the page checks them when it is built.
 Choosing a provider, its plan and its sender is the owner's decision; nothing has been bought or registered.
 
+**Step by step, with Resend** (its rules read on 2026-12-28; check them again before starting):
+
+1. Open an account **with the contact address the owner approved**. The free plan then allowed 100 emails a day, 3,000 a
+   month and 3 domains.
+2. Make an API key that may only send.
+3. **First test, without a domain:** the provider's test sender (`onboarding@resend.dev`) may write only to the address of
+   the account itself, which is this contact address. Put the four settings into the private `.env.local` on the laptop,
+   restart the site, and send one message. For a private test only, never for the public site.
+4. **For the public site:** a domain the owner has. Add it at the provider, copy the DNS records it shows (SPF and DKIM)
+   to the domain's DNS, wait until it is verified, then use a sender at that domain. A gmail.com address cannot be the
+   sender; it is only where the messages arrive.
+5. The same domain and provider can also carry the account emails (section 1, SMTP settings).
+
 **Protection:** a hidden field for scripts, length limits (name 100, message 5,000 characters), at most 5 messages an
 hour from one address and 30 in all. The limit is kept in the server's memory: it starts again after a restart and is
 not shared between servers. **Phase 8:** the hosting platform's own limit for `POST` requests to `/ne/contact` and

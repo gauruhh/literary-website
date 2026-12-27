@@ -655,6 +655,10 @@ test("K1: a theme change over the reactions toolbar is instant", async ({ browse
           .focus({ preventScroll: true }),
       );
       expect(await reaction.evaluate((element) => element.matches(":hover"))).toBe(true);
+      // The hover colour has arrived (150 ms): what is measured is the theme change alone.
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((one) => one.finished.catch(() => undefined))),
+      );
       // Watching first, then the key: started together, the theme could change unseen and the test
       // waited for ever (CI run 52124183004).
       const watching = await page.evaluateHandle(() => {
