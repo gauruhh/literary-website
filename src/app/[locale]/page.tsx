@@ -43,18 +43,6 @@ export default function HomePage() {
     <div className="page">
       <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
       <ReturningHeader />
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: siteConfig.name,
-          headline: meta("searchTitle"),
-          description: meta("description"),
-          url: new URL(`/${locale}`, siteConfig.url).toString(),
-          inLanguage: ["ne", "en"],
-          author: { "@type": "Person", name: siteConfig.author },
-        }}
-      />
       <section aria-labelledby="masthead" className="layout-full home-hero">
         <p className="card-kicker">{t("kicker")}</p>
         <h1 id="masthead" className="home-hero-title">
@@ -68,6 +56,19 @@ export default function HomePage() {
       <Suspense fallback={<CatalogueNotice state="loading" />}>
         <HomeCatalogue />
       </Suspense>
+      {/* Last: before the introduction it would count as the first block and push it down. */}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: siteConfig.name,
+          headline: meta("searchTitle"),
+          description: meta("description"),
+          url: new URL(`/${locale}`, siteConfig.url).toString(),
+          inLanguage: ["ne", "en"],
+          author: { "@type": "Person", name: siteConfig.author },
+        }}
+      />
     </div>
   );
 }

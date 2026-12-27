@@ -206,6 +206,8 @@ test("home: the name, then the tagline directly beneath it, and no byline", asyn
     const hero = page.locator(".home-hero");
     await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Gauruh");
     await expect(hero.locator("h1 + p")).toHaveText(tagline);
+    // It opens the page: no gap above it but the page's own (its layout stays as it was).
+    await expect(hero).toHaveCSS("margin-top", "0px");
     await expect(hero).not.toContainText("Gaurab Subedi");
     // The preview still says that its works are placeholders.
     await expect(page.locator("body")).toContainText(
@@ -349,4 +351,23 @@ test("a list on its way: the signature stays still, and so do the dots with redu
   expect(moving.dots).toEqual(["loading-dot", "loading-dot", "loading-dot"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect((await styles()).dots).toEqual(["none", "none", "none"]);
+});
+
+test("the name and the tagline are in italic also when the site's font does not arrive", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "only Chromium says which font a text is drawn in");
+  await page.route(/\.woff2/, (route) => route.abort());
+  await page.goto("/en/about", { waitUntil: "domcontentloaded" });
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("DOM.enable");
+  await devtools.send("CSS.enable");
+  const { root } = await devtools.send("DOM.getDocument");
+  for (const selector of [".site-footer-name", ".site-footer-tagline", ".about-words"]) {
+    const { nodeId } = await devtools.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    const { fonts } = await devtools.send("CSS.getPlatformFontsForNode", { nodeId });
+    expect(fonts.length, selector).toBeGreaterThan(0);
+    for (const font of fonts) expect(font.postScriptName, selector).toMatch(/ital/i);
+  }
 });
