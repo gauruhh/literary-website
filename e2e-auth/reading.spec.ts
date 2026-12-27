@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { BASELINE, ROOT, captureBaseline } from "./design-baseline";
 import { openTab, quote, signInWithCode, sql } from "./support";
 
@@ -365,18 +365,14 @@ test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays sti
     });
   };
 
-  // A card (Recently published): the cover rises 2 px; the title is underlined.
+  // A card (Recently published): the cover rises 2 px; the title turns scarlet, with no line.
   const catalogue = await visitorPage(browser, "/en/latest");
   await catalogue.page.setViewportSize({ width: 1440, height: 900 });
   const card = catalogue.page.locator(".card:has(.card-art)").first();
   await expect(card).toBeVisible();
   await card.hover();
   await expect.poll(() => translate(catalogue.page, ".card:hover .card-art")).toBe("0px -2px");
-  await expect
-    .poll(() =>
-      card.locator(".card-link").evaluate((el) => getComputedStyle(el).textDecorationColor),
-    )
-    .toBe("rgb(255, 0, 24)");
+  await expect.poll(() => ink(card.locator(".card-link"))).toBe(ACCENT);
   await shots(catalogue.page, "card-hover");
   await catalogue.close();
 
@@ -400,6 +396,7 @@ test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays sti
   await expect
     .poll(() => translate(page, ".read-next-primary:hover .read-next-arrow"))
     .toMatch(/^3px /);
+  await expect.poll(() => ink(page.locator(".read-next-title").first())).toBe(ACCENT);
   await shots(page, "read-next-hover");
   await like.hover();
   await page.mouse.down();
@@ -409,6 +406,71 @@ test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays sti
   await expect(page.getByTestId("guest-prompt")).toBeVisible();
   await page.keyboard.press("Escape");
   await close();
+});
+
+// One colour feedback (owner, P7-8 B, 2026-12-28): scarlet under the pointer and while pressed,
+// back at rest afterwards, no line under a standalone link, no movement.
+const ACCENT = "200 0 26";
+/** "r g b": a mixed colour is written color(srgb …), not rgb(…). */
+function ink(target: Locator) {
+  return target.evaluate((el) => {
+    const value = getComputedStyle(el).color;
+    const numbers = value.match(/[\d.]+(?:e-?\d+)?/g)!.slice(0, 3);
+    return numbers
+      .map((n) => Math.round(Number(n) * (value.startsWith("color(") ? 255 : 1)))
+      .join(" ");
+  });
+}
+const line = (target: Locator) =>
+  target.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return s.textDecorationLine === "none" ? "none" : "line";
+  });
+
+test("P7-8 B: work, chapter, series and recommendation links answer in scarlet, without a line", async ({
+  browser,
+}) => {
+  const checks: [string, string[]][] = [
+    [
+      `/en/works/${poems.a.slug}`,
+      [
+        ".work-membership a",
+        ".read-next-title",
+        ".read-next-card .card-link",
+        ".explore-links a",
+        "[data-testid=comment-button]",
+      ],
+    ],
+    [`/en/works/${story.slug}`, ["[data-testid=chapters] a"]],
+    [`/en/works/${story.slug}/two`, [".reading-back", ".chapter-nav-title"]],
+  ];
+  for (const [path, targets] of checks) {
+    const { page, close } = await visitorPage(browser, path);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const selector of targets) {
+      const target = page.locator(selector).first();
+      await expect(target, selector).toBeVisible();
+      await target.scrollIntoViewIfNeeded();
+      const resting = await ink(target);
+      const size = await target.boundingBox();
+      expect(resting, selector).not.toBe(ACCENT);
+      expect(await line(target), selector).toBe("none");
+      await target.hover();
+      await expect.poll(() => ink(target), selector).toBe(ACCENT);
+      await page.mouse.down();
+      await expect.poll(() => ink(target), selector).toBe(ACCENT);
+      expect(await line(target), selector).toBe("none");
+      expect(await target.boundingBox(), selector).toEqual(size);
+      await page.mouse.move(1, 1);
+      await page.mouse.up();
+      await expect.poll(() => ink(target), selector).toBe(resting);
+    }
+    await close();
+  }
+  // A link inside a sentence keeps its line (WCAG 1.4.1).
+  const locked = await visitorPage(browser, `/en/works/${poems.locked.slug}`);
+  expect(await line(locked.page.locator(".access-box-text a").first())).toBe("line");
+  await locked.close();
 });
 
 async function expectNoEnding(page: Page) {

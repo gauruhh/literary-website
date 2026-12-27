@@ -31,6 +31,7 @@
     margin-inline-end: auto;
     font-weight: 600;
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .studio-brand .site-mark svg {
     inline-size: 1.75rem;
@@ -44,6 +45,7 @@
     padding-inline: 0.5rem;
     font-size: var(--fs-ui-sm);
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .studio-view-site .site-icon {
     inline-size: 1rem;
@@ -96,6 +98,7 @@
     padding-inline: var(--gutter);
     font-weight: 500;
     cursor: pointer;
+    color: var(--link-text, currentColor);
   }
   .studio-menu-button span {
     margin-inline-start: auto;
@@ -135,10 +138,11 @@
     font-size: 0.9375rem;
     text-align: start;
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .studio-nav a .site-icon,
   .studio-sign-out .site-icon {
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .studio-nav a[aria-current="page"] {
     background: var(--paper);
@@ -232,8 +236,8 @@
     align-items: center;
     min-block-size: var(--target-min);
     font-size: var(--fs-ui-sm);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+    color: var(--link-text, currentColor);
+    text-decoration: none;
   }
 
   /* ── Dashboard ───────────────────────────────────────────────────────────────────────── */
@@ -270,12 +274,13 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .studio-counts .site-icon,
   .studio-create .site-icon {
     inline-size: 1.25rem;
     block-size: 1.25rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .studio-counts strong {
     font-size: 1.5rem;
@@ -285,7 +290,7 @@
   }
   .studio-counts a > span {
     font-size: var(--fs-ui-sm);
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .studio-counts .studio-alert {
     color: var(--signature-text);
@@ -332,6 +337,7 @@
     font-size: 1.125rem;
     overflow-wrap: anywhere;
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .studio-row-title:lang(ne) {
     line-height: 1.6;
@@ -367,6 +373,7 @@
     font-weight: 500;
     cursor: pointer;
     list-style: none;
+    color: var(--link-text, currentColor);
   }
   .studio-more > summary::-webkit-details-marker {
     display: none;
@@ -374,7 +381,7 @@
   .studio-more > summary .site-icon {
     inline-size: 1.125rem;
     block-size: 1.125rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .studio-more[open] > summary .site-icon:last-child {
     rotate: 180deg;
@@ -447,7 +454,7 @@
     gap: 0.5rem;
     min-block-size: var(--target);
     font-size: var(--fs-ui-sm);
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     text-decoration: none;
   }
   .studio-back .site-icon {
@@ -583,7 +590,7 @@
     min-block-size: 3rem;
     margin-block-end: -1px;
     border-block-end: 2px solid transparent;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     text-decoration: none;
   }
   .works-tabs strong {
@@ -638,6 +645,7 @@
     inline-size: var(--target);
     block-size: var(--target);
     cursor: pointer;
+    color: var(--link-text, currentColor);
   }
   .works-search .site-icon {
     inline-size: 1.25rem;
@@ -705,6 +713,7 @@
     border-radius: var(--radius);
     cursor: pointer;
     list-style: none;
+    color: var(--link-text, currentColor);
   }
   .row-menu > summary::-webkit-details-marker {
     display: none;
@@ -744,6 +753,7 @@
     text-align: start;
     text-decoration: none;
     cursor: pointer;
+    color: var(--link-text, currentColor);
   }
   .row-menu-list form > button[data-danger] {
     color: var(--danger);
@@ -797,6 +807,7 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     cursor: pointer;
+    color: var(--link-text, currentColor);
   }
   .studio-square[aria-disabled="true"] {
     opacity: 0.4;
@@ -897,7 +908,7 @@
     padding-inline: 0.125rem;
     border-block-end: 2px solid transparent;
     font-size: 0.9375rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     cursor: pointer;
   }
   .work-tabs > button[aria-selected="true"] {
@@ -1030,6 +1041,7 @@
     border-radius: var(--radius);
     font-size: 0.875rem;
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .media-grid :is(img, .media-document) {
     inline-size: 100%;
@@ -1276,6 +1288,7 @@
     font-size: var(--fs-ui-sm);
     cursor: pointer;
     list-style: none;
+    color: var(--link-text, currentColor);
   }
   .editor-tool::-webkit-details-marker {
     display: none;
@@ -1322,6 +1335,7 @@
     font-size: 0.9375rem;
     text-align: start;
     cursor: pointer;
+    color: var(--link-text, currentColor);
   }
   .editor-menu-list > button:disabled {
     opacity: 0.4;
@@ -1421,45 +1435,30 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .studio-nav a:not([aria-current="page"]):hover,
-    .studio-sign-out:hover,
-    .studio-menu-button:hover {
-      background: color-mix(in srgb, var(--paper) 55%, transparent);
-    }
-    .studio-counts a:hover,
-    .studio-create a:hover {
-      border-color: var(--rule-strong);
-    }
-    .studio-row-title:hover,
-    .studio-view-site:hover {
-      text-decoration: underline;
-      text-decoration-color: var(--signature);
-      text-decoration-thickness: 1px;
-      text-underline-offset: 0.25em;
-    }
-    .studio-link:hover {
-      text-decoration-color: var(--signature);
-    }
-    .studio-back:hover,
-    .works-tabs a:hover {
-      color: var(--ink);
-    }
-    .work-tabs > button:hover {
-      color: var(--ink);
-    }
-    .media-grid a:hover,
-    .picture-grid > li > button:hover:not(:disabled) {
-      border-color: var(--rule-strong);
-    }
-    .studio-square:hover:not([aria-disabled="true"]),
-    .editor-tool:hover:not(:disabled),
-    .editor-menu-list > button:hover:not(:disabled),
-    .works-actions > a:hover,
-    .row-menu > summary:hover,
-    .row-menu-list > a:hover,
-    .row-menu-list form > button:hover,
-    .kind-cards label:hover {
-      background: var(--surface);
+    :where(:root:not([data-touch])) {
+      .studio-nav a:not([aria-current="page"]):hover,
+      .studio-sign-out:hover,
+      .studio-menu-button:hover {
+        background: color-mix(in srgb, var(--paper) 55%, transparent);
+      }
+      .studio-counts a:hover,
+      .studio-create a:hover {
+        border-color: var(--rule-strong);
+      }
+      .media-grid a:hover,
+      .picture-grid > li > button:hover:not(:disabled) {
+        border-color: var(--rule-strong);
+      }
+      .studio-square:hover:not([aria-disabled="true"]),
+      .editor-tool:hover:not(:disabled),
+      .editor-menu-list > button:hover:not(:disabled),
+      .works-actions > a:hover,
+      .row-menu > summary:hover,
+      .row-menu-list > a:hover,
+      .row-menu-list form > button:hover,
+      .kind-cards label:hover {
+        background: var(--surface);
+      }
     }
   }
 

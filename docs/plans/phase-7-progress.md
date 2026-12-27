@@ -129,3 +129,5 @@ file, then `git log` on the current branch. Update it at every commit that finis
 3. **P7-8 B, the owner's artistic review, is under way (2026-12-27).** Protected works is visually approved; the 4:3
    covers stay for the review; no design change until the owner's consolidated feedback. No merge, deployment or
    migration, and no Phase 8.
+4. **One colour feedback for the whole site (owner, 2026-12-28; POL-09)** is built and tested locally:
+   `docs/status/2026-12-28-interaction-feedback-report.md`.

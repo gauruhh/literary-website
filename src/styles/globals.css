@@ -506,6 +506,15 @@
   .literary-text .doc-notes li + li {
     margin-top: 0.5em;
   }
+  /* A link the author placed inside a text: the words keep their colour and carry a thin line,
+     so the link can be seen without colour (WCAG 1.4.1). Note numbers are marks already. */
+  .literary-text a {
+    color: var(--link-text, currentColor);
+  }
+  .literary-text a:not(.doc-footnote-ref a, .doc-note-back) {
+    text-decoration: underline;
+    text-decoration-color: var(--muted);
+  }
   .literary-text .doc-note-back {
     display: inline-block;
     min-width: 1.5rem;

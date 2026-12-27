@@ -60,10 +60,18 @@ export function PageNotice({ testId, children }: { testId: string; children: Rea
   );
 }
 
-/** A plain text link between the account pages (24 px target). */
-export function AccountLink({ href, children }: { href: string; children: ReactNode }) {
+/** A text link between the account pages (24 px target); `inline`: inside a sentence, underlined. */
+export function AccountLink({
+  href,
+  inline = false,
+  children,
+}: {
+  href: string;
+  inline?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Link href={href} className="account-link underline">
+    <Link href={href} className={inline ? "account-link underline" : "account-link"}>
       {children}
     </Link>
   );

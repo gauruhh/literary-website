@@ -88,7 +88,7 @@ export default async function MediaItemPage({ params }: PageProps<"/admin/media/
                 <Link
                   href={`/admin/works/${owner.id}`}
                   lang={owner.lang === "mixed" ? undefined : owner.lang}
-                  className="underline underline-offset-4"
+                  className="accent-link"
                 >
                   {owner.title}
                 </Link>

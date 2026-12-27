@@ -217,11 +217,7 @@ export function ReorderList({
               >
                 <div className="min-w-0 [overflow-wrap:anywhere]" data-testid="reorder-title">
                   <span className="text-ink-muted">{index + 1}. </span>
-                  <Link
-                    href={item.href}
-                    lang={item.lang}
-                    className="text-base underline underline-offset-4"
-                  >
+                  <Link href={item.href} lang={item.lang} className="accent-link text-base">
                     {item.title}
                   </Link>
                   {item.details ? <span className="text-ink-muted"> · {item.details}</span> : null}

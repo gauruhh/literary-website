@@ -53,7 +53,7 @@ export function TranslationsPanel({ workId, admin }: { workId: string; admin: Tr
             .filter((work) => work.id !== workId)
             .map((work) => (
               <li key={work.id} className="flex flex-wrap items-center gap-2">
-                <a href={`/admin/works/${work.id}`} className="underline underline-offset-4">
+                <a href={`/admin/works/${work.id}`} className="accent-link">
                   <span lang={titleLang(work)}>{work.title}</span>
                 </a>
                 <span className="text-ink-muted">

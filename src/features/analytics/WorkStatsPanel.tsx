@@ -14,7 +14,7 @@ export async function WorkStatsPanel({ workId }: { workId: string }) {
           {formatCount(summary.reads)} estimated reads ·{" "}
           <Link
             href={`/admin/analytics/works/${workId}`}
-            className="inline-flex min-h-6 items-center underline"
+            className="accent-link inline-flex min-h-6 items-center"
           >
             Details
           </Link>

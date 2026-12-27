@@ -141,17 +141,28 @@ All interactive components are keyboard operable, use native elements first (`<b
 - Alt text required on publish for every image (the publish check blocks otherwise).
 - No information conveyed by colour alone (reaction states use icon + text).
 - `prefers-reduced-motion` disables the page-turn transition and auto-hiding chrome animation.
-- **Interaction feedback (P7-5 E1, owner 2026-12-18; `src/styles/interaction.css`, CSS only):**
-  - links show a thin scarlet underline on hover (OD-06 option A). The text keeps its colour, and
-    the line fades in over 150 ms;
-  - hover applies only where a real pointer hovers (`(hover: hover) and (pointer: fine)`), so
-    touch screens never keep a stuck hover;
-  - pressed buttons and icons scale to 0.98, and disabled buttons dim;
+- **Interaction feedback (P7-5 E1, 2026-12-18; one colour feedback, owner, P7-8 B, 2026-12-28;
+  `src/styles/interaction.css`):**
+  - standalone links, clickable titles and icons turn scarlet under the mouse and while pressed, in
+    150 ms, and go back. Icon and words change together. No line under them, no movement. This
+    replaces the hover underline of OD-06;
+  - the accent is `--signature-text` (`#C8001A` light, `#FF5A66` dark). Only the 24 px rows of the
+    phone menu use `#FF0018`;
+  - one mechanism: the animated `--tint` and the list of elements in `interaction.css`. A component
+    takes `--link-ink`, `--link-muted` or `--link-text`; a new link gets `accent-link` or a line in
+    the list. Never give `color` a transition (theme changes stay instant, K1);
+  - links inside sentences keep their line, the author's own links in a text included (WCAG 1.4.1);
+    current and selected items keep their own mark and colour;
+  - coloured collection bars: no approved red is readable on them, so the title keeps its colour and
+    a scarlet line appears at the bar's edge;
+  - hover applies only where a real pointer hovers, and not while the last pointer was a finger
+    (`data-touch` on `<html>`), so a tap never leaves a stuck colour, on hybrid laptops either;
+  - pressed buttons scale to 0.98 (links and icons do not), and disabled buttons dim;
   - cards: the arrow moves 3 px and the cover rises 2 px; no zoom and no new shadows;
   - the footer mark tilts 4° on hover;
   - in the floating choice of reactions the emoji under the pointer or the focus grows a little
     (150 ms); the choice and the list of names appear in at most 180 ms; the toolbar never moves;
-  - with reduced motion nothing moves, and the underline appears at once;
+  - with reduced motion nothing moves, and colours change at once;
   - focus rings and current-page marks are unchanged.
 
 ## 8. Imagery & ornament

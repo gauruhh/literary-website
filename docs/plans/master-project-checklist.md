@@ -340,12 +340,13 @@ are resolved.
 |---|---|---|---|---|---|
 | POL-01 | Buttons and icons: hover, focus, pressed (scale 0.98), disabled, loading — consistent | ACCEPTED (E1, 2026-12-18) (`src/styles/interaction.css`) | P7-5 E1 | P2 | — |
 | POL-02 | Cards and Read next: title accent, arrow 3 px, cover rise 2 px; no zoom, no new shadows | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
-| POL-03 | Link hover: thin scarlet underline (**OD-06 decided: A**, owner 2026-12-18); text colour kept; 150 ms; instant with reduced motion | ACCEPTED (E1, 2026-12-18) (the line fades in rather than drawing across: report section 2) | P7-5 E1 | P2 | — |
+| POL-03 | Link hover. Was: thin scarlet underline (OD-06 A, 2026-12-18). **Since 2026-12-28: POL-09** | ACCEPTED (E1, 2026-12-18) (the line fades in rather than drawing across: report section 2) | P7-5 E1 | P2 | — |
 | POL-04 | Footer: Option C kept; alignment, spacing, wrapping; logo tilt 4° on hover | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
 | POL-05 | "Back to top" / "माथि जानुहोस्" plain footer link moving focus to the top; no floating button | ACCEPTED (E1, 2026-12-18) (new string on the Nepali review list) | P7-5 E1 | P3 | — |
 | POL-06 | Reaction acknowledgement on the pressed reaction only, never on load (300 ms exception recorded in DESIGN.md) | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
 | POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | ACCEPTED (E1, 2026-12-18) (hover); search chips' height belongs to E3 | P7-5 E1 | P3 | — |
 | POL-08 | Motion rules: ≤ 200 ms; reduced motion = none; no endless or scroll-linked animation; no page-wide theme fade | Rule. **K1 (2026-12-18):** E1's colour transitions faded header tools, buttons, the search clear control and reactions into a new theme (axe 3.26:1 half-way). Corrected (owner's option B): their hover colours change at once; reduced-motion transitions are 0s, so the whole page switches at once there too. Regression test samples every frame for 200 ms | all | P1 | — |
+| POL-09 | One colour feedback for the whole site (owner, P7-8 B, 2026-12-28): links, titles and icons turn scarlet under the mouse and while pressed, 150 ms; no lines under standalone links; no movement; no stuck colour after a tap | BUILT 2026-12-28, for the owner's review (`docs/status/2026-12-28-interaction-feedback-report.md`). Open: a look on a real phone | P7-8 B | P2 | Review |
 
 ### 3.11 Reactions, comments and endings (FR-14, FR-15)
 
@@ -534,7 +535,7 @@ A feature is never reported as hosted and working only because its migration and
 
 | ID | Decision | Needed by | Recommendation / note |
 |---|---|---|---|
-| OD-06 | Link hover: thin scarlet underline or colour only | **Decided 2026-12-18: A** | Text colour kept, 150 ms, instant with reduced motion |
+| OD-06 | Link hover: thin scarlet underline or colour only | **Decided 2026-12-18: A** | Text colour kept, 150 ms, instant with reduced motion. **Replaced by the owner 2026-12-28: colour only, no line (POL-09)** |
 | OD-13 | Search page: keep or trim the introduction, decorative line and Browse by form | **Decided 2026-12-18: S2** | Browse by form kept in the no-results state; placeholders approved provisionally |
 | OD-09 | Keep the email after a failed sign-in | **Built 2026-12-26** | Email kept, password cleared (owner's preferred option) |
 | OD-10 | Account protected works: valid grants only, or keep ended ones marked | **Built 2026-12-26** | Valid only; ended access is not listed |

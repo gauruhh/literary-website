@@ -671,6 +671,12 @@ Not authorised with it: applying migrations, touching existing reactions or comm
 approved. The covers stay 4:3 for the review. The owner reviews the reader-facing pages on the local site and gives
 consolidated feedback; no design change before that. Artistic acceptance is not granted yet.
 
+**One colour feedback for the whole site (owner, 2026-12-28, during P7-8 B; POL-09).** Links, clickable titles and
+icons turn scarlet on hover, touch and press, like the theme and language controls, in 150 ms; standalone links have
+no line, at rest or on hover; links inside sentences keep one; no movement, no stuck colour on touch screens. It
+replaces OD-06 (hover underline). Buttons, destructive actions, disabled and selected states, form controls and the
+emoji reactions stay as they are. A targeted refinement: no redesign, no feature, no migration, no Phase 8.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:

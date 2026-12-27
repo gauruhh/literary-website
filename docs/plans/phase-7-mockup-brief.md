@@ -112,7 +112,7 @@ Flat colour: no gradients, textures or glass effects. Artwork keeps its own colo
 
 ### 3.5 Behaviour and accessibility
 
-- Links: thin scarlet underline on hover; text colour unchanged. A press shrinks a button very slightly.
+- Links: scarlet under the mouse and while pressed, no line (owner, 2026-12-28; it was a thin scarlet underline). A press shrinks a button very slightly.
 - Movement at most 200 ms and never needed to understand the page; with "reduce motion", nothing moves. So a
   loading design must also make sense when still.
 - Text contrast at least 4.5:1; touch areas 44 px where possible and never below 24 px; visible keyboard

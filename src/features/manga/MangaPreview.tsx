@@ -75,7 +75,7 @@ export async function MangaPreview({
   return (
     <div className="space-y-6">
       <p className="text-sm">
-        <Link href={back} className="underline underline-offset-4">
+        <Link href={back} className="accent-link">
           Back to the chapter
         </Link>
       </p>

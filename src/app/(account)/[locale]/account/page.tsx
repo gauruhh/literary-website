@@ -48,7 +48,7 @@ export default async function AccountPage({
           <PageNotice testId="account-notice">
             {said}{" "}
             {reading ? (
-              <AccountLink href={reading.replace(/^\/(?:ne|en)/, "")}>
+              <AccountLink href={reading.replace(/^\/(?:ne|en)/, "")} inline>
                 {t("backToReading")}
               </AccountLink>
             ) : null}

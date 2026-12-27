@@ -1,58 +1,171 @@
-/* ── Interaction feedback (Phase 7 P7-5 E1, owner 2026-12-18) ────────────────────────────────
-   Small, calm feedback for hover, focus, pressing and tapping. CSS only: nothing here adds
-   script to any page (text work and chapter pages stay at their accepted bytes).
+/* ── Interaction feedback (Phase 7: P7-5 E1, 2026-12-18; one colour feedback, P7-8 B,
+   2026-12-28) ──────────────────────────────────────────────────────────────────────────────
+   Small, calm feedback for hover, focus, pressing and tapping. CSS only, but for one attribute
+   (`data-touch`, see below).
 
-   - Links (OD-06, option A): a thin scarlet underline under the text on hover. The text keeps
-     its colour; keyboard focus keeps its ring and its own underline (the existing
-     :focus-visible rules); current-page marks are unchanged, and a current header link keeps
-     only its own mark on hover (never a second line). Links that are always underlined keep
-     their line and turn it scarlet on hover. The underline fades in over
-     150 ms, because it must follow wrapped titles and Devanagari exactly (text-decoration),
-     and appears at once with reduced motion (the global rule in globals.css).
-   - Hover applies only where a real pointer can hover, so touch screens never keep a stuck
-     hover state.
-   - Pressing a button or icon scales it to 0.98. Disabled buttons look disabled. Their hover
-     colours change at once, so a theme change is never a fade (K1, owner 2026-12-18).
-   - Cards and Read next: the title underline, the arrow moves 3 px and the cover rises 2 px. No
-     zoom and no new shadows.
-   - Reactions: the emoji under the mouse, the focus or the finger grows a little (150 ms; the
-     300 ms exception of 2026-12-17 is gone). The toolbar's own buttons never scale: their
-     pressable area reaches beyond them and must not shrink under the finger.
-   - With reduced motion: no movement at all (no scale, rise, slide or tilt).
-   The Author Studio is outside this milestone: rules for buttons inside the page are scoped to
-   the reader site (its pages have the site header; the Studio's do not). */
+   - Text links, clickable titles and icons turn scarlet under the mouse and under the finger,
+     like the theme and language controls (owner, 2026-12-28; replaces the hover underline of
+     OD-06). 150 ms in and out; a press shows it at once. Nothing moves and nothing is underlined.
+   - One mechanism for the whole site. An element in the list below ("host") carries `--tint`, a
+     registered percentage: 0% at rest, 100% hovered or pressed. It is the only thing that
+     animates. A component takes its colour from the host's mixes instead of the plain token:
+       --link-ink    ink at rest          --link-muted   muted at rest
+       --link-text   the inherited colour at rest
+     (always with the plain token as the fallback, so it stays right outside a host). An icon and
+     its words inside one host therefore change together. To give a new link the feedback: add it
+     to the list, or use the class `accent-link`.
+   - `color` itself never has a transition: a theme change is never a fade (K1, 2026-12-18).
+   - The accent is --signature-text (AA for small text in both themes); 24 px text may take
+     --signature through `--link-accent`.
+   - Touch: hover applies only where a real pointer hovers. On a laptop with both a mouse and a
+     touch screen the browser keeps :hover after a tap; ThemeScript sets `data-touch` on <html>
+     while the last pointer was a finger, and hover does not apply then.
+   - Links inside sentences keep their line (WCAG 1.4.1). Current and selected items keep their
+     own mark and colour. Keyboard focus keeps its ring.
+   - Buttons (.button), destructive actions, form controls and the emoji reactions keep their own
+     feedback. Pressing a button scales it to 0.98. Disabled buttons look disabled.
+   - Cards and Read next: the arrow moves 3 px and the cover rises 2 px (E1). No zoom and no new
+     shadows. Reactions: the emoji under the mouse, the focus or the finger grows a little.
+   - With reduced motion: no movement at all, and colours change at once (globals.css). */
+
+@property --tint {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
 
 @layer components {
-  /* ── Links: the underline, transparent until hovered ─────────────────────────────────────── */
-  .site-nav a:not([aria-current="page"]),
-  .site-lang a:not([aria-current]),
-  .site-footer-links a,
-  .site-footer-top,
-  .text-link,
-  .quiet-link,
-  .reading-back,
-  .card-link,
-  .chips a,
-  .chapter-nav-title,
-  .read-next-primary .read-next-title {
-    text-decoration-line: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.25em;
-    transition: text-decoration-color 150ms ease-out;
-  }
-  .translation-title,
-  .site-header ~ #content a.underline {
-    transition: text-decoration-color 150ms ease-out;
+  /* ── The hosts ────────────────────────────────────────────────────────────────────────────── */
+  :where(
+    /* anywhere */
+    .accent-link,
+    .text-link,
+    .quiet-link,
+    :is(a, button).underline,
+    .card:has(.card-link),
+    /* header, menu, footer */
+    .site-nav a:not([aria-current="page"]),
+    .site-tool,
+    .site-lang a:not([aria-current]),
+    .site-menu-panel li a:not([aria-current="page"]),
+    .site-footer-links a,
+    .site-footer-top,
+    /* catalogues and search */
+    .row-controls button,
+    .chips a:not([aria-current="true"]),
+    .search-clear,
+    .search-see-all,
+    .search-tips summary,
+    /* reading */
+    .reading-back,
+    .literary-text a,
+    .translation-title,
+    .work-membership a,
+    .chapter-link:not([aria-current="page"]),
+    :is(.chapter-fold, .chapter-more) summary,
+    .chapter-nav-previous,
+    .read-next-primary,
+    .reader-toolbar button,
+    .reader-arrow > :is(a, button),
+    .reader-turn,
+    .reader-position > button,
+    /* reactions, comments, protected works */
+    .engage-total,
+    .engage-button,
+    .people-close,
+    .people-filter:not([aria-selected="true"]),
+    .people-more,
+    .comment-actions button,
+    .comment-rules summary,
+    .comments-more-toggle,
+    .key-toggle,
+    /* account */
+    .account-link,
+    .account-back,
+    .account-camera,
+    .account-nav a:not([aria-current="page"]),
+    .account-sign-out,
+    .account-works > li,
+    .plain-button,
+    /* Author Studio (its colours are in studio.css) */
+    .studio-brand,
+    .studio-view-site,
+    .studio-menu-button,
+    .studio-nav a:not([aria-current="page"]),
+    .studio-sign-out,
+    .studio-link,
+    .studio-back,
+    .studio-row-title,
+    .studio-more > summary,
+    .studio-counts a,
+    .studio-create a,
+    .studio-square,
+    .works-tabs a:not([aria-current="page"]),
+    .works-search button,
+    .works-actions > a,
+    .work-tabs > button:not([aria-selected="true"]),
+    .row-menu > summary,
+    .row-menu-list > a,
+    .row-menu-list form > button,
+    .media-grid a,
+    .editor-tool:not([aria-pressed="true"]),
+    .editor-menu-list > button:not([aria-pressed="true"])
+  ) {
+    --link-ink: color-mix(
+      in srgb,
+      var(--link-accent, var(--signature-text)) var(--tint, 0%),
+      var(--ink)
+    );
+    --link-muted: color-mix(
+      in srgb,
+      var(--link-accent, var(--signature-text)) var(--tint, 0%),
+      var(--muted)
+    );
+    --link-text: color-mix(
+      in srgb,
+      var(--link-accent, var(--signature-text)) var(--tint, 0%),
+      currentColor
+    );
+    transition: --tint 150ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) and (pointer: fine) {
+      :where(:root:not([data-touch])) &:hover:not(:disabled, [aria-disabled="true"]) {
+        --tint: 100%;
+      }
+    }
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      --tint: 100%;
+      transition-duration: 0s;
+    }
+    /* A link dragged away with the mouse: Firefox keeps it :active after the drag. */
+    @media (hover: hover) and (pointer: fine) {
+      :where(:root:not([data-touch])) &:active:not(:hover, :focus-visible) {
+        --tint: 0%;
+      }
+    }
   }
 
-  /* ── Icon buttons, buttons, reactions: the press only ─────────────────────────────────────
-     Their hover colour and background change at once (owner, 2026-12-18, K1 option B): a colour
-     transition here also ran when the theme changed, fading these controls into the new theme
-     (and below 4.5:1 half-way) while the rest of the page switched at once. */
-  .site-tool,
-  .search-clear,
-  .button {
+  /* Links without a class of their own. */
+  .accent-link,
+  :is(a, button).underline {
+    color: var(--link-text, currentColor);
+  }
+  :is(.reader-toolbar button, .reader-arrow > :is(a, button), .reader-turn):not(:disabled) {
+    color: var(--link-ink, var(--ink));
+  }
+  /* Text that is scarlet at rest: the quiet surface answers instead, as in the account's rows. */
+  .plain-button,
+  .people-more {
+    border-radius: var(--radius);
+    background-color: color-mix(in srgb, var(--surface) var(--tint, 0%), transparent);
+  }
+
+  /* ── Buttons: the press only ─────────────────────────────────────────────────────────────
+     Their background changes at once (K1, 2026-12-18): a transition here also ran when the theme
+     changed, fading them into the new theme while the page switched at once. */
+  .button,
+  .search-go {
     transition: scale 100ms ease-out;
   }
   .button:disabled,
@@ -86,7 +199,8 @@
     padding-inline: 0.25rem;
     font-family: var(--font-sans);
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
+    text-decoration: none;
   }
   .site-footer-top:lang(ne) {
     font-size: 0.9375rem;
@@ -97,7 +211,8 @@
     rotate: -90deg;
   }
   .site-footer-top:focus-visible {
-    text-decoration-color: currentColor;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
   /* The target of Back to top: focus moves to the header without a ring on the container
      (the next Tab reaches the first header link), like the main area for the skip link. */
@@ -113,38 +228,15 @@
     transition: scale 150ms ease-out;
   }
 
-  /* ── Hover: only where a real pointer hovers (no movement here) ────────────────────────── */
+  /* ── Buttons under a real pointer ──────────────────────────────────────────────────────── */
   @media (hover: hover) and (pointer: fine) {
-    .site-nav a:not([aria-current="page"]):hover,
-    .site-lang a:not([aria-current]):hover,
-    .site-footer-links a:hover,
-    .site-footer-top:hover,
-    .text-link:hover,
-    .quiet-link:hover,
-    .reading-back:hover,
-    .card-link:hover,
-    .chips a:not([aria-current="true"]):hover,
-    .chapter-nav-previous:hover .chapter-nav-title,
-    .read-next-primary:hover .read-next-title,
-    .translation-title:hover,
-    .site-header ~ #content a.underline:hover {
-      text-decoration-color: var(--signature);
-    }
-    .site-tool:hover {
-      color: var(--signature-text);
-    }
-    .search-clear:hover {
-      color: var(--ink);
-    }
-    .button:hover:not(:disabled) {
-      background: color-mix(in oklab, var(--ink) 86%, var(--paper));
-    }
-    :is(.button-quiet, .button-danger):hover:not(:disabled) {
-      background: var(--surface);
-    }
-    .engage-button:hover:not(:disabled),
-    .comment-actions button:hover:not(:disabled) {
-      color: var(--signature-text);
+    :where(:root:not([data-touch])) {
+      .button:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--ink) 86%, var(--paper));
+      }
+      :is(.button-quiet, .button-danger):hover:not(:disabled) {
+        background: var(--surface);
+      }
     }
   }
 
@@ -153,34 +245,28 @@
     .reaction:is(:focus-visible, :active) .reaction-emoji {
       scale: 1.2;
     }
-    /* Pressed: 0.98, buttons and icons of the reader site (not links, not the readers). */
     .button:active:not(:disabled),
-    .site-tool:active,
-    .search-clear:active,
-    .chips a:active,
-    .site-header
-      ~ #content
-      button:not(:disabled):not(.manga-reader *):not([data-testid="pdf-reader"] *):not(
-        .reaction
-      ):not(.engage-button):active {
+    .search-go:active {
       scale: 0.98;
     }
   }
   @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-    .reaction:hover .reaction-emoji {
-      scale: 1.2;
-    }
-    .card:hover .card-art {
-      translate: 0 -2px;
-    }
-    .card:hover .card-arrow {
-      translate: 3px 0;
-    }
-    .read-next-primary:hover .read-next-arrow {
-      translate: 3px -50%;
-    }
-    .site-footer .site-mark:hover {
-      rotate: -4deg;
+    :where(:root:not([data-touch])) {
+      .reaction:hover .reaction-emoji {
+        scale: 1.2;
+      }
+      .card:hover .card-art {
+        translate: 0 -2px;
+      }
+      .card:hover .card-arrow {
+        translate: 3px 0;
+      }
+      .read-next-primary:hover .read-next-arrow {
+        translate: 3px -50%;
+      }
+      .site-footer .site-mark:hover {
+        rotate: -4deg;
+      }
     }
   }
 }

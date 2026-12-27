@@ -176,6 +176,7 @@
     display: inline-flex;
     align-items: center;
     min-block-size: var(--target-min);
+    color: var(--link-text, currentColor);
     text-underline-offset: 0.25em;
   }
 
@@ -316,7 +317,7 @@
     block-size: var(--target);
     border-radius: 50%;
     background: var(--surface);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .account-camera .site-icon {
     inline-size: 1.5rem;
@@ -360,6 +361,7 @@
     cursor: pointer;
   }
   .account-nav a {
+    color: var(--link-text, currentColor);
     gap: 1.3125rem;
     min-block-size: 3.375rem;
     padding-block: 0.625rem;
@@ -411,6 +413,7 @@
     font-family: var(--font-sans);
     font-size: 1.125rem;
     text-decoration: none;
+    color: var(--link-text, currentColor);
   }
   .account-back .site-icon {
     inline-size: 1.375rem;
@@ -598,6 +601,7 @@
     line-height: 1.35;
     text-decoration: none;
     overflow-wrap: anywhere;
+    color: var(--link-text, currentColor);
   }
   .account-work-title::after {
     content: "";
@@ -743,19 +747,13 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .account-nav a:hover,
-    .account-sign-out:hover,
-    .account-works > li:hover,
-    .account .choice label:hover {
-      background: var(--surface);
-    }
-    .account-camera:hover {
-      color: var(--signature-text);
-    }
-    :is(.plain-button, .account-back):hover {
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 0.25em;
+    :where(:root:not([data-touch])) {
+      .account-nav a:hover,
+      .account-sign-out:hover,
+      .account-works > li:hover,
+      .account .choice label:hover {
+        background: var(--surface);
+      }
     }
   }
 
@@ -867,7 +865,7 @@
     .account-sign-out .site-icon {
       inline-size: 1.15rem;
       block-size: 1.15rem;
-      color: var(--muted);
+      color: var(--link-muted, var(--muted));
     }
     .account-leave {
       margin: 0;
@@ -876,7 +874,7 @@
       padding-inline-start: calc(0.875rem + 3px);
       border-radius: 4px;
       font-weight: 400;
-      color: var(--muted);
+      color: var(--link-muted, var(--muted));
     }
     /* The profile beside the sections: the picture and its actions on one line. */
     .profile-editor {

@@ -36,11 +36,11 @@
     min-block-size: var(--target);
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     text-decoration: none;
   }
   .text-link:focus-visible {
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     text-decoration: underline;
   }
   .text-link .site-icon {
@@ -171,7 +171,7 @@
     block-size: var(--target);
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     cursor: pointer;
   }
   .row-controls button:disabled {
@@ -433,12 +433,12 @@
     grid-row: span 2;
     inline-size: 1.75rem;
     block-size: 1.75rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .browse-name {
     font-family: var(--font-display);
     font-size: var(--fs-browse);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .browse-other {
     font-family: var(--font-display);
@@ -526,6 +526,11 @@
   .collection-bar .card-title {
     font-size: var(--fs-tile);
     color: inherit;
+  }
+  /* No approved scarlet is readable on the cover colours (1.1 to 3.7:1), so the title keeps its
+     colour and the feedback stands on the paper, at the bar's edge. */
+  .collection-bar:has(.card-link) {
+    box-shadow: -3px 0 0 color-mix(in srgb, var(--signature) var(--tint, 0%), transparent);
   }
   .collection-bar .card-link:focus-visible::after {
     outline-color: var(--cover-ink);
@@ -833,7 +838,7 @@
     border: 0;
     border-radius: 50%;
     background: none;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     cursor: pointer;
   }
   /* Only while there is text (it stays while it has focus, so the keyboard never loses its
@@ -891,7 +896,7 @@
     padding: 0 1rem;
     border-radius: 999px;
     background: var(--surface);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     font-family: var(--font-sans);
     font-size: 0.875rem;
     text-decoration: none;
@@ -944,6 +949,7 @@
     gap: 0.4rem;
     min-block-size: var(--target);
     cursor: pointer;
+    color: var(--link-muted, var(--muted));
   }
   .search-tips p {
     max-inline-size: 40rem;
@@ -962,7 +968,7 @@
     margin-block-start: 0.5rem;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .search-see-all .site-icon {
     inline-size: 1.1rem;
@@ -1000,7 +1006,7 @@
     block-size: var(--target);
     border-radius: 6px;
     background: var(--surface);
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   /* A permitted cover, shown whole (never cropped or recoloured) on the same small tile. */
   .result-cover {
