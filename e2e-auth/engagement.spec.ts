@@ -130,6 +130,8 @@ async function scan(page: Page, where: string) {
   await page.evaluate(() =>
     Promise.all(document.getAnimations().map((one) => one.finished.catch(() => undefined))),
   );
+  // The refresh after a reaction can take the page's title away for 0.3 s (OI-S19).
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.length}`)).toEqual([]);
 }

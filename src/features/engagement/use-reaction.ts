@@ -31,11 +31,19 @@ export function useReaction({
   const [error, setError] = useState<ReactionError | null>(null);
   const latest = useRef<{ kind: ReactionKind | null } | null>(null);
   const sending = useRef(false);
+  // The newest answer. A press can come after it has arrived and before the page is drawn again;
+  // measured against the older one, taking a reaction back would give it a second time.
+  const known = useRef<Confirmed | null>(null);
+
+  function settle(next: Confirmed) {
+    known.current = next;
+    setConfirmed(next);
+  }
 
   useEffect(() => {
     let live = true;
     const show = (state: Omit<Confirmed, "counts"> & { counts: ReactionCounts | null }) => {
-      if (live) setConfirmed({ ...state, counts: state.counts ?? counts });
+      if (live) settle({ ...state, counts: state.counts ?? counts });
     };
     reactionState(workId)
       .then(show)
@@ -60,15 +68,16 @@ export function useReaction({
         error: "failed",
       }));
       if (result.ok) {
-        setConfirmed((now) => ({
+        const now = known.current;
+        settle({
           signedIn: true,
           kinds: result.kinds,
           // Without fresh totals: the ones known, with the reader's change.
           counts: result.counts ?? replaceIn(now?.counts ?? counts, now?.kinds ?? [], result.kinds),
-        }));
+        });
         if (latest.current !== asked) continue;
       } else if (result.error === "signIn") {
-        setConfirmed((now) => ({ signedIn: false, kinds: [], counts: now?.counts ?? counts }));
+        settle({ signedIn: false, kinds: [], counts: known.current?.counts ?? counts });
         onSignedOut();
       } else {
         if (latest.current !== asked) continue;
@@ -76,7 +85,7 @@ export function useReaction({
         // The request may have arrived although its answer did not: show what is stored.
         const stored = await reactionState(workId).catch(() => null);
         if (stored?.signedIn) {
-          setConfirmed((now) => ({ ...stored, counts: stored.counts ?? now?.counts ?? counts }));
+          settle({ ...stored, counts: stored.counts ?? known.current?.counts ?? counts });
         }
         if (latest.current !== asked) continue;
       }
@@ -88,11 +97,11 @@ export function useReaction({
 
   /** Makes this the reader's reaction; the active one again takes it back. */
   function choose(kind: ReactionKind) {
-    if (!confirmed?.signedIn) return;
+    if (!known.current?.signedIn) return;
     setError(null);
     if (!guard()) return;
     // The latest wish, also when two presses come before the page is drawn again.
-    const now = latest.current ? latest.current.kind : (confirmed.kinds[0] ?? null);
+    const now = latest.current ? latest.current.kind : (known.current.kinds[0] ?? null);
     const next = { kind: now === kind ? null : kind };
     latest.current = next;
     setWish(next);
