@@ -44,6 +44,8 @@ describe("interface messages (FR-19)", () => {
     // Account (Phase 5 C1).
     email: "x",
     name: "x",
+    // The chapter's browser tab (branding, 2026-12-28).
+    work: "x",
     // Search (FR-22).
     query: "x",
     shown: 1,

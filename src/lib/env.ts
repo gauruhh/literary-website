@@ -135,3 +135,47 @@ export function readAnalyticsEnv(source: EnvSource = process.env): AnalyticsEnv 
   });
   return result.success ? result.data : null;
 }
+
+/**
+ * The contact page's delivery (server only). None of these values is NEXT_PUBLIC_, so none can
+ * reach a client bundle, and nothing prints them.
+ * - CONTACT_API_URL and CONTACT_API_KEY: the email provider's sending address and key. The
+ *   request has the shape of Resend's API (src/lib/mail/contact-mail.ts).
+ * - CONTACT_FROM: the sender the provider has approved, e.g. `Gauruh <hello@example.org>`.
+ * - CONTACT_TO: the author's private address. Never in the page, the code or a log.
+ * Without all four, the contact page says that messages cannot be sent yet.
+ */
+export type ContactEnv = { apiUrl: string; apiKey: string; from: string; to: string };
+
+const oneLine = z
+  .string()
+  .trim()
+  .min(1)
+  .max(320)
+  .regex(/^[^\r\n]+$/);
+const contactEnvSchema = z.object({
+  apiUrl: z.url({ protocol: /^https?$/ }).refine((value) => {
+    const url = URL.parse(value);
+    // Plain http only to this computer: the local mail capture used by the tests.
+    return url?.protocol === "https:" || url?.hostname === "127.0.0.1";
+  }),
+  apiKey: oneLine,
+  from: oneLine.regex(/@/),
+  to: z.email(),
+});
+
+export function readContactEnv(source: EnvSource = process.env): ContactEnv | null {
+  const result = contactEnvSchema.safeParse({
+    apiUrl: source.CONTACT_API_URL,
+    apiKey: source.CONTACT_API_KEY,
+    from: source.CONTACT_FROM,
+    to: source.CONTACT_TO,
+  });
+  return result.success ? result.data : null;
+}
+
+/** The request header with the visitor's address, once the hosting platform is known (Phase 8). */
+export function readClientIpHeader(source: EnvSource = process.env): string | null {
+  const name = source.ANALYTICS_CLIENT_IP_HEADER?.trim().toLowerCase() ?? "";
+  return /^[a-z0-9-]{1,64}$/.test(name) ? name : null;
+}

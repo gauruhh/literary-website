@@ -1,0 +1,320 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * The owner's branding (2026-12-28): the name and the original logos, the browser tab, the
+ * footer, the pages it links to, and what a search engine or a sharing service reads. Only what
+ * needs no published work; the works' own cards are in e2e-auth.
+ */
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const LOCALES = ["en", "ne"] as const;
+
+const meta = (page: Page, key: string) =>
+  page
+    .locator(`head meta[property="${key}"], head meta[name="${key}"]`)
+    .first()
+    .getAttribute("content");
+
+/** Whether every picture that is shown has loaded, and is as wide and as high as drawn. */
+const pictures = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((all) =>
+    (all as HTMLImageElement[]).map((img) => {
+      const box = img.getBoundingClientRect();
+      return {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        loaded: img.complete && img.naturalWidth > 0,
+        // Stretched: the drawn proportions differ from the file's by more than rounding.
+        stretched: Math.abs(box.width / box.height - img.naturalWidth / img.naturalHeight) > 0.02,
+      };
+    }),
+  );
+
+test("every tab says the page and Gauruh; the home page only Gauruh", async ({ page }) => {
+  for (const [path, title] of [
+    ["/en", "Gauruh"],
+    ["/ne", "Gauruh"],
+    ["/en/poetry", "Poetry | Gauruh"],
+    ["/ne/poetry", "कविता | Gauruh"],
+    ["/en/collections", "Collections & series | Gauruh"],
+    ["/en/latest", "Recently published | Gauruh"],
+    ["/en/about", "About | Gauruh"],
+    ["/ne/contact", "सम्पर्क | Gauruh"],
+    ["/en/privacy", "Privacy policy | Gauruh"],
+    ["/en/terms", "Terms of use | Gauruh"],
+    ["/en/account/sign-in", "Sign in | Gauruh"],
+    ["/ne/account/sign-up", "खाता बनाउनुहोस् | Gauruh"],
+    ["/en/no-such-placeholder", "Page not found | Gauruh"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page, path).toHaveTitle(title);
+  }
+});
+
+test("the header's smiley: the owner's file, 48 px and 36 px, a full target, the way home", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "viewport set explicitly");
+  for (const [width, size] of [
+    [1366, 48],
+    [820, 36],
+    [390, 36],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const locale of LOCALES) {
+      await page.goto(`/${locale}/about`);
+      const link = page.getByTestId("site-logo");
+      await expect(link).toHaveAccessibleName(locale === "en" ? "Gauruh, Home" : "Gauruh, गृहपृष्ठ");
+      await expect(link).toHaveAttribute("href", `/${locale}`);
+      expect(await pictures(page, "[data-testid=site-logo] img")).toEqual([
+        { width: size, height: size, loaded: true, stretched: false },
+      ]);
+      const box = (await link.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test("the smiley stands above sign-in and registration, 56 px, and on no other account page", async ({
+  page,
+}) => {
+  for (const path of ["/en/account/sign-in", "/ne/account/sign-up"]) {
+    await page.goto(path);
+    await expect(page.locator(".auth-logo")).toBeVisible();
+    expect(await pictures(page, ".auth-logo")).toEqual([
+      { width: 56, height: 56, loaded: true, stretched: false },
+    ]);
+  }
+  await page.goto("/en/account/forgot-password");
+  await expect(page.locator(".auth-logo")).toHaveCount(0);
+});
+
+test("the footer: one signature in both themes, on cream in the dark one; every link leads somewhere", async ({
+  page,
+}) => {
+  const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Kathmandu" });
+  for (const [locale, links] of [
+    [
+      "en",
+      [
+        "Poetry",
+        "Stories",
+        "Writings",
+        "Manga",
+        "Collections",
+        "About",
+        "Contact",
+        "Privacy policy",
+        "Terms of use",
+      ],
+    ],
+    [
+      "ne",
+      [
+        "कविता",
+        "कथा",
+        "लेखन",
+        "चित्रकथा",
+        "सङ्ग्रह",
+        "परिचय",
+        "सम्पर्क",
+        "गोपनीयता नीति",
+        "प्रयोगका सर्तहरू",
+      ],
+    ],
+  ] as const) {
+    await page.goto(`/${locale}/about`);
+    const footer = page.locator(".site-footer");
+    await expect(footer.locator("nav a")).toHaveText([...links]);
+    await expect(footer.locator(".site-footer-name")).toHaveText("Gauruh");
+    const digits = (text: string) => text.replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)));
+    expect(digits((await footer.locator(".site-footer-copy").textContent())!)).toBe(
+      `© ${year.format(new Date())} Gaurab Subedi. ${locale === "en" ? "All rights reserved." : "सर्वाधिकार सुरक्षित।"}`,
+    );
+    const drawn: unknown[] = [];
+    for (const [colorScheme, behind] of [
+      ["light", "rgba(0, 0, 0, 0)"],
+      ["dark", "rgb(247, 244, 236)"],
+    ] as const) {
+      await page.emulateMedia({ colorScheme });
+      const mark = footer.locator(".site-footer-mark");
+      await expect(mark).toHaveCSS("background-color", behind);
+      await expect(mark).toHaveCSS("border-top-width", "0px");
+      const box = (await mark.boundingBox())!;
+      expect([Math.round(box.width), Math.round(box.height)]).toEqual([110, 110]);
+      await expect(mark.locator("img")).toHaveCSS("filter", "none");
+      drawn.push(await pictures(page, ".site-footer-mark img"));
+    }
+    expect(drawn[0]).toEqual(drawn[1]);
+    expect(drawn[0]).toEqual([{ width: 89, height: 72, loaded: true, stretched: false }]);
+    // No address has been supplied, so there is no icon, no empty row and no dead link.
+    await expect(page.getByTestId("social-links")).toHaveCount(0);
+    for (const href of await footer
+      .locator("nav a")
+      .evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) {
+      expect((await page.request.get(href)).status(), href).toBe(200);
+    }
+  }
+});
+
+test("wide screens: the brand beside two columns of links; phones: one centred column", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "viewport set explicitly");
+  const middle = (selector: string) =>
+    page.locator(selector).evaluateAll((all) =>
+      all.map((el) => {
+        const box = el.getBoundingClientRect();
+        return { left: box.left, middle: box.left + box.width / 2, top: box.top };
+      }),
+    );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/about");
+  const [brand] = await middle(".site-footer-brand");
+  const [explore, information] = await middle(".site-footer-group");
+  expect(brand!.left).toBeLessThan(explore!.left);
+  expect(explore!.left).toBeLessThan(information!.left);
+  expect(explore!.top).toBe(information!.top);
+  for (const width of [820, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const item of await middle(
+      ".site-footer-mark, .site-footer-name, .site-footer-tagline, .site-footer nav, .site-footer-copy, .site-footer-top",
+    )) {
+      expect(Math.abs(item.middle - width / 2), `${width}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test("home: the name, then the tagline directly beneath it, and no byline", async ({ page }) => {
+  for (const [locale, tagline] of [
+    ["en", "An independent literary space."],
+    ["ne", "एक स्वतन्त्र साहित्यिक स्थान।"],
+  ] as const) {
+    await page.goto(`/${locale}`);
+    const hero = page.locator(".home-hero");
+    await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Gauruh");
+    await expect(hero.locator("h1 + p")).toHaveText(tagline);
+    await expect(hero).not.toContainText("Gaurab Subedi");
+    // The preview still says that its works are placeholders.
+    await expect(page.locator("body")).toContainText(
+      locale === "en" ? "Preview. Every title" : "पूर्वावलोकन।",
+    );
+  }
+});
+
+test("search and sharing: the longer wording, and a card of the right size", async ({
+  page,
+  request,
+}) => {
+  for (const [locale, title, words] of [
+    [
+      "en",
+      "Gauruh — Poetry, Stories, Writings & Manga",
+      "An independent literary space by Gaurab Subedi. Explore original poetry, stories, writings and manga in Nepali and English.",
+    ],
+    ["ne", "Gauruh — कविता, कथा, लेखन र चित्रकथा", "Gaurab Subedi को स्वतन्त्र साहित्यिक स्थान।"],
+  ] as const) {
+    await page.goto(`/${locale}`);
+    expect(await meta(page, "og:title")).toBe(title);
+    expect(await meta(page, "og:site_name")).toBe("Gauruh");
+    expect(await meta(page, "description")).toContain(words);
+    expect(await meta(page, "og:description")).toContain(words);
+    expect(await meta(page, "twitter:card")).toBe("summary_large_image");
+    const data = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').first().textContent())!,
+    ) as Record<string, unknown>;
+    expect(data).toMatchObject({ "@type": "WebSite", name: "Gauruh", headline: title });
+    const card = await request.get(`/share/${locale}.jpg`);
+    expect(card.headers()["content-type"]).toBe("image/jpeg");
+    expect(card.headers()["cross-origin-resource-policy"]).toBe("cross-origin");
+    await page.goto(`/share/${locale}.jpg`);
+    expect(
+      await page.evaluate(() => {
+        const img = document.querySelector("img")!;
+        return [img.naturalWidth, img.naturalHeight];
+      }),
+    ).toEqual([1200, 630]);
+  }
+  for (const path of [
+    "/share/xx.jpg",
+    "/share/works/no-such-placeholder.jpg",
+    "/share/works/..%2f.jpg",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
+
+test("the tab icon is the owner's favicon; the smiley for the emails is public", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/en");
+  const icons = await page
+    .locator('head link[rel="icon"]')
+    .evaluateAll((all) => all.map((link) => link.getAttribute("href")!));
+  expect(icons.length).toBeGreaterThan(0);
+  for (const icon of icons) expect(icon).toMatch(/^\/favicon\.ico/);
+  const file = await (await request.get("/favicon.ico")).body();
+  // The icon directory lists a 32 px picture.
+  const sizes = Array.from({ length: file.readUInt16LE(4) }, (_, i) => file[6 + i * 16]);
+  expect(sizes).toContain(32);
+  const smiley = await request.get("/brand/gauruh-smiley.png");
+  expect(smiley.headers()["content-type"]).toBe("image/png");
+  expect(smiley.headers()["cross-origin-resource-policy"]).toBe("cross-origin");
+});
+
+test("the new pages: axe-clean in both themes, inside every width", async ({ page }) => {
+  test.slow();
+  for (const locale of LOCALES) {
+    for (const name of ["about", "contact", "privacy", "terms"]) {
+      await page.goto(`/${locale}/${name}`);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        expect(scan.violations.map((v) => `${locale} ${name} ${colorScheme} ${v.id}`)).toEqual([]);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test("a list on its way: the signature stays still, and so do the dots with reduced motion", async ({
+  page,
+}) => {
+  // Without scripts the waiting picture stays, exactly as a reader first sees it.
+  const response = await page.request.get("/en/poetry");
+  const html = await response.text();
+  expect(html).toContain('data-testid="catalogue-loading"');
+  await page.setContent("");
+  await page.goto("/en/about");
+  const styles = () =>
+    page.evaluate(() => {
+      const box = document.createElement("div");
+      box.className = "system-screen brand-screen catalogue-loading";
+      box.innerHTML =
+        '<p class="loading-words">…</p><p class="loading-dots"><span></span><span></span><span></span></p>';
+      document.querySelector("main")!.append(box);
+      const logo = getComputedStyle(box, "::before");
+      const dots = [...box.querySelectorAll(".loading-dots span")].map((dot) =>
+        getComputedStyle(dot),
+      );
+      const answer = {
+        logo: [logo.width, logo.height, logo.animationName, logo.transform],
+        picture: logo.backgroundImage,
+        dots: dots.map((dot) => dot.animationName),
+        colour: dots[0]!.backgroundColor,
+      };
+      box.remove();
+      return answer;
+    });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const moving = await styles();
+  expect(moving.logo).toEqual(["96px", "96px", "none", "none"]);
+  expect(moving.picture).toMatch(/signature.*\.webp/);
+  expect(moving.colour).toBe("rgb(255, 0, 24)");
+  expect(moving.dots).toEqual(["loading-dot", "loading-dot", "loading-dot"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect((await styles()).dots).toEqual(["none", "none", "none"]);
+});

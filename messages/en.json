@@ -1,7 +1,7 @@
 {
   "Meta": {
-    "description": "An independent house for poetry, stories, personal writings and illustrated works in Nepali and English.",
-    "placeholderName": "placeholder name"
+    "description": "An independent literary space by Gaurab Subedi. Explore original poetry, stories, writings and manga in Nepali and English.",
+    "searchTitle": "Gauruh — Poetry, Stories, Writings & Manga"
   },
   "Preview": {
     "notice": "Preview. Every title and text on this site is a placeholder."
@@ -108,7 +108,7 @@
     "emptyBrowse": "Browse another form:"
   },
   "Catalogue": {
-    "loading": "Loading the latest publications…",
+    "loading": "Loading…",
     "unavailable": "The publications could not be loaded just now. Please try again in a moment."
   },
   "Footer": {
@@ -116,19 +116,27 @@
     "explore": "Explore",
     "rights": "All rights reserved.",
     "collections": "Collections",
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "information": "Information",
+    "about": "About",
+    "contact": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use"
   },
   "NotFound": {
-    "title": "This page is not in the catalogue",
-    "body": "The page you were looking for doesn't exist, or hasn't been published.",
-    "home": "Return to the home page",
+    "title": "Page not found",
+    "body": "This link may be out of date.",
+    "home": "Go to homepage",
     "search": "Search the site"
   },
   "Error": {
     "title": "Something went wrong",
-    "body": "The page could not be shown. Please try again.",
+    "body": "We couldn’t load this page.",
     "retry": "Try again",
-    "home": "Home page"
+    "home": "Home page",
+    "offlineTitle": "You’re offline",
+    "offlineBody": "Check your connection and try again.",
+    "offlineRetry": "Retry"
   },
   "Connection": {
     "offline": "You are offline, so nothing was sent. Try again once you are connected.",
@@ -215,7 +223,8 @@
     "inCollections": "In:",
     "andMore": "and {count} more",
     "moreCollections": "More collections",
-    "exploreCollections": "Explore all collections"
+    "exploreCollections": "Explore all collections",
+    "chapterTab": "Chapter {number} – {work}"
   },
   "MangaReader": {
     "region": "Manga reader",
@@ -473,7 +482,8 @@
   "CollectionsIndex": {
     "title": "Collections & Series",
     "intro": "Collections and series of works, by form.",
-    "empty": "No collections or series have been published yet."
+    "empty": "No collections or series have been published yet.",
+    "tab": "Collections & series"
   },
   "Latest": {
     "title": "Recently published",
@@ -486,10 +496,37 @@
   },
   "About": {
     "title": "About",
-    "notice": "This page is a placeholder. The author's own text will replace it.",
-    "authorHeading": "The author",
-    "authorPlaceholder": "[Placeholder: the author's introduction will appear here.]",
-    "siteHeading": "This site",
-    "sitePlaceholder": "[Placeholder: a note about this site will appear here.]"
+    "words": "A boy, kinder and dumber than yesterday."
+  },
+  "Social": {
+    "label": "Gaurab Subedi elsewhere",
+    "facebook": "Facebook",
+    "x": "X",
+    "whatsapp": "WhatsApp channel",
+    "instagram": "Instagram"
+  },
+  "Contact": {
+    "title": "Contact",
+    "intro": "Write to Gaurab Subedi. Your message goes to the author privately and is never shown on this site.",
+    "name": "Your name",
+    "email": "Your email address",
+    "emailHint": "Used only to answer you.",
+    "message": "Message",
+    "website": "Leave this field empty",
+    "submit": "Send message",
+    "submitting": "Sending…",
+    "sentTitle": "Your message has been sent",
+    "sent": "Thank you for writing.",
+    "invalid": "Please check the marked fields.",
+    "failed": "Your message could not be sent. It is still here; please try again.",
+    "limited": "Several messages were sent just now. Yours is still here; please try again later.",
+    "unavailable": "Messages cannot be sent from this page yet. Please come back later.",
+    "another": "Write another message"
+  },
+  "Legal": {
+    "privacyTitle": "Privacy policy",
+    "termsTitle": "Terms of use",
+    "privacyNotice": "The privacy policy has not been published yet. It will appear here before this site opens.",
+    "termsNotice": "The terms of use have not been published yet. They will appear here before this site opens."
   }
 }

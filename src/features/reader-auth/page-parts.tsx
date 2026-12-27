@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/layout/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import { isProtectedReading } from "./schema";
@@ -15,6 +16,7 @@ export async function AuthPage({
   next,
   children,
   links,
+  logo = false,
 }: {
   title: string;
   intro?: string | undefined;
@@ -22,6 +24,8 @@ export async function AuthPage({
   children: ReactNode;
   /** The other ways on: another account page each. */
   links?: ReactNode;
+  /** The owner's smiley above the title: sign-in and registration. */
+  logo?: boolean;
 }) {
   const t = await getTranslations("Account");
   const guest = next && !isProtectedReading(next) ? next.replace(/^\/(?:ne|en)/, "") : "/";
@@ -35,6 +39,7 @@ export async function AuthPage({
       </div>
       <section aria-labelledby="account-title" className="auth-card">
         <header className="auth-head">
+          {logo ? <Logo name="smiley" className="auth-logo" /> : null}
           <h1 id="account-title">{title}</h1>
           {intro ? <p>{intro}</p> : null}
         </header>

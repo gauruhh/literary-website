@@ -26,6 +26,7 @@ export default async function SignUpPage({
   const t = await getTranslations("Account");
   return (
     <AuthPage
+      logo
       title={t("signUpTitle")}
       intro={t(isProtectedReading(next) ? "introProtected" : "intro")}
       next={next}

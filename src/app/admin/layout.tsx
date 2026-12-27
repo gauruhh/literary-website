@@ -7,7 +7,7 @@ import { SkipLink } from "@/components/layout/SkipLink";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Icon } from "@/components/ui/Icon";
-import { siteConfig } from "@/config/site";
+import { studioSiteName } from "@/config/site";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
 import "@/styles/studio.css";
@@ -20,7 +20,7 @@ import "@/styles/studio.css";
 export const metadata: Metadata = {
   title: {
     default: "Author studio",
-    template: `%s · Author studio · ${siteConfig.name.en}`,
+    template: `%s · Author studio · ${studioSiteName}`,
   },
   robots: { index: false, follow: false },
 };

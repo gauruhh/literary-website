@@ -1,4 +1,4 @@
-# {{SITE_NAME}}: an independent literary publishing platform
+# Gauruh: an independent literary publishing platform
 
 A bilingual (Nepali / English) home for one author's literature: poetry, stories, essays,
 manga and illustrated works, and PDFs. The author publishes; visitors read without an
@@ -8,7 +8,7 @@ experience: this is not a portfolio, a blog or a social network.
 > **Status (2026-12-04):** Phases 1 (foundation) and 2 (database and security) are complete.
 > The Phase 2 migrations are applied to the development database only; nothing is deployed.
 > Phase 3 (authoring) is in progress: milestone 1 (administrator sign-in with two-factor
-> authentication) is complete and verified live; milestone 2 (the literary editor) is complete; milestone 3 (autosave, recovery, history) is complete; milestone 4 (publishing, public reading pages, chapters, collections, Trash, export) is complete and verified live by the owner. Milestone 5 (media and manga) has not started. The site name is undecided (`{{SITE_NAME}}`), and all literary content in
+> authentication) is complete and verified live; milestone 2 (the literary editor) is complete; milestone 3 (autosave, recovery, history) is complete; milestone 4 (publishing, public reading pages, chapters, collections, Trash, export) is complete and verified live by the owner. Milestone 5 (media and manga) has not started. The site is called Gauruh (owner, 2026-12-28), and all literary content in
 > the repository is clearly labelled placeholder text.
 
 ## Contents

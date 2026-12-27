@@ -33,7 +33,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Account");
   return {
     metadataBase: new URL(siteConfig.url),
-    title: { default: t("title"), template: `%s · ${t("title")}` },
+    title: {
+      default: `${t("title")} | ${siteConfig.name}`,
+      template: `%s | ${siteConfig.name}`,
+    },
     robots: { index: false, follow: false },
   };
 }

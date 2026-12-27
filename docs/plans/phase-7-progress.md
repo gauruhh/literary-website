@@ -130,4 +130,8 @@ file, then `git log` on the current branch. Update it at every commit that finis
    covers stay for the review; no design change until the owner's consolidated feedback. No merge, deployment or
    migration, and no Phase 8.
 4. **One colour feedback for the whole site (owner, 2026-12-28; POL-09)** is built and tested locally:
-   `docs/status/2026-12-28-interaction-feedback-report.md`.
+   `docs/status/2026-12-28-interaction-feedback-report.md`. Pushed (388693a). CI: public tests, unit and database pass;
+   the sign-in job had two test faults, corrected locally (a race in K1's work-page test; a colour written in another
+   notation); Firefox findings 7, 12 and 13; the design review could not start (Docker network on the runner).
+5. **Gauruh branding (owner, 2026-12-28; BRAND-01)** is built and tested locally, **not pushed**: `docs/status/2026-12-28-gauruh-branding-report.md`.
+   Next: the owner's review, the four social addresses, contact delivery, the Privacy and Terms texts.

@@ -56,18 +56,22 @@ const baseConfig: NextConfig = {
   // inspect.ts), outside the bundle: ship the worker and pdf.js with the media page's function.
   // @napi-rs/canvas (pdf.js's optional drawing polyfill) is not needed to parse and is left out.
   // Both pages that take uploads (the keys are patterns, so `*` stands for the ids).
-  outputFileTracingIncludes: Object.fromEntries(
-    ["/admin/media", "/admin/works/*/chapters/*"].map((page) => [
-      page,
-      [
-        "./src/lib/media/pdf/worker.mjs",
-        "./src/lib/media/pdf/inspect-core.mjs",
-        "./node_modules/pdfjs-dist/package.json",
-        "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
-        "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
-      ],
-    ]),
-  ),
+  outputFileTracingIncludes: {
+    ...Object.fromEntries(
+      ["/admin/media", "/admin/works/*/chapters/*"].map((page) => [
+        page,
+        [
+          "./src/lib/media/pdf/worker.mjs",
+          "./src/lib/media/pdf/inspect-core.mjs",
+          "./node_modules/pdfjs-dist/package.json",
+          "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+          "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+        ],
+      ]),
+    ),
+    // The sharing cards are drawn from these files, read from disk at run time.
+    "/share/**": ["./src/assets/fonts/*.ttf", "./src/assets/brand/share-*.png"],
+  },
   async headers() {
     const origins = supabaseOrigin ? [supabaseOrigin] : [];
     const options = { isDev, httpsOnly, connectSrc: origins, imgSrc: origins };
@@ -91,6 +95,12 @@ const baseConfig: NextConfig = {
       {
         source: "/((?!admin(?:/|$)|media/|(?:ne|en)/account(?:/|$)).*)",
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
+      },
+      // Public pictures made to be shown elsewhere: the smiley in the account emails and the
+      // sharing cards. Everything else stays readable by this site only.
+      {
+        source: "/:folder(brand|share)/:path*",
+        headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
       },
     ];
   },

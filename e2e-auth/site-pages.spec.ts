@@ -20,8 +20,8 @@ import { quote, signInWithCode, sql } from "./support";
  *   filters applied. E3: both languages are always searched; an old `lang` parameter is ignored.
  * - Recently published: the home page's "View all" leads to it; every listed work, newest
  *   first; the form filter; a protected work shows only its catalogue fields; in the sitemap.
- * - About (P7-5 Batch C, D8): labelled placeholders only, in both languages; noindex, not in
- *   the sitemap, not linked from the footer; axe-clean in both themes.
+ * - About (branding, 2026-12-28): the signature, the name and one sentence; linked from
+ *   the footer and the sitemap; axe-clean in both themes.
  */
 
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1920];
@@ -392,27 +392,24 @@ test("recently published: from the home page, newest first, filtered, protected 
   expect(sitemap).toMatch(/hreflang="en" href="[^"]*\/en\/latest"/);
 });
 
-test("about: labelled placeholders only; noindex, not in the sitemap or the footer (D8)", async ({
+test("about: the signature, the name and one sentence; linked from the footer, in the sitemap", async ({
   page,
   request,
   browser,
 }) => {
-  for (const [locale, title, notice] of [
-    ["en", "About", /^This page is a placeholder\./],
-    ["ne", "परिचय", /^यो पृष्ठ नमुना मात्र हो।/],
+  for (const [locale, words] of [
+    ["en", "A boy, kinder and dumber than yesterday."],
+    ["ne", "एउटा केटो, हिजोभन्दा दयालु र हिजोभन्दा मूर्ख।"],
   ] as const) {
     const response = await page.goto(`/${locale}/about`);
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByTestId("about-notice")).toHaveText(notice);
-    // Every block is marked as a placeholder; there is no other text.
-    const blocks = page.getByTestId("about-placeholder");
-    await expect(blocks).toHaveCount(2);
-    for (const text of await blocks.allTextContents()) {
-      expect(text).toMatch(locale === "en" ? /^\[Placeholder: / : /^\[नमुना: /);
-    }
+    const about = page.getByTestId("about");
+    await expect(about.getByRole("heading", { level: 1, name: "Gaurab Subedi" })).toBeVisible();
+    // Nothing else is said about the author.
+    expect((await about.innerText()).trim().split(/\n+/)).toEqual(["Gaurab Subedi", words]);
+    // The preview stays out of search engines, like every page.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(0);
+    await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(1);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
@@ -421,6 +418,8 @@ test("about: labelled placeholders only; noindex, not in the sitemap or the foot
     await page.emulateMedia({ colorScheme: null });
   }
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).not.toContain("/about");
+  expect(sitemap).toContain("/ne/about</loc>");
+  // Their text does not exist yet (D8).
+  expect(sitemap).not.toMatch(/\/(privacy|terms)</);
   await captureBaseline(browser, "about", "/ne/about");
 });

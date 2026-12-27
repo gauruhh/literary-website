@@ -1,22 +1,37 @@
 import type { Metadata } from "next";
 import { useLocale, useTranslations } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
+import { shareMetadata } from "@/features/share/queries";
 import { HomeCatalogue } from "@/features/home/HomeCatalogue";
+import { JsonLd } from "@/lib/seo/JsonLd";
 import { pageAlternates } from "@/lib/seo/metadata";
 import { AnalyticsBeacon } from "@/features/analytics/AnalyticsBeacon";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { alternates: pageAlternates((await getLocale()) === "en" ? "en" : "ne", "/") };
+  const locale = (await getLocale()) === "en" ? "en" : "ne";
+  const t = await getTranslations("Meta");
+  // The browser tab shows the short name (the layout's default title). The longer wording for
+  // search and sharing is in the sharing title and the site's structured data below: a page has
+  // one HTML title, and which of them a search engine shows is its own choice.
+  return {
+    alternates: pageAlternates(locale, "/"),
+    openGraph: await shareMetadata({
+      locale,
+      type: "website",
+      title: t("searchTitle"),
+      description: t("description"),
+      path: "/",
+    }),
+  };
 }
 
 /**
  * The home page (Phase 7 P7-4, the approved home specimen): a compact introduction with the
- * temporary name, then the catalogue sections. The name, logo and signature stay placeholders
- * until the owner supplies them (D2).
+ * name and, directly beneath it, the tagline, then the catalogue sections.
  */
 export default function HomePage() {
   const locale = useLocale();
@@ -28,13 +43,22 @@ export default function HomePage() {
     <div className="page">
       <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
       <ReturningHeader />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: siteConfig.name,
+          headline: meta("searchTitle"),
+          description: meta("description"),
+          url: new URL(`/${locale}`, siteConfig.url).toString(),
+          inLanguage: ["ne", "en"],
+          author: { "@type": "Person", name: siteConfig.author },
+        }}
+      />
       <section aria-labelledby="masthead" className="layout-full home-hero">
         <p className="card-kicker">{t("kicker")}</p>
         <h1 id="masthead" className="home-hero-title">
-          {siteConfig.name[locale]}
-          {siteConfig.nameIsPlaceholder && (
-            <span className="sr-only"> ({meta("placeholderName")})</span>
-          )}
+          <span lang="en">{siteConfig.name}</span>
         </h1>
         <p className="home-hero-tagline">{footer("tagline")}</p>
         <span aria-hidden="true" className="rule-accent" />

@@ -102,8 +102,8 @@ test("the page that is not there: said in the page's language, with two ways on"
   page,
 }) => {
   for (const [locale, title, home, search] of [
-    ["en", "This page is not in the catalogue", "Return to the home page", "Search the site"],
-    ["ne", "यो पृष्ठ सूचीमा छैन", "गृहपृष्ठमा फर्कनुहोस्", "साइटमा खोज्नुहोस्"],
+    ["en", "Page not found", "Go to homepage", "Search the site"],
+    ["ne", "पृष्ठ फेला परेन", "गृहपृष्ठमा जानुहोस्", "साइटमा खोज्नुहोस्"],
   ] as const) {
     const response = await page.goto(`/${locale}/no-such-placeholder`);
     expect(response?.status()).toBe(404);

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { getPublishedChapter } from "@/features/reading/queries";
 import { ChapterView } from "@/features/reading/ChapterView";
-import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
+import { shareMetadata } from "@/features/share/queries";
+import { toLocaleDigits } from "@/lib/i18n/digits";
+import { pageAlternates } from "@/lib/seo/metadata";
 
 /*
  * Public chapter page (Phase 3 M4). A chapter exists here only when it is published, not in
@@ -18,15 +21,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await getPublishedChapter(slug, chapter);
   if (!found) return {};
   const path = `/works/${found.work.slug}/${found.slug}`;
+  // The owner's form (2026-12-28): "Chapter 3 – Story Name", in the page's language.
+  const t = await getTranslations({ locale, namespace: "Reading" });
+  const title = t("chapterTab", {
+    number: toLocaleDigits(found.index + 1, locale),
+    work: found.work.title,
+  });
   return {
-    title: `${found.title} · ${found.work.title}`,
+    title,
     alternates: pageAlternates(locale, path),
-    openGraph: {
+    openGraph: await shareMetadata({
+      locale,
       type: "article",
-      title: `${found.title} · ${found.work.title}`,
-      locale: ogLocale(locale),
-      url: `/${locale}${path}`,
-    },
+      title,
+      path,
+      work: found.work.slug,
+    }),
   };
 }
 

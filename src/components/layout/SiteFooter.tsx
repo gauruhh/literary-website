@@ -1,67 +1,97 @@
+import { cacheLife } from "next/cache";
 import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
-import { siteConfig } from "@/config/site";
+import { siteConfig, type SocialAddresses } from "@/config/site";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
-import { BrandMark } from "./BrandMark";
+import { Logo } from "./Logo";
 import { NAV_ITEMS } from "./nav-items";
+import { SocialLinks } from "./SocialLinks";
 
 /**
- * The approved footer (Option C, Phase 7 P7-3): the mark, the name and the tagline, the Explore
- * links (the four forms and the Collections & Series index, D9) and the copyright line, centred
- * on the surface. Only pages that exist are linked: About, Contact, Privacy and Terms wait for
- * D8. "Back to top" (P7-5 E1) is a plain link to the header, which takes focus (tabIndex -1), so
- * keyboard users continue from the top; no script and no floating button.
+ * The approved footer (the owner's branding package, 2026-12-28): the original signature artwork
+ * (on a cream circle in the dark theme), the name, the tagline and the author's pages elsewhere,
+ * then the Explore and Information links and the copyright line. One centred column on phones
+ * and tablets; on wide screens the brand stands beside two columns of links. "Back to top"
+ * (P7-5 E1) is a plain link to the header, which takes focus (tabIndex -1), so keyboard users
+ * continue from the top; no script and no floating button.
  */
-export function SiteFooter() {
+export function SiteFooter({ social }: { social?: SocialAddresses }) {
   const locale = useLocale();
   const t = useTranslations("Footer");
   const nav = useTranslations("Nav");
-  const meta = useTranslations("Meta");
-  const name = siteConfig.name[locale];
+  const groups = [
+    {
+      key: "explore",
+      links: [
+        ...NAV_ITEMS.map((item) => ({ href: item.href, label: nav(item.key) })),
+        { href: "/collections", label: t("collections") },
+      ],
+    },
+    {
+      key: "information",
+      links: (["about", "contact", "privacy", "terms"] as const).map((page) => ({
+        href: `/${page}`,
+        label: t(page),
+      })),
+    },
+  ] as const;
 
   return (
     <footer className="site-footer">
       <div className="layout-full site-footer-inner">
         <div className="site-footer-content">
-          <BrandMark large />
-          <p className="site-footer-name" lang={locale === "en" ? "en" : "ne"}>
-            {name}
-            {siteConfig.nameIsPlaceholder && (
-              <span className="sr-only"> ({meta("placeholderName")})</span>
-            )}
-          </p>
-          <p className="site-footer-tagline">{t("tagline")}</p>
-          <hr className="site-footer-rule" />
-          <p aria-hidden="true" className="card-kicker">
-            {t("explore")}
-          </p>
-          <nav aria-label={t("explore")}>
-            <ul className="site-footer-links">
-              {/* The spaces are real places to break the line: without them Firefox does not balance
-                  the two lines (chrome.css). */}
-              {NAV_ITEMS.map((item) => (
-                <Fragment key={item.key}>
-                  <li>
-                    <Link href={item.href}>{nav(item.key)}</Link>
-                  </li>{" "}
-                </Fragment>
-              ))}
-              <li>
-                <Link href="/collections">{t("collections")}</Link>
-              </li>
-            </ul>
-          </nav>
-          <p className="site-footer-copy">
-            © {toLocaleDigits(siteConfig.copyrightYear, locale)} {name}. {t("rights")}
-          </p>
-          <a href="#top" className="site-footer-top" data-testid="back-to-top">
-            <Icon name="right" className="site-icon" />
-            {t("backToTop")}
-          </a>
+          <div className="site-footer-brand">
+            <span className="site-footer-mark">
+              <Logo name="outline" />
+            </span>
+            <p className="site-footer-name" lang="en">
+              {siteConfig.name}
+            </p>
+            <p className="site-footer-tagline">{t("tagline")}</p>
+            <SocialLinks {...(social ? { addresses: social } : {})} />
+          </div>
+          {groups.map((group) => (
+            <div key={group.key} className="site-footer-group">
+              <p aria-hidden="true" className="card-kicker">
+                {t(group.key)}
+              </p>
+              <nav aria-label={t(group.key)}>
+                <ul className="site-footer-links">
+                  {/* The spaces are real places to break the line: without them Firefox does not
+                      balance the two lines (chrome.css). */}
+                  {group.links.map((link) => (
+                    <Fragment key={link.href}>
+                      <li>
+                        <Link href={link.href}>{link.label}</Link>
+                      </li>{" "}
+                    </Fragment>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          ))}
+          <div className="site-footer-end">
+            <p className="site-footer-copy">
+              © <CurrentYear locale={locale} /> <span lang="en">{siteConfig.author}</span>.{" "}
+              {t("rights")}
+            </p>
+            <a href="#top" className="site-footer-top" data-testid="back-to-top">
+              <Icon name="right" className="site-icon" />
+              {t("backToTop")}
+            </a>
+          </div>
         </div>
       </div>
     </footer>
   );
+}
+
+/** The year in Nepal, looked at again once a day: the pages around it are prepared in advance. */
+async function CurrentYear({ locale }: { locale: string }) {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 86_400, expire: 31_536_000 });
+  const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Kathmandu" });
+  return toLocaleDigits(Number(year.format(new Date())), locale);
 }

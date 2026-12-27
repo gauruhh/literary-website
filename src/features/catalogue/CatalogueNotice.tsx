@@ -17,18 +17,16 @@ export function CatalogueNotice({ state }: { state: "loading" | "unavailable" })
   return (
     // While loading, hold at least a screen's height: when the works stream in they replace
     // this in place, instead of pushing the visible footer down (CLS 0.65 on /en, Phase 4 R6).
-    <div className="layout-wide catalogue-loading min-h-svh" data-testid="catalogue-loading">
-      <p>{t(state)}</p>
-      <div className="loading-rows" aria-hidden="true">
-        {[1, 2, 3].map((row) => (
-          <div key={row}>
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-        ))}
-      </div>
+    <div
+      className="layout-wide system-screen brand-screen catalogue-loading min-h-svh"
+      data-testid="catalogue-loading"
+    >
+      <p className="loading-words">{t(state)}</p>
+      <p className="loading-dots" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </p>
     </div>
   );
 }

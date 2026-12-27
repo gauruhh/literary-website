@@ -655,9 +655,11 @@ test("K1: a theme change over the reactions toolbar is instant", async ({ browse
           .focus({ preventScroll: true }),
       );
       expect(await reaction.evaluate((element) => element.matches(":hover"))).toBe(true);
-      const sampled = page.evaluate(
-        () =>
-          new Promise<{ at: number; running: string[]; colours: string[] }[]>((resolve) => {
+      // Watching first, then the key: started together, the theme could change unseen and the test
+      // waited for ever (CI run 52124183004).
+      const watching = await page.evaluateHandle(() => {
+        const sampled = new Promise<{ at: number; running: string[]; colours: string[] }[]>(
+          (resolve) => {
             const selector = "html, body, .engage-button, .button, .site-tool";
             const samples: { at: number; running: string[]; colours: string[] }[] = [];
             const read = (start: number) =>
@@ -691,10 +693,12 @@ test("K1: a theme change over the reactions toolbar is instant", async ({ browse
               attributes: true,
               attributeFilter: ["data-theme"],
             });
-          }),
-      );
+          },
+        );
+        return { sampled };
+      });
       await page.keyboard.press("Enter");
-      const samples = await sampled;
+      const samples = await watching.evaluate(({ sampled }) => sampled);
       await expect(page.locator("html")).toHaveAttribute("data-theme", to);
       const final = samples.at(-1)!.colours;
       for (const sample of samples) {

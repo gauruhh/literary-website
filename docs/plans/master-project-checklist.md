@@ -211,7 +211,7 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | HOME-00 | Four newest eligible works, browse by form, collections, responsive, empty states | ACCEPTED | P7-4 (`HomeCatalogue.tsx`) | Preserve; regression only | — | — | — |
-| HOME-01 | Final website name | OWNER CONTENT | Placeholder "Untitled" (`src/config/site.ts`) | Name supplied, applied everywhere | 8 A | P1 | Yes (D2) |
+| HOME-01 | Final website name | BUILT 2026-12-28, for the owner's review | **Gauruh**, by Gaurab Subedi (`src/config/site.ts`); the Studio's own tab still says "Untitled" | Owner's acceptance; the Studio's name is the owner's decision | P7-8 B | P1 | Review |
 | HOME-02 | Original smiley/logo | OWNER CONTENT | Dashed placeholder ring (`BrandMark.tsx`) | Owner's artwork, as supplied | 8 A | P1 | Yes |
 | HOME-03 | Signature | OWNER CONTENT | None | Owner's signature where intended (footer) | 8 A | P2 | Yes |
 | HOME-04 | Homepage introduction | OWNER CONTENT | Placeholder | Owner's wording, both languages | 8 A | P1 | Yes |
@@ -402,13 +402,14 @@ are resolved.
 
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
-| INFO-00 | About placeholders at `/ne/about`, `/en/about`: labelled, noindex, out of the sitemap, no footer link | ACCEPTED | Batch C | Preserve until the owner's text | — | — | — |
-| INFO-01 | About content (author and site introduction) | OWNER CONTENT | — | Owner's text; then design, navigation and indexing proposed for approval | 8 A | P1 | Yes |
-| INFO-02 | Contact | OWNER CONTENT / MISSING route | **No route** (confirmed) | Simple contact information first; any form needs its own privacy, delivery and spam review | 8 A | P2 | Yes |
-| INFO-03 | Privacy information | OWNER CONTENT / MISSING route | **No route** (confirmed) | Owner-approved text, both languages; no invented assurances | 8 A | P1 | Yes |
-| INFO-04 | Terms, copyright wording | OWNER CONTENT / MISSING route | **No route**; copyright line uses the placeholder name | Owner text | 8 A | P2 | Yes |
-| FOOT-00 | Option C footer (mark, tagline, Explore links, copyright) | ACCEPTED | P7-3 | Preserve; never link unavailable pages | — | — | — |
-| FOOT-01 | Final identity, signature, informational links | OWNER CONTENT | — | After INFO-01 to 04 | 8 A | P2 | Yes |
+| INFO-00 | About placeholders at `/ne/about`, `/en/about` | SUPERSEDED 2026-12-28 by INFO-01 | Batch C | — | — | — | — |
+| INFO-01 | About content | BUILT 2026-12-28, for the owner's review | Signature, name, the owner's one sentence; in the footer and the sitemap (`docs/status/2026-12-28-gauruh-branding-report.md`) | Nepali sentence proposed by Claude: owner's review | P7-8 B | P1 | Review |
+| INFO-02 | Contact | BUILT 2026-12-28, for the owner's review | `/ne/contact`, `/en/contact`: name, email, message; tested with a local mail capture; **switched off until the delivery settings exist** (`docs/runbooks/gauruh-email-setup.md`, ADR-032) | Provider, sender and settings (owner); platform limit (Phase 8) | P7-8 B / 8 | P2 | Yes |
+| INFO-03 | Privacy information | OWNER CONTENT | The page exists and says honestly that the text is not published yet; noindex, not in the sitemap | Owner-approved text, both languages; no invented assurances | 8 A | P1 | Yes |
+| INFO-04 | Terms, copyright wording | OWNER CONTENT | The page exists with the same notice; copyright line: © year Gaurab Subedi. All rights reserved. | Owner text | 8 A | P2 | Yes |
+| FOOT-00 | Option C footer (mark, tagline, Explore links, copyright) | SUPERSEDED 2026-12-28 by FOOT-01 | P7-3 | — | — | — | — |
+| FOOT-01 | Final identity, signature, informational links | BUILT 2026-12-28, for the owner's review | The owner's outline signature, Explore and Information, configurable social icons (none shown: no address supplied) | Owner's acceptance; the four social addresses | P7-8 B | P2 | Yes |
+| BRAND-01 | The owner's branding package (2026-12-28): original logos, favicon, tab titles, search wording, sharing cards, account emails, loading / missing / error / offline screens | BUILT 2026-12-28, for the owner's review | `docs/status/2026-12-28-gauruh-branding-report.md` | Owner's acceptance; hosted email templates; a look on a real phone | P7-8 B | P1 | Review |
 
 ### 3.16 System states and edge cases
 
@@ -503,7 +504,7 @@ passed, repeat if backups change materially.
 | **Registration return path** | **Confirmed defect** (section 3.12 evidence) | AUTH-01 |
 | Sign-in, D7, resend, recovery | D7 confirmed missing; show/hide and "Continue as guest" missing; email retention owner decision | AUTH-02–07 |
 | Reader account (sidebar, valid grants, deletion, avatars) | Confirmed: single column; ended grants listed | ACCT-01–04 |
-| No Contact/Privacy/Terms routes | **Confirmed** (route list, 2026-12-18) | INFO-02–04 |
+| No Contact/Privacy/Terms routes | **Confirmed** (route list, 2026-12-18); built 2026-12-28 | INFO-02–04 |
 | System states, 404s | 404s accepted; matrix recorded | STATE-00/01 |
 | Database and open issues | Recorded | Sections 7, 9 |
 
@@ -550,9 +551,10 @@ A feature is never reported as hosted and working only because its migration and
 
 ### 8.2 Material only the owner can supply
 
-Website name · original smiley/logo · signature · favicon (from the logo) · homepage
-introduction · favourites heading · the three favourite works · About (author and site) ·
-contact information · privacy text · terms · copyright wording · final Nepali wording (386
+(Supplied 2026-12-28: website name, smiley, signature, favicon, About, copyright wording, contact address.)
+Four social addresses · contact delivery (provider, sender) · homepage
+introduction · favourites heading · the three favourite works ·
+privacy text · terms · final Nepali wording (all
 strings in `docs/i18n/ne-ui-review.md`, including completion, reader, About and the two comment
 strings) · remaining English wording · owner-approved representative real works for the final
 content check.
@@ -837,7 +839,7 @@ the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and
 | 44–46 | Password recovery, new password, invalid/expired links | Request, reset, invalid-link notice | Show/hide on the new password (AUTH-06) | Presentation (AUTH-06) | Hosted and cross-device check (AUTH-06) | — |
 | 47–53 | Account: profile and avatar, preferences, protected works, security, export, deletion | Every function (ACCT-00) | Avatar in comments (ACCT-04; never in the phone menu: NAV-01) | Sidebar and phone selector (ACCT-01); expandable deletion (ACCT-03) | Theme persistence (ACCT-05) | Ended grants (OD-10) |
 | 54 | About | Labelled placeholders, noindex, out of the sitemap | — | Final design after the text | — | About text (INFO-01) |
-| 55–57 | Contact, Privacy, Terms | — | Routes (INFO-02–04), after the owner's text | Design | — | Texts (INFO-02–04) |
+| 55–57 | Contact, Privacy, Terms | Built 2026-12-28 | Delivery settings; the owner's texts | Design | — | Texts (INFO-02–04) |
 | 58 | Footer | Option C, Back to top, spacing, logo tilt (E1) | Informational links after INFO pages (FOOT-01) | — | — | Identity and signature (FOOT-01) |
 | 59–60 | Loading, empty, missing and error states | True 404s (STATE-00) | — | State matrix (STATE-01) | Each state captured in both themes and languages | — |
 | 61 | Shared: header, polish, returning header | Header, avatar, language and theme switches, feedback states (E1), returning header (E2, E3) | — | — | Physical devices (8 D) | — |

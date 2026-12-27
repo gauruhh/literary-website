@@ -33,6 +33,9 @@ const eslintConfig = defineConfig([
       // The reader draws PDF pages (plan D1: "page rendering in the reader (lazy)"); loaded
       // only by dynamic import when a PDF page is shown. Canvas only, no scripting.
       "src/features/manga/reader/pdf-render.ts",
+      // The sharing cards (a `server-only` module) and the script that makes the logo files.
+      "src/lib/share/card.ts",
+      "scripts/brand-assets.mjs",
       // Node script that writes placeholder files for the owner acceptance session.
       "scripts/acceptance/**",
       "**/*.test.ts",

@@ -677,6 +677,14 @@ no line, at rest or on hover; links inside sentences keep one; no movement, no s
 replaces OD-06 (hover underline). Buttons, destructive actions, disabled and selected states, form controls and the
 emoji reactions stay as they are. A targeted refinement: no redesign, no feature, no migration, no Phase 8.
 
+**Gauruh, the owner's branding (owner, 2026-12-28, during P7-8 B; BRAND-01, D2 and D8 decided).** The name Gauruh and
+the author Gaurab Subedi, in English letters in both languages; the owner's three original logo files, used as they are;
+favicon; tab titles; the two-group footer with configurable social icons; About; Contact with private delivery; search
+wording; sharing cards; bilingual account emails; loading, missing, error and offline screens. The written decisions and
+nine reference pictures are the owner's package (kept on the owner's computer). Exact measurements are followed;
+everything else uses the approved Phase 7 design. The Author Studio is unchanged. Work stays local: no push, merge,
+deployment, migration, provider setting or real email, and P7-8 B continues until the owner's artistic acceptance.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:

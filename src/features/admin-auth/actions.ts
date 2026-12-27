@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_MFA } from "@/lib/auth/admin-gate";
 import { viewerFromClaims } from "@/lib/auth/claims";
-import { siteConfig } from "@/config/site";
+import { studioSiteName } from "@/config/site";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -94,7 +94,7 @@ export async function startTotpEnrollment(): Promise<EnrollState> {
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
     friendlyName: `Authenticator ${new Date().toISOString()}`,
-    issuer: `${siteConfig.name.en} admin`,
+    issuer: `${studioSiteName} admin`,
   });
   if (error || !data) return { error: messageForAuthError(error, authMessages.enrollFailed) };
 

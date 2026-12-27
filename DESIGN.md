@@ -125,6 +125,20 @@ these may keep their own readable caps (`max-w-prose`, `max-w-xl`). Covered by
 chrome and wide listings. The reading column and collection width are checked in
 `e2e-auth/publishing.spec.ts`. Typography, colour and artistic refinement remain Phase 7.
 
+## 5b. Identity (owner, 2026-12-28)
+
+- **Gauruh** and **Gaurab Subedi**, in English letters in both languages; the tagline is translated.
+- Three originals in `src/assets/brand/originals`; `node scripts/brand-assets.mjs` makes the smaller copies. Never
+  redraw, recolour, invert, stretch, crop or animate them; never set the handwriting in a font.
+- Smiley: header 48 px (computer) and 36 px (phone, tablet) in a 44 px target; sign-in and registration 56 px; emails
+  48 px. Signature: About 150 px, system screens 96 px. Outline signature: footer, in a 110 px area; in the dark theme
+  on a cream circle (`--logo-cream`) without a border.
+- Browser tabs: `Gauruh` on the home page, otherwise `Page name | Gauruh`; a chapter is `Chapter 3 – Story name`.
+- Footer: brand, Explore, Information. Three columns from 64rem, one centred column below it. Social icons only for
+  addresses the owner has supplied (`socialAddresses`).
+- Loading, missing page, error and offline share one look (`.brand-screen`): signature, title, one line, one button.
+- The Author Studio keeps its own icon and name for now.
+
 ## 6. Components (initial inventory)
 
 `Masthead`, `SiteNav` (form-based), `LocaleSwitch`, `ThemeToggle`, `WorkTitleBlock`, `Byline`, `VerseBlock`, `ProseBlock`, `Epigraph`, `SectionBreak` (ornament), `Footnote`, `ChapterNav`, `TOCDrawer`, `MangaReader`, `PdfViewer` (lazy), `ReadingProgress`, `ReactionBar`, `CommentList`, `CommentForm`, `CollectionShelf`, `WorkIndexList`, `Pagination`, `EmptyState`, `ErrorState`, `Toast` (admin only). Admin: `Editor` (TipTap), `SaveIndicator`, `PublishPanel`, `MediaPicker`, `ModerationQueue`, `StatsTable`, `Sparkline`.
@@ -159,7 +173,7 @@ All interactive components are keyboard operable, use native elements first (`<b
     (`data-touch` on `<html>`), so a tap never leaves a stuck colour, on hybrid laptops either;
   - pressed buttons scale to 0.98 (links and icons do not), and disabled buttons dim;
   - cards: the arrow moves 3 px and the cover rises 2 px; no zoom and no new shadows;
-  - the footer mark tilts 4° on hover;
+  - the logos never move (owner, 2026-12-28);
   - in the floating choice of reactions the emoji under the pointer or the focus grows a little
     (150 ms); the choice and the list of names appear in at most 180 ms; the toolbar never moves;
   - with reduced motion nothing moves, and colours change at once;
@@ -167,4 +181,4 @@ All interactive components are keyboard operable, use native elements first (`<b
 
 ## 8. Imagery & ornament
 
-A subtle paper texture (≤ 8 KB tiled SVG noise, 3% opacity, light theme only). Cover images are optional: text-only works get a typographic cover generated from the title (also used for OG images, with Devanagari font support in `next/og`).
+A subtle paper texture (≤ 8 KB tiled SVG noise, 3% opacity, light theme only). Cover images are optional: text-only works get a typographic cover generated from the title (the sharing cards: ADR-032).

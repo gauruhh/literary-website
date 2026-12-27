@@ -32,7 +32,14 @@
   .field-box {
     position: relative;
   }
-  .field-box input {
+  .field-box textarea {
+    display: block;
+    min-block-size: 11rem;
+    padding-block: 0.75rem;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .field-box :is(input, textarea) {
     inline-size: 100%;
     min-block-size: 3rem;
     padding-inline: 0.875rem;
@@ -49,7 +56,7 @@
   .field-box[data-icon] input {
     padding-inline-start: 2.875rem;
   }
-  .field-box input[aria-invalid="true"] {
+  .field-box :is(input, textarea)[aria-invalid="true"] {
     border-color: var(--danger);
     box-shadow: inset 0 0 0 1px var(--danger);
   }
@@ -114,6 +121,55 @@
   .button-wide {
     inline-size: 100%;
     min-block-size: 3rem;
+  }
+
+  /* Contact, and the two pages whose text the owner still has to supply (2026-12-28). */
+  .contact,
+  .legal {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    padding-block: clamp(1.5rem, 1rem + 2vw, 3rem);
+  }
+  :is(.contact, .legal) h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-display-1);
+    line-height: 1.25;
+  }
+  .contact-intro,
+  .legal-notice {
+    max-inline-size: 34em;
+    color: var(--muted);
+  }
+  .contact .access-notice {
+    inline-size: 100%;
+    max-inline-size: 30rem;
+  }
+  .contact-form {
+    max-inline-size: 30rem;
+    inline-size: 100%;
+    margin-block-start: 0.5rem;
+  }
+  .contact-form fieldset {
+    display: grid;
+    gap: 1.25rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .contact-form fieldset:disabled {
+    opacity: 0.6;
+  }
+  .contact-sent {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+  }
+  .contact-sent h2 {
+    font-family: var(--font-display);
+    font-size: var(--fs-display-2);
+  }
+  .contact-sent h2:focus {
+    outline: none;
   }
   .choice > div {
     display: flex;
@@ -224,6 +280,11 @@
     padding: clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
     border-radius: 6px;
     background: var(--surface);
+  }
+  .auth-logo {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    margin-block-end: 1rem;
   }
   .auth-head h1 {
     font-family: var(--font-display);

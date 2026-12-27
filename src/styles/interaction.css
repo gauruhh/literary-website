@@ -50,6 +50,7 @@
     .site-menu-panel li a:not([aria-current="page"]),
     .site-footer-links a,
     .site-footer-top,
+    .social-link,
     /* catalogues and search */
     .row-controls button,
     .chips a:not([aria-current="true"]),
@@ -187,9 +188,6 @@
   }
 
   /* ── Footer: the mark, and Back to top ─────────────────────────────────────────────────── */
-  .site-footer .site-mark {
-    transition: rotate 150ms ease-out;
-  }
   .site-footer-top {
     display: inline-flex;
     align-items: center;
@@ -263,9 +261,6 @@
       }
       .read-next-primary:hover .read-next-arrow {
         translate: 3px -50%;
-      }
-      .site-footer .site-mark:hover {
-        rotate: -4deg;
       }
     }
   }

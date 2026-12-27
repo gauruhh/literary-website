@@ -8,7 +8,8 @@ import {
   loadWorkMedia,
 } from "@/features/reading/queries";
 import { WorkView } from "@/features/reading/WorkView";
-import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
+import { shareMetadata } from "@/features/share/queries";
+import { pageAlternates } from "@/lib/seo/metadata";
 
 /*
  * Public reading page of a work (Phase 3 M4: minimal, current design; the full reading
@@ -37,14 +38,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: work.title,
     description,
     alternates: pageAlternates(locale, `/works/${work.slug}`),
-    openGraph: {
+    openGraph: await shareMetadata({
+      locale,
       type: "article",
       title: work.title,
       description,
-      locale: ogLocale(locale),
-      url: `/${locale}/works/${work.slug}`,
+      path: `/works/${work.slug}`,
       publishedTime: work.publishedAt,
-    },
+      work: work.slug,
+    }),
   };
 }
 

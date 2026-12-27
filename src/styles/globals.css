@@ -39,6 +39,8 @@
   --danger: #9b1c1c; /* form errors */
   /* Typographic covers of works and collections without artwork (P7-3): artwork colours, the
      same in both themes, so they are not redefined for dark. */
+  /* The cream the owner's logos were drawn on (2026-12-28), the same in both themes. */
+  --logo-cream: #f7f4ec;
   --cover-1: #3f3a33;
   --cover-2: #7a6650;
   --cover-3: #cdbca0;

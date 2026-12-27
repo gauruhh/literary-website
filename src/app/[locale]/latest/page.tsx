@@ -3,7 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { LatestView } from "@/features/catalogue/LatestPage";
 import { parseLatestFilter } from "@/features/catalogue/latest";
-import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
+import { shareMetadata } from "@/features/share/queries";
+import { pageAlternates } from "@/lib/seo/metadata";
 
 /*
  * Recently published (/ne/latest, /en/latest; owner, P7-4 final acceptance). Rendered per
@@ -25,13 +26,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     description: t("intro"),
     alternates: pageAlternates(locale, "/latest"),
     ...(filter === "all" ? {} : { robots: { index: false, follow: true } }),
-    openGraph: {
+    openGraph: await shareMetadata({
+      locale,
       type: "website",
       title: t("title"),
       description: t("intro"),
-      locale: ogLocale(locale),
-      url: `/${locale}/latest`,
-    },
+      path: "/latest",
+    }),
   };
 }
 

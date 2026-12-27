@@ -409,6 +409,17 @@ test.describe("long pages in the public reader", () => {
         );
         const seen = await reader.evaluate((element) => {
           const style = (node: Element) => getComputedStyle(node);
+          // The page turns take the mixed link colour, which Chromium writes as color(srgb …):
+          // read as the 0–255 colour it paints.
+          const painted = (colour: string) => {
+            const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);
+            return mixed
+              ? `rgb(${mixed
+                  .slice(1)
+                  .map((part) => Math.round(Number(part) * 255))
+                  .join(", ")})`
+              : colour;
+          };
           const select = element.querySelector("select")!;
           const turn = element.querySelector("[data-testid=turn-next]")!;
           const art = element.querySelector(".pg")!;
@@ -417,7 +428,7 @@ test.describe("long pages in the public reader", () => {
             bg: style(element).backgroundColor,
             fg: style(element).color,
             select: style(select).color,
-            turn: style(turn).color,
+            turn: painted(style(turn).color),
             art: style(art).backgroundColor,
             bubble: `${style(bubble).color} on ${style(bubble).backgroundColor}`,
           };

@@ -2,7 +2,7 @@
 
 > Status: **Approved baseline** (plan and stack approved by the owner 2026-12-02), amended by later
 > owner decisions recorded inline · Last reconciled: 2026-12-13, after the Phase 0–6 audit (implementation status: ROADMAP.md)
-> Working name: *(undecided)*. Use the placeholder `{{SITE_NAME}}` in code and copy until a name is chosen.
+> Name: **Gauruh**, by **Gaurab Subedi** (owner, 2026-12-28), in English letters in both languages. Older documents say `{{SITE_NAME}}` or "Untitled".
 
 ## 1. Product statement
 
