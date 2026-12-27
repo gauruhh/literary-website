@@ -25,7 +25,7 @@ export default function GlobalNotFound() {
       </head>
       <body>
         <main>
-          <Logo name="signature" />
+          <Logo name="signature" lazy />
           <h1>
             पृष्ठ फेला परेन
             <span lang="en">Page not found</span>

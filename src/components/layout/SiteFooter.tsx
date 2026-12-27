@@ -44,7 +44,7 @@ export function SiteFooter({ social }: { social?: SocialAddresses }) {
         <div className="site-footer-content">
           <div className="site-footer-brand">
             <span className="site-footer-mark">
-              <Logo name="outline" />
+              <Logo name="outline" lazy />
             </span>
             <p className="site-footer-name" lang="en">
               {siteConfig.name}

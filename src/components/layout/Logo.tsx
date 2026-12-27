@@ -11,13 +11,32 @@ import smiley from "@/assets/brand/smiley.webp";
  * - `smiley`: the header (36 px, 48 px on wide screens), sign-in and registration (56 px).
  * - `signature`: with the handwriting, on its cream circle (About, 150 px).
  * - `outline`: the footer's transparent artwork; chrome.css adds the dark theme's cream circle.
+ *
+ * `lazy` for a logo that is not seen at once. Without it every page asks for the picture in
+ * advance, also when it only belongs to the missing-page screen that travels with every page.
  */
 const FILES = { smiley, signature, outline } as const;
 
-export function Logo({ name, className }: { name: keyof typeof FILES; className?: string }) {
+export function Logo({
+  name,
+  className,
+  lazy = false,
+}: {
+  name: keyof typeof FILES;
+  className?: string;
+  lazy?: boolean;
+}) {
   const { src, width, height } = FILES[name];
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small file, already the right size
-    <img src={src} width={width} height={height} alt="" className={className} decoding="async" />
+    <img
+      src={src}
+      width={width}
+      height={height}
+      alt=""
+      className={className}
+      decoding="async"
+      {...(lazy ? { loading: "lazy" as const } : {})}
+    />
   );
 }

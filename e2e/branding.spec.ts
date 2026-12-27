@@ -371,3 +371,14 @@ test("the name and the tagline are in italic also when the site's font does not 
     for (const font of fonts) expect(font.postScriptName, selector).toMatch(/ital/i);
   }
 });
+
+test("a page asks in advance only for the logo at its top", async ({ request }) => {
+  for (const path of ["/en", "/ne/poetry", "/en/account/sign-in", "/en/contact"]) {
+    const html = await (await request.get(path)).text();
+    const early = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="image"/g)];
+    expect(
+      early.map(([, href]) => /\/([a-z-]+)\./.exec(href!)?.[1]),
+      path,
+    ).toEqual(["smiley"]);
+  }
+});
