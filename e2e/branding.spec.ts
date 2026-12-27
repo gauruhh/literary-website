@@ -15,6 +15,13 @@ const meta = (page: Page, key: string) =>
     .first()
     .getAttribute("content");
 
+/** The device changes its theme and the page follows; it does once its switch is ready. */
+async function theme(page: Page, colorScheme: "light" | "dark") {
+  await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
+  await page.emulateMedia({ colorScheme });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+}
+
 /** Whether every picture that is shown has loaded, and is as wide and as high as drawn. */
 const pictures = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((all) =>
@@ -31,6 +38,8 @@ const pictures = (page: Page, selector: string) =>
   );
 
 test("every tab says the page and Gauruh; the home page only Gauruh", async ({ page }) => {
+  // Without a database (CI's public job) a list takes seconds to give up; its tab is there at once.
+  test.slow();
   for (const [path, title] of [
     ["/en", "Gauruh"],
     ["/ne", "Gauruh"],
@@ -46,7 +55,7 @@ test("every tab says the page and Gauruh; the home page only Gauruh", async ({ p
     ["/ne/account/sign-up", "खाता बनाउनुहोस् | Gauruh"],
     ["/en/no-such-placeholder", "Page not found | Gauruh"],
   ] as const) {
-    await page.goto(path);
+    await page.goto(path, { waitUntil: "commit" });
     await expect(page, path).toHaveTitle(title);
   }
 });
@@ -92,6 +101,7 @@ test("the smiley stands above sign-in and registration, 56 px, and on no other a
 test("the footer: one signature in both themes, on cream in the dark one; every link leads somewhere", async ({
   page,
 }) => {
+  test.slow();
   const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Kathmandu" });
   for (const [locale, links] of [
     [
@@ -136,7 +146,7 @@ test("the footer: one signature in both themes, on cream in the dark one; every 
       ["light", "rgba(0, 0, 0, 0)"],
       ["dark", "rgb(247, 244, 236)"],
     ] as const) {
-      await page.emulateMedia({ colorScheme });
+      await theme(page, colorScheme);
       const mark = footer.locator(".site-footer-mark");
       await expect(mark).toHaveCSS("background-color", behind);
       await expect(mark).toHaveCSS("border-top-width", "0px");
@@ -149,11 +159,13 @@ test("the footer: one signature in both themes, on cream in the dark one; every 
     expect(drawn[0]).toEqual([{ width: 89, height: 72, loaded: true, stretched: false }]);
     // No address has been supplied, so there is no icon, no empty row and no dead link.
     await expect(page.getByTestId("social-links")).toHaveCount(0);
-    for (const href of await footer
+    const addresses = await footer
       .locator("nav a")
-      .evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) {
-      expect((await page.request.get(href)).status(), href).toBe(200);
-    }
+      .evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+    const answers = await Promise.all(
+      addresses.map(async (href) => (await page.request.get(href)).status()),
+    );
+    expect(answers).toEqual(addresses.map(() => 200));
   }
 });
 
@@ -244,6 +256,27 @@ test("search and sharing: the longer wording, and a card of the right size", asy
   }
 });
 
+test("a list that cannot be loaded says so in the error screen's look, and tries again", async ({
+  page,
+}) => {
+  test.slow();
+  // CI's public job has no database, so this is what a reader would see.
+  await page.goto("/en/poetry?show=placeholder");
+  const lost = page.getByTestId("catalogue-unavailable");
+  const list = page.locator(".catalogue-row, .card, [data-testid=catalogue-empty]").first();
+  await expect(lost.or(list)).toBeVisible({ timeout: 30_000 });
+  test.skip(await list.isVisible(), "this site has a database");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Poetry");
+  await expect(lost.getByRole("heading", { level: 2 })).toHaveText("Something went wrong");
+  await Promise.all([
+    page.waitForRequest(
+      (request) => request.isNavigationRequest() && request.url().endsWith("?show=placeholder"),
+    ),
+    lost.getByRole("link", { name: "Try again" }).click(),
+  ]);
+  await expect(page).toHaveURL(/\/en\/poetry\?show=placeholder$/);
+});
+
 test("the tab icon is the owner's favicon; the smiley for the emails is public", async ({
   page,
   request,
@@ -269,7 +302,7 @@ test("the new pages: axe-clean in both themes, inside every width", async ({ pag
     for (const name of ["about", "contact", "privacy", "terms"]) {
       await page.goto(`/${locale}/${name}`);
       for (const colorScheme of ["light", "dark"] as const) {
-        await page.emulateMedia({ colorScheme });
+        await theme(page, colorScheme);
         const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
         expect(scan.violations.map((v) => `${locale} ${name} ${colorScheme} ${v.id}`)).toEqual([]);
       }
@@ -287,7 +320,6 @@ test("a list on its way: the signature stays still, and so do the dots with redu
   const response = await page.request.get("/en/poetry");
   const html = await response.text();
   expect(html).toContain('data-testid="catalogue-loading"');
-  await page.setContent("");
   await page.goto("/en/about");
   const styles = () =>
     page.evaluate(() => {

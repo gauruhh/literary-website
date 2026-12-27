@@ -410,8 +410,10 @@ test("about: the signature, the name and one sentence; linked from the footer, i
     // The preview stays out of search engines, like every page.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(1);
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
       const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(scan.violations.map((v) => `${locale} ${scheme} ${v.id}`)).toEqual([]);
     }

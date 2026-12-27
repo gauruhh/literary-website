@@ -114,8 +114,10 @@ test("the page that is not there: said in the page's language, with two ways on"
       "href",
       `/${locale}/search`,
     );
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
       await axe(page);
     }
   }
