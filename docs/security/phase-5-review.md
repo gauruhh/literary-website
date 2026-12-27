@@ -272,6 +272,12 @@ remain open and are release gates.
       check in a normal Firefox, with unlocking and accessibility interactions, is required before launch.
       Details: P7-6 B report, section 9; cover report of 2026-12-26, section 4.
 
+**Evidence for findings 7, 11, 12 and 13 (2026-12-28, laptop, Playwright's Firefox).** The scan of the new public pages
+(`e2e/branding.spec.ts`, About to Terms in both themes) crashed the page 17 of 17 times when the test ran without a trace,
+and never (0 of 9) with `trace: "retain-on-failure"`, on the same build. A plain script without the test runner passed 12
+of 12. So the crash depends on how the tool drives Firefox. The sign-in tests already record a trace, so this does not
+explain their crashes, and no setting was changed. All four findings stay open.
+
 ## 3. Open items (not passed)
 
 - **Firefox (finding 7):** **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. The CI C2 test stays failing; the manual check in a released Firefox
