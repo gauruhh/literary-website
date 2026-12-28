@@ -42,7 +42,7 @@ export function CookieChoice() {
               data-consent="essential"
               className="button"
             >
-              {t("essentialOnly")}
+              {t("rejectAll")}
             </button>
           </div>
         </form>

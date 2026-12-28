@@ -685,6 +685,20 @@ nine reference pictures are the owner's package (kept on the owner's computer). 
 everything else uses the approved Phase 7 design. The Author Studio is unchanged. Work stays local: no push, merge,
 deployment, migration, provider setting or real email, and P7-8 B continues until the owner's artistic acceptance.
 
+**Four batches (owner, 2026-12-28, during P7-8 B).** One request in four parts, built locally one after another:
+1 design and consistency, 2 privacy, terms, analytics and retention, 3 moderation and notifications, 4 help and support.
+Parts 2 to 4 go beyond the first scope of Phase 7 and are recorded separately (checklist section 3.17; report
+`docs/status/2026-12-28-four-batches-report.md`). Decisions of part 1:
+
+1. The returning header is on every reader page (HDR-02). It replaces "only on listing pages" of P7-5 E2.
+2. The proposed compact footer is cancelled; there is one footer, as it is.
+3. Bright scarlet `#FF0018` for everything interactive; where it is not readable, the closest red that is (DESIGN.md, 7).
+4. One typography on every page (DESIGN.md, 3).
+5. "Reject all" / "सबै अस्वीकार गर्नुहोस्" replaces "Essential only". The 0.6 to 0.8 KB of the cookie choice on reading
+   pages is approved as an exception for that alone.
+
+Not authorised: push, merge, deployment, remote migrations, real email, destructive clean-up, Phase 8, acceptance.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:

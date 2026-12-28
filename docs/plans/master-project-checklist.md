@@ -426,6 +426,18 @@ are resolved.
 | STATE-00 | True 404 for missing works, chapters, collections and unknown addresses in both languages (Codex observed) | ACCEPTED (OI-26) | Preserve | — | — |
 | STATE-01 | Matrix: loading; empty home, favourites, catalogues, single-item catalogues, collections, search, no results; missing work/chapter; unpublished; missing artwork; failed media; invalid/expired auth links; expired session; protected denied; revoked; rate limited; offline and reconnecting; failed form; general error; confirmation and destructive dialogs; long titles; long Nepali text; missing optional metadata | PARTIAL | Each state captured in both themes and applicable languages; a 200 response alone is not a pass | P7-6 C builds the reader's system screens; P7-8 A reviews the whole matrix (states belonging to a milestone are done in it) | P2 |
 
+### 3.17 Four batches (owner, 2026-12-28)
+
+Built locally during P7-8 B; parts 2 to 4 go beyond the first scope of Phase 7. Nothing here is accepted, pushed or
+applied. Details, tests and links: `docs/status/2026-12-28-four-batches-report.md`.
+
+| ID | Item | Status |
+|---|---|---|
+| HDR-02 | Returning header on every reader page (replaces the listing-only rule of HDR-01) | BUILT, for the owner's review |
+| POL-10 | Bright scarlet for everything interactive, with measured exceptions | BUILT, for the owner's review |
+| POL-11 | One typography on every reader page | BUILT, for the owner's review |
+| CONSENT-02 | "Reject all"; the reading pages' 0.6 to 0.8 KB exception approved | BUILT, for the owner's review |
+
 ## 4. Author Studio register (FR-06–FR-10; paused, reader work first)
 
 The existing studio is **functionally complete and accepted** (Phase 3). What remains is the

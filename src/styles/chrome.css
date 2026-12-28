@@ -30,13 +30,12 @@
     position: relative;
     border-block-end: 1px solid var(--rule);
   }
-  /* ── The returning header (P7-5 E2, HDR-01): listing pages only ──────────────────────────
-     `data-returning` is set by ReturningHeader, which only the listing pages load. Without it
-     (every other page, or no script) the header is the accepted static one above. Sticky keeps
-     the header's place in the page, so nothing shifts; it moves by a translate only. Keyboard
-     focus on one of its controls (:focus-visible; not the header's own Back to top focus, nor a
-     control focused by a mouse click or tap) or an open menu keeps it in view at once, whatever
-     the script last decided. */
+  /* ── The returning header (P7-5 E2, HDR-01): every reader page (owner, 2026-12-28) ────────
+     `data-returning` is set by ReturningHeader. Without it (before the script has started, or no
+     script) the header is the static one above. Sticky keeps the header's place in the page, so
+     nothing shifts; it moves by a translate only. Keyboard focus on one of its controls
+     (:focus-visible; not the header's own Back to top focus, nor a control focused by a mouse
+     click or tap) or an open menu keeps it in view at once, whatever the script last decided. */
   .site-header[data-returning] {
     position: sticky;
     inset-block-start: 0;
@@ -62,6 +61,11 @@
   /* Anchor targets and focused elements stop below the header (its measured height). */
   html:has(.site-header[data-returning]) {
     scroll-padding-top: calc(var(--returning-header, 0px) + 1.5rem);
+  }
+  /* What else sticks to the top of the window stands below the header while it is in view, and
+     moves with it: `inset-block-start: calc(… + var(--header-now, 0px))`. */
+  html:has(.site-header[data-returning="shown"]) {
+    --header-now: var(--returning-header, 0px);
   }
   .site-header-row {
     display: flex;
@@ -172,9 +176,9 @@
     inline-size: 1.75rem;
     block-size: 1.75rem;
     border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--signature-text) var(--tint, 0%), var(--rule-strong));
+    border: 1px solid color-mix(in srgb, var(--signature) var(--tint, 0%), var(--rule-strong));
     background: var(--surface);
-    color: var(--link-ink, var(--ink));
+    color: color-mix(in srgb, var(--signature-text) var(--tint, 0%), var(--ink));
     font-family: var(--font-sans);
     font-size: 0.875rem;
     line-height: 1;
@@ -230,7 +234,6 @@
     font-family: var(--font-display);
     font-size: 1.5rem;
     line-height: 1.3;
-    --link-accent: var(--signature); /* 24 px text: the same scarlet as the row's icon */
     color: var(--link-ink, var(--ink));
     text-decoration: none;
     border-block-end: 1px solid var(--rule);

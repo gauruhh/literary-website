@@ -15,8 +15,9 @@
      its words inside one host therefore change together. To give a new link the feedback: add it
      to the list, or use the class `accent-link`.
    - `color` itself never has a transition: a theme change is never a fade (K1, 2026-12-18).
-   - The accent is --signature-text (AA for small text in both themes); 24 px text may take
-     --signature through `--link-accent`.
+   - The accent is the bright scarlet (owner, 2026-12-28): --signature for icons and for text from
+     24 px, set through `--link-accent` below; --interactive for smaller text (the closest red that
+     is readable, globals.css); --signature-text on the quiet surface.
    - Touch: hover applies only where a real pointer hovers. On a laptop with both a mouse and a
      touch screen the browser keeps :hover after a tap; ThemeScript sets `data-touch` on <html>
      while the last pointer was a finger, and hover does not apply then.
@@ -117,17 +118,17 @@
   ) {
     --link-ink: color-mix(
       in srgb,
-      var(--link-accent, var(--signature-text)) var(--tint, 0%),
+      var(--link-accent, var(--interactive)) var(--tint, 0%),
       var(--ink)
     );
     --link-muted: color-mix(
       in srgb,
-      var(--link-accent, var(--signature-text)) var(--tint, 0%),
+      var(--link-accent, var(--interactive)) var(--tint, 0%),
       var(--muted)
     );
     --link-text: color-mix(
       in srgb,
-      var(--link-accent, var(--signature-text)) var(--tint, 0%),
+      var(--link-accent, var(--interactive)) var(--tint, 0%),
       currentColor
     );
     transition: --tint 150ms ease-out;
@@ -150,6 +151,62 @@
     }
   }
 
+  /* Icons, and names of 24 px and more: the bright scarlet itself (3:1 is enough for them). */
+  .site-tool:not(:has(.site-tool-text)),
+  .site-menu-panel li a,
+  .social-link,
+  .search-clear,
+  .account-camera,
+  .row-controls button,
+  .people-close,
+  .key-toggle,
+  .reader-arrow > :is(a, button) {
+    --link-accent: var(--signature);
+  }
+  /* On the quiet surface small red text needs the deeper (dark theme: lighter) red. */
+  .site-footer,
+  .cookie-banner,
+  .notice-box,
+  .chips a,
+  .auth-card,
+  .access-box,
+  .access-notice,
+  .favourites,
+  .book-card,
+  .chapter-card,
+  .translation-links,
+  .read-next-primary,
+  .read-next-card,
+  .account-nav a,
+  .account-sign-out,
+  .account-works > li {
+    --interactive: var(--signature-text);
+  }
+  @media (max-width: 63.99rem) {
+    .site-tool-search {
+      --link-accent: var(--signature);
+    }
+  }
+  @media (min-width: 64rem) {
+    .site-tool-search {
+      --interactive: var(--signature-text);
+    }
+    .browse-list .card {
+      --link-accent: var(--signature);
+    }
+  }
+  /* Titles that grow with the window, from the width at which they reach 24 px. */
+  @media (min-width: 50rem) {
+    .entry {
+      --link-accent: var(--signature);
+    }
+  }
+  @media (min-width: 65rem) {
+    .index-row {
+      --link-accent: var(--signature);
+    }
+  }
+
   /* Links without a class of their own. */
   .accent-link,
   :is(a, button).underline {
@@ -164,6 +221,7 @@
   .people-more {
     border-radius: var(--radius);
     background-color: color-mix(in srgb, var(--surface) var(--tint, 0%), transparent);
+    color: color-mix(in srgb, var(--signature-text) var(--tint, 0%), var(--interactive));
   }
 
   /* ── Buttons: the press only ─────────────────────────────────────────────────────────────

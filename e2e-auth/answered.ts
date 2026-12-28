@@ -1,5 +1,5 @@
 /**
- * A visitor who has already answered the cookie question with "Essential only": what everyone is
+ * A visitor who has already answered the cookie question with "Reject all": what everyone is
  * after their first page. The banner lies over the lower edge of a page until then, which these
  * journeys are not about; e2e/consent.spec.ts tests it, analytics.spec.ts tests an agreement, and
  * both begin without an answer.

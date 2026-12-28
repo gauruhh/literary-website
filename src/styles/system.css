@@ -61,8 +61,6 @@
   }
   .brand-screen .system-text {
     margin-block-start: 0.5rem;
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
   }
   /* The button stands alone in the middle; the quieter link is under it. */
   .brand-screen .system-actions {

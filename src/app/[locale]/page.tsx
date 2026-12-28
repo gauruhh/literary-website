@@ -3,7 +3,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
-import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { shareMetadata } from "@/features/share/queries";
 import { HomeCatalogue } from "@/features/home/HomeCatalogue";
@@ -43,7 +42,6 @@ export default function HomePage() {
   return (
     <div className="page">
       <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
-      <ReturningHeader />
       <section aria-labelledby="masthead" className="layout-full home-hero">
         {/* After an account was deleted the reader arrives here, at this address of the page; for
             everyone else it is not shown at all (policies.css). No script and no cookie. */}

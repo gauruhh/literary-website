@@ -8,12 +8,16 @@
 @layer components {
   /* ── Frame ───────────────────────────────────────────────────────────────────────────── */
   .studio {
+    --interactive: var(--signature-text); /* the Studio keeps its own accent */
     display: flex;
     flex-direction: column;
     min-block-size: 100dvh;
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.5;
+  }
+  .studio.studio .site-tool {
+    --link-accent: var(--signature-text);
   }
   .studio-header {
     display: flex;

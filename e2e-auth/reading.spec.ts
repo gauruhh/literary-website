@@ -397,7 +397,7 @@ test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays sti
   await expect
     .poll(() => translate(page, ".read-next-primary:hover .read-next-arrow"))
     .toMatch(/^3px /);
-  await expect.poll(() => ink(page.locator(".read-next-title").first())).toBe(ACCENT);
+  await expect.poll(() => ink(page.locator(".read-next-title").first())).toBe(ON_SURFACE);
   await shots(page, "read-next-hover");
   await like.hover();
   await page.mouse.down();
@@ -411,7 +411,10 @@ test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays sti
 
 // One colour feedback (owner, P7-8 B, 2026-12-28): scarlet under the pointer and while pressed,
 // back at rest afterwards, no line under a standalone link, no movement.
-const ACCENT = "200 0 26";
+// Small text takes the closest readable red (2026-12-28), another one on the quiet surface.
+const ACCENT = "224 0 22";
+const ON_SURFACE = "200 0 26";
+const QUIET = ".read-next-primary, .read-next-card, .chapter-card, .chapter-nav-next";
 /** "r g b": a mixed colour is written color(srgb …), not rgb(…). */
 function ink(target: Locator) {
   return target.evaluate((el) => {
@@ -453,13 +456,15 @@ test("P7-8 B: work, chapter, series and recommendation links answer in scarlet, 
       await expect(target, selector).toBeVisible();
       await target.scrollIntoViewIfNeeded();
       const resting = await ink(target);
+      const quiet = await target.evaluate((el, cards) => el.closest(cards) !== null, QUIET);
+      const accent = quiet ? ON_SURFACE : ACCENT;
       const size = await target.boundingBox();
-      expect(resting, selector).not.toBe(ACCENT);
+      expect(resting, selector).not.toBe(accent);
       expect(await line(target), selector).toBe("none");
       await target.hover();
-      await expect.poll(() => ink(target), selector).toBe(ACCENT);
+      await expect.poll(() => ink(target), selector).toBe(accent);
       await page.mouse.down();
-      await expect.poll(() => ink(target), selector).toBe(ACCENT);
+      await expect.poll(() => ink(target), selector).toBe(accent);
       expect(await line(target), selector).toBe("none");
       expect(await target.boundingBox(), selector).toEqual(size);
       await page.mouse.move(1, 1);

@@ -446,8 +446,9 @@ test("the four icons: one row inside every width, a full touch target, the theme
       await page.goto(path);
       const links = page.locator(".social-link").filter({ visible: true });
       for (const [colorScheme, ink, scarlet] of [
-        ["light", "41 38 32", "200 0 26"],
-        ["dark", "239 233 222", "255 90 102"],
+        // Icons take the bright scarlet itself (owner, 2026-12-28).
+        ["light", "41 38 32", "255 0 24"],
+        ["dark", "239 233 222", "255 0 24"],
       ] as const) {
         await page.mouse.move(0, 0);
         await theme(page, colorScheme);

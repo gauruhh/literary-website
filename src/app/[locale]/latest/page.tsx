@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { LatestView } from "@/features/catalogue/LatestPage";
 import { parseLatestFilter } from "@/features/catalogue/latest";
 import { shareMetadata } from "@/features/share/queries";
@@ -41,7 +40,6 @@ export default async function LatestRoute({ params, searchParams }: Props) {
   const locale = rawLocale === "en" ? "en" : "ne";
   return (
     <>
-      <ReturningHeader />
       <LatestView locale={locale} filter={parseLatestFilter((await searchParams).show)} />
     </>
   );

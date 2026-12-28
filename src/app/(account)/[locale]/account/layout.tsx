@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PreviewNotice } from "@/components/layout/PreviewNotice";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
@@ -72,6 +73,7 @@ export default async function AccountLayout({
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
           <SiteHeader />
+          <ReturningHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
             {/* No Suspense here: the page arrives whole in the HTML, so sign-in, the key form and
                 the account show without waiting for a script (OI-S8). */}

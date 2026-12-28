@@ -468,8 +468,8 @@
     }
     .chapter-side-inner {
       position: sticky;
-      inset-block-start: 1rem;
-      max-block-size: calc(100dvh - 2rem);
+      inset-block-start: calc(1rem + var(--header-now, 0px));
+      max-block-size: calc(100dvh - 2rem - var(--returning-header, 0px));
       padding-block: 1.5rem;
       padding-inline-end: 1rem;
       overflow-y: auto;
@@ -997,7 +997,6 @@
     padding-inline: 0.9rem;
     border: 0;
     background: none;
-    color: var(--signature-text);
     font-size: 1rem;
     font-weight: 500;
     cursor: pointer;
@@ -1664,7 +1663,7 @@
      below them, so the pages do not move. */
   .reader-toolbar[data-docked] {
     position: sticky;
-    inset-block-start: 0.5rem;
+    inset-block-start: calc(0.5rem + var(--header-now, 0px));
     z-index: 102;
     background: var(--paper);
     box-shadow:

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { PreviewNotice } from "@/components/layout/PreviewNotice";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
@@ -60,6 +61,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
           <SiteHeader />
+          <ReturningHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
             {children}
           </main>

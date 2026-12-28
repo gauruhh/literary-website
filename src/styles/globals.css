@@ -30,6 +30,10 @@
    Colour. The approved palette: paper, ink, a quiet surface, an accessible muted ink, rules and
    the signature scarlet. Scarlet #FF0018 is for rules, icons, indicators and large text only
    (3.63:1 on paper); small scarlet text uses --signature-text (5.50:1 light, 5.95:1 dark).
+   Interactive elements (owner, 2026-12-28) take the bright scarlet itself where it is readable:
+   icons, text from 24 px, and all text on dark paper (4.54:1). Smaller text on light paper takes
+   --interactive, the same hue darkened only until it reaches 4.5:1 (4.57:1); on the quiet
+   surface, where neither is enough, --signature-text (4.91:1 light, 5.22:1 dark).
    The earlier token names stay as aliases so every existing component takes the new palette
    without being rebuilt; P7-3 to P7-7 move components to the semantic names.
    The manga reader can take its own theme (P7-5 Batch C): its Light uses these values even when
@@ -48,6 +52,7 @@
   --control-border: #8a8073;
   --signature: #ff0018;
   --signature-text: #c8001a;
+  --interactive: #e00016;
   --night: #141414;
   --on-night: #e9e2d4;
   --danger: #9b1c1c; /* form errors */
@@ -80,6 +85,7 @@
   --control-border: #7d756a; /* 3.99:1 on paper */
   --signature: #ff0018;
   --signature-text: #ff5a66;
+  --interactive: #ff0018;
   --danger: #f2a7a7;
   /* Aliases resolve where they are declared; repeated so a nested dark reader follows them. */
   --ink-muted: var(--muted);
@@ -157,6 +163,7 @@
   --color-control-border: var(--control-border);
   --color-signature: var(--signature);
   --color-signature-text: var(--signature-text);
+  --color-interactive: var(--interactive);
   --color-focus: var(--focus);
   --color-night: var(--night);
   --color-on-night: var(--on-night);

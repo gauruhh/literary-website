@@ -899,7 +899,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--signature-text);
+    background: var(--signature);
     color: var(--paper);
     cursor: pointer;
   }
@@ -976,6 +976,7 @@
     color: var(--link-muted, var(--muted));
   }
   .search-tips p {
+    font-family: var(--font-body);
     max-inline-size: 40rem;
     padding-block-end: 0.5rem;
   }

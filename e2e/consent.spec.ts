@@ -13,7 +13,7 @@ const NAME = "cookie-choice";
 const WORDS = {
   en: {
     all: "Accept all",
-    essential: "Essential only",
+    essential: "Reject all",
     manage: "Manage preferences",
     title: "Cookie preferences",
     accept: "Accept analytics and save",
@@ -23,7 +23,7 @@ const WORDS = {
   },
   ne: {
     all: "सबै स्वीकार्छु",
-    essential: "अत्यावश्यक मात्र",
+    essential: "सबै अस्वीकार गर्नुहोस्",
     manage: "प्राथमिकता मिलाउनुहोस्",
     title: "कुकी प्राथमिकता",
     accept: "विश्लेषण स्वीकारी सुरक्षित गर्नुहोस्",

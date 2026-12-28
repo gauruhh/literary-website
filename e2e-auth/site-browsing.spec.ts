@@ -583,7 +583,8 @@ test("returning header: real listing pages hide and return it; a work page keeps
         const room = await page.evaluate(
           () => document.documentElement.scrollHeight - window.innerHeight,
         );
-        if (room < 400) continue; // A short page: nothing to hide it for.
+        // A page with little to scroll keeps its header still.
+        if (room < Math.max(400, (page.viewportSize()?.height ?? 900) / 2)) continue;
         await scrollBy(page, 360);
         await expect(header(page), path).toHaveAttribute("data-returning", "hidden");
         const hidden = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
@@ -601,28 +602,16 @@ test("returning header: real listing pages hide and return it; a work page keeps
       await page.getByTestId("back-to-top").click();
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await expect(header(page)).toHaveAttribute("data-returning", "shown");
-      // A work page (excluded): the accepted static header, and the behaviour never downloaded,
-      // also after the listing pages' own script was prefetched through the header's links.
-      await page.goto(`/en/works/${poems.newest.slug}`, { waitUntil: "load" });
-      await page.waitForTimeout(1500);
-      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-      expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
-      expect(await behaviourDownloaded(page)).toBe(false);
-      // From a listing page to a work page client-side (a card link): nothing keeps running.
+      // A work page (since 2026-12-28 like every reader page), also when reached from a listing.
       await page.goto("/en/poetry");
       await expect(header(page)).toHaveAttribute("data-returning", "shown");
       await page.locator(`a[href="/en/works/${poems.newest.slug}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`/en/works/${poems.newest.slug}$`));
-      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
       await scrollBy(page, 360);
+      await expect(header(page)).toHaveAttribute("data-returning", "hidden");
       await scrollBy(page, -40);
-      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-      expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
-      expect(
-        await page.evaluate(() =>
-          document.documentElement.style.getPropertyValue("--returning-header"),
-        ),
-      ).toBe("");
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
     } finally {
       await context.close();
     }

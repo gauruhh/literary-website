@@ -16,8 +16,14 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
  */
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile");
-/** --signature-text, the accent for small text: "200 0 26" in light, "255 90 102" in dark. */
-const ACCENT = { light: "200 0 26", dark: "255 90 102" } as const;
+/**
+ * The scarlet of interactive elements (owner, 2026-12-28; DESIGN.md): the bright one for icons and
+ * large text, the closest readable red for small text on the page, and a third for small text on
+ * the quiet surface (footer, cards).
+ */
+const BRIGHT = { light: "255 0 24", dark: "255 0 24" } as const;
+const SMALL = { light: "224 0 22", dark: "255 0 24" } as const;
+const ON_SURFACE = { light: "200 0 26", dark: "255 90 102" } as const;
 
 /** 0–255 channels: a mixed colour is written color(srgb …), not rgb(…). */
 const channels = (value: string) =>
@@ -38,15 +44,15 @@ const box = (target: Locator) =>
   });
 
 for (const theme of ["light", "dark"] as const) {
-  for (const [name, path, selector] of [
-    ["footer link", "/en/about", ".site-footer-links a"],
-    ["footer link in Nepali", "/ne/about", ".site-footer-links a"],
-    ["Back to top", "/en/about", ".site-footer-top"],
-    ["social icon in the footer", "/ne/contact", ".site-footer .social-link"],
-    ["social icon on About", "/en/about", ".about .social-link"],
-    ["header icon", "/en/about", ".site-header button.site-tool:visible"],
-    ["account link", "/en/account/sign-in", ".auth-links a.account-link"],
-    ["404 link", "/en/no-such-page-e1", "[data-testid=not-found] a:not(.button)"],
+  for (const [name, path, selector, accent] of [
+    ["footer link", "/en/about", ".site-footer-links a", ON_SURFACE],
+    ["footer link in Nepali", "/ne/about", ".site-footer-links a", ON_SURFACE],
+    ["Back to top", "/en/about", ".site-footer-top", ON_SURFACE],
+    ["social icon in the footer", "/ne/contact", ".site-footer .social-link", BRIGHT],
+    ["social icon on About", "/en/about", ".about .social-link", BRIGHT],
+    ["header icon", "/en/about", ".site-header button.site-tool:visible", BRIGHT],
+    ["account link", "/en/account/sign-in", ".auth-links a.account-link", ON_SURFACE],
+    ["404 link", "/en/no-such-page-e1", "[data-testid=not-found] a:not(.button)", SMALL],
   ] as const) {
     test(`links (${theme}): ${name} is scarlet under the pointer and pressed, never underlined`, async ({
       page,
@@ -60,7 +66,7 @@ for (const theme of ["light", "dark"] as const) {
       const place = await box(link);
       const icon = link.locator("svg");
       const hasIcon = (await icon.count()) > 0;
-      expect(resting).not.toBe(ACCENT[theme]);
+      expect(resting).not.toBe(accent[theme]);
       expect(await line(link)).toBe("none");
 
       await link.hover();
@@ -72,13 +78,13 @@ for (const theme of ["light", "dark"] as const) {
         await page.waitForTimeout(250);
         expect(await ink(link)).toBe(resting);
       } else {
-        await expect.poll(() => ink(link)).toBe(ACCENT[theme]);
-        if (hasIcon) expect(await ink(icon)).toBe(ACCENT[theme]);
+        await expect.poll(() => ink(link)).toBe(accent[theme]);
+        if (hasIcon) expect(await ink(icon)).toBe(accent[theme]);
       }
 
       await page.mouse.down();
-      await expect.poll(() => ink(link)).toBe(ACCENT[theme]);
-      if (hasIcon) expect(await ink(icon)).toBe(ACCENT[theme]);
+      await expect.poll(() => ink(link)).toBe(accent[theme]);
+      if (hasIcon) expect(await ink(icon)).toBe(accent[theme]);
       expect(await line(link)).toBe("none");
       expect(await box(link)).toBe(place);
       expect(await link.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
@@ -99,7 +105,7 @@ test("links: a tap on a laptop with a touch screen leaves no colour behind", asy
   const link = page.locator(".site-footer-links a").first();
   const resting = await ink(link);
   await link.hover();
-  await expect.poll(() => ink(link)).toBe(ACCENT.light);
+  await expect.poll(() => ink(link)).toBe(ON_SURFACE.light);
   // The browser keeps :hover after a tap there; the last pointer was a finger.
   await link.evaluate((el) =>
     el.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true })),
@@ -109,7 +115,7 @@ test("links: a tap on a laptop with a touch screen leaves no colour behind", asy
   // The mouse again: the hover is back.
   await page.mouse.move(1, 1);
   await link.hover();
-  await expect.poll(() => ink(link)).toBe(ACCENT.light);
+  await expect.poll(() => ink(link)).toBe(ON_SURFACE.light);
 });
 
 test("links: the current header link keeps its own mark and colour", async ({ page }, info) => {
@@ -129,7 +135,7 @@ test("links: the current header link keeps its own mark and colour", async ({ pa
   // Another header link takes the colour.
   const other = page.locator('.site-nav a:not([aria-current="page"])').first();
   await other.hover();
-  await expect.poll(() => ink(other)).toBe(ACCENT.light);
+  await expect.poll(() => ink(other)).toBe(SMALL.light);
 });
 
 test("links: with reduced motion the colour has no animation", async ({ page }) => {
@@ -239,11 +245,11 @@ const K1_CONTROLS =
 const TOGGLE_ENDS = {
   light: [
     [41, 38, 32],
-    [200, 0, 26],
+    [255, 0, 24],
   ],
   dark: [
     [239, 233, 222],
-    [255, 90, 102],
+    [255, 0, 24],
   ],
 } as const;
 

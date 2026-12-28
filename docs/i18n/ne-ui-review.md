@@ -653,7 +653,7 @@
 | 498 | `Consent.title` | Your privacy matters | तपाईंको गोपनीयता महत्त्वपूर्ण छ |  |
 | 499 | `Consent.text` | Essential cookies keep Gauruh working. Optional analytics help us understand how readers use the site. | Gauruh चलाउन अत्यावश्यक कुकी चाहिन्छन्। वैकल्पिक विश्लेषणले पाठकले साइट कसरी प्रयोग गर्छन् भन्ने बुझ्न मद्दत गर्छ। |  |
 | 500 | `Consent.acceptAll` | Accept all | सबै स्वीकार्छु |  |
-| 501 | `Consent.essentialOnly` | Essential only | अत्यावश्यक मात्र |  |
+| 501 | `Consent.rejectAll` | Reject all | सबै अस्वीकार गर्नुहोस् |  |
 | 502 | `Consent.manage` | Manage preferences | प्राथमिकता मिलाउनुहोस् |  |
 | 503 | `Consent.preferencesTitle` | Cookie preferences | कुकी प्राथमिकता |  |
 | 504 | `Consent.preferencesIntro` | You can change your choice in the footer. | पृष्ठको अन्त्यबाट आफ्नो छनोट बदल्न सक्नुहुन्छ। |  |

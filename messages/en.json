@@ -580,7 +580,7 @@
     "title": "Your privacy matters",
     "text": "Essential cookies keep Gauruh working. Optional analytics help us understand how readers use the site.",
     "acceptAll": "Accept all",
-    "essentialOnly": "Essential only",
+    "rejectAll": "Reject all",
     "manage": "Manage preferences",
     "preferencesTitle": "Cookie preferences",
     "preferencesIntro": "You can change your choice in the footer.",

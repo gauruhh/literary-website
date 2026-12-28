@@ -15,7 +15,7 @@ Cookies and browser storage help keep you signed in and remember choices such as
 
 **Optional analytics.** If you agree, Gauruh can count visits and views, identify popular works, group visits by country and device type and estimate how often readers finish a work. These estimates do not tell me whether you actually read every word. I do not sell personal information, use advertising trackers, record browsing sessions or build individual reading histories for analytics.
 
-Choose **Essential only** to decline optional analytics. Change your choice at any time under **Cookie preferences** in the footer. We remember your choice for 12 months on this browser unless you clear it sooner. Turning analytics off stops future optional collection. It cannot separate your contribution from statistics that are already fully anonymous.
+Choose **Reject all** to decline optional analytics. Change your choice at any time under **Cookie preferences** in the footer. We remember your choice for 12 months on this browser unless you clear it sooner. Turning analytics off stops future optional collection. It cannot separate your contribution from statistics that are already fully anonymous.
 
 ## 2. Your reader account
 

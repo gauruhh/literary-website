@@ -28,6 +28,7 @@ The approved palette (P7-2). Every text pair is checked in `tests/unit/contrast.
 | `--control-border` | `#8A8073` | `#7D756A` | Form-field boundaries (3.53:1 / 3.99:1, WCAG 1.4.11) |
 | `--signature` | `#FF0018` | `#FF0018` | Signature scarlet: rules, icons, indicators, large text only (3.63:1 / 4.54:1) |
 | `--signature-text` | `#C8001A` | `#FF5A66` | Small scarlet text (5.50:1 / 5.95:1) |
+| `--interactive` | `#E00016` | `#FF0018` | Feedback on small text on the page background (4.57:1 / 4.54:1): the closest red to the bright scarlet that passes AA in the light theme (section 7) |
 | `--focus` | `--signature-text` | `--signature-text` | 2 px focus ring, 3 px offset |
 | `--danger` | `#9B1C1C` | `#F2A7A7` | Form errors |
 
@@ -44,6 +45,14 @@ Theme mechanics: the default is `prefers-color-scheme`. The choice is stored in 
 | Interface labels | System sans (`--font-sans`) | No download |
 
 All fonts are self-hosted through `next/font/google` (build time, no runtime requests to Google).
+
+**Which of the two a text takes** (audit of 2026-12-28; checked on every page by `e2e/typography.spec.ts`):
+
+- Headings, titles and every sentence, also on policies, help, cookie texts, registration, account, dialogs and system
+  screens: `--font-body`, headings at weight 400.
+- Labels, buttons, navigation, dates, hints under fields, small print, tables and the contents list of a policy:
+  `--font-sans`. Its Devanagari is the same Noto Serif Devanagari, so Nepali never falls back to a computer's own font.
+- Form controls inherit; no browser default remains anywhere. The Author Studio keeps its own rules.
 
 **Two independent scales** (owner, 2026-12-16): *compact browsing* for navigation, home, catalogues, cards and footer, and *comfortable reading* for literary text. Phones and desktops have their own values, switched at 64rem, with no fluid scaling across both. Tailwind utilities `text-hero`, `text-display-1`, `text-display-2`, `text-section`, `text-tile`, `text-browse`, `text-work-title` and `text-prose` use them.
 
@@ -134,7 +143,9 @@ chrome and wide listings. The reading column and collection width are checked in
   48 px. Signature: About 150 px, system screens 96 px. Outline signature: footer, in a 110 px area; in the dark theme
   on a cream circle (`--logo-cream`) without a border.
 - Browser tabs: `Gauruh` on the home page, otherwise `Page name | Gauruh`; a chapter is `Chapter 3 – Story name`.
-- Footer: brand, Explore, Information. Three columns from 64rem, one centred column below it. The four social
+- The returning header (P7-5 E2) is on every reader page since 2026-12-28: it leaves when reading down and comes back when
+  scrolling up; it stays still on pages with little to scroll, over a field being typed in, and in full screen.
+- Footer: one footer everywhere; the compact one was cancelled (owner, 2026-12-28). Brand, Explore, Information. Three columns from 64rem, one centred column below it. The four social
   icons are always there, open a new tab and say so; guests get the sign-in prompt (`GuestPanel`), as on Contact.
 - Loading, missing page, error and offline share one look (`.brand-screen`): signature, title, one line, one button.
 - The Author Studio keeps its own icon and name for now.
@@ -142,7 +153,7 @@ chrome and wide listings. The reading column and collection width are checked in
 ## 5c. Policies, help, consent and account notices (owner's designs, 2026-12-28)
 
 - **Cookie banner:** sticks to the bottom, never covers the end of the page, at most 70% of the window. Two answers of the
-  same size, weight and colour. Preferences: a dialog on computers, a sheet on phones; Escape and Close change nothing.
+  same size, weight and colour: Accept all, Reject all. Preferences: a dialog on computers, a sheet on phones; Escape and Close change nothing.
 - **Policies:** one reading column, a contents list beside it from 64rem and folded below that, a short summary on top,
   the draft mark visible until the owner removes it.
 - **Help:** four topics as rows with an icon, then one form. Errors stand at their field; nothing typed is lost.
@@ -171,8 +182,18 @@ All interactive components are keyboard operable, use native elements first (`<b
   - standalone links, clickable titles and icons turn scarlet under the mouse and while pressed, in
     150 ms, and go back. Icon and words change together. No line under them, no movement. This
     replaces the hover underline of OD-06;
-  - the accent is `--signature-text` (`#C8001A` light, `#FF5A66` dark). Only the 24 px rows of the
-    phone menu use `#FF0018`;
+  - **the accent is the bright scarlet `#FF0018` (owner, 2026-12-28)**: icons, and words of 24 px or more. Small words
+    would fall below WCAG AA with it, so they take the closest red that passes. The four exceptions:
+
+    | Where | Light | Dark | Why |
+    |---|---|---|---|
+    | Small words on the page | `#E00016` (4.57:1) | `#FF0018` (4.54:1) | `#FF0018` is 3.63:1 on the light page |
+    | Small words on a panel, card or the footer | `#C8001A` (4.91:1) | `#FF5A66` (5.22:1) | 2.98 to 4.08:1 there |
+    | An icon that belongs to small words | as its words | as its words | icon and words change as one |
+    | The Author Studio | unchanged | unchanged | outside this change |
+
+    `e2e/scarlet.spec.ts` measures every one of these on the pages in both themes. Danger, warnings, protected and
+    disabled marks, the chosen reaction and the current page keep their own colours;
   - one mechanism: the animated `--tint` and the list of elements in `interaction.css`. A component
     takes `--link-ink`, `--link-muted` or `--link-text`; a new link gets `accent-link` or a line in
     the list. Never give `color` a transition (theme changes stay instant, K1);
