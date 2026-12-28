@@ -65,6 +65,14 @@ not shared between servers. **Phase 8:** the hosting platform's own limit for `P
 **Test after the settings exist:** send one message to yourself in each language; answer it, and check that the answer
 goes to the address of the account that wrote; check that nothing of the message is in the hosting log.
 
+**Help & Support (`/help`, open to everyone, 2026-12-28)** uses the same four settings and the same inbox; its subject line
+begins with the topic. The sender types the reply address, so it is **not confirmed**: before you change, disclose or
+delete anything for someone, let them prove that the address is theirs (a reply to the account's address). Each hour at most
+3 requests for one reply address, 5 from one visitor (once `ANALYTICS_CLIENT_IP_HEADER` is set) and 30 in all. **Phase 8:** a hosting limit for `POST` to `/ne/help/*` and `/en/help/*`.
+
+**Keeping messages:** the privacy policy says 12 months after a matter is settled. Nothing deletes them for you: go
+through the inbox, its sent and deleted mail, and the provider's own message log.
+
 ## 3. The author's four pages elsewhere
 
 The icons are on every page for everyone; only signed-in readers get further (owner, 2026-12-28). They lead to

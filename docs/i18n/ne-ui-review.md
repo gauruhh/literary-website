@@ -149,461 +149,608 @@
 | 84 | `Footer.contact` | Contact | सम्पर्क |  |
 | 85 | `Footer.privacy` | Privacy policy | गोपनीयता नीति |  |
 | 86 | `Footer.terms` | Terms of use | प्रयोगका सर्तहरू |  |
+| 87 | `Footer.help` | Help & Support | सहायता केन्द्र |  |
+| 88 | `Footer.cookies` | Cookie preferences | कुकी प्राथमिकता |  |
 
 ## NotFound
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 87 | `NotFound.title` | Page not found | पृष्ठ फेला परेन |  |
-| 88 | `NotFound.body` | This link may be out of date. | यो लिङ्क पुरानो भएको हुन सक्छ। |  |
-| 89 | `NotFound.home` | Go to homepage | गृहपृष्ठमा जानुहोस् |  |
-| 90 | `NotFound.search` | Search the site | साइटमा खोज्नुहोस् |  |
+| 89 | `NotFound.title` | Page not found | पृष्ठ फेला परेन |  |
+| 90 | `NotFound.body` | This link may be out of date. | यो लिङ्क पुरानो भएको हुन सक्छ। |  |
+| 91 | `NotFound.home` | Go to homepage | गृहपृष्ठमा जानुहोस् |  |
+| 92 | `NotFound.search` | Search the site | साइटमा खोज्नुहोस् |  |
 
 ## Error
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 91 | `Error.title` | Something went wrong | केही गडबड भयो |  |
-| 92 | `Error.body` | We couldn’t load this page. | यो पृष्ठ खोल्न सकिएन। |  |
-| 93 | `Error.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
-| 94 | `Error.home` | Home page | गृहपृष्ठ |  |
-| 95 | `Error.offlineTitle` | You’re offline | तपाईं अफलाइन हुनुहुन्छ |  |
-| 96 | `Error.offlineBody` | Check your connection and try again. | इन्टरनेट जडान जाँचेर फेरि प्रयास गर्नुहोस्। |  |
-| 97 | `Error.offlineRetry` | Retry | पुनः प्रयास गर्नुहोस् |  |
+| 93 | `Error.title` | Something went wrong | केही गडबड भयो |  |
+| 94 | `Error.body` | We couldn’t load this page. | यो पृष्ठ खोल्न सकिएन। |  |
+| 95 | `Error.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
+| 96 | `Error.home` | Home page | गृहपृष्ठ |  |
+| 97 | `Error.offlineTitle` | You’re offline | तपाईं अफलाइन हुनुहुन्छ |  |
+| 98 | `Error.offlineBody` | Check your connection and try again. | इन्टरनेट जडान जाँचेर फेरि प्रयास गर्नुहोस्। |  |
+| 99 | `Error.offlineRetry` | Retry | पुनः प्रयास गर्नुहोस् |  |
 
 ## Connection
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 98 | `Connection.offline` | You are offline, so nothing was sent. Try again once you are connected. | तपाईं अफलाइन हुनुहुन्छ, त्यसैले केही पठाइएन। इन्टरनेट जोडिएपछि फेरि प्रयास गर्नुहोस्। |  |
-| 99 | `Connection.back` | You are connected again. You can try once more. | इन्टरनेट फेरि जोडियो। अब फेरि प्रयास गर्न सक्नुहुन्छ। |  |
+| 100 | `Connection.offline` | You are offline, so nothing was sent. Try again once you are connected. | तपाईं अफलाइन हुनुहुन्छ, त्यसैले केही पठाइएन। इन्टरनेट जोडिएपछि फेरि प्रयास गर्नुहोस्। |  |
+| 101 | `Connection.back` | You are connected again. You can try once more. | इन्टरनेट फेरि जोडियो। अब फेरि प्रयास गर्न सक्नुहुन्छ। |  |
 
 ## Reactions
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 100 | `Reactions.loved` | Love | मन पर्‍यो |  |
-| 101 | `Reactions.heartbreaking` | Heartbroken | मन दुख्यो |  |
-| 102 | `Reactions.thought_provoking` | Thought-provoking | सोच्न बाध्य बनायो |  |
-| 103 | `Reactions.beautiful` | Beautiful | सुन्दर |  |
-| 104 | `Reactions.emotional` | Touched | भावुक बनायो |  |
-| 105 | `Reactions.title` | Reactions | प्रतिक्रिया |  |
-| 106 | `Reactions.rateLimited` | Too many reactions at once. Wait a minute, then try again. | एकैचोटि धेरै प्रतिक्रिया भयो। एक मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
-| 107 | `Reactions.failed` | Your reaction could not be saved. Try again. | तपाईंको प्रतिक्रिया सुरक्षित हुन सकेन। फेरि प्रयास गर्नुहोस्। |  |
-| 108 | `Reactions.like` | Like | मन पराउनुहोस् |  |
-| 109 | `Reactions.choose` | Choose a reaction | प्रतिक्रिया छान्नुहोस् |  |
-| 110 | `Reactions.notice` | Signed-in readers can see your name and reaction. | साइन इन गरेका पाठकले तपाईंको नाम र प्रतिक्रिया देख्न सक्छन्। |  |
-| 111 | `Reactions.people` | Readers who reacted | प्रतिक्रिया दिने पाठकहरू |  |
-| 112 | `Reactions.all` | All | सबै |  |
-| 113 | `Reactions.more` | Show more | थप देखाउनुहोस् |  |
-| 114 | `Reactions.close` | Close | बन्द गर्नुहोस् |  |
-| 115 | `Reactions.loading` | Loading… | ल्याउँदै… |  |
-| 116 | `Reactions.nobody` | No names to show here yet. | यहाँ देखाउने नाम अझै छैन। |  |
-| 117 | `Reactions.unnamed` | Earlier reactions are counted without names. | पहिलेका प्रतिक्रियामा नाम देखाइँदैन, सङ्ख्या मात्र गनिन्छ। |  |
-| 118 | `Reactions.listFailed` | The names could not be loaded. | नामहरू ल्याउन सकिएन। |  |
-| 119 | `Reactions.listUnavailable` | The names cannot be shown yet. | नामहरू अझै देखाउन मिल्दैन। |  |
-| 120 | `Reactions.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
+| 102 | `Reactions.loved` | Love | मन पर्‍यो |  |
+| 103 | `Reactions.heartbreaking` | Heartbroken | मन दुख्यो |  |
+| 104 | `Reactions.thought_provoking` | Thought-provoking | सोच्न बाध्य बनायो |  |
+| 105 | `Reactions.beautiful` | Beautiful | सुन्दर |  |
+| 106 | `Reactions.emotional` | Touched | भावुक बनायो |  |
+| 107 | `Reactions.title` | Reactions | प्रतिक्रिया |  |
+| 108 | `Reactions.rateLimited` | Too many reactions at once. Wait a minute, then try again. | एकैचोटि धेरै प्रतिक्रिया भयो। एक मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 109 | `Reactions.failed` | Your reaction could not be saved. Try again. | तपाईंको प्रतिक्रिया सुरक्षित हुन सकेन। फेरि प्रयास गर्नुहोस्। |  |
+| 110 | `Reactions.like` | Like | मन पराउनुहोस् |  |
+| 111 | `Reactions.choose` | Choose a reaction | प्रतिक्रिया छान्नुहोस् |  |
+| 112 | `Reactions.notice` | Signed-in readers can see your name and reaction. | साइन इन गरेका पाठकले तपाईंको नाम र प्रतिक्रिया देख्न सक्छन्। |  |
+| 113 | `Reactions.people` | Readers who reacted | प्रतिक्रिया दिने पाठकहरू |  |
+| 114 | `Reactions.all` | All | सबै |  |
+| 115 | `Reactions.more` | Show more | थप देखाउनुहोस् |  |
+| 116 | `Reactions.close` | Close | बन्द गर्नुहोस् |  |
+| 117 | `Reactions.loading` | Loading… | ल्याउँदै… |  |
+| 118 | `Reactions.nobody` | No names to show here yet. | यहाँ देखाउने नाम अझै छैन। |  |
+| 119 | `Reactions.unnamed` | Earlier reactions are counted without names. | पहिलेका प्रतिक्रियामा नाम देखाइँदैन, सङ्ख्या मात्र गनिन्छ। |  |
+| 120 | `Reactions.listFailed` | The names could not be loaded. | नामहरू ल्याउन सकिएन। |  |
+| 121 | `Reactions.listUnavailable` | The names cannot be shown yet. | नामहरू अझै देखाउन मिल्दैन। |  |
+| 122 | `Reactions.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
 
 ## Reading
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 121 | `Reading.notes` | Notes | टिप्पणीहरू |  |
-| 122 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
-| 123 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
-| 124 | `Reading.chapters` | Chapters | अध्यायहरू |  |
-| 125 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
-| 126 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
-| 127 | `Reading.next` | Next chapter | अर्को अध्याय |  |
-| 128 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
-| 129 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
-| 130 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
-| 131 | `Reading.works` | Works | रचनाहरू |  |
-| 132 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
-| 133 | `Reading.startReading` | Start reading | पढ्न सुरु गर्नुहोस् |  |
-| 134 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
-| 135 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |
-| 136 | `Reading.continueReading` | Continue reading | पढ्न जारी राख्नुहोस् |  |
-| 137 | `Reading.collectionNav` | Works in {title} | {title}का रचनाहरू |  |
-| 138 | `Reading.previousWork` | Previous | अघिल्लो |  |
-| 139 | `Reading.nextWork` | Next | अर्को |  |
-| 140 | `Reading.backToCollection` | All works in {title} | {title}का सबै रचनाहरू |  |
-| 141 | `Reading.downloadPdf` | Download the PDF | PDF डाउनलोड गर्नुहोस् |  |
-| 142 | `Reading.translations` | Translations | अनुवादहरू |  |
-| 143 | `Reading.alsoIn` | Also in {lang}: | {lang}मा पनि: |  |
-| 144 | `Reading.translatedFrom` | Translated from {lang}: | {lang}बाट अनुवाद: |  |
-| 145 | `Reading.langNe` | Nepali | नेपाली |  |
-| 146 | `Reading.langEn` | English | अङ्ग्रेजी |  |
-| 147 | `Reading.readNext` | Read next | अब पढ्नुहोस् |  |
-| 148 | `Reading.nextIn` | Next in {title} | {title}मा अर्को |  |
-| 149 | `Reading.previousIn` | Previous in {title}: | {title}मा अघिल्लो: |  |
-| 150 | `Reading.moreForm.poetry` | More poetry | थप कविता |  |
-| 151 | `Reading.moreForm.stories` | More stories | थप कथा |  |
-| 152 | `Reading.moreForm.writings` | More writings | थप लेखन |  |
-| 153 | `Reading.moreForm.manga` | More manga | थप चित्रकथा |  |
-| 154 | `Reading.allForm.poetry` | All poetry | सबै कविता |  |
-| 155 | `Reading.allForm.stories` | All stories | सबै कथा |  |
-| 156 | `Reading.allForm.writings` | All writings | सबै लेखन |  |
-| 157 | `Reading.allForm.manga` | All manga | सबै चित्रकथा |  |
-| 158 | `Reading.searchAll` | Search all works | सबै रचनामा खोज्नुहोस् |  |
-| 159 | `Reading.ending` | End of the work | रचनाको अन्त्य |  |
-| 160 | `Reading.storyEnds` | The story ends here. | कथा यहीँ सकियो। |  |
-| 161 | `Reading.completion.ongoing` | Ongoing | जारी |  |
-| 162 | `Reading.completion.complete` | Complete | पूरा |  |
-| 163 | `Reading.translationLabel` | Translation | अनुवाद |  |
-| 164 | `Reading.chapterOf` | Chapter {number} of {total} | अध्याय {number} / {total} |  |
-| 165 | `Reading.startOver` | Start from the beginning | सुरुदेखि पढ्नुहोस् |  |
-| 166 | `Reading.allChapters` | All chapters | सबै अध्याय |  |
-| 167 | `Reading.earlierChapters` | Earlier chapters | अघिल्ला अध्यायहरू |  |
-| 168 | `Reading.laterChapters` | Later chapters | पछिल्ला अध्यायहरू |  |
-| 169 | `Reading.inCollections` | In: | सङ्ग्रह: |  |
-| 170 | `Reading.andMore` | and {count} more | र थप {count} |  |
-| 171 | `Reading.moreCollections` | More collections | थप सङ्ग्रह |  |
-| 172 | `Reading.exploreCollections` | Explore all collections | सबै सङ्ग्रह हेर्नुहोस् |  |
-| 173 | `Reading.chapterTab` | Chapter {number} – {work} | अध्याय {number} – {work} |  |
+| 123 | `Reading.notes` | Notes | टिप्पणीहरू |  |
+| 124 | `Reading.noteReference` | Note {number} | टिप्पणी {number} |  |
+| 125 | `Reading.backToText` | Back to note {number} in the text | पाठमा टिप्पणी {number} भएको ठाउँमा फर्कनुहोस् |  |
+| 126 | `Reading.chapters` | Chapters | अध्यायहरू |  |
+| 127 | `Reading.chapterNumber` | Chapter {number} | अध्याय {number} |  |
+| 128 | `Reading.previous` | Previous chapter | अघिल्लो अध्याय |  |
+| 129 | `Reading.next` | Next chapter | अर्को अध्याय |  |
+| 130 | `Reading.backToWork` | Back to the work | रचनामा फर्कनुहोस् |  |
+| 131 | `Reading.published` | Published {date} | प्रकाशित {date} |  |
+| 132 | `Reading.chapterNav` | Chapters of this work | यस रचनाका अध्यायहरू |  |
+| 133 | `Reading.works` | Works | रचनाहरू |  |
+| 134 | `Reading.emptyCollection` | No works are published in this collection yet. | यस सङ्ग्रहमा अहिलेसम्म कुनै रचना प्रकाशित छैन। |  |
+| 135 | `Reading.startReading` | Start reading | पढ्न सुरु गर्नुहोस् |  |
+| 136 | `Reading.inLanguage` | Written in {lang} | {lang}मा लेखिएको |  |
+| 137 | `Reading.langMixed` | Nepali and English | नेपाली र अङ्ग्रेजी |  |
+| 138 | `Reading.continueReading` | Continue reading | पढ्न जारी राख्नुहोस् |  |
+| 139 | `Reading.collectionNav` | Works in {title} | {title}का रचनाहरू |  |
+| 140 | `Reading.previousWork` | Previous | अघिल्लो |  |
+| 141 | `Reading.nextWork` | Next | अर्को |  |
+| 142 | `Reading.backToCollection` | All works in {title} | {title}का सबै रचनाहरू |  |
+| 143 | `Reading.downloadPdf` | Download the PDF | PDF डाउनलोड गर्नुहोस् |  |
+| 144 | `Reading.translations` | Translations | अनुवादहरू |  |
+| 145 | `Reading.alsoIn` | Also in {lang}: | {lang}मा पनि: |  |
+| 146 | `Reading.translatedFrom` | Translated from {lang}: | {lang}बाट अनुवाद: |  |
+| 147 | `Reading.langNe` | Nepali | नेपाली |  |
+| 148 | `Reading.langEn` | English | अङ्ग्रेजी |  |
+| 149 | `Reading.readNext` | Read next | अब पढ्नुहोस् |  |
+| 150 | `Reading.nextIn` | Next in {title} | {title}मा अर्को |  |
+| 151 | `Reading.previousIn` | Previous in {title}: | {title}मा अघिल्लो: |  |
+| 152 | `Reading.moreForm.poetry` | More poetry | थप कविता |  |
+| 153 | `Reading.moreForm.stories` | More stories | थप कथा |  |
+| 154 | `Reading.moreForm.writings` | More writings | थप लेखन |  |
+| 155 | `Reading.moreForm.manga` | More manga | थप चित्रकथा |  |
+| 156 | `Reading.allForm.poetry` | All poetry | सबै कविता |  |
+| 157 | `Reading.allForm.stories` | All stories | सबै कथा |  |
+| 158 | `Reading.allForm.writings` | All writings | सबै लेखन |  |
+| 159 | `Reading.allForm.manga` | All manga | सबै चित्रकथा |  |
+| 160 | `Reading.searchAll` | Search all works | सबै रचनामा खोज्नुहोस् |  |
+| 161 | `Reading.ending` | End of the work | रचनाको अन्त्य |  |
+| 162 | `Reading.storyEnds` | The story ends here. | कथा यहीँ सकियो। |  |
+| 163 | `Reading.completion.ongoing` | Ongoing | जारी |  |
+| 164 | `Reading.completion.complete` | Complete | पूरा |  |
+| 165 | `Reading.translationLabel` | Translation | अनुवाद |  |
+| 166 | `Reading.chapterOf` | Chapter {number} of {total} | अध्याय {number} / {total} |  |
+| 167 | `Reading.startOver` | Start from the beginning | सुरुदेखि पढ्नुहोस् |  |
+| 168 | `Reading.allChapters` | All chapters | सबै अध्याय |  |
+| 169 | `Reading.earlierChapters` | Earlier chapters | अघिल्ला अध्यायहरू |  |
+| 170 | `Reading.laterChapters` | Later chapters | पछिल्ला अध्यायहरू |  |
+| 171 | `Reading.inCollections` | In: | सङ्ग्रह: |  |
+| 172 | `Reading.andMore` | and {count} more | र थप {count} |  |
+| 173 | `Reading.moreCollections` | More collections | थप सङ्ग्रह |  |
+| 174 | `Reading.exploreCollections` | Explore all collections | सबै सङ्ग्रह हेर्नुहोस् |  |
+| 175 | `Reading.chapterTab` | Chapter {number} – {work} | अध्याय {number} – {work} |  |
 
 ## MangaReader
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 174 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
-| 175 | `MangaReader.regionPdf` | PDF reader | PDF पाठक |  |
-| 176 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
-| 177 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
-| 178 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
-| 179 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
-| 180 | `MangaReader.goTo` | Page | पृष्ठ |  |
-| 181 | `MangaReader.layout` | Layout | ढाँचा |  |
-| 182 | `MangaReader.single` | One page | एक पृष्ठ |  |
-| 183 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
-| 184 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
-| 185 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
-| 186 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
-| 187 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
-| 188 | `MangaReader.theme` | Theme | रङ |  |
-| 189 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
-| 190 | `MangaReader.themeLight` | Light | उज्यालो |  |
-| 191 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
-| 192 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
-| 193 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
-| 194 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
-| 195 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
-| 196 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
-| 197 | `MangaReader.options` | Reading options | पढ्ने विकल्प |  |
-| 198 | `MangaReader.nextChapter` | Next chapter | अर्को अध्याय |  |
-| 199 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
-| 200 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
-| 201 | `MangaReader.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
+| 176 | `MangaReader.region` | Manga reader | मङ्गा पाठक |  |
+| 177 | `MangaReader.regionPdf` | PDF reader | PDF पाठक |  |
+| 178 | `MangaReader.previous` | Previous page | अघिल्लो पृष्ठ |  |
+| 179 | `MangaReader.next` | Next page | अर्को पृष्ठ |  |
+| 180 | `MangaReader.counter` | Page {page} of {total} | पृष्ठ {page} / {total} |  |
+| 181 | `MangaReader.counterSpread` | Pages {first}–{last} of {total} | पृष्ठ {first}–{last} / {total} |  |
+| 182 | `MangaReader.goTo` | Page | पृष्ठ |  |
+| 183 | `MangaReader.layout` | Layout | ढाँचा |  |
+| 184 | `MangaReader.single` | One page | एक पृष्ठ |  |
+| 185 | `MangaReader.spread` | Two pages | दुई पृष्ठ |  |
+| 186 | `MangaReader.vertical` | Scroll | स्क्रोल |  |
+| 187 | `MangaReader.direction` | Reading direction | पढ्ने दिशा |  |
+| 188 | `MangaReader.ltr` | Left to right | बायाँबाट दायाँ |  |
+| 189 | `MangaReader.rtl` | Right to left | दायाँबाट बायाँ |  |
+| 190 | `MangaReader.theme` | Theme | रङ |  |
+| 191 | `MangaReader.themeSystem` | As the device | यन्त्र अनुसार |  |
+| 192 | `MangaReader.themeLight` | Light | उज्यालो |  |
+| 193 | `MangaReader.themeDark` | Dark | अँध्यारो |  |
+| 194 | `MangaReader.zoomIn` | Zoom in | ठूलो पार्नुहोस् |  |
+| 195 | `MangaReader.zoomOut` | Zoom out | सानो पार्नुहोस् |  |
+| 196 | `MangaReader.zoomReset` | Actual size | वास्तविक आकार |  |
+| 197 | `MangaReader.fullscreen` | Full screen | पूरा पर्दा |  |
+| 198 | `MangaReader.exitFullscreen` | Exit full screen | पूरा पर्दाबाट निस्कनुहोस् |  |
+| 199 | `MangaReader.options` | Reading options | पढ्ने विकल्प |  |
+| 200 | `MangaReader.nextChapter` | Next chapter | अर्को अध्याय |  |
+| 201 | `MangaReader.loading` | Loading the page… | पृष्ठ खुल्दै छ… |  |
+| 202 | `MangaReader.failed` | This page could not be shown. | यो पृष्ठ देखाउन सकिएन। |  |
+| 203 | `MangaReader.retry` | Try again | फेरि प्रयास गर्नुहोस् |  |
 
 ## Account
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 202 | `Account.title` | Account | खाता |  |
-| 203 | `Account.nav` | Account | खाता |  |
-| 204 | `Account.signInTitle` | Sign in | साइन इन |  |
-| 205 | `Account.signUpTitle` | Create an account | खाता बनाउनुहोस् |  |
-| 206 | `Account.forgotTitle` | Reset your password | पासवर्ड रिसेट गर्नुहोस् |  |
-| 207 | `Account.newPasswordTitle` | Choose a new password | नयाँ पासवर्ड रोज्नुहोस् |  |
-| 208 | `Account.intro` | Reading is free and needs no account. An account lets you react to works and comment. | पढ्न निःशुल्क छ र खाता चाहिँदैन। खाताले तपाईंलाई रचनामा प्रतिक्रिया र टिप्पणी गर्न दिन्छ। |  |
-| 209 | `Account.email` | Email address | इमेल ठेगाना |  |
-| 210 | `Account.password` | Password | पासवर्ड |  |
-| 211 | `Account.newPassword` | New password | नयाँ पासवर्ड |  |
-| 212 | `Account.confirmPassword` | Repeat the new password | नयाँ पासवर्ड फेरि लेख्नुहोस् |  |
-| 213 | `Account.displayName` | Display name | देखिने नाम |  |
-| 214 | `Account.displayNameHint` | Shown with your comments. 1 to 60 characters. | तपाईंका टिप्पणीसँग देखिन्छ। १ देखि ६० अक्षर। |  |
-| 215 | `Account.website` | Leave this field empty | यो ठाउँ खाली छोड्नुहोस् |  |
-| 216 | `Account.signIn` | Sign in | साइन इन |  |
-| 217 | `Account.signingIn` | Signing in… | साइन इन हुँदै… |  |
-| 218 | `Account.signUp` | Create account | खाता बनाउनुहोस् |  |
-| 219 | `Account.signingUp` | Creating… | बनाउँदै… |  |
-| 220 | `Account.sendReset` | Send reset link | रिसेट लिङ्क पठाउनुहोस् |  |
-| 221 | `Account.sending` | Sending… | पठाउँदै… |  |
-| 222 | `Account.savePassword` | Save password | पासवर्ड सुरक्षित गर्नुहोस् |  |
-| 223 | `Account.saving` | Saving… | सुरक्षित गर्दै… |  |
-| 224 | `Account.signOut` | Sign out | साइन आउट |  |
-| 225 | `Account.toSignUp` | No account yet? Create one | खाता छैन? बनाउनुहोस् |  |
-| 226 | `Account.toSignIn` | Already have an account? Sign in | खाता छ? साइन इन गर्नुहोस् |  |
-| 227 | `Account.toForgot` | Forgot your password? | पासवर्ड बिर्सनुभयो? |  |
-| 228 | `Account.invalidInput` | Check the highlighted information and try again. | दिइएको जानकारी जाँचेर फेरि प्रयास गर्नुहोस्। |  |
-| 229 | `Account.passwordRule` | The password needs at least 12 characters, with lower-case and capital letters and a digit. | पासवर्डमा कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क चाहिन्छ। |  |
-| 230 | `Account.passwordsDiffer` | The two passwords are different. | दुई पासवर्ड फरक छन्। |  |
-| 231 | `Account.signInFailed` | Sign-in failed. Check your email address and password. If you have just signed up, confirm your address first. | साइन इन हुन सकेन। इमेल ठेगाना र पासवर्ड जाँच्नुहोस्। भर्खरै खाता बनाउनुभएको हो भने पहिले ठेगाना पुष्टि गर्नुहोस्। |  |
-| 232 | `Account.rateLimited` | Too many attempts. Wait a few minutes, then try again. | धेरै प्रयास भयो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
-| 233 | `Account.unavailable` | Accounts are not available in this environment. | यस वातावरणमा खाता उपलब्ध छैन। |  |
-| 234 | `Account.checkEmail` | Check your email. If the address can be used, we have sent a link to confirm it. | आफ्नो इमेल हेर्नुहोस्। ठेगाना प्रयोग गर्न मिल्ने भए, हामीले पुष्टि गर्ने लिङ्क पठाएका छौँ। |  |
-| 235 | `Account.resetSent` | Check your email. If an account uses this address, we have sent a link to reset the password. | आफ्नो इमेल हेर्नुहोस्। यो ठेगानामा खाता भए, हामीले पासवर्ड रिसेट गर्ने लिङ्क पठाएका छौँ। |  |
-| 236 | `Account.failed` | That did not work. Try again in a moment. | त्यो काम भएन। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
-| 237 | `Account.linkInvalid` | That link is invalid or has expired. Sign in, or ask for a new link. | त्यो लिङ्क अमान्य छ वा म्याद सकिएको छ। साइन इन गर्नुहोस्, वा नयाँ लिङ्क माग्नुहोस्। |  |
-| 238 | `Account.recoveryExpired` | To choose a new password, open the newest reset link from your email. | नयाँ पासवर्ड रोज्न इमेलमा आएको सबैभन्दा नयाँ रिसेट लिङ्क खोल्नुहोस्। |  |
-| 239 | `Account.welcome` | Your email address is confirmed. Welcome. | तपाईंको इमेल ठेगाना पुष्टि भयो। स्वागत छ। |  |
-| 240 | `Account.passwordChanged` | Your password has been changed. | तपाईंको पासवर्ड परिवर्तन भयो। |  |
-| 241 | `Account.profileTitle` | Profile | प्रोफाइल |  |
-| 242 | `Account.preferencesTitle` | Preferences | रोजाइहरू |  |
-| 243 | `Account.preferredLocale` | Language | भाषा |  |
-| 244 | `Account.preferredTheme` | Theme | रङ्ग |  |
-| 245 | `Account.themeSystem` | System default | सिस्टमको डिफल्ट |  |
-| 246 | `Account.themeLight` | Light | उज्यालो |  |
-| 247 | `Account.themeDark` | Dark | अँध्यारो |  |
-| 248 | `Account.localeNe` | नेपाली | नेपाली |  |
-| 249 | `Account.localeEn` | English | English |  |
-| 250 | `Account.saved` | Saved. | सुरक्षित भयो। |  |
-| 251 | `Account.dataTitle` | Your data | तपाईंको डाटा |  |
-| 252 | `Account.exportIntro` | Download everything this site stores about your account as a JSON file. | यो साइटले तपाईंको खाताबारे राखेका सबै कुरा JSON फाइलका रूपमा डाउनलोड गर्नुहोस्। |  |
-| 253 | `Account.exportLink` | Download my data | मेरो डाटा डाउनलोड गर्नुहोस् |  |
-| 254 | `Account.deleteTitle` | Delete account | खाता मेटाउनुहोस् |  |
-| 255 | `Account.deleteIntro` | This permanently deletes your account, your profile and all your comments, reactions and reports. It cannot be undone. Enter your password to confirm. | यसले तपाईंको खाता, प्रोफाइल र तपाईंका सबै टिप्पणी, प्रतिक्रिया र रिपोर्टहरू सधैँका लागि मेटाउँछ। यो फर्काउन सकिँदैन। पुष्टि गर्न आफ्नो पासवर्ड लेख्नुहोस्। |  |
-| 256 | `Account.deleteConfirm` | I understand that my account and my comments will be deleted permanently. | मेरो खाता र टिप्पणीहरू सधैँका लागि मेटिनेछन् भन्ने मैले बुझेँ। |  |
-| 257 | `Account.deleteButton` | Delete my account permanently | मेरो खाता सधैँका लागि मेटाउनुहोस् |  |
+| 204 | `Account.title` | Account | खाता |  |
+| 205 | `Account.nav` | Account | खाता |  |
+| 206 | `Account.signInTitle` | Sign in | साइन इन |  |
+| 207 | `Account.signUpTitle` | Create an account | खाता बनाउनुहोस् |  |
+| 208 | `Account.forgotTitle` | Reset your password | पासवर्ड रिसेट गर्नुहोस् |  |
+| 209 | `Account.newPasswordTitle` | Choose a new password | नयाँ पासवर्ड रोज्नुहोस् |  |
+| 210 | `Account.intro` | Reading is free and needs no account. An account lets you react to works and comment. | पढ्न निःशुल्क छ र खाता चाहिँदैन। खाताले तपाईंलाई रचनामा प्रतिक्रिया र टिप्पणी गर्न दिन्छ। |  |
+| 211 | `Account.email` | Email address | इमेल ठेगाना |  |
+| 212 | `Account.password` | Password | पासवर्ड |  |
+| 213 | `Account.newPassword` | New password | नयाँ पासवर्ड |  |
+| 214 | `Account.confirmPassword` | Repeat the new password | नयाँ पासवर्ड फेरि लेख्नुहोस् |  |
+| 215 | `Account.displayName` | Display name | देखिने नाम |  |
+| 216 | `Account.displayNameHint` | Shown with your comments. 1 to 60 characters. | तपाईंका टिप्पणीसँग देखिन्छ। १ देखि ६० अक्षर। |  |
+| 217 | `Account.website` | Leave this field empty | यो ठाउँ खाली छोड्नुहोस् |  |
+| 218 | `Account.signIn` | Sign in | साइन इन |  |
+| 219 | `Account.signingIn` | Signing in… | साइन इन हुँदै… |  |
+| 220 | `Account.signUp` | Create account | खाता बनाउनुहोस् |  |
+| 221 | `Account.signingUp` | Creating… | बनाउँदै… |  |
+| 222 | `Account.sendReset` | Send reset link | रिसेट लिङ्क पठाउनुहोस् |  |
+| 223 | `Account.sending` | Sending… | पठाउँदै… |  |
+| 224 | `Account.savePassword` | Save password | पासवर्ड सुरक्षित गर्नुहोस् |  |
+| 225 | `Account.saving` | Saving… | सुरक्षित गर्दै… |  |
+| 226 | `Account.signOut` | Sign out | साइन आउट |  |
+| 227 | `Account.toSignUp` | No account yet? Create one | खाता छैन? बनाउनुहोस् |  |
+| 228 | `Account.toForgot` | Forgot your password? | पासवर्ड बिर्सनुभयो? |  |
+| 229 | `Account.invalidInput` | Check the highlighted information and try again. | दिइएको जानकारी जाँचेर फेरि प्रयास गर्नुहोस्। |  |
+| 230 | `Account.passwordRule` | The password needs at least 12 characters, with lower-case and capital letters and a digit. | पासवर्डमा कम्तीमा १२ अक्षर, सानो र ठूलो अङ्ग्रेजी अक्षर तथा एउटा अङ्क चाहिन्छ। |  |
+| 231 | `Account.passwordsDiffer` | The two passwords are different. | दुई पासवर्ड फरक छन्। |  |
+| 232 | `Account.signInFailed` | Sign-in failed. Check your email address and password. If you have just signed up, confirm your address first. | साइन इन हुन सकेन। इमेल ठेगाना र पासवर्ड जाँच्नुहोस्। भर्खरै खाता बनाउनुभएको हो भने पहिले ठेगाना पुष्टि गर्नुहोस्। |  |
+| 233 | `Account.rateLimited` | Too many attempts. Wait a few minutes, then try again. | धेरै प्रयास भयो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 234 | `Account.unavailable` | Accounts are not available in this environment. | यस वातावरणमा खाता उपलब्ध छैन। |  |
+| 235 | `Account.checkEmail` | Check your email. If the address can be used, we have sent a link to confirm it. | आफ्नो इमेल हेर्नुहोस्। ठेगाना प्रयोग गर्न मिल्ने भए, हामीले पुष्टि गर्ने लिङ्क पठाएका छौँ। |  |
+| 236 | `Account.resetSent` | Check your email. If an account uses this address, we have sent a link to reset the password. | आफ्नो इमेल हेर्नुहोस्। यो ठेगानामा खाता भए, हामीले पासवर्ड रिसेट गर्ने लिङ्क पठाएका छौँ। |  |
+| 237 | `Account.failed` | That did not work. Try again in a moment. | त्यो काम भएन। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
+| 238 | `Account.linkInvalid` | That link is invalid or has expired. Sign in, or ask for a new link. | त्यो लिङ्क अमान्य छ वा म्याद सकिएको छ। साइन इन गर्नुहोस्, वा नयाँ लिङ्क माग्नुहोस्। |  |
+| 239 | `Account.recoveryExpired` | To choose a new password, open the newest reset link from your email. | नयाँ पासवर्ड रोज्न इमेलमा आएको सबैभन्दा नयाँ रिसेट लिङ्क खोल्नुहोस्। |  |
+| 240 | `Account.welcome` | Your email address is confirmed. Welcome. | तपाईंको इमेल ठेगाना पुष्टि भयो। स्वागत छ। |  |
+| 241 | `Account.passwordChanged` | Your password has been changed. | तपाईंको पासवर्ड परिवर्तन भयो। |  |
+| 242 | `Account.profileTitle` | Profile | प्रोफाइल |  |
+| 243 | `Account.preferencesTitle` | Preferences | रोजाइहरू |  |
+| 244 | `Account.preferredLocale` | Language | भाषा |  |
+| 245 | `Account.preferredTheme` | Theme | रङ्ग |  |
+| 246 | `Account.themeSystem` | System default | सिस्टमको डिफल्ट |  |
+| 247 | `Account.themeLight` | Light | उज्यालो |  |
+| 248 | `Account.themeDark` | Dark | अँध्यारो |  |
+| 249 | `Account.localeNe` | नेपाली | नेपाली |  |
+| 250 | `Account.localeEn` | English | English |  |
+| 251 | `Account.saved` | Saved. | सुरक्षित भयो। |  |
+| 252 | `Account.dataTitle` | Your data | तपाईंको डाटा |  |
+| 253 | `Account.exportIntro` | Download everything this site stores about your account as a JSON file. | यो साइटले तपाईंको खाताबारे राखेका सबै कुरा JSON फाइलका रूपमा डाउनलोड गर्नुहोस्। |  |
+| 254 | `Account.exportLink` | Download my data | मेरो डाटा डाउनलोड गर्नुहोस् |  |
+| 255 | `Account.deleteTitle` | Delete account | खाता मेटाउनुहोस् |  |
+| 256 | `Account.deleteIntro` | This permanently removes your account and everything you wrote here. The next page shows what goes and what stays before anything happens. | यसले तपाईंको खाता र यहाँ लेखेका सबै कुरा सधैँका लागि हटाउँछ। केही हुनुअघि अर्को पृष्ठमा के हट्छ र के रहन्छ देखाइन्छ। |  |
+| 257 | `Account.deleteButton` | Permanently delete my account | मेरो खाता सधैँका लागि मेटाउनुहोस् |  |
 | 258 | `Account.deleting` | Deleting… | मेटाउँदै… |  |
-| 259 | `Account.deletePasswordWrong` | The password is not correct. Your account has not been deleted. | पासवर्ड मिलेन। तपाईंको खाता मेटिएको छैन। |  |
-| 260 | `Account.deleteConfirmMissing` | Tick the box to confirm that you want to delete your account. | खाता मेटाउन चाहनुहुन्छ भनी पुष्टि गर्न बाकसमा चिन्ह लगाउनुहोस्। |  |
-| 261 | `Account.avatarHint` | JPEG, PNG or WebP | JPEG, PNG वा WebP |  |
-| 262 | `Account.avatarRemove` | Remove picture | तस्बिर हटाउनुहोस् |  |
-| 263 | `Account.avatarRemoved` | Picture removed. | तस्बिर हटाइयो। |  |
-| 264 | `Account.avatarInvalid` | This picture could not be used. Choose a JPEG, PNG or WebP image. | यो तस्बिर प्रयोग गर्न सकिएन। JPEG, PNG वा WebP तस्बिर छान्नुहोस्। |  |
-| 265 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |
-| 266 | `Account.introProtected` | This work is protected. After you sign in, enter its key to read it. | यो रचना सुरक्षित छ। साइन इन गरेपछि यसको कुञ्जी हालेर पढ्नुहोस्। |  |
-| 267 | `Account.enteredEmail` | Address entered: | दिइएको ठेगाना: |  |
-| 268 | `Account.checkSpam` | The email can take a few minutes. Look in your spam or junk folder too. | इमेल आइपुग्न केही मिनेट लाग्न सक्छ। स्प्याम वा जङ्क फोल्डर पनि हेर्नुहोस्। |  |
-| 269 | `Account.differentEmail` | Use a different email | अर्को इमेल प्रयोग गर्नुहोस् |  |
-| 270 | `Account.words` | A place for words, | शब्दका लागि एउटा ठाउँ, |  |
-| 271 | `Account.wordsReaders` | and those who read them. | र तिनलाई पढ्नेहरूका लागि। |  |
-| 272 | `Account.publicReading` | Public reading never requires an account. | सार्वजनिक रचना पढ्न खाता चाहिँदैन। |  |
-| 273 | `Account.continueGuest` | Continue as a guest | अतिथिका रूपमा जारी राख्नुहोस् |  |
-| 274 | `Account.welcomeBack` | Welcome back. | फेरि स्वागत छ। |  |
-| 275 | `Account.signInIntro` | Sign in to share your thoughts and reactions. | प्रतिक्रिया र भावना बाँड्न साइन इन गर्नुहोस्। |  |
-| 276 | `Account.forgotIntro` | Enter your email address, and we will send a link to choose a new password. | आफ्नो इमेल ठेगाना लेख्नुहोस्। नयाँ पासवर्ड रोज्ने लिङ्क पठाउनेछौँ। |  |
-| 277 | `Account.backToSignIn` | Back to sign in | साइन इनमा फर्कनुहोस् |  |
-| 278 | `Account.backToAccount` | Back to account | खातामा फर्कनुहोस् |  |
-| 279 | `Account.backToPage` | Continue to the page you asked for | तपाईंले खोज्नुभएको पृष्ठमा जानुहोस् |  |
-| 280 | `Account.backToReading` | Return to your reading | पढिरहेको रचनामा फर्कनुहोस् |  |
-| 281 | `Account.askNewLink` | Ask for a new link | नयाँ लिङ्क माग्नुहोस् |  |
-| 282 | `Account.showPassword` | Show the password | पासवर्ड देखाउनुहोस् |  |
-| 283 | `Account.hidePassword` | Hide the password | पासवर्ड लुकाउनुहोस् |  |
-| 284 | `Account.ruleLength` | At least 12 characters | कम्तीमा १२ अक्षर |  |
-| 285 | `Account.ruleLetters` | Lower-case and capital letters | सानो र ठूलो अङ्ग्रेजी अक्षर |  |
-| 286 | `Account.ruleDigit` | At least one digit | कम्तीमा एउटा अङ्क |  |
-| 287 | `Account.resend` | Send the email again | इमेल फेरि पठाउनुहोस् |  |
-| 288 | `Account.resendConfirmation` | Send the confirmation email again | पुष्टि गर्ने इमेल फेरि पठाउनुहोस् |  |
-| 289 | `Account.resendWait` | You can ask again after a minute. | एक मिनेटपछि फेरि माग्न सक्नुहुन्छ। |  |
-| 290 | `Account.yourAccount` | Your account | तपाईंको खाता |  |
-| 291 | `Account.personalAccount` | Reader account | पाठक खाता |  |
-| 292 | `Account.sections` | Account sections | खाताका भागहरू |  |
-| 293 | `Account.securityTitle` | Security | सुरक्षा |  |
-| 294 | `Account.privacyTitle` | Privacy | गोपनीयता |  |
-| 295 | `Account.protectedTitle` | Protected works | सुरक्षित रचनाहरू |  |
-| 296 | `Account.emailPrivate` | Only you see your email address. | तपाईंको इमेल ठेगाना तपाईंले मात्र देख्नुहुन्छ। |  |
-| 297 | `Account.whatOthersSee` | Other readers see your display name and picture beside your comments; signed-in readers also see them with your reactions. Your email address is never shown. | अरू पाठकले तपाईंका टिप्पणीसँगै तपाईंको देखिने नाम र तस्बिर देख्छन्; साइन इन गरेका पाठकले प्रतिक्रियासँग पनि देख्छन्। तपाईंको इमेल ठेगाना कहिल्यै देखाइँदैन। |  |
-| 298 | `Account.noProtectedWorks` | There is no protected work you can open now. When you unlock one with its key, it is listed here. | अहिले तपाईंले खोल्न सक्ने सुरक्षित रचना छैन। कुञ्जी हालेर खोलेपछि त्यो रचना यहाँ देखिन्छ। |  |
-| 299 | `Account.deleteOpen` | Delete my account… | मेरो खाता मेटाउनुहोस्… |  |
-| 300 | `Account.editProfile` | Edit profile | प्रोफाइल सम्पादन गर्नुहोस् |  |
-| 301 | `Account.changePicture` | Change picture | तस्बिर बदल्नुहोस् |  |
-| 302 | `Account.addPicture` | Add a picture | तस्बिर राख्नुहोस् |  |
-| 303 | `Account.undoPicture` | Undo | फिर्ता लिनुहोस् |  |
-| 304 | `Account.pictureChosen` | New picture chosen. Save your changes to use it. Any location or camera details in it are removed. | नयाँ तस्बिर छानियो। प्रयोग गर्न परिवर्तन सुरक्षित गर्नुहोस्। तस्बिरमा भएका स्थान वा क्यामेराका विवरण हटाइन्छन्। |  |
-| 305 | `Account.removeTitle` | Remove your picture? | आफ्नो तस्बिर हटाउने हो? |  |
-| 306 | `Account.removeText` | The first letter of your name is shown instead. | त्यसको सट्टा तपाईंको नामको पहिलो अक्षर देखिन्छ। |  |
-| 307 | `Account.keepPicture` | Keep it | नहटाउनुहोस् |  |
-| 308 | `Account.saveChanges` | Save changes | परिवर्तन सुरक्षित गर्नुहोस् |  |
-| 309 | `Account.cancel` | Cancel | रद्द गर्नुहोस् |  |
-| 310 | `Account.leaveTitle` | Leave without saving? | सुरक्षित नगरी जाने हो? |  |
-| 311 | `Account.leaveText` | Your changes to your profile are not saved yet. | प्रोफाइलका परिवर्तन अझै सुरक्षित भएका छैनन्। |  |
-| 312 | `Account.leave` | Leave without saving | सुरक्षित नगरी जानुहोस् |  |
-| 313 | `Account.stay` | Keep editing | सम्पादन जारी राख्नुहोस् |  |
-| 314 | `Account.preferencesHint` | Your account opens with these choices on every device. | हरेक उपकरणमा तपाईंको खाता यिनै रोजाइमा खुल्छ। |  |
-| 315 | `Account.changePassword` | Change password | पासवर्ड बदल्नुहोस् |  |
-| 316 | `Account.othersTitle` | Profile visibility | प्रोफाइलको दृश्यता |  |
-| 317 | `Account.remove` | Remove | हटाउनुहोस् |  |
-| 318 | `Account.displayNameShown` | Shown with your comments. | तपाईंका टिप्पणीसँग देखिन्छ। |  |
-| 319 | `Account.picturePrivacy` | Any location or camera details in your picture are removed before it is stored. | तपाईंको तस्बिर राख्नुअघि त्यसमा भएका स्थान वा क्यामेराका विवरण हटाइन्छन्। |  |
+| 259 | `Account.deletePasswordWrong` | Incorrect password. Nothing was deleted. | पासवर्ड मिलेन। केही पनि मेटिएको छैन। |  |
+| 260 | `Account.avatarHint` | JPEG, PNG or WebP | JPEG, PNG वा WebP |  |
+| 261 | `Account.avatarRemove` | Remove picture | तस्बिर हटाउनुहोस् |  |
+| 262 | `Account.avatarRemoved` | Picture removed. | तस्बिर हटाइयो। |  |
+| 263 | `Account.avatarInvalid` | This picture could not be used. Choose a JPEG, PNG or WebP image. | यो तस्बिर प्रयोग गर्न सकिएन। JPEG, PNG वा WebP तस्बिर छान्नुहोस्। |  |
+| 264 | `Account.accountDeleted` | Your account has been deleted. | तपाईंको खाता मेटियो। |  |
+| 265 | `Account.introProtected` | This work is protected. After you sign in, enter its key to read it. | यो रचना सुरक्षित छ। साइन इन गरेपछि यसको कुञ्जी हालेर पढ्नुहोस्। |  |
+| 266 | `Account.enteredEmail` | Address entered: | दिइएको ठेगाना: |  |
+| 267 | `Account.checkSpam` | The email can take a few minutes. Look in your spam or junk folder too. | इमेल आइपुग्न केही मिनेट लाग्न सक्छ। स्प्याम वा जङ्क फोल्डर पनि हेर्नुहोस्। |  |
+| 268 | `Account.differentEmail` | Use a different email | अर्को इमेल प्रयोग गर्नुहोस् |  |
+| 269 | `Account.words` | A place for words, | शब्दका लागि एउटा ठाउँ, |  |
+| 270 | `Account.wordsReaders` | and those who read them. | र तिनलाई पढ्नेहरूका लागि। |  |
+| 271 | `Account.publicReading` | Public reading never requires an account. | सार्वजनिक रचना पढ्न खाता चाहिँदैन। |  |
+| 272 | `Account.continueGuest` | Continue as guest | अतिथिका रूपमा जारी राख्नुहोस् |  |
+| 273 | `Account.welcomeBack` | Welcome back. | फेरि स्वागत छ। |  |
+| 274 | `Account.signInIntro` | Sign in to share your thoughts and reactions. | प्रतिक्रिया र भावना बाँड्न साइन इन गर्नुहोस्। |  |
+| 275 | `Account.forgotIntro` | Enter your email address, and we will send a link to choose a new password. | आफ्नो इमेल ठेगाना लेख्नुहोस्। नयाँ पासवर्ड रोज्ने लिङ्क पठाउनेछौँ। |  |
+| 276 | `Account.backToSignIn` | Back to sign in | साइन इनमा फर्कनुहोस् |  |
+| 277 | `Account.backToAccount` | Back to account | खातामा फर्कनुहोस् |  |
+| 278 | `Account.backToPage` | Continue to the page you asked for | तपाईंले खोज्नुभएको पृष्ठमा जानुहोस् |  |
+| 279 | `Account.backToReading` | Return to your reading | पढिरहेको रचनामा फर्कनुहोस् |  |
+| 280 | `Account.askNewLink` | Ask for a new link | नयाँ लिङ्क माग्नुहोस् |  |
+| 281 | `Account.showPassword` | Show the password | पासवर्ड देखाउनुहोस् |  |
+| 282 | `Account.hidePassword` | Hide the password | पासवर्ड लुकाउनुहोस् |  |
+| 283 | `Account.ruleLength` | At least 12 characters | कम्तीमा १२ अक्षर |  |
+| 284 | `Account.ruleLetters` | Lower-case and capital letters | सानो र ठूलो अङ्ग्रेजी अक्षर |  |
+| 285 | `Account.ruleDigit` | At least one digit | कम्तीमा एउटा अङ्क |  |
+| 286 | `Account.resend` | Send the email again | इमेल फेरि पठाउनुहोस् |  |
+| 287 | `Account.resendConfirmation` | Send the confirmation email again | पुष्टि गर्ने इमेल फेरि पठाउनुहोस् |  |
+| 288 | `Account.resendWait` | You can ask again after a minute. | एक मिनेटपछि फेरि माग्न सक्नुहुन्छ। |  |
+| 289 | `Account.yourAccount` | Your account | तपाईंको खाता |  |
+| 290 | `Account.personalAccount` | Reader account | पाठक खाता |  |
+| 291 | `Account.sections` | Account sections | खाताका भागहरू |  |
+| 292 | `Account.securityTitle` | Security | सुरक्षा |  |
+| 293 | `Account.privacyTitle` | Privacy | गोपनीयता |  |
+| 294 | `Account.protectedTitle` | Protected works | सुरक्षित रचनाहरू |  |
+| 295 | `Account.emailPrivate` | Only you see your email address. | तपाईंको इमेल ठेगाना तपाईंले मात्र देख्नुहुन्छ। |  |
+| 296 | `Account.whatOthersSee` | Other readers see your display name and picture beside your comments; signed-in readers also see them with your reactions. Your email address is never shown. | अरू पाठकले तपाईंका टिप्पणीसँगै तपाईंको देखिने नाम र तस्बिर देख्छन्; साइन इन गरेका पाठकले प्रतिक्रियासँग पनि देख्छन्। तपाईंको इमेल ठेगाना कहिल्यै देखाइँदैन। |  |
+| 297 | `Account.noProtectedWorks` | There is no protected work you can open now. When you unlock one with its key, it is listed here. | अहिले तपाईंले खोल्न सक्ने सुरक्षित रचना छैन। कुञ्जी हालेर खोलेपछि त्यो रचना यहाँ देखिन्छ। |  |
+| 298 | `Account.deleteOpen` | Delete my account… | मेरो खाता मेटाउनुहोस्… |  |
+| 299 | `Account.editProfile` | Edit profile | प्रोफाइल सम्पादन गर्नुहोस् |  |
+| 300 | `Account.changePicture` | Change picture | तस्बिर बदल्नुहोस् |  |
+| 301 | `Account.addPicture` | Add a picture | तस्बिर राख्नुहोस् |  |
+| 302 | `Account.undoPicture` | Undo | फिर्ता लिनुहोस् |  |
+| 303 | `Account.pictureChosen` | New picture chosen. Save your changes to use it. Any location or camera details in it are removed. | नयाँ तस्बिर छानियो। प्रयोग गर्न परिवर्तन सुरक्षित गर्नुहोस्। तस्बिरमा भएका स्थान वा क्यामेराका विवरण हटाइन्छन्। |  |
+| 304 | `Account.removeTitle` | Remove your picture? | आफ्नो तस्बिर हटाउने हो? |  |
+| 305 | `Account.removeText` | The first letter of your name is shown instead. | त्यसको सट्टा तपाईंको नामको पहिलो अक्षर देखिन्छ। |  |
+| 306 | `Account.keepPicture` | Keep it | नहटाउनुहोस् |  |
+| 307 | `Account.saveChanges` | Save changes | परिवर्तन सुरक्षित गर्नुहोस् |  |
+| 308 | `Account.cancel` | Cancel | रद्द गर्नुहोस् |  |
+| 309 | `Account.leaveTitle` | Leave without saving? | सुरक्षित नगरी जाने हो? |  |
+| 310 | `Account.leaveText` | Your changes to your profile are not saved yet. | प्रोफाइलका परिवर्तन अझै सुरक्षित भएका छैनन्। |  |
+| 311 | `Account.leave` | Leave without saving | सुरक्षित नगरी जानुहोस् |  |
+| 312 | `Account.stay` | Keep editing | सम्पादन जारी राख्नुहोस् |  |
+| 313 | `Account.preferencesHint` | Your account opens with these choices on every device. | हरेक उपकरणमा तपाईंको खाता यिनै रोजाइमा खुल्छ। |  |
+| 314 | `Account.changePassword` | Change password | पासवर्ड बदल्नुहोस् |  |
+| 315 | `Account.othersTitle` | Profile visibility | प्रोफाइलको दृश्यता |  |
+| 316 | `Account.remove` | Remove | हटाउनुहोस् |  |
+| 317 | `Account.displayNameShown` | Shown with your comments. | तपाईंका टिप्पणीसँग देखिन्छ। |  |
+| 318 | `Account.picturePrivacy` | Any location or camera details in your picture are removed before it is stored. | तपाईंको तस्बिर राख्नुअघि त्यसमा भएका स्थान वा क्यामेराका विवरण हटाइन्छन्। |  |
+| 319 | `Account.ageConfirm` | I confirm I’m at least 13 years old. | म कम्तीमा १३ वर्ष पुगेको छु। |  |
+| 320 | `Account.ageHint` | A higher age limit may apply where you live. | तपाईं बस्ने ठाउँमा उमेरको सीमा बढी हुन सक्छ। |  |
+| 321 | `Account.ageMissing` | Please confirm your age to create an account. You can still read public works as a guest. | खाता बनाउन आफ्नो उमेर पुष्टि गर्नुहोस्। अतिथिका रूपमा सार्वजनिक रचना पढ्न सक्नुहुन्छ। |  |
+| 322 | `Account.agreement` | By creating an account, you agree to the <terms>Terms of use.</terms> Read our <privacy>Privacy policy.</privacy> | खाता बनाएर तपाईं <terms>प्रयोगका सर्तहरू</terms> मा सहमत हुनुहुन्छ। हाम्रो <privacy>गोपनीयता नीति</privacy> पढ्नुहोस्। |  |
+| 323 | `Account.newTab` | (opens in a new tab) | (नयाँ ट्याबमा खुल्छ) |  |
+| 324 | `Account.haveAccount` | Already have an account? | पहिले नै खाता छ? |  |
+| 325 | `Account.deleteQuestion` | Delete your account? | आफ्नो खाता मेटाउने हो? |  |
+| 326 | `Account.deleteWarning` | This action cannot be undone. | यो काम फर्काउन सकिँदैन। |  |
+| 327 | `Account.deleteRemoves` | Deleting your account removes | खाता मेटाउँदा यी कुरा हट्छन् |  |
+| 328 | `Account.deleteProfile` | Your profile, picture and preferences | तपाईंको प्रोफाइल, तस्बिर र प्राथमिकता |  |
+| 329 | `Account.deleteWords` | Your comments, replies, reactions and reports | तपाईंका टिप्पणी, जवाफ, प्रतिक्रिया र उजुरी |  |
+| 330 | `Account.deleteAccess` | Your access to protected works | सुरक्षित रचनामा तपाईंको पहुँच |  |
+| 331 | `Account.deleteExceptions` | Replies written by other readers stay. Automatic backup copies may remain for up to 30 days. See the <policy>privacy policy</policy> for other exceptions. | अरू पाठकले लेखेका जवाफ रहन्छन्। स्वचालित जगेडा प्रतिलिपि बढीमा ३० दिन रहन सक्छन्। अन्य अपवाद <policy>गोपनीयता नीति</policy> मा हेर्नुहोस्। |  |
+| 332 | `Account.deletePassword` | Enter your password to confirm | पुष्टि गर्न आफ्नो पासवर्ड लेख्नुहोस् |  |
+| 333 | `Account.deleteNotDone` | That did not work. Nothing was deleted. Try again in a moment. | त्यो काम भएन। केही पनि मेटिएको छैन। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
+| 334 | `Account.deleteLimited` | Too many attempts. Nothing was deleted. Wait a few minutes, then try again. | धेरै प्रयास भयो। केही पनि मेटिएको छैन। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 335 | `Account.deletePartly` | Your account was not deleted, but your profile picture may be gone. Try again in a moment. | तपाईंको खाता मेटिएको छैन, तर प्रोफाइल तस्बिर हटेको हुन सक्छ। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
+| 336 | `Account.deleteUnknown` | We could not confirm whether your account was deleted. Check your connection, then open this page again. | खाता मेटियो कि मेटिएन पुष्टि गर्न सकेनौँ। इन्टरनेट जाँचेर यो पृष्ठ फेरि खोल्नुहोस्। |  |
 
 ## Comments
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 320 | `Comments.title` | Comments | टिप्पणी |  |
-| 321 | `Comments.write` | Write a comment | टिप्पणी लेख्नुहोस् |  |
-| 322 | `Comments.reply` | Reply | जवाफ दिनुहोस् |  |
-| 323 | `Comments.post` | Post comment | टिप्पणी पठाउनुहोस् |  |
-| 324 | `Comments.posting` | Posting… | पठाउँदै… |  |
-| 325 | `Comments.edit` | Edit | सम्पादन |  |
-| 326 | `Comments.save` | Save changes | परिवर्तन सुरक्षित गर्नुहोस् |  |
-| 327 | `Comments.cancel` | Cancel | रद्द गर्नुहोस् |  |
-| 328 | `Comments.remove` | Delete | मेटाउनुहोस् |  |
-| 329 | `Comments.removeConfirm` | Delete this comment? | यो टिप्पणी मेटाउने? |  |
-| 330 | `Comments.removeConfirmText` | This cannot be undone. | यो फर्काउन सकिँदैन। |  |
-| 331 | `Comments.removed` | Comment deleted. | टिप्पणी मेटाइयो। |  |
-| 332 | `Comments.report` | Report | रिपोर्ट गर्नुहोस् |  |
-| 333 | `Comments.reportReason` | Why should the author look at this comment? | लेखकले यो टिप्पणी किन हेर्नुपर्छ? |  |
-| 334 | `Comments.reportSend` | Send report | रिपोर्ट पठाउनुहोस् |  |
-| 335 | `Comments.reported` | Reported. Thank you. | रिपोर्ट गरियो। धन्यवाद। |  |
-| 336 | `Comments.edited` | Edited | सम्पादित |  |
-| 337 | `Comments.closed` | Comments are closed for this work. | यस रचनामा टिप्पणी बन्द छ। |  |
-| 338 | `Comments.showAll` | Show all comments ({count}) | सबै टिप्पणी देखाउनुहोस् ({count}) |  |
-| 339 | `Comments.olderNotShown` | Only the newest {count} comments are shown here. | यहाँ नयाँ {count} टिप्पणी मात्र देखाइएका छन्। |  |
-| 340 | `Comments.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
-| 341 | `Comments.limit` | Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules. | सादा पाठ, ४,००० अक्षरसम्म र बढीमा दुईवटा लिङ्क। टिप्पणी तुरुन्तै देखिन्छ; नियम नमान्ने टिप्पणी लेखकले हटाउन सक्नुहुन्छ। |  |
-| 342 | `Comments.errors.signIn` | Your session has ended. Sign in again to comment. | तपाईंको सत्र सकियो। टिप्पणी गर्न फेरि साइन इन गर्नुहोस्। |  |
-| 343 | `Comments.errors.invalid` | Write something first (up to 4,000 characters). | पहिले केही लेख्नुहोस् (४,००० अक्षरसम्म)। |  |
-| 344 | `Comments.errors.rateLimited` | You are commenting very quickly. Wait a few minutes, then try again. | तपाईं धेरै छिटो टिप्पणी गर्दै हुनुहुन्छ। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
-| 345 | `Comments.errors.rejected` | This comment cannot be posted: it may repeat a comment you posted today or contain more than two links. | यो टिप्पणी पठाउन सकिँदैन: आज पठाइसकेको टिप्पणी दोहोरिएको वा दुईभन्दा बढी लिङ्क भएको हुन सक्छ। |  |
-| 346 | `Comments.errors.notAllowed` | This cannot be done here: comments may be closed, or the comment is no longer public. | यहाँ यो गर्न सकिँदैन: टिप्पणी बन्द हुन सक्छ, वा टिप्पणी अब सार्वजनिक छैन। |  |
-| 347 | `Comments.errors.failed` | That did not work. Try again in a moment. | भएन। एकछिनपछि फेरि प्रयास गर्नुहोस्। |  |
-| 348 | `Comments.comment` | Comment | टिप्पणी |  |
-| 349 | `Comments.placeholder` | Write a comment… | टिप्पणी लेख्नुहोस्… |  |
-| 350 | `Comments.posted` | Your comment is posted. | तपाईंको टिप्पणी पठाइयो। |  |
-| 351 | `Comments.guidelines` | Comment guidelines | टिप्पणीका नियम |  |
-| 352 | `Comments.characters` | Characters | अक्षर |  |
-| 353 | `Comments.total` | {count, plural, one {{shown} comment} other {{shown} comments}} | {shown} टिप्पणी |  |
-| 354 | `Comments.postReply` | Post reply | जवाफ पठाउनुहोस् |  |
+| 337 | `Comments.title` | Comments | टिप्पणी |  |
+| 338 | `Comments.write` | Write a comment | टिप्पणी लेख्नुहोस् |  |
+| 339 | `Comments.reply` | Reply | जवाफ दिनुहोस् |  |
+| 340 | `Comments.post` | Post comment | टिप्पणी पठाउनुहोस् |  |
+| 341 | `Comments.posting` | Posting… | पठाउँदै… |  |
+| 342 | `Comments.edit` | Edit | सम्पादन |  |
+| 343 | `Comments.save` | Save changes | परिवर्तन सुरक्षित गर्नुहोस् |  |
+| 344 | `Comments.cancel` | Cancel | रद्द गर्नुहोस् |  |
+| 345 | `Comments.remove` | Delete | मेटाउनुहोस् |  |
+| 346 | `Comments.removeConfirm` | Delete this comment? | यो टिप्पणी मेटाउने? |  |
+| 347 | `Comments.removeConfirmText` | This cannot be undone. | यो फर्काउन सकिँदैन। |  |
+| 348 | `Comments.removed` | Comment deleted. | टिप्पणी मेटाइयो। |  |
+| 349 | `Comments.report` | Report | रिपोर्ट गर्नुहोस् |  |
+| 350 | `Comments.reportReason` | Why should the author look at this comment? | लेखकले यो टिप्पणी किन हेर्नुपर्छ? |  |
+| 351 | `Comments.reportSend` | Send report | रिपोर्ट पठाउनुहोस् |  |
+| 352 | `Comments.reported` | Reported. Thank you. | रिपोर्ट गरियो। धन्यवाद। |  |
+| 353 | `Comments.edited` | Edited | सम्पादित |  |
+| 354 | `Comments.closed` | Comments are closed for this work. | यस रचनामा टिप्पणी बन्द छ। |  |
+| 355 | `Comments.showAll` | Show all comments ({count}) | सबै टिप्पणी देखाउनुहोस् ({count}) |  |
+| 356 | `Comments.olderNotShown` | Only the newest {count} comments are shown here. | यहाँ नयाँ {count} टिप्पणी मात्र देखाइएका छन्। |  |
+| 357 | `Comments.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
+| 358 | `Comments.limit` | Plain text, up to 4,000 characters and at most two links. Comments appear at once; the author may remove comments that break the house rules. | सादा पाठ, ४,००० अक्षरसम्म र बढीमा दुईवटा लिङ्क। टिप्पणी तुरुन्तै देखिन्छ; नियम नमान्ने टिप्पणी लेखकले हटाउन सक्नुहुन्छ। |  |
+| 359 | `Comments.errors.signIn` | Your session has ended. Sign in again to comment. | तपाईंको सत्र सकियो। टिप्पणी गर्न फेरि साइन इन गर्नुहोस्। |  |
+| 360 | `Comments.errors.invalid` | Write something first (up to 4,000 characters). | पहिले केही लेख्नुहोस् (४,००० अक्षरसम्म)। |  |
+| 361 | `Comments.errors.rateLimited` | You are commenting very quickly. Wait a few minutes, then try again. | तपाईं धेरै छिटो टिप्पणी गर्दै हुनुहुन्छ। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 362 | `Comments.errors.rejected` | This comment cannot be posted: it may repeat a comment you posted today or contain more than two links. | यो टिप्पणी पठाउन सकिँदैन: आज पठाइसकेको टिप्पणी दोहोरिएको वा दुईभन्दा बढी लिङ्क भएको हुन सक्छ। |  |
+| 363 | `Comments.errors.notAllowed` | This cannot be done here: comments may be closed, or the comment is no longer public. | यहाँ यो गर्न सकिँदैन: टिप्पणी बन्द हुन सक्छ, वा टिप्पणी अब सार्वजनिक छैन। |  |
+| 364 | `Comments.errors.failed` | That did not work. Try again in a moment. | भएन। एकछिनपछि फेरि प्रयास गर्नुहोस्। |  |
+| 365 | `Comments.comment` | Comment | टिप्पणी |  |
+| 366 | `Comments.placeholder` | Write a comment… | टिप्पणी लेख्नुहोस्… |  |
+| 367 | `Comments.posted` | Your comment is posted. | तपाईंको टिप्पणी पठाइयो। |  |
+| 368 | `Comments.guidelines` | Comment guidelines | टिप्पणीका नियम |  |
+| 369 | `Comments.characters` | Characters | अक्षर |  |
+| 370 | `Comments.total` | {count, plural, one {{shown} comment} other {{shown} comments}} | {shown} टिप्पणी |  |
+| 371 | `Comments.postReply` | Post reply | जवाफ पठाउनुहोस् |  |
 
 ## Guest
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 355 | `Guest.title` | Join to react and comment | प्रतिक्रिया र टिप्पणी गर्न सामेल हुनुहोस् |  |
-| 356 | `Guest.text` | Reading stays open to everyone. A free reader account lets you react and comment. | पढ्न सबैलाई खुला छ। निःशुल्क पाठक खाताबाट प्रतिक्रिया र टिप्पणी गर्न सकिन्छ। |  |
-| 357 | `Guest.socialTitle` | Sign in to open {name} | {name} खोल्न साइन इन गर्नुहोस् |  |
-| 358 | `Guest.contactTitle` | Sign in to write to the author | लेखकलाई लेख्न साइन इन गर्नुहोस् |  |
-| 359 | `Guest.membersText` | Reading stays open to everyone. This needs a free reader account. | पढ्न सबैलाई खुला छ। यसका लागि निःशुल्क पाठक खाता चाहिन्छ। |  |
-| 360 | `Guest.createAccount` | Create an account | खाता बनाउनुहोस् |  |
-| 361 | `Guest.signIn` | Sign in | साइन इन गर्नुहोस् |  |
-| 362 | `Guest.cancel` | Not now | अहिले होइन |  |
+| 372 | `Guest.title` | Join to react and comment | प्रतिक्रिया र टिप्पणी गर्न सामेल हुनुहोस् |  |
+| 373 | `Guest.text` | Reading stays open to everyone. A free reader account lets you react and comment. | पढ्न सबैलाई खुला छ। निःशुल्क पाठक खाताबाट प्रतिक्रिया र टिप्पणी गर्न सकिन्छ। |  |
+| 374 | `Guest.socialTitle` | Sign in to open {name} | {name} खोल्न साइन इन गर्नुहोस् |  |
+| 375 | `Guest.contactTitle` | Sign in to write to the author | लेखकलाई लेख्न साइन इन गर्नुहोस् |  |
+| 376 | `Guest.membersText` | Reading stays open to everyone. This needs a free reader account. | पढ्न सबैलाई खुला छ। यसका लागि निःशुल्क पाठक खाता चाहिन्छ। |  |
+| 377 | `Guest.createAccount` | Create an account | खाता बनाउनुहोस् |  |
+| 378 | `Guest.signIn` | Sign in | साइन इन गर्नुहोस् |  |
+| 379 | `Guest.cancel` | Not now | अहिले होइन |  |
 
 ## Protected
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 363 | `Protected.notice` | This work is protected. Readers who have its key can read it after signing in. | यो रचना सुरक्षित छ। यसको कुञ्जी भएका पाठकले साइन इन गरेपछि पढ्न सक्नुहुन्छ। |  |
-| 364 | `Protected.readWithKey` | Read with a key | कुञ्जीसहित पढ्नुहोस् |  |
-| 365 | `Protected.signIn` | Sign in to read | पढ्न साइन इन गर्नुहोस् |  |
-| 366 | `Protected.register` | Create an account | खाता बनाउनुहोस् |  |
-| 367 | `Protected.keyTitle` | Enter the work's key | रचनाको कुञ्जी हाल्नुहोस् |  |
-| 368 | `Protected.keyLabel` | Key | कुञ्जी |  |
-| 369 | `Protected.keyHelp` | Keys are case-sensitive. You enter the key once; your account keeps access. | कुञ्जीमा ठूला र साना अक्षर फरक मानिन्छन्। कुञ्जी एक पटक हालेपछि तपाईंको खातामा पहुँच रहन्छ। |  |
-| 370 | `Protected.unlock` | Unlock | खोल्नुहोस् |  |
-| 371 | `Protected.unlocking` | Checking… | जाँच्दै… |  |
-| 372 | `Protected.invalid` | That key did not work. | त्यो कुञ्जीले काम गरेन। |  |
-| 373 | `Protected.tooMany` | Too many attempts for now. Please wait a while, then try again. | अहिलेलाई धेरै प्रयास भए। केही समय पर्खेर फेरि प्रयास गर्नुहोस्। |  |
-| 374 | `Protected.unavailable` | Unlocking is paused for this work. Please try again later. | यो रचना खोल्ने सुविधा अहिले रोकिएको छ। कृपया पछि फेरि प्रयास गर्नुहोस्। |  |
-| 375 | `Protected.failed` | Something went wrong. Please try again. | केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्। |  |
-| 376 | `Protected.confirmEmail` | Confirm your email address before entering a key. The link is in the email we sent when you registered; look in your spam folder too. | कुञ्जी हाल्नुअघि आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्। खाता बनाउँदा पठाइएको इमेलमा लिङ्क छ; स्प्याम फोल्डर पनि हेर्नुहोस्। |  |
-| 377 | `Protected.about` | About this work | यस रचनाबारे |  |
-| 378 | `Protected.chaptersHidden` | Chapter titles are shown to readers who have access. | पहुँच भएका पाठकलाई अध्यायका शीर्षक देखाइन्छ। |  |
-| 379 | `Protected.landingTitle` | This work is protected. | यो रचना सुरक्षित छ। |  |
-| 380 | `Protected.landingText` | To read it, sign in to your account and enter the key provided by the author. | पढ्न आफ्नो खातामा साइन इन गरी लेखकले दिएको कुञ्जी हाल्नुहोस्। |  |
-| 381 | `Protected.newHere` | New here? | नयाँ हुनुहुन्छ? |  |
-| 382 | `Protected.showKey` | Show the key | कुञ्जी देखाउनुहोस् |  |
-| 383 | `Protected.hideKey` | Hide the key | कुञ्जी लुकाउनुहोस् |  |
-| 384 | `Protected.accessEnded` | Your previous access has ended. Enter the current access key to continue reading. | तपाईंको अघिल्लो पहुँच समाप्त भएको छ। पढ्न जारी राख्न हालको पहुँच कुञ्जी प्रविष्ट गर्नुहोस्। |  |
-| 385 | `Protected.unlocked` | The key was accepted. Your account now has access to this work. | कुञ्जी मिल्यो। अब तपाईंको खाताबाट यो रचना पढ्न सकिन्छ। |  |
+| 380 | `Protected.notice` | This work is protected. Readers who have its key can read it after signing in. | यो रचना सुरक्षित छ। यसको कुञ्जी भएका पाठकले साइन इन गरेपछि पढ्न सक्नुहुन्छ। |  |
+| 381 | `Protected.readWithKey` | Read with a key | कुञ्जीसहित पढ्नुहोस् |  |
+| 382 | `Protected.signIn` | Sign in to read | पढ्न साइन इन गर्नुहोस् |  |
+| 383 | `Protected.register` | Create an account | खाता बनाउनुहोस् |  |
+| 384 | `Protected.keyTitle` | Enter the work's key | रचनाको कुञ्जी हाल्नुहोस् |  |
+| 385 | `Protected.keyLabel` | Key | कुञ्जी |  |
+| 386 | `Protected.keyHelp` | Keys are case-sensitive. You enter the key once; your account keeps access. | कुञ्जीमा ठूला र साना अक्षर फरक मानिन्छन्। कुञ्जी एक पटक हालेपछि तपाईंको खातामा पहुँच रहन्छ। |  |
+| 387 | `Protected.unlock` | Unlock | खोल्नुहोस् |  |
+| 388 | `Protected.unlocking` | Checking… | जाँच्दै… |  |
+| 389 | `Protected.invalid` | That key did not work. | त्यो कुञ्जीले काम गरेन। |  |
+| 390 | `Protected.tooMany` | Too many attempts for now. Please wait a while, then try again. | अहिलेलाई धेरै प्रयास भए। केही समय पर्खेर फेरि प्रयास गर्नुहोस्। |  |
+| 391 | `Protected.unavailable` | Unlocking is paused for this work. Please try again later. | यो रचना खोल्ने सुविधा अहिले रोकिएको छ। कृपया पछि फेरि प्रयास गर्नुहोस्। |  |
+| 392 | `Protected.failed` | Something went wrong. Please try again. | केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्। |  |
+| 393 | `Protected.confirmEmail` | Confirm your email address before entering a key. The link is in the email we sent when you registered; look in your spam folder too. | कुञ्जी हाल्नुअघि आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्। खाता बनाउँदा पठाइएको इमेलमा लिङ्क छ; स्प्याम फोल्डर पनि हेर्नुहोस्। |  |
+| 394 | `Protected.about` | About this work | यस रचनाबारे |  |
+| 395 | `Protected.chaptersHidden` | Chapter titles are shown to readers who have access. | पहुँच भएका पाठकलाई अध्यायका शीर्षक देखाइन्छ। |  |
+| 396 | `Protected.landingTitle` | This work is protected. | यो रचना सुरक्षित छ। |  |
+| 397 | `Protected.landingText` | To read it, sign in to your account and enter the key provided by the author. | पढ्न आफ्नो खातामा साइन इन गरी लेखकले दिएको कुञ्जी हाल्नुहोस्। |  |
+| 398 | `Protected.newHere` | New here? | नयाँ हुनुहुन्छ? |  |
+| 399 | `Protected.showKey` | Show the key | कुञ्जी देखाउनुहोस् |  |
+| 400 | `Protected.hideKey` | Hide the key | कुञ्जी लुकाउनुहोस् |  |
+| 401 | `Protected.accessEnded` | Your previous access has ended. Enter the current access key to continue reading. | तपाईंको अघिल्लो पहुँच समाप्त भएको छ। पढ्न जारी राख्न हालको पहुँच कुञ्जी प्रविष्ट गर्नुहोस्। |  |
+| 402 | `Protected.unlocked` | The key was accepted. Your account now has access to this work. | कुञ्जी मिल्यो। अब तपाईंको खाताबाट यो रचना पढ्न सकिन्छ। |  |
 
 ## Search
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 386 | `Search.nav` | Search | खोज |  |
-| 387 | `Search.title` | Search | खोज |  |
-| 388 | `Search.label` | Search the works | रचनाहरू खोज्नुहोस् |  |
-| 389 | `Search.submit` | Search | खोज्नुहोस् |  |
-| 390 | `Search.help` | Every word you type must appear; put words in quotation marks to find them together. Nepali spelling variants (such as ब and व, or short and long vowels) and English word endings are not matched to each other. The text of the works is not searched. | तपाईंले लेखेका सबै शब्द मिल्नुपर्छ; शब्दहरू सँगै खोज्न उद्धरण चिह्नभित्र राख्नुहोस्। नेपाली हिज्जेका फरक रूप (जस्तै ब र व, ह्रस्व र दीर्घ) र अङ्ग्रेजी शब्दका फरक अन्त्य एउटै मानिँदैनन्। रचनाको पाठभित्र खोजिँदैन। |  |
-| 391 | `Search.results` | {count, plural, =0 {No results for “{query}”.} one {# result for “{query}”.} other {# results for “{query}”.}} | {count, plural, =0 {“{query}” का लागि कुनै नतिजा भेटिएन।} other {“{query}” का लागि # नतिजा।}} |  |
-| 392 | `Search.works` | Works | रचनाहरू |  |
-| 393 | `Search.collections` | Collections & series | सङ्ग्रह र शृङ्खला |  |
-| 394 | `Search.showing` | Showing the first {shown, number} of {total, number}. | {total, number} मध्ये पहिलो {shown, number} देखाइएको छ। |  |
-| 395 | `Search.tooShort` | Type at least two letters or digits. | कम्तीमा दुई अक्षर वा अङ्क लेख्नुहोस्। |  |
-| 396 | `Search.shortened` | Your search was long, so only its first part was used. | खोज लामो भएकाले यसको पहिलो भाग मात्र प्रयोग गरियो। |  |
-| 397 | `Search.termsDropped` | Only the first {max, number} words were used. | पहिलो {max, number} शब्द मात्र प्रयोग गरिए। |  |
-| 398 | `Search.inLanguage` | {lang, select, en {In English} other {In Nepali}} | {lang, select, en {अङ्ग्रेजीमा} other {नेपालीमा}} |  |
-| 399 | `Search.findTitle` | Find something *to read*. | पढ्न केही खोज्नुहोस्। |  |
-| 400 | `Search.findIntro` | A poem, a story, a thought, a world in pictures. | कविता, कथा, विचार वा चित्रमा भनिएको संसार। |  |
-| 401 | `Search.placeholder` | Search titles and collections | शीर्षक वा सङ्ग्रह खोज्नुहोस् |  |
-| 402 | `Search.clear` | Clear the search | खोज मेटाउनुहोस् |  |
-| 403 | `Search.tips` | Search tips | खोज्ने तरिका |  |
-| 404 | `Search.show` | Show | देखाउनुहोस् |  |
-| 405 | `Search.language` | Language | भाषा |  |
-| 406 | `Search.all` | All | सबै |  |
-| 407 | `Search.anyLanguage` | Any language | सबै भाषा |  |
-| 408 | `Search.langNe` | Nepali | नेपाली |  |
-| 409 | `Search.langEn` | English | अङ्ग्रेजी |  |
-| 410 | `Search.collectionsFilter` | Collections | सङ्ग्रह |  |
-| 411 | `Search.filtered` | Showing {show, select, all {everything} poetry {poetry} stories {stories} writings {writings} manga {manga} other {collections and series}}{lang, select, ne { in Nepali} en { in English} other {}}. | {show, select, all {सबै} poetry {कविता} stories {कथा} writings {लेखन} manga {चित्रकथा} other {सङ्ग्रह र शृङ्खला}}{lang, select, ne { (नेपालीमा)} en { (अङ्ग्रेजीमा)} other {}} देखाइएको छ। |  |
-| 412 | `Search.recent` | Recently published | भर्खरै प्रकाशित |  |
-| 413 | `Search.browse` | Browse by form | विधा अनुसार |  |
-| 414 | `Search.noneTitle` | Nothing matches this search. | यो खोजसँग मिल्ने केही भेटिएन। |  |
-| 415 | `Search.noneHint` | Try fewer words or another spelling, or browse by form. | थोरै शब्द वा अर्को हिज्जे प्रयोग गर्नुहोस्, वा विधा अनुसार हेर्नुहोस्। |  |
-| 416 | `Search.nothingYet` | Nothing is published here yet. | यहाँ अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+| 403 | `Search.nav` | Search | खोज |  |
+| 404 | `Search.title` | Search | खोज |  |
+| 405 | `Search.label` | Search the works | रचनाहरू खोज्नुहोस् |  |
+| 406 | `Search.submit` | Search | खोज्नुहोस् |  |
+| 407 | `Search.help` | Every word you type must appear; put words in quotation marks to find them together. Nepali spelling variants (such as ब and व, or short and long vowels) and English word endings are not matched to each other. The text of the works is not searched. | तपाईंले लेखेका सबै शब्द मिल्नुपर्छ; शब्दहरू सँगै खोज्न उद्धरण चिह्नभित्र राख्नुहोस्। नेपाली हिज्जेका फरक रूप (जस्तै ब र व, ह्रस्व र दीर्घ) र अङ्ग्रेजी शब्दका फरक अन्त्य एउटै मानिँदैनन्। रचनाको पाठभित्र खोजिँदैन। |  |
+| 408 | `Search.results` | {count, plural, =0 {No results for “{query}”.} one {# result for “{query}”.} other {# results for “{query}”.}} | {count, plural, =0 {“{query}” का लागि कुनै नतिजा भेटिएन।} other {“{query}” का लागि # नतिजा।}} |  |
+| 409 | `Search.works` | Works | रचनाहरू |  |
+| 410 | `Search.collections` | Collections & series | सङ्ग्रह र शृङ्खला |  |
+| 411 | `Search.showing` | Showing the first {shown, number} of {total, number}. | {total, number} मध्ये पहिलो {shown, number} देखाइएको छ। |  |
+| 412 | `Search.tooShort` | Type at least two letters or digits. | कम्तीमा दुई अक्षर वा अङ्क लेख्नुहोस्। |  |
+| 413 | `Search.shortened` | Your search was long, so only its first part was used. | खोज लामो भएकाले यसको पहिलो भाग मात्र प्रयोग गरियो। |  |
+| 414 | `Search.termsDropped` | Only the first {max, number} words were used. | पहिलो {max, number} शब्द मात्र प्रयोग गरिए। |  |
+| 415 | `Search.inLanguage` | {lang, select, en {In English} other {In Nepali}} | {lang, select, en {अङ्ग्रेजीमा} other {नेपालीमा}} |  |
+| 416 | `Search.findTitle` | Find something *to read*. | पढ्न केही खोज्नुहोस्। |  |
+| 417 | `Search.findIntro` | A poem, a story, a thought, a world in pictures. | कविता, कथा, विचार वा चित्रमा भनिएको संसार। |  |
+| 418 | `Search.placeholder` | Search titles and collections | शीर्षक वा सङ्ग्रह खोज्नुहोस् |  |
+| 419 | `Search.clear` | Clear the search | खोज मेटाउनुहोस् |  |
+| 420 | `Search.tips` | Search tips | खोज्ने तरिका |  |
+| 421 | `Search.show` | Show | देखाउनुहोस् |  |
+| 422 | `Search.language` | Language | भाषा |  |
+| 423 | `Search.all` | All | सबै |  |
+| 424 | `Search.anyLanguage` | Any language | सबै भाषा |  |
+| 425 | `Search.langNe` | Nepali | नेपाली |  |
+| 426 | `Search.langEn` | English | अङ्ग्रेजी |  |
+| 427 | `Search.collectionsFilter` | Collections | सङ्ग्रह |  |
+| 428 | `Search.filtered` | Showing {show, select, all {everything} poetry {poetry} stories {stories} writings {writings} manga {manga} other {collections and series}}{lang, select, ne { in Nepali} en { in English} other {}}. | {show, select, all {सबै} poetry {कविता} stories {कथा} writings {लेखन} manga {चित्रकथा} other {सङ्ग्रह र शृङ्खला}}{lang, select, ne { (नेपालीमा)} en { (अङ्ग्रेजीमा)} other {}} देखाइएको छ। |  |
+| 429 | `Search.recent` | Recently published | भर्खरै प्रकाशित |  |
+| 430 | `Search.browse` | Browse by form | विधा अनुसार |  |
+| 431 | `Search.noneTitle` | Nothing matches this search. | यो खोजसँग मिल्ने केही भेटिएन। |  |
+| 432 | `Search.noneHint` | Try fewer words or another spelling, or browse by form. | थोरै शब्द वा अर्को हिज्जे प्रयोग गर्नुहोस्, वा विधा अनुसार हेर्नुहोस्। |  |
+| 433 | `Search.nothingYet` | Nothing is published here yet. | यहाँ अहिलेसम्म केही प्रकाशित भएको छैन। |  |
 
 ## CollectionsIndex
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 417 | `CollectionsIndex.title` | Collections & Series | सङ्ग्रह र शृङ्खला |  |
-| 418 | `CollectionsIndex.intro` | Collections and series of works, by form. | विधा अनुसार राखिएका सङ्ग्रह र शृङ्खला। |  |
-| 419 | `CollectionsIndex.empty` | No collections or series have been published yet. | अहिलेसम्म कुनै सङ्ग्रह वा शृङ्खला प्रकाशित भएको छैन। |  |
-| 420 | `CollectionsIndex.tab` | Collections & series | सङ्ग्रह र शृङ्खला |  |
+| 434 | `CollectionsIndex.title` | Collections & Series | सङ्ग्रह र शृङ्खला |  |
+| 435 | `CollectionsIndex.intro` | Collections and series of works, by form. | विधा अनुसार राखिएका सङ्ग्रह र शृङ्खला। |  |
+| 436 | `CollectionsIndex.empty` | No collections or series have been published yet. | अहिलेसम्म कुनै सङ्ग्रह वा शृङ्खला प्रकाशित भएको छैन। |  |
+| 437 | `CollectionsIndex.tab` | Collections & series | सङ्ग्रह र शृङ्खला |  |
 
 ## Latest
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 421 | `Latest.title` | Recently published | भर्खरै प्रकाशित |  |
-| 422 | `Latest.intro` | Every published work, newest first. | सबै प्रकाशित रचना, नयाँदेखि पुरानोसम्म। |  |
-| 423 | `Latest.filter` | Filter by form | विधा अनुसार छान्नुहोस् |  |
-| 424 | `Latest.all` | All | सबै |  |
-| 425 | `Latest.empty` | Nothing has been published yet. | अहिलेसम्म केही प्रकाशित भएको छैन। |  |
-| 426 | `Latest.emptyForm` | Nothing has been published in this form yet. | यो विधामा अहिलेसम्म केही प्रकाशित भएको छैन। |  |
-| 427 | `Latest.showAll` | Show all works | सबै रचना देखाउनुहोस् |  |
+| 438 | `Latest.title` | Recently published | भर्खरै प्रकाशित |  |
+| 439 | `Latest.intro` | Every published work, newest first. | सबै प्रकाशित रचना, नयाँदेखि पुरानोसम्म। |  |
+| 440 | `Latest.filter` | Filter by form | विधा अनुसार छान्नुहोस् |  |
+| 441 | `Latest.all` | All | सबै |  |
+| 442 | `Latest.empty` | Nothing has been published yet. | अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+| 443 | `Latest.emptyForm` | Nothing has been published in this form yet. | यो विधामा अहिलेसम्म केही प्रकाशित भएको छैन। |  |
+| 444 | `Latest.showAll` | Show all works | सबै रचना देखाउनुहोस् |  |
 
 ## About
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 428 | `About.title` | About | परिचय |  |
-| 429 | `About.words` | A boy, kinder and dumber than yesterday. | एउटा केटो, हिजोभन्दा दयालु र हिजोभन्दा मूर्ख। |  |
+| 445 | `About.title` | About | परिचय |  |
+| 446 | `About.words` | A boy, kinder and dumber than yesterday. | एउटा केटो, हिजोभन्दा दयालु र हिजोभन्दा मूर्ख। |  |
 
 ## Social
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 430 | `Social.label` | Gaurab Subedi elsewhere | अन्यत्र Gaurab Subedi |  |
-| 431 | `Social.newTab` | {name} (opens in a new tab) | {name} (नयाँ ट्याबमा खुल्छ) |  |
-| 432 | `Social.unavailable` | This link is not available yet. Please come back later. | यो लिङ्क अहिले उपलब्ध छैन। कृपया पछि फेरि आउनुहोस्। |  |
-| 433 | `Social.facebook` | Facebook | Facebook |  |
-| 434 | `Social.x` | X | X |  |
-| 435 | `Social.whatsapp` | WhatsApp channel | WhatsApp च्यानल |  |
-| 436 | `Social.instagram` | Instagram | Instagram |  |
+| 447 | `Social.label` | Gaurab Subedi elsewhere | अन्यत्र Gaurab Subedi |  |
+| 448 | `Social.newTab` | {name} (opens in a new tab) | {name} (नयाँ ट्याबमा खुल्छ) |  |
+| 449 | `Social.unavailable` | This link is not available yet. Please come back later. | यो लिङ्क अहिले उपलब्ध छैन। कृपया पछि फेरि आउनुहोस्। |  |
+| 450 | `Social.facebook` | Facebook | Facebook |  |
+| 451 | `Social.x` | X | X |  |
+| 452 | `Social.whatsapp` | WhatsApp channel | WhatsApp च्यानल |  |
+| 453 | `Social.instagram` | Instagram | Instagram |  |
 
 ## Contact
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 437 | `Contact.title` | Contact | सम्पर्क |  |
-| 438 | `Contact.intro` | Write to Gaurab Subedi. Your message goes to the author privately and is never shown on this site. | Gaurab Subedi लाई लेख्नुहोस्। तपाईंको सन्देश लेखककहाँ निजी रूपमा पुग्छ र यस साइटमा कहिल्यै देखाइँदैन। |  |
-| 439 | `Contact.name` | Your name | तपाईंको नाम |  |
-| 440 | `Contact.email` | Your email address | तपाईंको इमेल ठेगाना |  |
-| 441 | `Contact.emailHint` | From your account. Used only to answer you. | तपाईंको खाताबाट। तपाईंलाई जवाफ दिन मात्र प्रयोग हुन्छ। |  |
-| 442 | `Contact.message` | Message | सन्देश |  |
-| 443 | `Contact.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
-| 444 | `Contact.submit` | Send message | सन्देश पठाउनुहोस् |  |
-| 445 | `Contact.submitting` | Sending… | पठाउँदै… |  |
-| 446 | `Contact.sentTitle` | Your message has been sent | तपाईंको सन्देश पठाइयो |  |
-| 447 | `Contact.sent` | Thank you for writing. | लेख्नुभएकोमा धन्यवाद। |  |
-| 448 | `Contact.invalid` | Please check the marked fields. | कृपया चिन्ह लगाइएका ठाउँ जाँच्नुहोस्। |  |
-| 449 | `Contact.failed` | Your message could not be sent. It is still here; please try again. | तपाईंको सन्देश पठाउन सकिएन। सन्देश यहीँ छ; कृपया फेरि प्रयास गर्नुहोस्। |  |
-| 450 | `Contact.limited` | Several messages were sent just now. Yours is still here; please try again later. | भर्खरै धेरै सन्देश पठाइए। तपाईंको सन्देश यहीँ छ; कृपया केही समयपछि फेरि प्रयास गर्नुहोस्। |  |
-| 451 | `Contact.unavailable` | Messages cannot be sent from this page yet. Please come back later. | यस पृष्ठबाट अहिले सन्देश पठाउन मिल्दैन। कृपया पछि फेरि आउनुहोस्। |  |
-| 452 | `Contact.signIn` | Your sign-in has ended or could not be checked. Your message is still here. Sign in, then send it again. | तपाईंको साइन इन सकियो वा जाँच्न सकिएन। तपाईंको सन्देश यहीँ छ। साइन इन गरेर फेरि पठाउनुहोस्। |  |
-| 453 | `Contact.signInLink` | Sign in (opens in a new tab) | साइन इन गर्नुहोस् (नयाँ ट्याबमा खुल्छ) |  |
-| 454 | `Contact.account` | You are now signed in with another account. Check the name and email address, then send again. | अहिले तपाईं अर्को खाताबाट साइन इन हुनुहुन्छ। नाम र इमेल ठेगाना जाँचेर फेरि पठाउनुहोस्। |  |
-| 455 | `Contact.another` | Write another message | अर्को सन्देश लेख्नुहोस् |  |
+| 454 | `Contact.title` | Contact | सम्पर्क |  |
+| 455 | `Contact.intro` | Write to Gaurab Subedi. Your message goes to the author privately and is never shown on this site. | Gaurab Subedi लाई लेख्नुहोस्। तपाईंको सन्देश लेखककहाँ निजी रूपमा पुग्छ र यस साइटमा कहिल्यै देखाइँदैन। |  |
+| 456 | `Contact.name` | Your name | तपाईंको नाम |  |
+| 457 | `Contact.email` | Your email address | तपाईंको इमेल ठेगाना |  |
+| 458 | `Contact.emailHint` | From your account. Used only to answer you. | तपाईंको खाताबाट। तपाईंलाई जवाफ दिन मात्र प्रयोग हुन्छ। |  |
+| 459 | `Contact.message` | Message | सन्देश |  |
+| 460 | `Contact.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
+| 461 | `Contact.submit` | Send message | सन्देश पठाउनुहोस् |  |
+| 462 | `Contact.submitting` | Sending… | पठाउँदै… |  |
+| 463 | `Contact.sentTitle` | Your message has been sent | तपाईंको सन्देश पठाइयो |  |
+| 464 | `Contact.sent` | Thank you for writing. | लेख्नुभएकोमा धन्यवाद। |  |
+| 465 | `Contact.invalid` | Please check the marked fields. | कृपया चिन्ह लगाइएका ठाउँ जाँच्नुहोस्। |  |
+| 466 | `Contact.failed` | Your message could not be sent. It is still here; please try again. | तपाईंको सन्देश पठाउन सकिएन। सन्देश यहीँ छ; कृपया फेरि प्रयास गर्नुहोस्। |  |
+| 467 | `Contact.limited` | Several messages were sent just now. Yours is still here; please try again later. | भर्खरै धेरै सन्देश पठाइए। तपाईंको सन्देश यहीँ छ; कृपया केही समयपछि फेरि प्रयास गर्नुहोस्। |  |
+| 468 | `Contact.unavailable` | Messages cannot be sent from this page yet. Please come back later. | यस पृष्ठबाट अहिले सन्देश पठाउन मिल्दैन। कृपया पछि फेरि आउनुहोस्। |  |
+| 469 | `Contact.signIn` | Your sign-in has ended or could not be checked. Your message is still here. Sign in, then send it again. | तपाईंको साइन इन सकियो वा जाँच्न सकिएन। तपाईंको सन्देश यहीँ छ। साइन इन गरेर फेरि पठाउनुहोस्। |  |
+| 470 | `Contact.signInLink` | Sign in (opens in a new tab) | साइन इन गर्नुहोस् (नयाँ ट्याबमा खुल्छ) |  |
+| 471 | `Contact.account` | You are now signed in with another account. Check the name and email address, then send again. | अहिले तपाईं अर्को खाताबाट साइन इन हुनुहुन्छ। नाम र इमेल ठेगाना जाँचेर फेरि पठाउनुहोस्। |  |
+| 472 | `Contact.another` | Write another message | अर्को सन्देश लेख्नुहोस् |  |
 
 ## Legal
 
 | # | Key | English | Nepali (draft) | Correction |
 |---|---|---|---|---|
-| 456 | `Legal.privacyTitle` | Privacy policy | गोपनीयता नीति |  |
-| 457 | `Legal.termsTitle` | Terms of use | प्रयोगका सर्तहरू |  |
-| 458 | `Legal.privacyNotice` | The privacy policy has not been published yet. It will appear here before this site opens. | गोपनीयता नीति अहिलेसम्म प्रकाशित भएको छैन। यो साइट खुल्नुअघि यहीँ राखिनेछ। |  |
-| 459 | `Legal.termsNotice` | The terms of use have not been published yet. They will appear here before this site opens. | प्रयोगका सर्तहरू अहिलेसम्म प्रकाशित भएका छैनन्। यो साइट खुल्नुअघि यहीँ राखिनेछन्। |  |
+| 473 | `Legal.privacyTitle` | Privacy policy | गोपनीयता नीति |  |
+| 474 | `Legal.termsTitle` | Terms of use | प्रयोगका सर्तहरू |  |
+| 475 | `Legal.onThisPage` | On this page | यस पृष्ठमा |  |
+| 476 | `Legal.glance` | At a glance | छोटकरीमा |  |
+| 477 | `Legal.wordsHelp` | Help & Support | सहायता केन्द्र |  |
+| 478 | `Legal.wordsCookies` | Cookie preferences | कुकी प्राथमिकता |  |
+| 479 | `Legal.wordsAccount` | Account → Privacy | खाता → गोपनीयता |  |
+| 480 | `Legal.manageCookies` | Manage cookie preferences | कुकी प्राथमिकता मिलाउनुहोस् |  |
+| 481 | `Legal.readPrivacy` | Read the privacy policy | गोपनीयता नीति पढ्नुहोस् |  |
+| 482 | `Legal.privacy1` | Reading and cookies | पठन र कुकी |  |
+| 483 | `Legal.privacy2` | Your reader account | तपाईंको पाठक खाता |  |
+| 484 | `Legal.privacy3` | Comments and reactions | टिप्पणी र प्रतिक्रिया |  |
+| 485 | `Legal.privacy4` | Contact and social links | सम्पर्क र सामाजिक सञ्जाल |  |
+| 486 | `Legal.privacy5` | Storage and providers | भण्डारण र सेवा प्रदायक |  |
+| 487 | `Legal.privacy6` | Keeping and deleting data | विवरण राख्ने र हटाउने |  |
+| 488 | `Legal.privacy7` | Your privacy rights | तपाईंका गोपनीयता अधिकार |  |
+| 489 | `Legal.privacy8` | Policy updates | नीतिमा परिवर्तन |  |
+| 490 | `Legal.terms1` | Reading and accounts | पठन र खाता |  |
+| 491 | `Legal.terms2` | Sharing and copyright | साझेदारी र प्रतिलिपि अधिकार |  |
+| 492 | `Legal.terms3` | AI and automated use | एआई र स्वचालित प्रयोग |  |
+| 493 | `Legal.terms4` | Protected works | सुरक्षित रचना |  |
+| 494 | `Legal.terms5` | Comments and replies | टिप्पणी र जवाफ |  |
+| 495 | `Legal.terms6` | Moderation and appeals | नियमन र पुनरवलोकन |  |
+| 496 | `Legal.terms7` | Your rights | तपाईंका अधिकार |  |
+| 497 | `Legal.terms8` | Updates and support | परिवर्तन र सहायता |  |
+
+## Consent
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 498 | `Consent.title` | Your privacy matters | तपाईंको गोपनीयता महत्त्वपूर्ण छ |  |
+| 499 | `Consent.text` | Essential cookies keep Gauruh working. Optional analytics help us understand how readers use the site. | Gauruh चलाउन अत्यावश्यक कुकी चाहिन्छन्। वैकल्पिक विश्लेषणले पाठकले साइट कसरी प्रयोग गर्छन् भन्ने बुझ्न मद्दत गर्छ। |  |
+| 500 | `Consent.acceptAll` | Accept all | सबै स्वीकार्छु |  |
+| 501 | `Consent.essentialOnly` | Essential only | अत्यावश्यक मात्र |  |
+| 502 | `Consent.manage` | Manage preferences | प्राथमिकता मिलाउनुहोस् |  |
+| 503 | `Consent.preferencesTitle` | Cookie preferences | कुकी प्राथमिकता |  |
+| 504 | `Consent.preferencesIntro` | You can change your choice in the footer. | पृष्ठको अन्त्यबाट आफ्नो छनोट बदल्न सक्नुहुन्छ। |  |
+| 505 | `Consent.close` | Close | बन्द गर्नुहोस् |  |
+| 506 | `Consent.essentialTitle` | Essential cookies | अत्यावश्यक कुकी |  |
+| 507 | `Consent.alwaysOn` | Always on | सधैँ चालु |  |
+| 508 | `Consent.essentialText` | Keep you signed in and remember your language, theme and cookie choices. | तपाईंलाई साइन इन गरिराख्छन् र भाषा, रङ तथा कुकीको छनोट सम्झन्छन्। |  |
+| 509 | `Consent.analyticsTitle` | Optional analytics | वैकल्पिक विश्लेषण |  |
+| 510 | `Consent.analyticsText` | Help us see which works are popular and how often readers finish them. | कुन रचना लोकप्रिय छन् र पाठकले कति पटक अन्त्यसम्म पुग्छन् भन्ने बुझ्न मद्दत गर्छ। |  |
+| 511 | `Consent.on` | On | चालु |  |
+| 512 | `Consent.off` | Off | बन्द |  |
+| 513 | `Consent.signal` | Your browser asks sites not to track you, so analytics stay off. | तपाईंको ब्राउजरले निगरानी नगर्न भनेको छ, त्यसैले विश्लेषण बन्द रहन्छ। |  |
+| 514 | `Consent.policy` | Privacy policy | गोपनीयता नीति |  |
+| 515 | `Consent.acceptAndSave` | Accept analytics and save | विश्लेषण स्वीकारी सुरक्षित गर्नुहोस् |  |
+| 516 | `Consent.save` | Save preferences | प्राथमिकता सुरक्षित गर्नुहोस् |  |
+| 517 | `Consent.saved` | Your choice is saved. | तपाईंको छनोट सुरक्षित भयो। |  |
+
+## Help
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 518 | `Help.title` | Help & Support | सहायता केन्द्र |  |
+| 519 | `Help.intro` | Choose a topic. No sign-in required. | विषय छान्नुहोस्। साइन इन गर्नुपर्दैन। |  |
+| 520 | `Help.accountTitle` | Account access | खातामा पहुँच |  |
+| 521 | `Help.accountText` | Sign-in issues or account restrictions | साइन इनको समस्या वा खातामा लागेको रोक |  |
+| 522 | `Help.privacyTitle` | Privacy concern | गोपनीयतासम्बन्धी चासो |  |
+| 523 | `Help.privacyText` | Access, correct or delete your data | आफ्नो विवरण हेर्न, सच्याउन वा हटाउन |  |
+| 524 | `Help.copyrightTitle` | Copyright complaint | प्रतिलिपि अधिकारको उजुरी |  |
+| 525 | `Help.copyrightText` | Report work used without permission | अनुमतिबिना प्रयोग भएको रचनाबारे जानकारी |  |
+| 526 | `Help.safetyTitle` | Safety report | सुरक्षासम्बन्धी उजुरी |  |
+| 527 | `Help.safetyText` | Report harassment, threats or abuse | दुर्व्यवहार वा धम्कीबारे जानकारी |  |
+| 528 | `Help.writeTitle` | Want to write to Gaurab? | Gaurab लाई लेख्न चाहनुहुन्छ? |  |
+| 529 | `Help.writeText` | Sign in to send a personal message. | निजी सन्देश पठाउन साइन इन गर्नुहोस्। |  |
+| 530 | `Help.writeLink` | Contact the author | लेखकलाई सम्पर्क गर्नुहोस् |  |
+| 531 | `Help.open` | You can ask for help without signing in. | साइन इन नगरी पनि सहायता माग्न सक्नुहुन्छ। |  |
+| 532 | `Help.unavailable` | Requests cannot be sent yet. This form will work once the site opens. | अहिले अनुरोध पठाउन मिल्दैन। साइट खुलेपछि यो फारामले काम गर्नेछ। |  |
+| 533 | `Help.urgent` | If someone is in danger now, call your local emergency service first. This form is not watched around the clock. | कोही अहिले नै खतरामा भए पहिले आफ्नो ठाउँको आपत्कालीन सेवामा फोन गर्नुहोस्। यो फाराम चौबीसै घण्टा हेरिँदैन। |  |
+| 534 | `Help.reason` | What do you need help with? | केमा सहायता चाहिएको छ? |  |
+| 535 | `Help.signIn` | I can’t sign in | साइन इन गर्न सकिनँ |  |
+| 536 | `Help.email` | Email for a reply | जवाफ पठाउने इमेल |  |
+| 537 | `Help.misuse` | Someone else may be using my account | मेरो खाता अरूले चलाएको हुन सक्छ |  |
+| 538 | `Help.review` | I want a decision reviewed | निर्णयको पुनरवलोकन चाहन्छु |  |
+| 539 | `Help.protected` | I lost access to a protected work | सुरक्षित रचनामा पहुँच गुमेको छ |  |
+| 540 | `Help.otherAccount` | Something else | अन्य कुरा |  |
+| 541 | `Help.access` | See the data kept about me | मेरा राखिएका विवरण हेर्न चाहन्छु |  |
+| 542 | `Help.correct` | Correct my data | मेरा विवरण सच्याउन चाहन्छु |  |
+| 543 | `Help.delete` | Delete my data | मेरा विवरण हटाउन चाहन्छु |  |
+| 544 | `Help.child` | A child may have an account | बालबालिकाले खाता खोलेको हुन सक्छ |  |
+| 545 | `Help.complaint` | Make a privacy complaint | गोपनीयतासम्बन्धी गुनासो छ |  |
+| 546 | `Help.copyrightReason` | What is your connection to the work? | त्यो रचनासँग तपाईंको सम्बन्ध के हो? |  |
+| 547 | `Help.owner` | It is my own work | मेरो आफ्नै रचना हो |  |
+| 548 | `Help.agent` | I act for the rights holder | म अधिकारधनीको तर्फबाट लेख्दै छु |  |
+| 549 | `Help.reader` | I noticed it as a reader | पाठकका रूपमा थाहा पाएको हुँ |  |
+| 550 | `Help.harassment` | Harassment or bullying | दुर्व्यवहार वा हेपाइ |  |
+| 551 | `Help.threat` | Threats | धम्की |  |
+| 552 | `Help.exposure` | Someone shared private information | कसैले निजी जानकारी सार्वजनिक गरेको छ |  |
+| 553 | `Help.otherSafety` | Something else | अन्य कुरा |  |
+| 554 | `Help.original` | Original work | मूल रचना |  |
+| 555 | `Help.originalHint` | Its title, or a link to it. | त्यसको शीर्षक वा लिङ्क। |  |
+| 556 | `Help.page` | Page in question | सम्बन्धित पृष्ठ |  |
+| 557 | `Help.pageHint` | The address of the page on Gauruh. | Gauruh मा भएको पृष्ठको ठेगाना। |  |
+| 558 | `Help.safetyPage` | Where did it happen? (optional) | यो कहाँ भयो? (नलेखे पनि हुन्छ) |  |
+| 559 | `Help.safetyPageHint` | The address of the page, or the title of the work. | पृष्ठको ठेगाना वा रचनाको शीर्षक। |  |
+| 560 | `Help.emailHint` | Use an email address you can still open. | अहिले पनि खोल्न सक्ने इमेल ठेगाना लेख्नुहोस्। |  |
+| 561 | `Help.message` | What happened? | के भयो? |  |
+| 562 | `Help.messageHint` | Leave out passwords, codes and access keys. | पासवर्ड, कोड र पहुँच कुञ्जी नलेख्नुहोस्। |  |
+| 563 | `Help.website` | Leave this field empty | यो खाली छोड्नुहोस् |  |
+| 564 | `Help.private` | Your request goes privately to Gaurab. | तपाईंको अनुरोध निजी रूपमा Gaurab कहाँ पुग्छ। |  |
+| 565 | `Help.policy` | Privacy policy | गोपनीयता नीति |  |
+| 566 | `Help.submit` | Send request | अनुरोध पठाउनुहोस् |  |
+| 567 | `Help.submitting` | Sending… | पठाउँदै… |  |
+| 568 | `Help.sentTitle` | Your request was sent | तपाईंको अनुरोध पठाइयो |  |
+| 569 | `Help.sent` | Gaurab will read it. A reply goes to the email address you gave. | Gaurab ले यो पढ्नेछन्। जवाफ तपाईंले दिएको इमेलमा आउनेछ। |  |
+| 570 | `Help.another` | Send another request | अर्को अनुरोध पठाउनुहोस् |  |
+| 571 | `Help.invalid` | Something is missing or not quite right. Correct the marked fields. | केही छुटेको वा नमिलेको छ। चिन्ह लागेका ठाउँ सच्याउनुहोस्। |  |
+| 572 | `Help.failed` | Your request was not sent. It is still here: try again in a moment. | तपाईंको अनुरोध पठाइएन। लेखेको कुरा यहीँ छ। केही बेरपछि फेरि प्रयास गर्नुहोस्। |  |
+| 573 | `Help.limited` | Too many requests were sent. Yours is still here: wait an hour, then try again. | धेरै अनुरोध पठाइए। लेखेको कुरा यहीँ छ। एक घण्टापछि फेरि प्रयास गर्नुहोस्। |  |
+| 574 | `Help.noEmail` | I didn’t get an email I expected | आउनुपर्ने इमेल आएन |  |
+
+## Decision
+
+| # | Key | English | Nepali (draft) | Correction |
+|---|---|---|---|---|
+| 575 | `Decision.warningTitle` | Account warning | खातासम्बन्धी चेतावनी |  |
+| 576 | `Decision.commentsPausedTitle` | Commenting paused | टिप्पणी गर्न रोकिएको छ |  |
+| 577 | `Decision.restrictedTitle` | Account restricted | खाता सीमित गरिएको छ |  |
+| 578 | `Decision.suspendedTitle` | Account suspended | खाता निलम्बन गरिएको छ |  |
+| 579 | `Decision.stillActive` | Your account is still active | तपाईंको खाता चालु नै छ |  |
+| 580 | `Decision.noEnd` | Permanent suspension | स्थायी निलम्बन |  |
+| 581 | `Decision.term` | {days} days · Until {date} | {days} दिन · {date} सम्म |  |
+| 582 | `Decision.warningScope` | You can still comment. Please focus on the writing and avoid personal attacks. | तपाईं अझै टिप्पणी गर्न सक्नुहुन्छ। रचनामा ध्यान दिनुहोस् र व्यक्तिगत आक्षेप नलगाउनुहोस्। |  |
+| 583 | `Decision.commentsPausedScope` | You can still read and react. | तपाईं अझै पढ्न र प्रतिक्रिया दिन सक्नुहुन्छ। |  |
+| 584 | `Decision.restrictedScope` | You can read public works. | तपाईं सार्वजनिक रचना पढ्न सक्नुहुन्छ। |  |
+| 585 | `Decision.suspendedScope` | You can still read public works. You can also ask for a review without signing in. | तपाईं अझै सार्वजनिक रचना पढ्न सक्नुहुन्छ। साइन इन नगरी पुनरवलोकन पनि माग्न सक्नुहुन्छ। |  |
+| 586 | `Decision.commentsReturn` | Comments and replies reopen at {time} Sydney time on {day}. | {day}मा सिड्नीको समयअनुसार {time} बजे टिप्पणी र जवाफ फेरि खुल्छन्। |  |
+| 587 | `Decision.accountReturns` | Your account features return at {time} Sydney time on {day}. | {day}मा सिड्नीको समयअनुसार {time} बजे खाताका सुविधा फेरि खुल्छन्। |  |
+| 588 | `Decision.rules` | Read the community rules | छलफलका नियम पढ्नुहोस् |  |
+| 589 | `Decision.mistake` | Think we made a mistake? | हामीबाट गल्ती भयो जस्तो लाग्छ? |  |
+| 590 | `Decision.review` | Request a review | पुनरवलोकन माग्नुहोस् |  |
+| 591 | `Decision.reading` | Continue reading | पढ्न जारी राख्नुहोस् |  |

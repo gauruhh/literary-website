@@ -139,6 +139,17 @@ chrome and wide listings. The reading column and collection width are checked in
 - Loading, missing page, error and offline share one look (`.brand-screen`): signature, title, one line, one button.
 - The Author Studio keeps its own icon and name for now.
 
+## 5c. Policies, help, consent and account notices (owner's designs, 2026-12-28)
+
+- **Cookie banner:** sticks to the bottom, never covers the end of the page, at most 70% of the window. Two answers of the
+  same size, weight and colour. Preferences: a dialog on computers, a sheet on phones; Escape and Close change nothing.
+- **Policies:** one reading column, a contents list beside it from 64rem and folded below that, a short summary on top,
+  the draft mark visible until the owner removes it.
+- **Help:** four topics as rows with an icon, then one form. Errors stand at their field; nothing typed is lost.
+- **Deletion:** its own page. What disappears, what stays, a copy to take along, then the password. The safe way out comes
+  first; the red button is the only filled red one on the site.
+- **Notices:** title, reason, dates in the reader's own time, what still works, how to ask for a review.
+
 ## 6. Components (initial inventory)
 
 `Masthead`, `SiteNav` (form-based), `LocaleSwitch`, `ThemeToggle`, `WorkTitleBlock`, `Byline`, `VerseBlock`, `ProseBlock`, `Epigraph`, `SectionBreak` (ornament), `Footnote`, `ChapterNav`, `TOCDrawer`, `MangaReader`, `PdfViewer` (lazy), `ReadingProgress`, `ReactionBar`, `CommentList`, `CommentForm`, `CollectionShelf`, `WorkIndexList`, `Pagination`, `EmptyState`, `ErrorState`, `Toast` (admin only). Admin: `Editor` (TipTap), `SaveIndicator`, `PublishPanel`, `MediaPicker`, `ModerationQueue`, `StatsTable`, `Sparkline`.
