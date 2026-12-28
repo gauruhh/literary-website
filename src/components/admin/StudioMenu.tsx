@@ -16,7 +16,13 @@ export function StudioMenu({
   children,
 }: {
   current: string;
-  links: { href: string; label: string; icon: ReactNode }[];
+  links: {
+    href: string;
+    label: string;
+    icon: ReactNode;
+    /** How much waits for the author there. */
+    waiting: { count: number; urgent: boolean } | null;
+  }[];
   openIcon: ReactNode;
   closeIcon: ReactNode;
   /** Sign out, after the sections. */
@@ -66,6 +72,18 @@ export function StudioMenu({
               >
                 {link.icon}
                 {link.label}
+                {link.waiting ? (
+                  <span
+                    className="studio-waiting"
+                    data-urgent={link.waiting.urgent ? "" : undefined}
+                  >
+                    {link.waiting.count}
+                    <span className="sr-only">
+                      {" "}
+                      waiting{link.waiting.urgent ? ", some urgent" : ""}
+                    </span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

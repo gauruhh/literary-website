@@ -128,6 +128,10 @@ export async function updatePreferences(
     locale: field(formData, "locale"),
     preferredLocale: field(formData, "preferredLocale"),
     preferredTheme: field(formData, "preferredTheme"),
+    // An empty box sends nothing, so the form says that it asked.
+    ...(field(formData, "replyEmailsAsked") === "1"
+      ? { replyEmails: field(formData, "replyEmails") === "on" ? "on" : "off" }
+      : {}),
   });
   if (!input.success) return { message: "invalidInput" };
   const session = await readerSession();
@@ -138,6 +142,7 @@ export async function updatePreferences(
     .update({
       preferred_locale: input.data.preferredLocale,
       preferred_theme: input.data.preferredTheme,
+      ...(input.data.replyEmails ? { reply_emails: input.data.replyEmails === "on" } : {}),
     })
     .eq("user_id", session.viewer.userId)
     .select("user_id");

@@ -1,6 +1,8 @@
 # Proposal: warnings, pauses and suspensions of reader accounts
 
-Date: 2026-12-28 · **A proposal. Nothing here is built, applied or authorised.** Owner's decision 8 and design 07.
+Date: 2026-12-28 · **Superseded the same day** by the owner's
+four batches: built locally as migration 24 (not applied), with five levels and appeals
+(`docs/plans/four-batches-design.md`, section 5). Kept for the reasons it gives.
 
 ## What exists and what does not
 

@@ -12,7 +12,7 @@ import { replaceIn, type ReactionCounts, type ReactionKind } from "./kinds";
  */
 
 type Confirmed = { signedIn: boolean; kinds: ReactionKind[]; counts: ReactionCounts };
-export type ReactionError = "rateLimited" | "failed";
+export type ReactionError = Exclude<Extract<ReactionResult, { ok: false }>["error"], "signIn">;
 
 export function useReaction({
   workId,

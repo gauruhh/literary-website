@@ -14,6 +14,8 @@ import {
   type CommentResult,
   type MyComments,
 } from "./actions";
+import { isRefusal } from "@/lib/supabase/refused";
+import { NEVER_SERIOUS, REPORT_MAX, type ReportCategory } from "./reports";
 import { COMMENT_MAX, type CommentError } from "./text";
 import { GUEST_PROMPT_ID } from "@/features/reading/guest";
 import { CommentShell, ComposeInvitation } from "./CommentParts";
@@ -36,6 +38,8 @@ export type ThreadComment = {
   body: string;
   date: string;
   edited: boolean;
+  /** Hidden for now: the sentence in its place; its words and name are not known here. */
+  hidden?: string;
 };
 
 export type CommentLabels = {
@@ -56,6 +60,12 @@ export type CommentLabels = {
   posted: string;
   report: string;
   reportReason: string;
+  reportCategories: [ReportCategory, string][];
+  reportSerious: string;
+  reportWords: string;
+  reportOther: string;
+  /** After a refusal about the account itself. */
+  openAccount: string;
   reportSend: string;
   reported: string;
   edited: string;
@@ -158,6 +168,17 @@ export function CommentThread({
     };
   }, [workId]);
 
+  // From a notice or an email about a reply: open what holds it, go there, and take the focus.
+  useEffect(() => {
+    const target = /^#comment-[0-9a-f-]{36}$/.test(location.hash)
+      ? document.getElementById(location.hash.slice(1))
+      : null;
+    if (!target) return;
+    target.closest("details")?.setAttribute("open", "");
+    target.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+  }, []);
+
   /**
    * Runs an action; on success applies `then`, otherwise shows the reader's message at the form
    * it belongs to. Whatever happens, what the reader wrote stays in its field.
@@ -220,7 +241,10 @@ export function CommentThread({
   const message = connection ? (
     labels.connection[connection]
   ) : error ? (
-    <span className="text-danger">{labels.errors[error]}</span>
+    <>
+      <span className="text-danger">{labels.errors[error]}</span>
+      <OpenAccount error={error} locale={locale} labels={labels} />
+    </>
   ) : null;
 
   const ctx: ThreadContext = {
@@ -400,9 +424,9 @@ function Comment({
           labels={labels}
           pending={pending}
           onCancel={() => close("report", () => setReporting(null))}
-          onSubmit={(reason) =>
+          onSubmit={(report) =>
             run(
-              () => reportComment({ workId, commentId: comment.id, reason }),
+              () => reportComment({ workId, commentId: comment.id, ...report }),
               () => {
                 setReporting(null);
                 setMine((current) =>
@@ -605,6 +629,28 @@ function CommentForm({
   );
 }
 
+/** Where a reader sees why their account may not take part, and what to do about it. */
+export function OpenAccount({
+  error,
+  locale,
+  labels,
+}: {
+  error: string;
+  locale: string;
+  labels: Pick<CommentLabels, "openAccount">;
+}) {
+  if (!isRefusal(error)) return null;
+  const page = error === "terms" ? "terms" : "notifications";
+  return (
+    <>
+      {" "}
+      <a href={`/${locale}/account/${page}`}>{labels.openAccount}</a>
+    </>
+  );
+}
+
+type Report = { category: ReportCategory; serious: boolean; reason: string };
+
 function ReportForm({
   labels,
   pending,
@@ -613,13 +659,20 @@ function ReportForm({
 }: {
   labels: CommentLabels;
   pending: boolean;
-  onSubmit: (reason: string) => void;
+  onSubmit: (report: Report) => void;
   onCancel: () => void;
 }) {
-  const [reason, setReason] = useState("");
+  const [report, setReport] = useState<{ category: ReportCategory | ""; reason: string }>({
+    category: "",
+    reason: "",
+  });
+  const [serious, setSerious] = useState(false);
   const id = useId();
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLSelectElement>(null);
   useEffect(() => field.current?.focus(), []);
+  const { category, reason } = report;
+  const mayBeSerious = category !== "" && !NEVER_SERIOUS.includes(category);
+  const missing = category === "" || (category === "other" && reason.trim() === "");
   return (
     <form
       className="comment-form"
@@ -628,24 +681,55 @@ function ReportForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (reason.trim() === "") return;
-        onSubmit(reason);
+        if (category === "" || missing) return;
+        onSubmit({ category, serious: serious && mayBeSerious, reason });
       }}
     >
       <label className="comment-form-label" htmlFor={id}>
         {labels.reportReason}
       </label>
-      <input
-        ref={field}
-        id={id}
+      <div className="field-box field-select">
+        <select
+          ref={field}
+          id={id}
+          value={category}
+          onChange={(event) =>
+            setReport({ category: event.target.value as ReportCategory | "", reason })
+          }
+        >
+          <option value="" disabled>
+            –
+          </option>
+          {labels.reportCategories.map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {mayBeSerious ? (
+        <label className="comment-serious">
+          <input
+            type="checkbox"
+            checked={serious}
+            onChange={(event) => setSerious(event.target.checked)}
+          />
+          <span>{labels.reportSerious}</span>
+        </label>
+      ) : null}
+      <label className="comment-form-label" htmlFor={`${id}-words`}>
+        {category === "other" ? labels.reportOther : labels.reportWords}
+      </label>
+      <textarea
+        id={`${id}-words`}
         className="comment-field"
-        type="text"
-        maxLength={500}
+        rows={2}
+        maxLength={REPORT_MAX}
         value={reason}
-        onChange={(event) => setReason(event.target.value)}
+        onChange={(event) => setReport({ category, reason: event.target.value })}
       />
       <div className="comment-buttons">
-        <button type="submit" className="button" disabled={pending || reason.trim() === ""}>
+        <button type="submit" className="button" disabled={pending || missing}>
           {labels.reportSend}
         </button>
         <button type="button" className="button button-quiet" onClick={onCancel}>

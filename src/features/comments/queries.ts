@@ -22,6 +22,8 @@ export type PublicComment = {
   body: string;
   createdAt: string;
   editedAt: string | null;
+  /** Hidden while the author reviews it (migration 24): only its place is known. */
+  hidden: boolean;
 };
 
 /**
@@ -61,7 +63,7 @@ async function readComments(
   client: SupabaseClient<Database>,
   workId: string,
 ): Promise<WorkComments> {
-  const [work, comments] = await Promise.all([
+  const [work, comments, placeholders] = await Promise.all([
     client.from("works").select("comments_enabled").eq("id", workId).maybeSingle(),
     client
       .from("comments")
@@ -71,12 +73,15 @@ async function readComments(
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(LIMIT),
+    // Before migration 24 there are none.
+    client.rpc("comment_placeholders", { p_work_id: workId }),
   ]);
   // Production shows only a digest; the code identifies the cause in the server log.
   if (work.error || comments.error) {
     throw new Error(`Could not load the comments (${(work.error ?? comments.error)?.code})`);
   }
-  const loaded = new Set(comments.data.map((row) => row.id));
+  const hidden = placeholders.data ?? [];
+  const loaded = new Set([...comments.data, ...hidden].map((row) => row.id));
   const missing = [
     ...new Set(
       comments.data.flatMap((row) =>
@@ -109,14 +114,27 @@ async function readComments(
   return {
     enabled: work.data?.comments_enabled === true,
     total: comments.count ?? rows.length,
-    comments: rows.map((row) => ({
-      id: row.id,
-      parentId: row.parent_id,
-      author: row.profiles?.display_name ?? "",
-      avatar: pictures.get(row.profiles?.avatar_path ?? "") ?? null,
-      body: row.body,
-      createdAt: row.created_at,
-      editedAt: row.edited_at,
-    })),
+    comments: [
+      ...rows.map((row) => ({
+        hidden: false,
+        id: row.id,
+        parentId: row.parent_id,
+        author: row.profiles?.display_name ?? "",
+        avatar: pictures.get(row.profiles?.avatar_path ?? "") ?? null,
+        body: row.body,
+        createdAt: row.created_at,
+        editedAt: row.edited_at,
+      })),
+      ...hidden.map((row) => ({
+        hidden: true,
+        id: row.id,
+        parentId: row.parent_id,
+        author: "",
+        avatar: null,
+        body: "",
+        createdAt: row.created_at,
+        editedAt: null,
+      })),
+    ].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
   };
 }

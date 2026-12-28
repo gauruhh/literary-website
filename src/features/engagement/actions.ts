@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
+import { refusal, type Refusal } from "@/lib/supabase/refused";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ReactionCounts, ReactionKind } from "./kinds";
 import { readCounts } from "./queries";
@@ -29,7 +30,7 @@ export type ReactionState = {
 };
 export type ReactionResult =
   | { ok: true; kinds: ReactionKind[]; counts: ReactionCounts | null }
-  | { ok: false; error: "signIn" | "rateLimited" | "failed" };
+  | { ok: false; error: "signIn" | "rateLimited" | "failed" | Refusal };
 
 async function signedInReader() {
   const supabase = await createSupabaseServerClient();
@@ -87,7 +88,10 @@ export async function setReaction(input: unknown): Promise<ReactionResult> {
     const { error } = await session.supabase.from("reactions").insert({ work_id: workId, kind });
     // 23505: it is already there (a second tab, a repeated request): the wish holds.
     if (error && error.code !== "23505") {
-      return { ok: false, error: error.code === "PT429" ? "rateLimited" : "failed" };
+      return {
+        ok: false,
+        error: refusal(error.code) ?? (error.code === "PT429" ? "rateLimited" : "failed"),
+      };
     }
     updateTag(cacheTags.engagement(workId));
     const found = await ownKinds(session, workId);

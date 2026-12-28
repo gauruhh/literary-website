@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { listModeration, type ModerationComment } from "@/features/comments/moderation";
-import {
-  dismissReports,
-  removeComment,
-  setCommentStatus,
-} from "@/features/comments/moderation-actions";
 import { commentLang } from "@/features/comments/text";
+import { judgeComment } from "@/features/moderation/actions";
+import { ReaderLink } from "@/features/moderation/CommentItem";
 import { ActionButton } from "@/features/publishing/forms";
 import { requireAdminPage } from "@/lib/auth/session";
 import { studioDateTime } from "@/lib/studio-dates";
@@ -44,8 +42,14 @@ export default async function CommentsPage() {
           </div>
         </header>
         <section aria-labelledby="reported" className="studio-section">
-          <h2 id="reported">Reported ({reported.length})</h2>
-          {reported.length === 0 ? (
+          <h2 id="reported">Reported{reported ? ` (${reported.length})` : ""}</h2>
+          {reported === null ? (
+            <p>
+              <Link href="/admin/moderation?view=reports" className="studio-link">
+                Reports are in Moderation
+              </Link>
+            </p>
+          ) : reported.length === 0 ? (
             <p className="studio-note">No open reports.</p>
           ) : (
             <CommentList comments={reported} testId="reported-comments" />
@@ -70,7 +74,11 @@ function CommentList({ comments, testId }: { comments: ModerationComment[]; test
       {comments.map((comment) => (
         <li key={comment.id} data-testid="moderation-comment" data-status={comment.status}>
           <p className="studio-note comment-facts">
-            <strong>{comment.author}</strong>
+            {comment.userId ? (
+              <ReaderLink id={comment.userId} name={comment.author} />
+            ) : (
+              <strong>{comment.author}</strong>
+            )}
             <span>on {comment.workTitle}</span>
             <time dateTime={comment.createdAt}>{studioDateTime(comment.createdAt)}</time>
             {comment.editedAt ? <span>Edited</span> : null}
@@ -98,20 +106,20 @@ function CommentList({ comments, testId }: { comments: ModerationComment[]; test
             {comment.status === "approved" ? (
               <>
                 <ActionButton
-                  action={setCommentStatus}
-                  fields={{ commentId: comment.id, status: "hidden" }}
+                  action={judgeComment}
+                  fields={{ commentId: comment.id, verdict: "hide" }}
                   label="Hide"
                 />
                 <ActionButton
-                  action={setCommentStatus}
-                  fields={{ commentId: comment.id, status: "spam" }}
+                  action={judgeComment}
+                  fields={{ commentId: comment.id, verdict: "spam" }}
                   label="Mark as spam"
                 />
               </>
             ) : (
               <ActionButton
-                action={setCommentStatus}
-                fields={{ commentId: comment.id, status: "approved" }}
+                action={judgeComment}
+                fields={{ commentId: comment.id, verdict: "keep" }}
                 label={comment.status === "pending" ? "Publish" : "Restore"}
                 confirm={
                   comment.status === "pending"
@@ -120,19 +128,19 @@ function CommentList({ comments, testId }: { comments: ModerationComment[]; test
                 }
               />
             )}
-            {comment.reports.length > 0 ? (
+            {comment.status === "approved" && comment.reports.length > 0 ? (
               <ActionButton
-                action={dismissReports}
-                fields={{ commentId: comment.id }}
+                action={judgeComment}
+                fields={{ commentId: comment.id, verdict: "keep" }}
                 label="Resolve reports"
               />
             ) : null}
             <ActionButton
-              action={removeComment}
-              fields={{ commentId: comment.id }}
+              action={judgeComment}
+              fields={{ commentId: comment.id, verdict: "remove" }}
               label="Remove"
               variant="danger"
-              confirm="Remove this comment permanently? Its replies stay."
+              confirm="Remove this comment permanently? Its replies go with it."
             />
           </div>
         </li>

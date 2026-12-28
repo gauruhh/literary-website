@@ -1,9 +1,11 @@
+import type { Refusal } from "@/lib/supabase/refused";
+
 /** What the comment forms need in the browser (no validation library here). */
 
 export const COMMENT_MAX = 4000;
 
 export type CommentError =
-  "signIn" | "invalid" | "rateLimited" | "rejected" | "notAllowed" | "failed";
+  "signIn" | "invalid" | "rateLimited" | "rejected" | "notAllowed" | "failed" | Refusal;
 
 /**
  * Readers write in either language, whatever the work's: a mostly Devanagari comment is

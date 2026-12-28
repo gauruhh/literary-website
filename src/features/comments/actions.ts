@@ -5,6 +5,7 @@ import { z } from "zod";
 import { cacheTags } from "@/lib/cache-tags";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
+import { mailSoon } from "@/lib/mail/soon";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { initialOf } from "@/features/reader-auth/initial";
 import type { CommentError } from "./text";
@@ -95,8 +96,15 @@ export async function postComment(input: unknown): Promise<CommentResult> {
     .insert({ work_id: workId, parent_id: parentId ?? null, body })
     .select("id, status")
     .single();
-  if (error) return { ok: false, error: commentError(error.code) };
+  if (error) {
+    // It left no row; the attempt still counts for the flags about many or repeated comments.
+    if (["PT429", "23514", "23505"].includes(error.code)) {
+      await session.supabase.rpc("refused_comment", { p_body: body });
+    }
+    return { ok: false, error: commentError(error.code) };
+  }
   updateTag(cacheTags.engagement(workId));
+  mailSoon();
   // Before migration 13 a comment would be held: say so rather than pretend it is public.
   if (data.status !== "approved") return { ok: false, error: "failed" };
   return { ok: true, id: data.id };
@@ -147,11 +155,22 @@ export async function reportComment(input: unknown): Promise<CommentResult> {
   if (!hasSupabaseEnv()) return { ok: false, error: "failed" };
   const session = await signedInReader();
   if (!session) return { ok: false, error: "signIn" };
-  const { commentId, reason } = parsed.data;
-  const { error } = await session.supabase
-    .from("comment_reports")
-    .insert({ comment_id: commentId, reason });
+  const { workId, commentId, category, serious, reason } = parsed.data;
+  const reports = session.supabase.from("comment_reports");
+  let { error } = await reports.insert({
+    comment_id: commentId,
+    category,
+    serious,
+    reason: reason || null,
+  });
+  // Before migration 24 a report has words only.
+  if (error?.code === "PGRST204") {
+    ({ error } = await reports.insert({ comment_id: commentId, reason: reason || category }));
+  }
   // 23505: already reported by this reader: the wish holds.
   if (error && error.code !== "23505") return { ok: false, error: commentError(error.code) };
+  // A serious report may have hidden the comment for now.
+  if (serious) updateTag(cacheTags.engagement(workId));
+  mailSoon();
   return { ok: true };
 }

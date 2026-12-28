@@ -20,13 +20,23 @@ export function CommentShell({
   body?: boolean;
   children?: ReactNode;
 }) {
+  if (comment.hidden) {
+    return (
+      <p id={`comment-${comment.id}`} className="comments-note" data-testid="comment-hidden">
+        {comment.hidden}
+      </p>
+    );
+  }
   return (
     <article
+      // Where a notice about a reply leads (CommentThread opens, scrolls and focuses it).
+      id={`comment-${comment.id}`}
+      tabIndex={-1}
       className="comment"
       data-testid="comment"
       // Left out for everyone else: an undefined value would still be named in the page's data.
       {...(own ? { "data-own": "" } : null)}
-      aria-labelledby={`comment-${comment.id}`}
+      aria-labelledby={`comment-${comment.id}-by`}
     >
       <Avatar
         src={comment.avatar && `/api/avatar/${comment.avatar}`}
@@ -35,7 +45,7 @@ export function CommentShell({
       />
       <div className="comment-main">
         <header className="comment-by">
-          <span id={`comment-${comment.id}`} className="comment-author">
+          <span id={`comment-${comment.id}-by`} className="comment-author">
             {comment.author}
           </span>
           <span className="comment-date">{comment.date}</span>

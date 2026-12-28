@@ -20,11 +20,19 @@ export default async function PreferencesPage({
   const saved = (await searchParams).saved === "1";
   const reader = await accountReader();
   if (!reader) return <Leave to={`/${locale}/account/sign-in`} />;
-  const { data: settings } = await reader.supabase
-    .from("profile_settings")
-    .select("preferred_locale, preferred_theme")
-    .eq("user_id", reader.userId)
-    .maybeSingle();
+  const [{ data: settings }, { data: replies }] = await Promise.all([
+    reader.supabase
+      .from("profile_settings")
+      .select("preferred_locale, preferred_theme")
+      .eq("user_id", reader.userId)
+      .maybeSingle(),
+    // Apart: this column comes with migration 21, and without it the rest still works.
+    reader.supabase
+      .from("profile_settings")
+      .select("reply_emails")
+      .eq("user_id", reader.userId)
+      .maybeSingle(),
+  ]);
   const theme = themeSchema.safeParse(settings?.preferred_theme);
   const preferredTheme = theme.success ? theme.data : "system";
   const t = await getTranslations("Account");
@@ -40,6 +48,7 @@ export default async function PreferencesPage({
         locale={locale}
         preferredLocale={settings?.preferred_locale === "en" ? "en" : "ne"}
         preferredTheme={preferredTheme}
+        replyEmails={replies?.reply_emails ?? null}
         labels={await profileFormLabels()}
       />
     </AccountShell>

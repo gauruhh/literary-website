@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const updateTag = vi.fn();
 vi.mock("next/cache", () => ({ updateTag: (tag: string) => updateTag(tag) }));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
+vi.mock("@/lib/mail/soon", () => ({ mailSoon: () => undefined }));
 
 const READER = "44444444-4444-4444-8444-444444444444";
 let signedIn = true;
@@ -35,6 +36,10 @@ function from(table: string) {
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     from,
+    rpc: async (name: string, args: unknown) => {
+      calls.push(["rpc", name, args]);
+      return { data: null, error: null };
+    },
     auth: {
       getClaims: async () => ({ data: signedIn ? { claims: { sub: READER } } : null }),
     },
@@ -104,6 +109,31 @@ describe("postComment", () => {
     expect(await postComment({ workId, body })).toEqual({ ok: false, error: "failed" });
     expect(updateTag).not.toHaveBeenCalled();
   });
+
+  it("counts refused comments for the flags, but not a failure or a restriction", async () => {
+    for (const [code, counted] of [
+      ["PT429", true],
+      ["23514", true],
+      ["PT423", false],
+      ["XX000", false],
+    ] as const) {
+      calls.length = 0;
+      result = { data: null, error: { code } };
+      await postComment({ workId, body });
+      expect(calls.some(([method]) => method === "rpc")).toBe(counted);
+    }
+  });
+
+  it("says when the account itself may not comment", async () => {
+    for (const [code, error] of [
+      ["PT403", "suspended"],
+      ["PT423", "paused"],
+      ["PT428", "terms"],
+    ]) {
+      result = { data: null, error: { code: code! } };
+      expect(await postComment({ workId, body })).toEqual({ ok: false, error });
+    }
+  });
 });
 
 describe("editing and deleting are limited to the reader's own comment", () => {
@@ -139,14 +169,36 @@ describe("editing and deleting are limited to the reader's own comment", () => {
 });
 
 describe("reportComment", () => {
-  it("needs a reason and treats a repeated report as done", async () => {
-    expect(await reportComment({ workId, commentId, reason: "   " })).toEqual({
-      ok: false,
-      error: "invalid",
-    });
+  const report = { workId, commentId, category: "harassment" };
+
+  it("needs a category, and words only for Other", async () => {
+    const invalid = { ok: false, error: "invalid" };
+    expect(await reportComment({ workId, commentId, reason: "Placeholder" })).toEqual(invalid);
+    expect(await reportComment({ ...report, category: "other", reason: "  " })).toEqual(invalid);
+    expect(wrote()).toBe(false);
+    expect(await reportComment(report)).toEqual({ ok: true });
+    expect(calls).toContainEqual([
+      "insert",
+      { comment_id: commentId, category: "harassment", serious: false, reason: null },
+    ]);
+  });
+
+  it("treats a repeated report as done", async () => {
     result = { data: null, error: { code: "23505" } };
-    expect(await reportComment({ workId, commentId, reason: "Placeholder reason" })).toEqual({
-      ok: true,
-    });
+    expect(await reportComment(report)).toEqual({ ok: true });
+  });
+
+  it("draws the page anew only after a serious one, which spam never is", async () => {
+    await reportComment(report);
+    await reportComment({ ...report, category: "spam", serious: true });
+    expect(updateTag).not.toHaveBeenCalled();
+    await reportComment({ ...report, category: "threats", serious: true });
+    expect(updateTag.mock.calls).toEqual([[`engagement:${workId}`]]);
+  });
+
+  it("sends the category as words while the database knows no categories", async () => {
+    result = { data: null, error: { code: "PGRST204" } };
+    await reportComment(report);
+    expect(calls).toContainEqual(["insert", { comment_id: commentId, reason: "harassment" }]);
   });
 });

@@ -77,6 +77,8 @@ export async function LockedWork({
               unavailable: t("unavailable"),
               failed: t("failed"),
               confirmEmail: t("confirmEmail"),
+              suspended: t("suspended"),
+              terms: t("terms"),
             },
             connection: await connectionLabels(),
           }}

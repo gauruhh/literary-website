@@ -19,6 +19,8 @@ export const preferencesFormSchema = z.object({
   locale: localeSchema,
   preferredLocale: localeSchema,
   preferredTheme: themeSchema,
+  /** Asked only where it can be kept (migration 21). */
+  replyEmails: z.enum(["on", "off"]).optional(),
 });
 
 /** Deleting the account needs the password again, on a page of its own (owner, 2026-12-28). */

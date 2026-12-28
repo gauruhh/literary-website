@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { refusal } from "@/lib/supabase/refused";
+import { NEVER_SERIOUS, REPORT_KEYS, REPORT_MAX } from "./reports";
 import { COMMENT_MAX, type CommentError } from "./text";
 
 /*
@@ -30,17 +32,29 @@ export const editCommentSchema = z.object({ workId: z.uuid(), commentId: z.uuid(
 
 export const deleteCommentSchema = z.object({ workId: z.uuid(), commentId: z.uuid() });
 
-export const reportCommentSchema = z.object({
-  workId: z.uuid(),
-  commentId: z.uuid(),
-  reason: z
-    .string()
-    .transform((value) => value.normalize("NFC").trim())
-    .pipe(z.string().min(1).max(500)),
-});
+/** A category always; words only where the category alone says nothing (migration 24). */
+export const reportCommentSchema = z
+  .object({
+    workId: z.uuid(),
+    commentId: z.uuid(),
+    category: z.enum(REPORT_KEYS),
+    serious: z.boolean().default(false),
+    reason: z
+      .string()
+      .default("")
+      .transform((value) => value.normalize("NFC").trim())
+      .pipe(z.string().max(REPORT_MAX)),
+  })
+  .refine(({ category, reason }) => category !== "other" || reason !== "", { path: ["reason"] })
+  .transform((report) => ({
+    ...report,
+    serious: report.serious && !NEVER_SERIOUS.includes(report.category),
+  }));
 
 /** Maps a database error to what the reader is told (never the database's own text). */
 export function commentError(code: string | undefined): CommentError {
+  const refused = refusal(code);
+  if (refused) return refused;
   if (code === "PT429") return "rateLimited";
   if (code === "23514") return "rejected";
   if (code === "42501") return "notAllowed";

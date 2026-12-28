@@ -56,7 +56,9 @@ export function withLocale(path: string, locale: AppLocale): string {
  * address or its protected reading address, with no query at all, so nothing else (a key, an
  * email address, another page or site) can travel with it. Two more places need an account since
  * 2026-12-28 (owner) and are fixed names: the contact page, and this site's own way to one of the
- * author's four pages elsewhere. Anything else is dropped.
+ * author's four pages elsewhere. So are the account pages that emails lead to: the notices, a
+ * reply, a decision and a request for help, named by an identifier that opens nothing by itself.
+ * Anything else is dropped.
  */
 export function readingReturn(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -66,9 +68,13 @@ export function readingReturn(value: unknown): string | undefined {
   return match[2] === undefined || isSlug(match[2]) ? value : undefined;
 }
 
-const MEMBERS = new RegExp(`^/(?:ne|en)/(?:contact|go/(?:${SOCIAL.join("|")}))$`);
+const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const MEMBERS = new RegExp(
+  `^/(?:ne|en)/(?:contact|go/(?:${SOCIAL.join("|")})|` +
+    `account/(?:notifications(?:/reply/${UUID})?|notices/${UUID}|support(?:/${UUID})?))$`,
+);
 
-/** Whether the way back leads to the contact page or elsewhere, not to a work or chapter. */
+/** Whether the way back leads to one of these pages, not to a work or chapter. */
 export const isMembersPage = (path: string | undefined) => path !== undefined && MEMBERS.test(path);
 
 /** Whether a reading page is the private address of a protected work. */

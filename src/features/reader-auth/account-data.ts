@@ -25,4 +25,18 @@ export async function accountReader() {
   };
 }
 
+/**
+ * What the account has to tell its reader (migrations 21, 22 and 24): unread notices, Terms that
+ * wait to be accepted, a restriction that applies now. Before those migrations: nothing.
+ */
+export async function readerState(supabase: Reader["supabase"]) {
+  const { data } = await supabase.rpc("reader_state").maybeSingle();
+  return {
+    available: data !== null,
+    unread: data?.unread ?? 0,
+    terms: data?.terms ?? null,
+    restriction: data?.restriction ?? 0,
+  };
+}
+
 export type Reader = NonNullable<Awaited<ReturnType<typeof accountReader>>>;

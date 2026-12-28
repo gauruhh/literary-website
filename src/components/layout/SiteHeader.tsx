@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { FORM_ICON, Icon } from "@/components/ui/Icon";
 import { siteConfig } from "@/config/site";
 import { Link } from "@/i18n/navigation";
@@ -16,6 +16,7 @@ import { ThemeToggle } from "./ThemeToggle";
  * link in the browser.
  */
 export function SiteHeader() {
+  const locale = useLocale();
   const nav = useTranslations("Nav");
   const account = useTranslations("Account");
   const localeNames = useTranslations("Locale");
@@ -28,6 +29,7 @@ export function SiteHeader() {
     ["menu", nav("menu")],
     ["account", account("nav")],
     ["search", search("nav")],
+    ["unread", account("navUnread")],
   ]) as SiteNavLabels;
   const markLabel = `${siteConfig.name}, ${nav("home")}`;
   // The phone menu's rows: the four forms, then Collections & Series (NAV-02).
@@ -82,7 +84,11 @@ export function SiteHeader() {
             <Icon name="moon" className="site-icon dark:hidden" />
             <Icon name="sun" className="site-icon hidden dark:block" />
           </ThemeToggle>
-          <AccountLink label={labels.account} icon={<Icon name="user" className="site-icon" />} />
+          <AccountLink
+            labels={{ account: labels.account, unread: labels.unread }}
+            icon={<Icon name="user" className="site-icon" />}
+            locale={locale}
+          />
         </div>
       </div>
     </header>

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type ComponentType,
   type ReactNode,
   useEffect,
   useId,
@@ -22,7 +23,7 @@ import { NAV_ITEMS } from "./nav-items";
  */
 
 export type SiteNavLabels = Record<
-  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account" | "search",
+  (typeof NAV_ITEMS)[number]["key"] | "primary" | "menu" | "account" | "search" | "unread",
   string
 >;
 
@@ -157,19 +158,24 @@ export function MobileMenu({
   );
 }
 
-type Badge = { initial: string | null; avatarUrl: string | null };
+type Badge = {
+  initial: string | null;
+  avatarUrl: string | null;
+  unread: boolean;
+  terms: boolean;
+};
 
 /** Whether this browser holds a Supabase session cookie (readable: the session is not HttpOnly). */
 const AUTH_COOKIE = /(?:^|;\s*)(sb-[^=]*-auth-token[^=]*=[^;]*)/;
 
-// One answer per session cookie for the life of the tab, so navigating does not ask again.
-let cached: { cookie: string; badge: Badge | null } | null = null;
+// One answer per session cookie for a minute, so navigating asks for new notices now and then only.
+let cached: { cookie: string; badge: Badge | null; until: number } | null = null;
 let reads = 0;
 
 async function readBadge(): Promise<Badge | null> {
   const cookie = AUTH_COOKIE.exec(document.cookie)?.[1];
   if (!cookie) return null;
-  if (cached?.cookie === cookie) return cached.badge;
+  if (cached?.cookie === cookie && Date.now() < cached.until) return cached.badge;
   const response = await fetch("/api/reader-badge", { cache: "no-store" });
   const data: unknown = response.status === 200 ? await response.json() : null;
   const badge =
@@ -180,9 +186,11 @@ async function readBadge(): Promise<Badge | null> {
             // This site's own address for it, whatever the answer says; another one each time it
             // is asked for, because a browser reuses a picture it already has under the same one.
             (data as Badge).avatarUrl ? `/api/avatar?${reads++}` : null,
+          unread: (data as Badge).unread === true,
+          terms: (data as Badge).terms === true,
         }
       : null;
-  cached = { cookie, badge };
+  cached = { cookie, badge, until: Date.now() + 60_000 };
   return badge;
 }
 
@@ -190,10 +198,21 @@ async function readBadge(): Promise<Badge | null> {
  * The account link: an outline figure, or the signed-in reader's picture (or initial). The page
  * itself is the same for everyone; only a browser with a session cookie asks for the reader's
  * badge (a private, uncached request), so visitors send nothing and download nothing more.
+ * A scarlet dot on the picture says that a notice is unread; there is no bell. When updated Terms
+ * wait to be accepted, the pop-up about them is loaded from here, for that reader only.
  */
-export function AccountLink({ label, icon }: { label: string; icon: ReactNode }) {
+export function AccountLink({
+  labels,
+  icon,
+  locale,
+}: {
+  labels: Pick<SiteNavLabels, "account" | "unread">;
+  icon: ReactNode;
+  locale: string;
+}) {
   const pathname = usePathname();
   const [badge, setBadge] = useState<Badge | null>(null);
+  const [Terms, setTerms] = useState<ComponentType<{ locale: string }> | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -201,6 +220,9 @@ export function AccountLink({ label, icon }: { label: string; icon: ReactNode })
       readBadge()
         .then((next) => {
           if (current) setBadge(next);
+          if (next?.terms) {
+            return import("@/features/terms/TermsDialog").then((m) => setTerms(() => m.default));
+          }
         })
         .catch(() => {});
     // The account pages say when the name or picture changed (COMMENT-05).
@@ -217,24 +239,28 @@ export function AccountLink({ label, icon }: { label: string; icon: ReactNode })
   }, [pathname]);
 
   return (
-    <Link
-      href="/account"
-      className="site-tool"
-      aria-current={isActive(pathname, "/account") ? "page" : undefined}
-      data-testid="account-link"
-      data-signed-in={badge ? "" : undefined}
-    >
-      {badge?.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- the reader's own 256 px WebP
-        <img src={badge.avatarUrl} alt="" width={28} height={28} className="site-avatar" />
-      ) : badge?.initial ? (
-        <span aria-hidden="true" className="site-avatar">
-          {badge.initial}
-        </span>
-      ) : (
-        icon
-      )}
-      <span className="sr-only">{label}</span>
-    </Link>
+    <>
+      <Link
+        href="/account"
+        className="site-tool"
+        aria-current={isActive(pathname, "/account") ? "page" : undefined}
+        data-testid="account-link"
+        data-signed-in={badge ? "" : undefined}
+      >
+        {badge?.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the reader's own 256 px WebP
+          <img src={badge.avatarUrl} alt="" width={28} height={28} className="site-avatar" />
+        ) : badge?.initial ? (
+          <span aria-hidden="true" className="site-avatar">
+            {badge.initial}
+          </span>
+        ) : (
+          icon
+        )}
+        {badge?.unread ? <span className="unread-dot" /> : null}
+        <span className="sr-only">{badge?.unread ? labels.unread : labels.account}</span>
+      </Link>
+      {Terms && badge?.terms ? <Terms locale={locale} /> : null}
+    </>
   );
 }

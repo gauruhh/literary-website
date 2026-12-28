@@ -5,6 +5,7 @@ import { Glyph } from "@/components/ui/Glyph";
 import { bubble } from "@/components/ui/icon-paths";
 import {
   CommentThread,
+  OpenAccount,
   type CommentLabels,
   type ThreadComment,
 } from "@/features/comments/CommentThread";
@@ -124,13 +125,16 @@ export function ReaderEngagement({
         data-kind={connection ?? undefined}
         data-testid="reaction-error"
       >
-        {connection
-          ? labels.comments.connection[connection]
-          : reaction.error
-            ? labels[reaction.error]
-            : peopleFailed
-              ? labels.listFailed
-              : null}
+        {connection ? (
+          labels.comments.connection[connection]
+        ) : reaction.error ? (
+          <>
+            {labels[reaction.error]}
+            <OpenAccount error={reaction.error} locale={locale} labels={labels.comments} />
+          </>
+        ) : peopleFailed ? (
+          labels.listFailed
+        ) : null}
       </p>
       {reaction.signedIn ? (
         <p id={noticeId} className="engage-notice" data-testid="reaction-notice">

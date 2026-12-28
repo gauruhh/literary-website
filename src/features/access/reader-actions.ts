@@ -15,7 +15,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * state, put in a URL or sent back. Every failure looks the same to the reader.
  */
 export type KeyFormState = {
-  message?: "invalid" | "tooMany" | "unavailable" | "failed" | "confirmEmail";
+  message?:
+    "invalid" | "tooMany" | "unavailable" | "failed" | "confirmEmail" | "suspended" | "terms";
 };
 
 const input = z.object({
@@ -60,6 +61,8 @@ export async function redeemKey(_: KeyFormState, formData: FormData): Promise<Ke
   if (error) {
     if (error.code === "PT429") return { message: "tooMany" };
     if (error.code === "42501") return { message: "confirmEmail" };
+    if (error.code === "PT403") return { message: "suspended" };
+    if (error.code === "PT428") return { message: "terms" };
     return { message: "failed" };
   }
   // Straight to the work or chapter, which says once that the key worked. Never the key itself.

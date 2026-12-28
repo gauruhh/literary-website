@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { CommentLabels, ThreadComment } from "@/features/comments/CommentThread";
 import { CommentShell, ComposeInvitation } from "@/features/comments/CommentParts";
 import { getReadableWorkComments, getWorkComments } from "@/features/comments/queries";
+import { REPORT_KEYS } from "@/features/comments/reports";
 import type { CommentError } from "@/features/comments/text";
 import { arrangeThreads, ThreadList } from "@/features/comments/thread";
 import { initialOf } from "@/features/reader-auth/initial";
@@ -23,6 +24,9 @@ const ERRORS = [
   "rejected",
   "notAllowed",
   "failed",
+  "suspended",
+  "paused",
+  "terms",
 ] as const satisfies readonly CommentError[];
 
 /**
@@ -68,6 +72,11 @@ export async function Engagement({
     removed: t("removed"),
     report: t("report"),
     reportReason: t("reportReason"),
+    reportCategories: REPORT_KEYS.map((key) => [key, t(`category.${key}`)]),
+    reportSerious: t("reportSerious"),
+    reportWords: t("reportWords"),
+    reportOther: t("reportOther"),
+    openAccount: t("openAccount"),
     reportSend: t("reportSend"),
     reported: t("reported"),
     edited: t("edited"),
@@ -105,6 +114,9 @@ export async function Engagement({
     listUnavailable: r("listUnavailable"),
     rateLimited: r("rateLimited"),
     failed: r("failed"),
+    suspended: commentLabels.errors.suspended,
+    paused: commentLabels.errors.paused,
+    terms: commentLabels.errors.terms,
     comments: commentLabels,
   };
   const comments = data
@@ -124,6 +136,7 @@ export async function Engagement({
           // Day, month and year in both languages (P7-5, as on every reader page).
           date: shortDate(comment.createdAt, locale),
           edited: comment.editedAt !== null,
+          ...(comment.hidden ? { hidden: t("hidden") } : {}),
         })),
       }
     : null;

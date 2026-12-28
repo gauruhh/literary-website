@@ -21,6 +21,9 @@ export type ProfileFormLabels = PasswordLabels & {
   preferredLocale: string;
   localeNames: { ne: string; en: string };
   preferredTheme: string;
+  emailNotifications: string;
+  replyEmails: string;
+  replyEmailsHint: string;
   themeNames: Record<PreferredTheme, string>;
   password: string;
   deletePassword: string;
@@ -106,18 +109,25 @@ export function PreferencesForm({
   locale,
   preferredLocale,
   preferredTheme,
+  replyEmails,
   labels,
 }: {
   locale: string;
   preferredLocale: "ne" | "en";
   preferredTheme: PreferredTheme;
+  /** Null: not asked (there are no reply emails yet). */
+  replyEmails: boolean | null;
   labels: ProfileFormLabels;
 }) {
   const form = useProfileForm(updatePreferences);
   const { state } = form;
   const statusId = useId();
   // The answers last sent: React puts an answered form back to its defaults.
-  const [sent, setSent] = useState({ locale: preferredLocale, theme: preferredTheme });
+  const [sent, setSent] = useState({
+    locale: preferredLocale,
+    theme: preferredTheme,
+    replies: replyEmails === true,
+  });
   useEffect(() => {
     if (state.ok && state.theme) applyTheme(state.theme);
   }, [state]);
@@ -130,6 +140,7 @@ export function PreferencesForm({
         setSent({
           locale: data.get("preferredLocale") === "en" ? "en" : "ne",
           theme: (data.get("preferredTheme") as PreferredTheme | null) ?? "system",
+          replies: data.get("replyEmails") === "on",
         });
         form.onSubmit(event);
       }}
@@ -158,6 +169,25 @@ export function PreferencesForm({
           label: labels.themeNames[value],
         }))}
       />
+      {replyEmails === null ? null : (
+        <fieldset className="choice check-choice" id="reply-emails">
+          <legend>{labels.emailNotifications}</legend>
+          <input type="hidden" name="replyEmailsAsked" value="1" />
+          <label className="check">
+            <input
+              type="checkbox"
+              name="replyEmails"
+              value="on"
+              defaultChecked={sent.replies}
+              aria-describedby={`${statusId}-replies`}
+            />
+            <span>{labels.replyEmails}</span>
+          </label>
+          <p id={`${statusId}-replies`} className="field-hint">
+            {labels.replyEmailsHint}
+          </p>
+        </fieldset>
+      )}
       <FormMessage
         id={statusId}
         testId="preferences-message"

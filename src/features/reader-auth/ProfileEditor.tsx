@@ -4,6 +4,7 @@ import { startTransition, useEffect, useId, useRef, useState, type FormEvent } f
 import { Avatar } from "@/components/ui/Avatar";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Link } from "@/i18n/navigation";
+import { shrinkPicture } from "@/lib/media/shrink";
 import { Field, FormMessage, SubmitButton } from "./fields";
 import { OwnAvatar, pictureChanged } from "./OwnAvatar";
 import { removeAvatar, saveProfile, type ProfileFormState } from "./profile-actions";
@@ -12,28 +13,6 @@ import { useLeaveQuestion } from "./use-leave-question";
 
 /** Longest side the browser shrinks a chosen photo to before sending it (the server re-encodes). */
 const AVATAR_UPLOAD_SIDE = 512;
-
-/**
- * A chosen photo, made small in the browser: phone photos are far over the 1 MB a Server Action
- * accepts. Only a convenience: the server validates and re-encodes whatever arrives.
- */
-async function shrinkForUpload(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, AVATAR_UPLOAD_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/webp", 0.9),
-  );
-  if (!blob) throw new Error("encode");
-  // Browsers that cannot encode WebP return PNG: both are accepted.
-  return new File([blob], blob.type === "image/webp" ? "avatar.webp" : "avatar.png", {
-    type: blob.type,
-  });
-}
 
 /** Tells the header, and every copy of the picture on these pages, that they changed. */
 function useAnnounce(state: ProfileFormState) {
@@ -128,7 +107,7 @@ export function ProfileEditor({
     if (!file || busy) return;
     setPreparing(true);
     setLast(null);
-    void shrinkForUpload(file)
+    void shrinkPicture(file, AVATAR_UPLOAD_SIDE, "avatar")
       .then((small) => showPicture({ file: small, url: URL.createObjectURL(small) }))
       .catch(() => setLast("unreadable"))
       .finally(() => setPreparing(false));
