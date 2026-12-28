@@ -179,6 +179,7 @@ describe("sign-up and sign-in input", () => {
     email: " Reader@Example.ORG ",
     password: "Placeholder12",
     displayName: "Placeholder reader",
+    age: "confirmed",
     website: "",
   };
 

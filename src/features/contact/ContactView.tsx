@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { GuestPanel } from "@/features/reader-auth/GuestPanel";
+import { keptAnswer } from "@/lib/same-request";
 import { ContactForm } from "./ContactForm";
-import { keptAnswer } from "./same-request";
+import type { ContactState } from "./schema";
 
 /**
  * Contact: a private message to the author, from a signed-in reader; a guest gets the sign-in
@@ -20,7 +21,7 @@ export async function ContactView({
 }) {
   const t = await getTranslations("Contact");
   const connection = await getTranslations("Connection");
-  const given = await keptAnswer();
+  const given = await keptAnswer<ContactState>();
   // The sign-in ended while a message was being written: the page is drawn again with the answer
   // (Supabase's cookie is cleared then), and the form has to stay, because the words are in it.
   const writer = reader ?? (given?.answer === "signIn" ? { name: "", email: "" } : null);

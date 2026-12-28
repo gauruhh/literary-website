@@ -1,12 +1,11 @@
 "use server";
 
-import { createHmac, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { readClientIpHeader, readContactEnv } from "@/lib/env";
 import { sendContactMail } from "@/lib/mail/contact-mail";
-import { createLimiter } from "./limit";
+import { keepAnswer } from "@/lib/same-request";
+import { createLimiter, mark } from "./limit";
 import { contactReader } from "./reader";
-import { keepAnswer } from "./same-request";
 import { contactSchema, type ContactState } from "./schema";
 
 /**
@@ -17,10 +16,6 @@ import { contactSchema, type ContactState } from "./schema";
  */
 const HOUR = 3_600_000;
 const limiter = createLimiter();
-// A new key with every start: the counters hold no address that could be read back.
-const salt = randomBytes(32);
-const mark = (kind: string, value: string) =>
-  `${kind}:${createHmac("sha256", salt).update(value).digest("base64url")}`;
 
 const field = (formData: FormData, name: string) => {
   const value = formData.get(name);

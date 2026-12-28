@@ -15,6 +15,7 @@ import {
   servePlaceholders,
   treePage,
 } from "../tests/support/reader-fixtures";
+import { ANSWERED } from "./answered";
 import { env, quote, sql } from "./support";
 
 /**
@@ -98,7 +99,7 @@ async function visitor(
   serve: { delay?: number } = {},
 ) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport: PHONE,
     ...options,
   });

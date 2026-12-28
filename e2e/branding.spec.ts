@@ -114,8 +114,10 @@ test("the footer: one signature in both themes, on cream in the dark one; every 
         "Collections",
         "About",
         "Contact",
+        "Help & Support",
         "Privacy policy",
         "Terms of use",
+        "Cookie preferences",
       ],
     ],
     [
@@ -128,8 +130,10 @@ test("the footer: one signature in both themes, on cream in the dark one; every 
         "सङ्ग्रह",
         "परिचय",
         "सम्पर्क",
+        "सहायता केन्द्र",
         "गोपनीयता नीति",
         "प्रयोगका सर्तहरू",
+        "कुकी प्राथमिकता",
       ],
     ],
   ] as const) {
@@ -296,10 +300,12 @@ test("the tab icon is the owner's favicon; the smiley for the emails is public",
   expect(smiley.headers()["cross-origin-resource-policy"]).toBe("cross-origin");
 });
 
-test("the new pages: axe-clean in both themes, inside every width", async ({ page }) => {
+test("the new pages: axe-clean in both themes, inside every width", async ({ page, baseURL }) => {
   test.slow();
+  // The pages themselves; the cookie banner over them has its own scans (e2e/consent.spec.ts).
+  await page.context().addCookies([{ name: "cookie-choice", value: "essential", url: baseURL! }]);
   for (const locale of LOCALES) {
-    for (const name of ["about", "contact", "privacy", "terms"]) {
+    for (const name of ["about", "contact", "privacy", "terms", "help"]) {
       await page.goto(`/${locale}/${name}`);
       for (const colorScheme of ["light", "dark"] as const) {
         await theme(page, colorScheme);

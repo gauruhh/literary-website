@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { passwordToken, publishableKey, quote, sql, supabaseUrl } from "./support";
 
 /**
@@ -111,7 +112,7 @@ async function open(
 ) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     ...options,
   });
   const page = await context.newPage();

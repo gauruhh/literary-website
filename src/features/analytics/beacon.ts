@@ -1,3 +1,5 @@
+import { asksNotToBeCounted, type PrivacySignals } from "../consent/signal";
+
 /**
  * Phase 6 visitor analytics: what the browser sends and when it may send it (shared by the
  * beacon island and the `/v` route's validation). Plan: docs/plans/phase-6-plan.md, section 3
@@ -65,20 +67,14 @@ export function beaconBody(target: BeaconTarget, event: BeaconEvent, referrer?: 
   });
 }
 
-type PrivacySignals = {
-  globalPrivacyControl?: boolean;
-  doNotTrack?: string | null;
-  sendBeacon?: unknown;
-};
-
 /**
  * D1: a visitor who sends Global Privacy Control or Do Not Track is not counted at all; no
  * beacon is sent. Browsers without sendBeacon send nothing either.
  */
-export function mayCount(navigator: PrivacySignals, windowDoNotTrack?: string | null): boolean {
-  if (navigator.globalPrivacyControl === true) return false;
-  if (navigator.doNotTrack === "1" || navigator.doNotTrack === "yes" || windowDoNotTrack === "1") {
-    return false;
-  }
+export function mayCount(
+  navigator: PrivacySignals & { sendBeacon?: unknown },
+  windowDoNotTrack?: string | null,
+): boolean {
+  if (asksNotToBeCounted(navigator, windowDoNotTrack)) return false;
   return typeof navigator.sendBeacon === "function";
 }

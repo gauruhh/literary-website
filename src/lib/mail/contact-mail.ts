@@ -2,6 +2,9 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { ContactEnv } from "@/lib/env";
 
+/** One private message to the author. `lines` are plain text. */
+export type Mail = { subject: string; replyTo: string; lines: string[] };
+
 /**
  * Sends one contact message through the email provider's HTTPS API. The request has the shape of
  * Resend's API; another provider needs only this function changed. Plain text, one recipient.
@@ -17,18 +20,27 @@ export type ContactMessage = { name: string; email: string; message: string; loc
 const TIMEOUT_MS = 10_000;
 
 export async function sendContactMail(env: ContactEnv, mail: ContactMessage): Promise<boolean> {
-  const body = {
-    from: env.from,
-    to: [env.to],
-    reply_to: mail.email,
+  return sendMail(env, {
     subject: `Gauruh: a message from ${mail.name}`,
-    text: [
+    replyTo: mail.email,
+    lines: [
       `Name: ${mail.name}`,
       `Email: ${mail.email}`,
       `Page: ${mail.locale === "ne" ? "Nepali" : "English"}`,
       "",
       mail.message,
-    ].join("\n"),
+    ],
+  });
+}
+
+/** The same way for every private message: Contact (readers) and Help & Support (anyone). */
+export async function sendMail(env: ContactEnv, mail: Mail): Promise<boolean> {
+  const body = {
+    from: env.from,
+    to: [env.to],
+    reply_to: mail.replyTo,
+    subject: mail.subject,
+    text: mail.lines.join("\n"),
   };
   const payload = JSON.stringify(body);
   try {

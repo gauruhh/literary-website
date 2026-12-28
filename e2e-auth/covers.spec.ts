@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { ANSWERED } from "./answered";
 import { answer, quote, signInWithCode, sql } from "./support";
 
 /**
@@ -237,7 +238,7 @@ test.describe("covers", () => {
     expect(await answer(page)).toContain("readers will see the change at once");
     await expect.poll(() => coverOf("poem-one")).toBe("");
     expect(coverOf("manga-one")).toBe(mediaId("square"));
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const context = await browser.newContext({ storageState: ANSWERED });
     const visitor = await context.newPage();
     await visitor.goto(`/en/works/${slug("poem-one")}`);
     await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(title("poem-one"));
@@ -264,7 +265,7 @@ test.describe("covers", () => {
     page,
     browser,
   }) => {
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const context = await browser.newContext({ storageState: ANSWERED });
     const visitor = await context.newPage();
     const alt = async (key: string, locale: string) => {
       await visitor.goto(`/${locale}/works/${slug(key)}`);
@@ -303,7 +304,7 @@ test.describe("covers", () => {
       browser,
     }) => {
       const context = await browser.newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         viewport: { width: view.width, height: view.width < 700 ? 844 : 900 },
         colorScheme: view.colorScheme,
       });

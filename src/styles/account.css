@@ -629,11 +629,6 @@
   .disclosure[open] > form {
     margin-block-start: 1.5rem;
   }
-  .delete-account[open] > form {
-    padding: 1.25rem;
-    border: 1px solid var(--danger);
-    border-radius: 6px;
-  }
   .account-facts dt {
     font-size: 0.9375rem;
     font-weight: 500;

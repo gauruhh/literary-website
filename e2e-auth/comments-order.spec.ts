@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { captureBaseline } from "./design-baseline";
+import { ANSWERED } from "./answered";
 import { quote, sql } from "./support";
 
 /*
@@ -86,7 +87,7 @@ function insertUser(email: string, name: string, password?: string) {
 
 async function visit(browser: Browser, path: string, options: { javaScript?: boolean } = {}) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     javaScriptEnabled: options.javaScript ?? true,
   });
   const page = await context.newPage();
@@ -206,7 +207,7 @@ test("4 comments: the newest three, the rest behind Show all comments (keyboard,
 }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       colorScheme,
     });
     const page = await context.newPage();

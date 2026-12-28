@@ -4,6 +4,7 @@
 @import "./reading.css";
 @import "./account.css";
 @import "./system.css";
+@import "./policies.css";
 @import "./interaction.css";
 
 /* The italic of Gelasio's substitute (fonts.ts keeps the substitute when the font comes too late).

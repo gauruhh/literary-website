@@ -38,12 +38,18 @@ export default function HomePage() {
   const t = useTranslations("Home");
   const footer = useTranslations("Footer");
   const meta = useTranslations("Meta");
+  const account = useTranslations("Account");
 
   return (
     <div className="page">
       <AnalyticsBeacon kind="home" locale={locale === "en" ? "en" : "ne"} />
       <ReturningHeader />
       <section aria-labelledby="masthead" className="layout-full home-hero">
+        {/* After an account was deleted the reader arrives here, at this address of the page; for
+            everyone else it is not shown at all (policies.css). No script and no cookie. */}
+        <p id="account-deleted" tabIndex={-1} className="access-notice account-deleted">
+          {account("accountDeleted")}
+        </p>
         <p className="card-kicker">{t("kicker")}</p>
         <h1 id="masthead" className="home-hero-title">
           <span lang="en">{siteConfig.name}</span>

@@ -1,8 +1,15 @@
+import { createHmac, randomBytes } from "node:crypto";
+
+// A new key with every start: the counters hold no address that could be read back.
+const salt = randomBytes(32);
+export const mark = (kind: string, value: string) =>
+  `${kind}:${createHmac("sha256", salt).update(value).digest("base64url")}`;
+
 /**
  * How often messages may be sent: a sliding window, kept in this server's memory. Enough to stop
  * a script hammering one server; it starts empty after a restart and is not shared between
  * servers, so the hosting platform's own limit is added in Phase 8 (gauruh-email-setup.md).
- * Keys are never stored as given: the caller passes a hash.
+ * Keys are never stored as given: the caller passes a hash (`mark`).
  */
 type Rule = { most: number; within: number };
 

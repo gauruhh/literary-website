@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { BASELINE, ROOT, captureBaseline } from "./design-baseline";
 import { openTab, quote, signInWithCode, sql } from "./support";
 
@@ -96,7 +97,7 @@ async function inOrder(page: Page, selectors: string[]) {
 }
 
 async function visitorPage(browser: Browser, path: string) {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   await page.goto(path);
   return { page, close: () => context.close() };

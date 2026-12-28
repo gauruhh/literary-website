@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { photoLike } from "../tests/support/media-fixtures";
+import { ANSWERED } from "./answered";
 import { answer, createWork, openTab, quote, signInWithCode, sql } from "./support";
 import { captureBaseline } from "./design-baseline";
 
@@ -54,7 +55,7 @@ async function publish(page: Page, workId: string) {
 
 /** A page as a visitor with no cookies. */
 async function visitor(browser: Browser, path: string) {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   await page.goto(path);
   return { page, context };

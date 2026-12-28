@@ -11,6 +11,7 @@ import { SkipLink } from "@/components/layout/SkipLink";
 import { ThemeHandoff } from "@/components/layout/ThemeHandoff";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { siteConfig } from "@/config/site";
+import { CookieChoice } from "@/features/consent/CookieChoice";
 import { routing } from "@/i18n/routing";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
@@ -77,6 +78,7 @@ export default async function AccountLayout({
             {children}
           </main>
           <SiteFooter />
+          <CookieChoice />
         </NextIntlClientProvider>
       </body>
     </html>

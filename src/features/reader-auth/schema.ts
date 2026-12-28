@@ -115,6 +115,9 @@ export const signUpSchema = z.object({
   email: emailSchema,
   password: newPasswordSchema,
   displayName: displayNameSchema,
+  // At least 13 (owner, decision 2, 2026-12-28): the reader says so. No birth date, no proof, and
+  // the answer is not kept: without it there is no account.
+  age: z.literal("confirmed"),
   website: honeypotSchema,
   /** Dropped, not refused, when it is not a reading page. */
   next: z.unknown().optional().transform(readingReturn),

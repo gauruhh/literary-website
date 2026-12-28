@@ -15,6 +15,7 @@ import { hasSupabaseEnv, readPublicEnv } from "./lib/env";
 import { parsePublicAddress, publicAddressExists } from "./lib/reading/public-address";
 import { refreshSession } from "./lib/supabase/proxy";
 import { BEACON_PATH } from "./features/analytics/beacon";
+import { TOPICS } from "./features/help/topics";
 
 const handleLocale = createMiddleware(routing);
 
@@ -34,7 +35,7 @@ export default async function proxy(request: NextRequest) {
   if (isAdminPath(request.nextUrl.pathname)) return handleAdmin(request);
   if (request.nextUrl.pathname === BEACON_PATH) return handleOwnRoute(request);
   if (GO_PATH.test(request.nextUrl.pathname)) return handleOwnRoute(request);
-  if (UNKNOWN_GO_PATH.test(request.nextUrl.pathname)) return notFoundPage(request);
+  if (UNKNOWN_PATH.test(request.nextUrl.pathname)) return notFoundPage(request);
   if (ACCOUNT_PATH.test(request.nextUrl.pathname)) return handleAccount(request);
   const missing = await missingReadingAddress(request);
   const response = missing ?? handleLocale(request);
@@ -123,7 +124,8 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
 
 /**
  * Reader account pages (`/ne/account/...`, `/en/account/...`; Phase 5 C1), and since 2026-12-28
- * the contact page and the sign-in prompt before the author's pages elsewhere. Rendered per request
+ * the contact page, the sign-in prompt before the author's pages elsewhere, and Help & Support
+ * (open to everyone; what is typed there must never be cached). Rendered per request
  * by their own root layout, so, like the admin area, they get a strict per-request nonce CSP,
  * are never cached and never indexed (ADR-013). Pages opened on the way to somewhere else are
  * redirected here (accountGate); each page still checks the session itself, and RLS decides every
@@ -203,11 +205,14 @@ function handleSpecimen(): NextResponse {
 
 const PRIVATE = "private, no-cache, no-store, must-revalidate, max-age=0";
 
-/** The account, and the other pages for readers with an account (contact, the way elsewhere). */
-const ACCOUNT_PATH = /^\/(?:ne|en)\/(?:account(?:\/|$)|contact\/?$|go\/)/;
+/** The account, the pages for readers with an account (contact, the way elsewhere), and help. */
+const ACCOUNT_PATH = /^\/(?:ne|en)\/(?:(?:account|help)(?:\/|$)|contact\/?$|go\/)/;
 
 const GO_PATH = new RegExp(`^/go/(?:${SOCIAL.join("|")})/?$`);
-const UNKNOWN_GO_PATH = new RegExp(`^/(?:ne|en)/go(?:/(?!(?:${SOCIAL.join("|")})/?$)|$)`);
+/** Pages with a fixed list of names, asked for another one: a real 404, not a page saying so. */
+const UNKNOWN_PATH = new RegExp(
+  `^/(?:ne|en)/(?:go(?:/(?!(?:${SOCIAL.join("|")})/?$)|$)|help/(?!(?:${TOPICS.join("|")})?/?$))`,
+);
 
 const ORIGINAL_DOWNLOAD = /^\/admin\/media\/[^/]+\/(?:original|sandbox)$/;
 

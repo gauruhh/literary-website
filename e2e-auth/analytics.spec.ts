@@ -122,11 +122,28 @@ async function visitorContext(
   options: Parameters<Browser["newContext"]>[0] = {},
 ): Promise<BrowserContext> {
   return browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: AGREED,
     ...options,
     extraHTTPHeaders: { [IP_HEADER]: address(n), ...options.extraHTTPHeaders },
   });
 }
+
+/** The visitor agreed to be counted (owner, decision 9, 2026-12-28): without it nothing is sent. */
+const AGREED = {
+  cookies: [
+    {
+      name: "cookie-choice",
+      value: "all",
+      domain: "127.0.0.1",
+      path: "/",
+      expires: Math.floor(Date.now() / 1000) + 86_400,
+      httpOnly: false,
+      secure: false,
+      sameSite: "Lax" as const,
+    },
+  ],
+  origins: [],
+};
 
 /** Records the beacon requests a page sends. */
 function beacons(page: Page): { body: string | null }[] {
@@ -158,6 +175,7 @@ async function post(
         "sec-fetch-site": "same-origin",
         "user-agent": browserAgent,
         [IP_HEADER]: address(250),
+        cookie: "cookie-choice=all",
         ...headers,
       },
     });
@@ -190,6 +208,7 @@ test("the administrator publishes placeholder works and protects one", async ({
   );
 
   await signInWithCode(page);
+  await context.addCookies(AGREED.cookies);
   if (!existsSync("test-results")) mkdirSync("test-results");
   await context.storageState({ path: STORAGE });
   for (const work of [long, short, guarded, accuracy]) {
@@ -250,7 +269,7 @@ test("a view after load, and an estimated read only when the end of the text com
     expect(Object.keys(parsed).every((key) => ["e", "k", "l", "w"].includes(key))).toBe(true);
     expect(parsed).toMatchObject({ k: "work", l: "en", w: long.id });
   }
-  expect(await context.cookies()).toEqual([]);
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual(["cookie-choice"]);
   // The site's own reading features may use storage; analytics adds nothing there.
   const stored = await page.evaluate(() => [
     ...Object.keys(localStorage),
@@ -291,6 +310,43 @@ test("another visitor, from another site: a second visitor-day and the referring
 });
 
 /* ── Not counted ───────────────────────────────────────────────────────────────────────── */
+
+test("nothing before a choice, after a refusal or after taking the consent back", async ({
+  browser,
+}) => {
+  const before = stats(short.id);
+  const context = await visitorContext(browser, 15, { storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  const sent = beacons(page);
+  await page.goto(`/en/works/${short.slug}`);
+  await page.waitForTimeout(1_000);
+  expect(sent).toEqual([]);
+  // The server does not take the page's word for it either.
+  const view = { e: "view", k: "work", l: "en", w: short.id };
+  for (const cookie of ["", "cookie-choice=essential", "cookie-choice=yes"]) {
+    expect((await post(view, { cookie })).status).toBe(204);
+  }
+  expect(stats(short.id)).toEqual(before);
+
+  // Accepted: this very page is counted, from here on.
+  const banner = page.getByTestId("cookie-banner");
+  await banner.getByRole("button", { name: "Accept all" }).click();
+  await expect(banner).toBeHidden();
+  await expect.poll(() => stats(short.id).views).toBe(before.views + 1);
+
+  // Taken back: nothing more, on this page or the next.
+  await page.getByRole("contentinfo").getByRole("link", { name: "Cookie preferences" }).click();
+  const dialog = page.getByTestId("cookie-preferences");
+  await dialog.getByRole("switch").uncheck();
+  await dialog.getByRole("button", { name: "Save preferences" }).click();
+  await expect(dialog).toBeHidden();
+  const until = sent.length;
+  await page.reload();
+  await page.waitForTimeout(1_000);
+  expect(sent).toHaveLength(until);
+  expect(stats(short.id).views).toBe(before.views + 1);
+  await context.close();
+});
 
 test("nothing is sent or counted with GPC or DNT, without JavaScript, or for the administrator", async ({
   browser,
@@ -635,7 +691,7 @@ test("accuracy run: 200 simulated visitors are counted exactly; measurements", a
   // Ten real browser visitors on top (the beacon itself, not only the intake).
   for (let i = 200; i < 210; i++) {
     const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: AGREED,
       userAgent: ACCURACY_AGENT,
       extraHTTPHeaders: { [IP_HEADER]: accuracyAddress(i) },
     });
@@ -648,7 +704,7 @@ test("accuracy run: 200 simulated visitors are counted exactly; measurements", a
   const expected = { views: expectedViews, visitorDays: 210, reads: expectedReads };
 
   // The beacon's own code: the script chunk(s) that contain it, raw and compressed (A7).
-  const probe = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const probe = await browser.newContext({ storageState: AGREED });
   const probePage = await probe.newPage();
   const scripts: Promise<Buffer>[] = [];
   probePage.on("response", (response) => {

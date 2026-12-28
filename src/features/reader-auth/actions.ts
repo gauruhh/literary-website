@@ -45,7 +45,9 @@ const field = (formData: FormData, name: string) => {
 /** A form that does not have what was asked for, naming the fields to correct. */
 function incomplete(issues: readonly { path: PropertyKey[] }[]): AccountFormState {
   const named = issues.map((issue) => issue.path[0]);
-  const fields = (["displayName", "email", "password"] as const).filter((f) => named.includes(f));
+  const fields = (["displayName", "email", "password", "age"] as const).filter((f) =>
+    named.includes(f),
+  );
   return { message: "invalidInput", ...(fields.length > 0 ? { fields } : {}) };
 }
 
@@ -65,6 +67,7 @@ export async function signUp(
     email: field(formData, "email"),
     password: field(formData, "password"),
     displayName: field(formData, "displayName"),
+    age: field(formData, "age"),
     website: field(formData, "website"),
     next: field(formData, "next"),
   });
@@ -73,7 +76,9 @@ export async function signUp(
     // A filled honeypot gets the normal answer, so a script learns nothing.
     const honeypot = input.error.issues.some((issue) => issue.path[0] === "website");
     if (honeypot) return { ok: true, message: "checkEmail" };
-    return passwordIssue ? { message: "passwordRule" } : incomplete(input.error.issues);
+    if (passwordIssue) return { message: "passwordRule" };
+    const only = input.error.issues.every((issue) => issue.path[0] === "age");
+    return only ? { message: "ageMissing", fields: ["age"] } : incomplete(input.error.issues);
   }
   const { locale, email, password, displayName, next } = input.data;
 

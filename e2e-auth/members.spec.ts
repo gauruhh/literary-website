@@ -8,6 +8,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { accessTokenFromCookies, emailLink, publishableKey, supabaseUrl } from "./support";
 
 /**
@@ -88,6 +89,7 @@ async function register(page: Page) {
   await account(page).locator('input[name="displayName"]').fill(NAME);
   await account(page).locator('input[name="email"]').fill(email);
   await account(page).locator('input[name="password"]').fill(PASSWORD);
+  await account(page).locator('input[name="age"]').check();
   await account(page).locator('button[type="submit"]').click();
   await expect(page.getByTestId("entered-email")).toContainText(email);
   await page.goto(await emailLink(email, since, "signup"));
@@ -99,7 +101,7 @@ async function signIn(page: Page, email: string) {
   await account(page).locator('button[type="submit"]').click();
 }
 async function newReader(browser: Browser, locale: "en" | "ne" = "en") {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   await elsewhere(context);
   const page = await context.newPage();
   await page.goto(`/${locale}/account/sign-up`);
@@ -151,7 +153,7 @@ test.describe("the author's pages elsewhere", () => {
       });
       expect([frame.status(), frame.headers()["location"]]).toEqual([204, undefined]);
       // The next visitor, without the cookie, gets nothing of it.
-      const guest = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const guest = await browser.newContext({ storageState: ANSWERED });
       const refused = await guest.request.get(`/go/${network}`, { maxRedirects: 0 });
       expect(refused.headers()["location"]).toBe(`/ne/go/${network}`);
       await guest.close();
@@ -164,7 +166,7 @@ test.describe("the author's pages elsewhere", () => {
   }) => {
     const reader = await newReader(browser, "ne");
     await reader.context.close();
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const context = await browser.newContext({ storageState: ANSWERED });
     await elsewhere(context);
     const page = await context.newPage();
     // Signing in.

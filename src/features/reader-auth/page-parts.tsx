@@ -17,6 +17,7 @@ export async function AuthPage({
   children,
   links,
   logo = false,
+  plain = false,
 }: {
   title: string;
   intro?: string | undefined;
@@ -26,18 +27,22 @@ export async function AuthPage({
   links?: ReactNode;
   /** The owner's smiley above the title: sign-in and registration. */
   logo?: boolean;
+  /** One centred column without the introduction beside it: registration (owner, 2026-12-28). */
+  plain?: boolean;
 }) {
   const t = await getTranslations("Account");
   const open = next && !isProtectedReading(next) && !isMembersPage(next);
   const guest = open ? next.replace(/^\/(?:ne|en)/, "") : "/";
   return (
-    <div className="auth">
-      <div className="auth-intro">
-        <p className="auth-words">
-          {t("words")} <em>{t("wordsReaders")}</em>
-        </p>
-        <p>{t("publicReading")}</p>
-      </div>
+    <div className={plain ? "auth auth-plain" : "auth"}>
+      {plain ? null : (
+        <div className="auth-intro">
+          <p className="auth-words">
+            {t("words")} <em>{t("wordsReaders")}</em>
+          </p>
+          <p>{t("publicReading")}</p>
+        </div>
+      )}
       <section aria-labelledby="account-title" className="auth-card">
         <header className="auth-head">
           {logo ? <Logo name="smiley" className="auth-logo" /> : null}
@@ -47,8 +52,12 @@ export async function AuthPage({
         {children}
         <div className="auth-links">
           {links}
-          <Link href={guest} className="text-link" data-testid="continue-guest">
-            <Icon name="book" className="site-icon" />
+          <Link
+            href={guest}
+            className={plain ? "scarlet-link" : "text-link"}
+            data-testid="continue-guest"
+          >
+            {plain ? null : <Icon name="book" className="site-icon" />}
             {t("continueGuest")}
           </Link>
         </div>

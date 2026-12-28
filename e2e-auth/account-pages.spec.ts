@@ -187,11 +187,10 @@ test("phones: the account leads to every section and back; nothing is repeated a
   ]);
   // The heading has the warning colour of the button below it.
   const colours = await page
-    .locator(".account-part h2[data-danger], .delete-account > summary")
+    .locator(".account-part h2[data-danger], [data-testid=delete-open]")
     .evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
   expect(colours).toHaveLength(2);
   expect(new Set(colours).size).toBe(1);
-  await expect(page.getByText(/It cannot be undone/)).toBeVisible();
   await close();
 });
 

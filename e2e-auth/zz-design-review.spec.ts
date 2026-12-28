@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { photoLike } from "../tests/support/media-fixtures";
 import { LANGS, THEMES, VIEWS } from "../src/app/specimen/_specimen/content";
+import { ANSWERED } from "./answered";
 import {
   BASELINE,
   baselineOnly,
@@ -37,7 +38,7 @@ test("P7-0: search, not found and the reader sign-in pages", async ({ browser })
 
 test("P7-0: the reader account (signed in as the test reader)", async ({ browser }) => {
   baselineOnly();
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   await page.goto("/en/account/sign-in");
   const form = page.locator("form[data-ready]");

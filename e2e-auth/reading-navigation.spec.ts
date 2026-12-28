@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { captureBaseline } from "./design-baseline";
 import { env, quote, signInWithCode, sql } from "./support";
 
@@ -95,7 +96,7 @@ function insertCollection(item: Item, kind: "series" | "collection", works: Item
 
 async function visit(browser: Browser, path: string, viewport = DESKTOP) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport,
   });
   const page = await context.newPage();
@@ -314,7 +315,7 @@ test("sixty chapters: the near ones shown, every one reachable, none fetched ahe
 }) => {
   for (const viewport of [DESKTOP, PHONE]) {
     const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       viewport,
     });
     const page = await context.newPage();
@@ -556,7 +557,7 @@ test("every new page state is accessible, on desktop and phone", async ({ browse
       const state = `${name}, ${viewport.width} px`;
       await test.step(state, async () => {
         const context = await browser.newContext({
-          storageState: { cookies: [], origins: [] },
+          storageState: ANSWERED,
           viewport,
         });
         try {

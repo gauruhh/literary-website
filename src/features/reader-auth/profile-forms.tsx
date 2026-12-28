@@ -23,8 +23,7 @@ export type ProfileFormLabels = PasswordLabels & {
   preferredTheme: string;
   themeNames: Record<PreferredTheme, string>;
   password: string;
-  deleteOpen: string;
-  deleteConfirm: string;
+  deletePassword: string;
   saving: string;
   deleteButton: string;
   deleting: string;
@@ -174,9 +173,13 @@ export function PreferencesForm({
   );
 }
 
+// A request that broke off on the way may still have been carried out.
+const UNKNOWN: ProfileFormState = { message: "deleteUnknown" };
+
 /**
- * Deleting the account opens on a deliberate press (ACCT-03), asks for the password and a tick,
- * and is checked again on the server.
+ * The last step before an account is deleted (the owner's design 08, 2026-12-28): the password once
+ * more, and two buttons, the safe one first. Pressing the other with the right password is the
+ * confirmation. The page around it says what goes and what stays.
  */
 export function DeleteAccountForm({
   locale,
@@ -185,48 +188,43 @@ export function DeleteAccountForm({
   locale: string;
   labels: ProfileFormLabels;
 }) {
-  const form = useProfileForm(deleteAccount);
+  const form = useFormAction<ProfileFormState>(deleteAccount, UNKNOWN);
   const statusId = useId();
   return (
-    // An answer keeps it open, also when the page came back without script.
-    <details className="disclosure delete-account" open={form.state.message ? true : undefined}>
-      <summary className="button button-danger" data-testid="delete-open">
-        {labels.deleteOpen}
-      </summary>
-      <form
-        action={form.action}
-        onSubmit={form.onSubmit}
-        className="account-form"
-        aria-describedby={statusId}
-        data-testid="delete-account-form"
-        data-ready={form.hydrated ? "" : undefined}
-      >
-        <input type="hidden" name="locale" value={locale} />
-        <PasswordField
-          label={labels.password}
-          labels={labels}
-          name="password"
-          autoComplete="current-password"
-          invalid={form.state.message === "deletePasswordWrong"}
-        />
-        <label className="tick">
-          <input type="checkbox" name="confirm" value="delete" required />
-          <span>{labels.deleteConfirm}</span>
-        </label>
-        <FormMessage
-          id={statusId}
-          testId="delete-message"
-          said={said(form, labels)}
-          labels={labels}
-        />
+    <form
+      action={form.action}
+      onSubmit={form.onSubmit}
+      className="account-form delete-form"
+      aria-describedby={statusId}
+      data-testid="delete-account-form"
+      data-ready={form.hydrated ? "" : undefined}
+    >
+      <input type="hidden" name="locale" value={locale} />
+      <PasswordField
+        label={labels.deletePassword}
+        labels={labels}
+        name="password"
+        autoComplete="current-password"
+        invalid={form.state.message === "deletePasswordWrong"}
+      />
+      <FormMessage
+        id={statusId}
+        testId="delete-message"
+        said={said(form, labels)}
+        labels={labels}
+      />
+      <div className="delete-actions">
+        <a href={`/${locale}/account/privacy`} className="button button-quiet button-wide">
+          {labels.cancel}
+        </a>
         <SubmitButton
           pending={form.pending}
           label={labels.deleteButton}
           pendingLabel={labels.deleting}
-          className="button-danger"
+          className="button-delete button-wide"
         />
-      </form>
-    </details>
+      </div>
+    </form>
   );
 }
 

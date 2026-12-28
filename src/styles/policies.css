@@ -1,0 +1,783 @@
+/*
+ * Phase 7 P7-8 B (the owner's designs of 2026-12-28): the cookie banner and preferences, the two
+ * policies, Help & Support, registration, the notices about an account and deleting one. Tokens
+ * only; phone values first.
+ */
+@layer components {
+  /* A link on its own in the signature colour, as in the designs. Hover: interaction.css. */
+  .scarlet-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: var(--target-min);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--signature-text);
+    text-decoration: none;
+  }
+  .scarlet-link:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .scarlet-link .site-icon {
+    inline-size: 1.15em;
+    block-size: 1.15em;
+  }
+  /* Something to know, beside a scarlet line. */
+  .notice-box {
+    padding: 0.875rem 1rem 1rem;
+    border-inline-start: 3px solid var(--signature-text);
+    border-start-end-radius: 6px;
+    border-end-end-radius: 6px;
+    background: var(--surface);
+    font-family: var(--font-sans);
+  }
+
+  /* ── The cookie banner ───────────────────────────────────────────────────────────────────
+     Last in the page and sticky: it lies along the bottom of the window while reading, and at the
+     end of the page it rests below the footer, so it never keeps a last line or control covered.
+     Nothing behind it is blocked. `data-ask` (ThemeScript): nobody has chosen in this browser. */
+  .cookie-banner {
+    display: none;
+  }
+  :root[data-ask] .cookie-banner {
+    display: block;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 40;
+    /* However large the text, some of the page stays in sight. */
+    max-block-size: 70dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    border-block-start: 1px solid var(--rule);
+    background: var(--surface);
+    font-family: var(--font-sans);
+  }
+  /* What gets the focus stops above it. */
+  :root[data-ask] {
+    scroll-padding-block-end: 17rem;
+  }
+  .cookie-banner-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    justify-items: center;
+    padding-block: 1.125rem 0.625rem;
+  }
+  .cookie-banner-inner > div {
+    inline-size: 100%;
+  }
+  .cookie-banner h2 {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .cookie-banner p {
+    margin-block-start: 0.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .cookie-banner-choices {
+    display: grid;
+    /* Side by side, or one above the other when the text is very large. Always the same size. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.375rem), 1fr));
+    gap: 0.75rem;
+    margin-block-start: 0.375rem;
+  }
+  .cookie-banner-choices .button {
+    padding-inline: 0.5rem;
+    font-weight: 600;
+  }
+  .cookie-banner .scarlet-link {
+    order: 1;
+    min-block-size: var(--target);
+    padding-inline: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  @media (min-width: 48rem) {
+    :root[data-ask] {
+      scroll-padding-block-end: 9rem;
+    }
+    .cookie-banner-inner {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 1rem 2rem;
+      padding-block: 1.5rem;
+    }
+    .cookie-banner p {
+      max-inline-size: 32rem;
+      font-size: 1rem;
+    }
+    .cookie-banner-choices {
+      grid-template-columns: repeat(2, minmax(10.25rem, 1fr));
+      margin-block-start: 0;
+    }
+    .cookie-banner .scarlet-link {
+      order: 0;
+    }
+  }
+
+  /* ── The cookie preferences ──────────────────────────────────────────────────────────────
+     Phones: a sheet from the bottom edge. Wider: a box in the middle. */
+  .cookie-preferences {
+    inset: auto 0 0;
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 2rem);
+    margin: 0;
+    overflow-y: auto;
+    padding: 1.75rem var(--gutter) 2rem;
+    border: 0;
+    border-start-start-radius: 1rem;
+    border-start-end-radius: 1rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .cookie-preferences::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  .cookie-preferences > h2 {
+    padding-inline-end: 3rem;
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .cookie-preferences-close {
+    position: absolute;
+    inset-block-start: 1.375rem;
+    inset-inline-end: calc(var(--gutter) - 0.625rem);
+  }
+  .cookie-preferences > p,
+  .cookie-kind {
+    margin-block-start: 0.5rem;
+  }
+  .cookie-preferences > p,
+  .cookie-kind p,
+  .cookie-state {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .cookie-kind {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    margin-block-start: 1.125rem;
+    padding-block-start: 1.125rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .cookie-kind h3 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .cookie-kind > :last-child {
+    grid-column: 1 / -1;
+    max-inline-size: 25rem;
+  }
+  .cookie-state {
+    font-weight: 600;
+  }
+  .cookie-state:nth-last-child(2) {
+    grid-column: 2 / -1;
+  }
+  /* A checkbox drawn as a switch. Its place and its knob show it too, never the colour alone. */
+  .cookie-switch {
+    appearance: none;
+    position: relative;
+    inline-size: 2.875rem;
+    block-size: 1.625rem;
+    border: 1px solid var(--control-border);
+    border-radius: 1rem;
+    background: var(--paper);
+    cursor: pointer;
+  }
+  .cookie-switch::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 0.1875rem;
+    inline-size: 1.1875rem;
+    block-size: 1.1875rem;
+    border-radius: 50%;
+    background: var(--control-border);
+    translate: 0 -50%;
+  }
+  /* The place to press is larger than the switch. */
+  .cookie-switch::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem -0.5rem;
+  }
+  .cookie-switch:checked {
+    border-color: var(--signature-text);
+    background: var(--signature-text);
+  }
+  .cookie-switch:checked::before {
+    inset-inline-start: auto;
+    inset-inline-end: 0.1875rem;
+    background: var(--paper);
+  }
+  .cookie-switch:disabled {
+    cursor: not-allowed;
+  }
+  .cookie-preferences:has(.cookie-switch:checked) [data-when="off"],
+  .cookie-preferences:has(.cookie-switch:not(:checked)) [data-when="on"],
+  .cookie-preferences:has(.cookie-switch:not(:disabled)) [data-when="signal"] {
+    display: none;
+  }
+  .cookie-preferences .cookie-kind [data-when="signal"] {
+    margin-block-start: 0.375rem;
+    color: var(--ink);
+  }
+  .cookie-preferences .button-wide {
+    margin-block-start: 1.25rem;
+    font-weight: 600;
+  }
+  @media (min-width: 40rem) {
+    .cookie-preferences {
+      inset: 0;
+      inline-size: min(34.625rem, calc(100vw - 2rem));
+      margin: auto;
+      block-size: fit-content;
+      padding: 1.875rem 2.125rem 2.75rem;
+      border-radius: 1rem;
+    }
+    .cookie-preferences > h2 {
+      font-size: 1.875rem;
+    }
+    .cookie-preferences-close {
+      inset-inline-end: 1.375rem;
+    }
+  }
+  @media print {
+    :root[data-ask] .cookie-banner {
+      display: none;
+    }
+  }
+
+  /* ── The privacy policy and the terms ────────────────────────────────────────────────── */
+  .policy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: calc(63.5rem + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(1.5rem, 1rem + 2.5vw, 3.25rem) var(--gutter) 1rem;
+    font-family: var(--font-sans);
+  }
+  :is(.policy, .focused, .auth-plain) h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-work-title);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .policy-head p {
+    margin-block-start: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .policy-contents,
+  .policy-ways {
+    display: none;
+  }
+  .policy-fold {
+    margin-block-start: 1.5rem;
+    border-block: 1px solid var(--rule);
+  }
+  .policy-fold summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 3.375rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .policy-fold summary::-webkit-details-marker {
+    display: none;
+  }
+  .policy-fold[open] summary .site-icon {
+    rotate: 180deg;
+  }
+  .policy-fold ol {
+    padding-block-end: 0.75rem;
+  }
+  .policy-side ol a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target);
+    padding: 0.25rem 0.75rem;
+    border-inline-start: 1px solid var(--rule);
+    color: var(--link-ink, var(--ink));
+    text-decoration: none;
+  }
+  .policy-side ol a[aria-current] {
+    padding-inline-start: calc(0.75rem - 2px);
+    border-inline-start: 3px solid var(--signature-text);
+    font-weight: 600;
+    color: var(--signature-text);
+  }
+  .policy-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-block-start: 1.5rem;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+  }
+  .policy-text > .notice-box p {
+    margin-block-start: 0.25rem;
+  }
+  .policy-text > .notice-box strong {
+    font-weight: inherit;
+  }
+  .policy-text h2 {
+    font-family: var(--font-display);
+    font-size: var(--fs-section);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .policy-text .notice-box h2 {
+    font-size: 1.375rem;
+  }
+  .policy-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    scroll-margin-block-start: 0.5rem;
+  }
+  .policy-section + .policy-section {
+    padding-block-start: 1.75rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .policy-section h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .policy-section ul {
+    display: grid;
+    gap: 0.5rem;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+  .policy-section ul ::marker {
+    color: var(--muted);
+  }
+  .policy-section strong {
+    font-weight: 600;
+  }
+  .policy-section strong a {
+    color: var(--signature-text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (min-width: 64rem) {
+    .policy {
+      grid-template-columns: 15.375rem minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: clamp(3rem, 8vw, 6.25rem);
+    }
+    .policy-head,
+    .policy-text {
+      grid-column: 2;
+      max-inline-size: 41.875rem;
+    }
+    .policy-text {
+      font-size: 1.0625rem;
+    }
+    .policy-text p,
+    .policy-text ul {
+      max-inline-size: 38rem;
+    }
+    .policy-side {
+      grid-area: 1 / 1 / 3 / 2;
+      align-self: start;
+      position: sticky;
+      inset-block-start: 1.5rem;
+      max-block-size: calc(100dvh - 3rem);
+      overflow-y: auto;
+      padding-block: 0.75rem 0.25rem;
+      padding-inline: 0.25rem;
+    }
+    .policy-fold {
+      display: none;
+    }
+    .policy-contents {
+      display: block;
+    }
+    .policy-contents > p {
+      margin-block-end: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .policy-side ol a {
+      min-block-size: 2.75rem;
+      padding-inline-start: 1.25rem;
+    }
+    .policy-side ol a[aria-current] {
+      padding-inline-start: calc(1.25rem - 2px);
+    }
+    .policy-ways {
+      display: grid;
+      justify-items: start;
+      gap: 0.75rem;
+      margin-block-start: 2rem;
+      padding-block-start: 1.25rem;
+      border-block-start: 1px solid var(--rule);
+    }
+  }
+
+  /* ── One thing at a time: help, a notice, deleting the account ───────────────────────── */
+  .focused {
+    --measure: 41.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    inline-size: 100%;
+    max-inline-size: calc(var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(1.5rem, 1rem + 2.5vw, 3rem) var(--gutter) 1rem;
+    font-family: var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .focused h2 {
+    font-family: var(--font-display);
+    font-size: var(--fs-tile);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .focused-intro {
+    margin-block-start: 0.375rem;
+    color: var(--muted);
+  }
+  .focused-back {
+    min-block-size: var(--target);
+    margin-block: -0.75rem 0.25rem;
+  }
+  .help .access-notice {
+    margin-block-start: 1rem;
+  }
+  .help-topics {
+    inline-size: 100%;
+    margin-block: 1.75rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  /* The whole row is the link's place to press; the link's name stays the topic alone. */
+  .help-topics li {
+    position: relative;
+    padding: 1.0625rem 0.25rem 1.125rem 2.3125rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .help-topics a {
+    display: flex;
+    font-family: var(--font-display);
+    font-size: var(--fs-tile);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--link-ink, var(--ink));
+    text-decoration: none;
+  }
+  .help-topics a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .help-topics a:focus-visible {
+    outline: none;
+  }
+  .help-topics a:focus-visible::after {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .help-topics .site-icon {
+    position: absolute;
+    inset-block-start: 1.1875rem;
+    inset-inline-start: 0;
+  }
+  .help-topics .site-icon:last-child {
+    inset-block: 0;
+    inset-inline: auto 0;
+    margin-block: auto;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .help-topics p {
+    margin-block-start: 0.1875rem;
+    padding-inline-end: 1.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .help h2 + p + p {
+    margin-block-start: 0.375rem;
+  }
+  .focused .contact-form {
+    max-inline-size: none;
+    margin-block-start: 1.75rem;
+  }
+  .help-form .field label {
+    font-weight: 600;
+  }
+  .help-form textarea {
+    min-block-size: 7rem;
+  }
+  .field-select select {
+    appearance: none;
+    inline-size: 100%;
+    min-block-size: 3rem;
+    padding: 0.5rem 3rem 0.5rem 0.875rem;
+    border: 1px solid var(--control-border);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1.0625rem;
+  }
+  .field-select::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 1.125rem;
+    margin-block: auto;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border: solid var(--ink);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+    pointer-events: none;
+  }
+  .help-private .scarlet-link {
+    display: flex;
+    inline-size: fit-content;
+    margin-block-start: 0.25rem;
+  }
+  .help-form .button {
+    justify-self: start;
+    inline-size: 100%;
+    min-block-size: 3rem;
+    font-weight: 600;
+  }
+  @media (min-width: 40rem) {
+    .help-form .button {
+      inline-size: auto;
+      min-inline-size: 12.25rem;
+    }
+  }
+
+  /* ── Registration: one centred column, no introduction beside it ─────────────────────── */
+  .auth.auth-plain {
+    grid-template-columns: minmax(0, 27.5rem);
+    justify-content: center;
+  }
+  .auth-plain > .auth-card {
+    max-inline-size: none;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .auth-plain .auth-head {
+    text-align: center;
+  }
+  .auth-plain .auth-logo {
+    margin-inline: auto;
+    margin-block-end: 0.75rem;
+  }
+  .auth-plain .field label {
+    font-weight: 600;
+  }
+  .age .tick {
+    align-items: start;
+    gap: 0.75rem;
+    min-block-size: 0;
+    padding-block: 0.25rem;
+    font-weight: 600;
+  }
+  .age .tick input {
+    margin-block-start: 0.125rem;
+  }
+  .age p {
+    margin-block-start: 0.125rem;
+    margin-inline-start: 2rem;
+  }
+  .age .tick input[aria-invalid="true"] {
+    outline: 2px solid var(--signature-text);
+    outline-offset: -1px;
+    border-radius: 3px;
+  }
+  .age .tick input[aria-invalid="true"]:focus-visible {
+    outline-offset: 3px;
+  }
+  .age-message {
+    font-size: 0.9375rem;
+    color: var(--signature-text);
+  }
+  .age-message:empty {
+    display: none;
+  }
+  .sign-up-agreement .scarlet-link,
+  .auth-other .scarlet-link {
+    display: inline;
+  }
+  .auth-plain .auth-links {
+    justify-items: center;
+    gap: 1.25rem;
+    padding-block-start: 0;
+    border: 0;
+    font-size: 1rem;
+  }
+  .auth-other {
+    inline-size: 100%;
+    padding-block-end: 1.25rem;
+    border-block-end: 1px solid var(--rule);
+    text-align: center;
+    color: var(--muted);
+  }
+
+  /* ── A decision about an account ─────────────────────────────────────────────────────── */
+  .decision {
+    --measure: 34rem;
+    gap: 1.25rem;
+  }
+  .decision > h1 {
+    margin-block: -0.375rem -0.75rem;
+  }
+  .decision-date {
+    display: flex;
+    align-items: center;
+    gap: 0.6875rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .decision-date .site-icon {
+    color: var(--ink);
+  }
+  .decision > .notice-box {
+    inline-size: 100%;
+    padding-block: 1.125rem 1.5rem;
+  }
+  .decision > .notice-box h2 {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+  }
+  .decision > .notice-box p {
+    max-inline-size: 27rem;
+    margin-block-start: 0.25rem;
+    line-height: 1.55;
+  }
+  .decision-review {
+    display: grid;
+    justify-items: center;
+    gap: 0.875rem;
+    inline-size: 100%;
+    margin-block-start: 0.25rem;
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .decision-review h2 {
+    justify-self: start;
+    font-size: var(--fs-section);
+  }
+  .decision-review .button {
+    font-weight: 600;
+  }
+  .decision-review .scarlet-link {
+    min-block-size: var(--target);
+  }
+  .notice-specimen {
+    padding: 0.5rem var(--gutter);
+    background: var(--surface);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  /* ── Deleting the account ────────────────────────────────────────────────────────────── */
+  .delete {
+    --measure: 36.25rem;
+  }
+  .delete > .account-back {
+    display: inline-flex;
+    margin-block: -0.75rem 0.25rem;
+    font-size: 1.0625rem;
+  }
+  .delete > h1 {
+    margin-block-start: 0;
+  }
+  .delete-warning {
+    margin-block: 0.5rem 1.25rem;
+    font-weight: 600;
+    color: var(--danger);
+  }
+  .delete h2 {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+  }
+  .delete ul {
+    display: grid;
+    gap: 0.375rem;
+    margin-block-start: 0.5rem;
+    padding-inline-start: 1.125rem;
+    list-style: disc;
+  }
+  .delete ul ::marker {
+    color: var(--muted);
+  }
+  .delete hr {
+    inline-size: 100%;
+    margin-block: 1.25rem 0.625rem;
+    border: 0;
+    border-block-start: 1px solid var(--rule);
+  }
+  .delete-export {
+    min-block-size: var(--target);
+    gap: 0.625rem;
+  }
+  .delete-export .site-icon {
+    color: var(--ink);
+  }
+  .delete .focused-intro {
+    font-size: 0.9375rem;
+  }
+  .delete-form {
+    inline-size: 100%;
+    margin-block-start: 1.5rem;
+  }
+  .delete-form .field label {
+    font-weight: 600;
+  }
+  .delete-actions {
+    display: grid;
+    gap: 1rem;
+    inline-size: 100%;
+    margin-block-start: 0.5rem;
+  }
+  .delete-actions .button {
+    font-weight: 600;
+  }
+  .button-delete {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--paper);
+  }
+  @media (min-width: 40rem) {
+    .delete-actions {
+      grid-template-columns: 1fr 1.3fr;
+    }
+  }
+  /* On the home page, only when the reader comes from there. */
+  .account-deleted {
+    display: none;
+  }
+  .account-deleted:target {
+    display: block;
+    margin-block-end: 2rem;
+    scroll-margin-block-start: 50vh;
+  }
+  .account-deleted:focus {
+    outline: none;
+  }
+}

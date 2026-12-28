@@ -4,6 +4,7 @@ import { z } from "zod";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv, readAnalyticsEnv, type AnalyticsEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { readChoice } from "../consent/choice";
 import { BEACON_MAX_BYTES, PAGE_KINDS } from "./beacon";
 
 /**
@@ -24,6 +25,7 @@ export type IntakeOutcome =
   | "cross-site"
   | "prefetch"
   | "privacy-signal"
+  | "no-consent"
   | "bot"
   | "no-address"
   | "too-large"
@@ -52,6 +54,8 @@ export function screenRequest(headers: Headers): IntakeOutcome | null {
   const purpose = `${headers.get("sec-purpose") ?? ""} ${headers.get("purpose") ?? ""}`;
   if (/prefetch|prerender/i.test(purpose)) return "prefetch";
   if (headers.get("sec-gpc") === "1" || headers.get("dnt") === "1") return "privacy-signal";
+  // Optional analytics need an agreement, kept in this browser: silence is not one.
+  if (readChoice(headers.get("cookie")) !== "all") return "no-consent";
   const agent = headers.get("user-agent") ?? "";
   if (!agent || BOT_AGENT.test(agent)) return "bot";
   return null;

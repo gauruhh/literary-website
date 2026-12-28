@@ -15,6 +15,7 @@ import {
   standaloneSvg,
 } from "../tests/support/manga-fixtures";
 import { buildPdf } from "../tests/support/media-fixtures";
+import { ANSWERED } from "./answered";
 import {
   answer,
   createWork,
@@ -563,7 +564,7 @@ test.describe("with the admin session", () => {
       404,
     );
     expect((await page.request.get(`/admin/media/${randomUUID()}/sandbox`)).status()).toBe(404);
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     const anonymous = await visitor.request.get(path, { maxRedirects: 0 });
     expect(anonymous.status()).toBe(303);
     expect(anonymous.headers().location).toMatch(/\/admin\/login$/);
@@ -681,12 +682,12 @@ test.describe("with the admin session", () => {
     expect(outcome.ok, outcome.message).toBe(true);
     const d = draft(chapters.four!);
     const trees = d.doc.pages.map((p) => p.tree);
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     // Its own connection each time: a pooled one that has been idle for about 5 s can be closed by
     // the server at that very moment (OI-S2: Admin auth 49960576415 and 51704296990, idle 5,994
     // and 5,414 ms). What is checked is unchanged: the status a visitor gets.
     const visitorStatus = async (id: string) => {
-      const fresh = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const fresh = await browser.newContext({ storageState: ANSWERED });
       const status = (await fresh.request.get(`/media/${id}`)).status();
       await fresh.close();
       return status;
@@ -836,7 +837,7 @@ test.describe("with the admin session", () => {
     // the bubbles look as they do in the light theme, and the reader page is axe-clean.
     const bubbleColours = async (scheme: "light" | "dark") => {
       const context = await browser.newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         colorScheme: scheme,
       });
       const themed = await context.newPage();
@@ -974,7 +975,7 @@ test.describe("with the admin session", () => {
     // CPU). JS (the reader) and fonts (the work's own approved fonts, D6) are this page's
     // content: reported, as on the PDF page.
     const measureContext = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       viewport: { width: 412, height: 823 },
     });
     const result = await measure(await measureContext.newPage(), `/en/works/${work.slug}/four`);
@@ -998,7 +999,7 @@ test.describe("with the admin session", () => {
     // idle since the measurement, and Node closes an idle connection after 6 s (5 s keep-alive
     // plus 1 s buffer). Reusing it at that moment reset it (Admin auth 49960576415, idle
     // 5,993.8 ms). The check itself is unchanged: every page file must answer 404.
-    const after = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const after = await browser.newContext({ storageState: ANSWERED });
     for (const id of [...trees, d.doc.style]) {
       expect((await after.request.get(`/media/${id}`)).status()).toBe(404);
       expect(await direct(id)).toBeGreaterThanOrEqual(400);
@@ -1141,7 +1142,7 @@ test.describe("with the admin session", () => {
       ),
     ).toBe("1");
 
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     const reading = await visitor.newPage();
     await reading.goto(`/en/works/${work.slug}`);
     await expect(reading.getByTestId("part-heading")).toHaveText(["Placeholder part two"]);
@@ -1298,7 +1299,7 @@ test.describe("with the admin session", () => {
     const variant = pages[0]!.img![0]!.id;
     const pdfCopy = pages[3]!.pdf!;
     const original = sql(`select original_id from public.media where id = ${quote(variant)}`);
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     const reading = await visitor.newPage();
     const outside = watchOutside(reading);
     await reading.goto(`/en/works/${work.slug}/five`);

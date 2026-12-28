@@ -41,9 +41,6 @@ export default async function SignInPage({
         </>
       }
     >
-      {query.deleted === "1" ? (
-        <PageNotice testId="account-deleted">{t("accountDeleted")}</PageNotice>
-      ) : null}
       {query.link === "invalid" ? (
         <PageNotice testId="link-invalid">{t("linkInvalid")}</PageNotice>
       ) : null}

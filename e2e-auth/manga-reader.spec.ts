@@ -10,6 +10,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { tallManga } from "../tests/support/manga-fixtures";
+import { ANSWERED } from "./answered";
 import { createWork, quote, signInWithCode, sql } from "./support";
 
 /**
@@ -116,7 +117,7 @@ async function visit(
   options: { device?: "light" | "dark"; site?: "light" | "dark" } = {},
 ) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport,
     colorScheme: options.device ?? "light",
   });
@@ -641,7 +642,7 @@ test.describe("full screen and opening chapters", () => {
       for (const [answer, script] of Object.entries(FULLSCREEN_CASES)) {
         const label = `${name}, ${answer}`;
         const context = await browser.newContext({
-          storageState: { cookies: [], origins: [] },
+          storageState: ANSWERED,
           viewport,
         });
         if (script) await context.addInitScript({ content: script });
@@ -740,7 +741,7 @@ test.describe("full screen and opening chapters", () => {
     })();`;
     const open = async (script: string | null, path = chapterA()) => {
       const context = await browser.newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         viewport: DESKTOP,
       });
       if (script) await context.addInitScript({ content: script });

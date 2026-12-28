@@ -43,6 +43,14 @@ export const camera =
   "M4 8h3.5L9 5.5h6L16.5 8H20v11H4Zm8 8.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z";
 /** Reading options (the manga and PDF reader's disclosure on narrow screens). */
 export const sliders = "M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4";
+/** Help & Support, and the notices about an account (the owner's designs, 2026-12-28). */
+export const shieldCheck =
+  "M12 3.5 19 6v5.5c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6Zm-3 8.5 2.2 2.2L15.2 10";
+export const copyright = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm3-11.2a3.6 3.6 0 1 0 0 4.4";
+export const flag = "M6 21V4c4-1.8 6.5 1.8 12 0v9.5c-5.5 1.8-8-1.8-12 0";
+export const alert = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v6m0 3.5v.5";
+export const clock = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2";
+export const prohibited = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.7 5.7l12.6 12.6";
 /** Full screen. */
 export const expand = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5";
 

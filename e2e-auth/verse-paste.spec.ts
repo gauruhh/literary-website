@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { adminNav, createWork, quote, signInWithCode, sql } from "./support";
 
 /**
@@ -12,7 +13,7 @@ import { adminNav, createWork, quote, signInWithCode, sql } from "./support";
  */
 
 const STORAGE = "test-results/verse-paste-admin.json";
-const NO_SESSION = { cookies: [], origins: [] };
+const NO_SESSION = ANSWERED;
 const CLIPBOARD = ["clipboard-read", "clipboard-write"];
 
 // The live-check text: four spaces, a tab and a blank line.

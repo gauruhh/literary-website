@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { captureBaseline } from "./design-baseline";
 import { quote, signInWithCode, sql } from "./support";
 
@@ -113,7 +114,7 @@ function insertCollection(
 
 /** A visitor's page (no session) that records every same-origin response body. */
 async function recordedVisitor(browser: Browser) {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   const bodies: Promise<string>[] = [];
   // Same-origin responses only (the site's own documents, page data and scripts).
@@ -310,7 +311,7 @@ test("protected text is in no page, metadata, structured data or response", asyn
 test("collection page: type cover, description, count, Start reading, the author's order", async ({
   browser,
 }) => {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   try {
     await page.goto(`/en/collections/${covered.slug}`);
@@ -441,7 +442,7 @@ test("search on phones: a sideways filter row; the selected filter stays in view
   browser,
 }) => {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport: { width: 320, height: 720 },
   });
   const page = await context.newPage();
@@ -564,7 +565,7 @@ test("returning header: real listing pages hide and return it; a work page keeps
   ]) {
     const context = await browser.newContext({
       viewport,
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
     });
     const page = await context.newPage();
     try {
@@ -637,7 +638,7 @@ test("returning header: real listing pages hide and return it; a work page keeps
 test("K1: a theme change over the reactions toolbar is instant", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
   });
   const page = await context.newPage();
   try {

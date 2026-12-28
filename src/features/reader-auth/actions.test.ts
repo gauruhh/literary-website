@@ -75,6 +75,7 @@ describe("signUp", () => {
       email: "new@example.com",
       password,
       displayName: "Placeholder Reader",
+      age: "confirmed",
       ...extra,
     });
 
@@ -84,6 +85,24 @@ describe("signUp", () => {
       message: "checkEmail",
     });
     expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("without the age confirmation there is no account, and the reader is told why", async () => {
+    for (const age of ["", "on", "12"]) {
+      expect(await signUp({}, signUpForm({ age }))).toEqual({
+        message: "ageMissing",
+        fields: ["age"],
+      });
+    }
+    // Something else wrong too: both are marked.
+    expect(await signUp({}, signUpForm({ age: "", email: "x" }))).toEqual({
+      message: "invalidInput",
+      fields: ["email", "age"],
+    });
+    expect(auth.signUp).not.toHaveBeenCalled();
+    // And with it, the answer goes nowhere: it is not kept with the account.
+    await signUp({}, signUpForm());
+    expect(JSON.stringify(auth.signUp.mock.calls)).not.toMatch(/age|confirmed/);
   });
 
   it("a weak password is explained before anything is sent", async () => {

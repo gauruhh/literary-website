@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { siteConfig } from "@/config/site";
+import { PreferencesLink } from "@/features/consent/CookieChoice";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { Logo } from "./Logo";
@@ -31,7 +32,7 @@ export function SiteFooter() {
     },
     {
       key: "information",
-      links: (["about", "contact", "privacy", "terms"] as const).map((page) => ({
+      links: (["about", "contact", "help", "privacy", "terms"] as const).map((page) => ({
         href: `/${page}`,
         label: t(page),
       })),
@@ -68,6 +69,11 @@ export function SiteFooter() {
                       </li>{" "}
                     </Fragment>
                   ))}
+                  {group.key === "information" ? (
+                    <li>
+                      <PreferencesLink className="">{t("cookies")}</PreferencesLink>
+                    </li>
+                  ) : null}
                 </ul>
               </nav>
             </div>

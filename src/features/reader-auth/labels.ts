@@ -15,6 +15,7 @@ const MESSAGE_KEYS = [
   "unavailable",
   "checkEmail",
   "resetSent",
+  "ageMissing",
   "failed",
 ] as const satisfies readonly AccountMessageKey[];
 
@@ -80,7 +81,10 @@ const PROFILE_MESSAGE_KEYS = [
   "rateLimited",
   "saved",
   "deletePasswordWrong",
-  "deleteConfirmMissing",
+  "deleteNotDone",
+  "deleteLimited",
+  "deletePartly",
+  "deleteUnknown",
   "avatarRemoved",
   "avatarInvalid",
 ] as const satisfies readonly ProfileMessageKey[];
@@ -98,8 +102,7 @@ export async function profileFormLabels(): Promise<ProfileFormLabels> {
     password: t("password"),
     showPassword: t("showPassword"),
     hidePassword: t("hidePassword"),
-    deleteOpen: t("deleteOpen"),
-    deleteConfirm: t("deleteConfirm"),
+    deletePassword: t("deletePassword"),
     saving: t("saving"),
     deleteButton: t("deleteButton"),
     deleting: t("deleting"),

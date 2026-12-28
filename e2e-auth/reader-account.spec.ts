@@ -100,6 +100,7 @@ test("sign up → confirm by email → signed in; the same answer for an address
   await form.locator('input[name="displayName"]').fill(reader.name);
   await form.locator('input[name="email"]').fill(reader.email);
   await form.locator('input[name="password"]').fill(reader.password);
+  await form.locator('input[name="age"]').check();
   await form.locator('button[type="submit"]').click();
   await expect(message(page)).toHaveText(/Check your email/);
   const answer = await message(page).textContent();
@@ -136,6 +137,7 @@ test("sign up → confirm by email → signed in; the same answer for an address
   await second.locator('input[name="displayName"]').fill("Someone else (fabricated)");
   await second.locator('input[name="email"]').fill(reader.email);
   await second.locator('input[name="password"]').fill(reader.newPassword);
+  await second.locator('input[name="age"]').check();
   await second.locator('button[type="submit"]').click();
   await expect(again.getByTestId("account-message")).toHaveText(answer!);
   await again.close();
@@ -860,24 +862,41 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
 
   // Deletion: opened on purpose, refused with a wrong password, then done with the right one.
   await page.goto("/en/account/privacy");
-  await expect(page.locator('[data-testid="delete-account-form"]')).toBeHidden();
+  await expect(page.getByTestId("delete-account-form")).toHaveCount(0);
   await page.getByTestId("delete-open").click();
+  await expect(page).toHaveURL(/\/en\/account\/delete$/);
   await axe(page);
-  if (!(await page.getByTestId("delete-account-form").isVisible()))
-    await page.getByTestId("delete-open").click(); // Firefox: the scan loaded the page afresh
-  let remove = page.locator('[data-testid="delete-account-form"][data-ready]');
+  // Another reader answers this reader's comment: that reply is not theirs to take away.
+  const reply = "Placeholder reply that stays";
+  const other = `e2e-stays-${stamp}@example.com`;
+  const otherId = sql(
+    `with u as (insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+                values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
+                        'authenticated', ${quote(other)}, '{"display_name":"Placeholder other"}')
+                returning id)
+     select id from u`,
+  );
+  sql(
+    `insert into public.comments (work_id, user_id, parent_id, body, status)
+     select work_id, ${quote(otherId)}, id, ${quote(reply)}, 'approved'
+     from public.comments where id = ${quote(commentId)}`,
+  );
+  const remove = page.locator('[data-testid="delete-account-form"][data-ready]');
   await remove.locator('input[name="password"]').fill(`${reader.newPassword}-wrong`);
-  await remove.locator('input[name="confirm"]').check();
   await remove.locator('button[type="submit"]').click();
-  await expect(page.getByTestId("delete-message")).toHaveText(/not correct/);
+  await expect(page.getByTestId("delete-message")).toHaveText(
+    "Incorrect password. Nothing was deleted.",
+  );
+  await expect(remove.locator('input[name="password"]')).toHaveValue("");
   expect(sql(`select count(*) from auth.users where id = ${quote(userId)}`)).toBe("1");
+  expect(sql(`select count(*) from public.comments where id = ${quote(commentId)}`)).toBe("1");
 
-  remove = page.locator('[data-testid="delete-account-form"][data-ready]');
   await remove.locator('input[name="password"]').fill(reader.newPassword);
-  await remove.locator('input[name="confirm"]').check();
   await remove.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/en\/account\/sign-in\?deleted=1$/);
-  await expect(page.getByTestId("account-deleted")).toBeVisible();
+  await expect(page).toHaveURL(/\/en#account-deleted$/);
+  await expect(page.getByText("Your account has been deleted.")).toBeVisible();
+  expect(sql(`select count(*) from public.comments where body = ${quote(reply)}`)).toBe("1");
+  sql(`delete from auth.users where id = ${quote(otherId)}`);
   // The deleted reader's comment is gone from the public page at once (cache expired).
   expect(await visitorPage()).not.toContain(COMMENT);
   expect(await accessTokenFromCookies(page.context())).toBeNull();

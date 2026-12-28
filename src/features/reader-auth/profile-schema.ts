@@ -21,11 +21,10 @@ export const preferencesFormSchema = z.object({
   preferredTheme: themeSchema,
 });
 
-/** Deleting the account needs the password again and an explicit confirmation (owner decision 3). */
+/** Deleting the account needs the password again, on a page of its own (owner, 2026-12-28). */
 export const deleteAccountFormSchema = z.object({
   locale: localeSchema,
   password: z.string().min(1).max(256),
-  confirm: z.literal("delete"),
 });
 
 /** Messages of the profile forms (messages/*.json, namespace "Account"). */
@@ -36,7 +35,10 @@ export type ProfileMessageKey =
   | "rateLimited"
   | "saved"
   | "deletePasswordWrong"
-  | "deleteConfirmMissing"
+  | "deleteNotDone"
+  | "deleteLimited"
+  | "deletePartly"
+  | "deleteUnknown"
   | "avatarRemoved"
   | "avatarInvalid";
 

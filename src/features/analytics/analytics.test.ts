@@ -27,6 +27,7 @@ function headers(extra: Record<string, string> = {}): Headers {
     "sec-fetch-site": "same-origin",
     "user-agent": AGENT,
     "x-test-client-ip": IP,
+    cookie: "cookie-choice=all",
     ...extra,
   });
 }
@@ -103,6 +104,15 @@ describe("intake screening (/v)", () => {
     expect(screenRequest(headers({ "sec-purpose": "prefetch" }))).toBe("prefetch");
     expect(screenRequest(headers({ purpose: "prefetch" }))).toBe("prefetch");
     expect(screenRequest(headers({ "sec-purpose": "prefetch;prerender" }))).toBe("prefetch");
+  });
+
+  it("counts nobody who has not agreed (owner, 2026-12-28)", () => {
+    for (const cookie of ["", "cookie-choice=essential", "cookie-choice=yes", "theme-sync=dark"]) {
+      expect(screenRequest(headers({ cookie }))).toBe("no-consent");
+    }
+    const none = headers();
+    none.delete("cookie");
+    expect(screenRequest(none)).toBe("no-consent");
   });
 
   it("ignores GPC and DNT (D1)", () => {

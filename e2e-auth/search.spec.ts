@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
+import { ANSWERED } from "./answered";
 import { answer, env, openTab, quote, signInWithCode, sql } from "./support";
 
 /*
@@ -106,7 +107,7 @@ type Answer = { status: number; headers: Record<string, string>; html: string; m
 async function get(path: string): Promise<Answer> {
   const visitor = await playwrightRequest.newContext({
     baseURL: BASE,
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
   });
   try {
     const started = Date.now();
@@ -279,7 +280,7 @@ test("a reader with access to the protected work gets exactly a visitor's result
      where u.email = ${quote(env("E2E_READER_EMAIL"))} and k.work_id = ${quote(guarded.id)}
      on conflict (user_id, work_id) do update set key_version = excluded.key_version`,
   );
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const reader = await context.newPage();
   await reader.goto("/en/account/sign-in");
   const form = reader.locator("form[data-ready]");
@@ -312,7 +313,7 @@ test("a reader with access to the protected work gets exactly a visitor's result
 test("works without JavaScript; Back returns to the previous results", async ({ browser }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
   });
   const page = await context.newPage();
   await page.goto("/en/search");
@@ -468,7 +469,7 @@ test("search pages stay within the V1 performance limits; server time is measure
       .context()
       .browser()!
       .newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         viewport: { width: 412, height: 823 },
       });
     const result = await measure(await context.newPage(), path);

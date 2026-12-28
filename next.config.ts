@@ -90,11 +90,11 @@ const baseConfig: NextConfig = {
         ),
       },
       // The static CSP covers everything except the admin area and the reader account pages,
-      // with contact and the prompts before the author's pages elsewhere, whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
+      // with contact, help and the prompts before the author's pages elsewhere, whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
       // `default-src 'none'` policy itself. Two policies would both be enforced, and this one
       // would replace the route's.
       {
-        source: `/((?!admin(?:/|$)|media/|(?:ne|en)/(?:account(?:/|$)|(?:contact|go/(?:${SOCIAL.join("|")}))/?$)).*)`,
+        source: `/((?!admin(?:/|$)|media/|(?:ne|en)/(?:(?:account|help)(?:/|$)|(?:contact|go/(?:${SOCIAL.join("|")}))/?$)).*)`,
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
       },
       // The way to the author's pages elsewhere: they do not learn where the reader came from.

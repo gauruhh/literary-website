@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { Glyph } from "@/components/ui/Glyph";
-import { lock, mail, user } from "@/components/ui/icon-paths";
+import { lock, mail } from "@/components/ui/icon-paths";
 import type { ConnectionLabels } from "@/lib/react/use-connection";
 import { useFormAction } from "@/lib/react/use-form-action";
 import {
@@ -97,6 +97,7 @@ function AccountForm({
   next,
   labels,
   onSubmit,
+  check = () => true,
   shown = form.state,
   children,
 }: {
@@ -106,6 +107,8 @@ function AccountForm({
   next?: string | undefined;
   labels: AccountFormLabels;
   onSubmit?: (data: FormData) => void;
+  /** A last look before anything is sent; false keeps the form as it is, passwords included. */
+  check?: () => boolean;
   /** The answer to show: the last one, unless the reader went back from it. */
   shown?: AccountFormState;
   children: ReactNode;
@@ -117,6 +120,10 @@ function AccountForm({
       ref={formRef}
       action={form.action}
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        if (!check()) {
+          event.preventDefault();
+          return;
+        }
         onSubmit?.(new FormData(event.currentTarget));
         form.onSubmit(event);
       }}
@@ -132,7 +139,11 @@ function AccountForm({
         testId="account-message"
         labels={labels}
         said={{
-          message: shown.message && !form.pending ? labels.messages[shown.message] : undefined,
+          // The age reminder has its place beside the box.
+          message:
+            shown.message && shown.message !== "ageMissing" && !form.pending
+              ? labels.messages[shown.message]
+              : undefined,
           ok: shown.ok,
           connection: form.connection,
         }}
@@ -153,17 +164,27 @@ export function SignUpForm({
   locale,
   next,
   labels,
+  age,
+  agreement,
 }: {
   locale: string;
   /** The reading page to return to after confirming (checked again on the server). */
   next?: string | undefined;
   labels: EmailSentLabels;
+  /** The words of the age confirmation. */
+  age: { label: string; hint: string };
+  /** What creating an account agrees to, with links to both texts. */
+  agreement: ReactNode;
 }) {
   const form = useFormAction<AccountFormState>(signUp, FAILED);
   const { state } = form;
   const formRef = useRef<HTMLFormElement>(null);
   const [entered, setEntered] = useState({ displayName: "", email: "" });
   const [password, setPassword] = useState("");
+  // OI-S8: whether the box was ticked stays through a refused attempt, like the name and address.
+  const [confirmed, setConfirmed] = useState(false);
+  const [reminded, setReminded] = useState(false);
+  const ageId = useId();
   // AUTH-03: the answer the reader went back from; the next answer is a new one.
   const [left, setLeft] = useState<AccountFormState | null>(null);
   const shown = state === left ? {} : state;
@@ -193,6 +214,7 @@ export function SignUpForm({
       </EmailSent>
     );
   }
+  const wrongAge = !confirmed && (reminded || isWrong(shown, "age"));
   return (
     <AccountForm
       form={form}
@@ -205,10 +227,16 @@ export function SignUpForm({
         setEntered({ displayName: entry(data, "displayName"), email: entry(data, "email") });
         setPassword("");
       }}
+      check={() => {
+        const box = formRef.current?.querySelector<HTMLInputElement>('input[name="age"]');
+        if (!box || box.checked) return true;
+        setReminded(true);
+        box.focus();
+        return false;
+      }}
     >
       <Field
         label={labels.displayName}
-        icon={user}
         hint={labels.displayNameHint}
         name="displayName"
         autoComplete="nickname"
@@ -219,7 +247,6 @@ export function SignUpForm({
       />
       <Field
         label={labels.email}
-        icon={mail}
         type="email"
         name="email"
         autoComplete="email"
@@ -232,7 +259,6 @@ export function SignUpForm({
       <PasswordField
         label={labels.password}
         labels={labels}
-        icon={lock}
         name="password"
         autoComplete="new-password"
         minLength={12}
@@ -240,6 +266,30 @@ export function SignUpForm({
         hint={<PasswordRules value={password} rules={labels.passwordRules} />}
         invalid={isWrong(shown, "password")}
       />
+      <div className="age">
+        <label className="tick">
+          <input
+            type="checkbox"
+            name="age"
+            value="confirmed"
+            // Until the script is there the browser asks for it; then the words below do.
+            required={!form.hydrated}
+            aria-required="true"
+            defaultChecked={confirmed}
+            onChange={(event) => setConfirmed(event.currentTarget.checked)}
+            aria-invalid={wrongAge || undefined}
+            aria-describedby={`${ageId}-hint ${ageId}-message`}
+          />
+          <span>{age.label}</span>
+        </label>
+        <p id={`${ageId}-hint`} className="field-hint">
+          {age.hint}
+        </p>
+        <p id={`${ageId}-message`} role="alert" className="age-message" data-testid="age-message">
+          {wrongAge ? labels.messages.ageMissing : null}
+        </p>
+      </div>
+      <p className="sign-up-agreement">{agreement}</p>
       <Honeypot label={labels.website} />
     </AccountForm>
   );

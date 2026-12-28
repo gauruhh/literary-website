@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { NotFoundScreen } from "@/components/system/NotFoundScreen";
 import { AboutView } from "@/features/about/AboutView";
@@ -74,7 +74,12 @@ export default async function BrandSpecimen() {
       <BothThemes name="Error">{() => failure(false)}</BothThemes>
       <BothThemes name="Offline">{() => failure(true)}</BothThemes>
       <BothThemes name="Contact, once sending is set up">
-        {() => <ContactView locale={locale} reader={TEST_READER} available />}
+        {() => (
+          // The form looks into its request for an answer (same-request.ts).
+          <Suspense>
+            <ContactView locale={locale} reader={TEST_READER} available />
+          </Suspense>
+        )}
       </BothThemes>
     </div>
   );

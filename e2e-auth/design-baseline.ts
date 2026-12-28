@@ -9,6 +9,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { describeMeasure, measure } from "../e2e/support/performance";
+import { ANSWERED } from "./answered";
 
 /**
  * Phase 7 P7-0 (current-site baseline) and P7-1 (specimens): screenshots, accessibility and
@@ -94,7 +95,7 @@ export async function shootUrl(
     colorScheme: theme,
     reducedMotion: "reduce",
     viewport: { width: 1440, height: 900 },
-    storageState: options.storageState ?? { cookies: [], origins: [] },
+    storageState: options.storageState ?? ANSWERED,
   });
   const page = await context.newPage();
   const entry: ShotRecord = {
@@ -197,7 +198,7 @@ export async function captureBaseline(
   }
   if (options.measure) {
     const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       viewport: { width: 412, height: 823 },
     });
     try {

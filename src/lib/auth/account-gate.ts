@@ -37,6 +37,7 @@ const PRIVATE_PAGES = new Set([
   "profile",
   "preferences",
   "privacy",
+  "delete",
   "protected-works",
   "security",
 ]);

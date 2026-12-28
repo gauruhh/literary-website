@@ -4,8 +4,7 @@ import { Leave } from "@/components/system/Leave";
 import { Icon } from "@/components/ui/Icon";
 import { AccountShell } from "@/features/reader-auth/AccountShell";
 import { accountReader } from "@/features/reader-auth/account-data";
-import { profileFormLabels } from "@/features/reader-auth/labels";
-import { DeleteAccountForm } from "@/features/reader-auth/profile-forms";
+import { Link } from "@/i18n/navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("Account"))("privacyTitle") };
@@ -41,7 +40,14 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
       <div className="account-part">
         <h2 data-danger="">{t("deleteTitle")}</h2>
         <p>{t("deleteIntro")}</p>
-        <DeleteAccountForm locale={locale} labels={await profileFormLabels()} />
+        <Link
+          href="/account/delete"
+          prefetch={false}
+          className="button button-danger"
+          data-testid="delete-open"
+        >
+          {t("deleteOpen")}
+        </Link>
       </div>
     </AccountShell>
   );

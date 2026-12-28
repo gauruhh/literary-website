@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { siteConfig } from "@/config/site";
+import { CookieChoice } from "@/features/consent/CookieChoice";
 import { siteCard } from "@/features/share/queries";
 import { ogLocale } from "@/lib/seo/metadata";
 import { routing } from "@/i18n/routing";
@@ -63,6 +64,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             {children}
           </main>
           <SiteFooter />
+          <CookieChoice />
         </NextIntlClientProvider>
       </body>
     </html>

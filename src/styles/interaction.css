@@ -41,6 +41,7 @@
     .accent-link,
     .text-link,
     .quiet-link,
+    .scarlet-link,
     :is(a, button).underline,
     .card:has(.card-link),
     /* header, menu, footer */
@@ -63,6 +64,8 @@
     .translation-title,
     .work-membership a,
     .chapter-link:not([aria-current="page"]),
+    .policy-side ol a:not([aria-current]),
+    .help-topics li a,
     :is(.chapter-fold, .chapter-more) summary,
     .chapter-nav-previous,
     .read-next-primary,
@@ -157,6 +160,7 @@
   }
   /* Text that is scarlet at rest: the quiet surface answers instead, as in the account's rows. */
   .plain-button,
+  .scarlet-link,
   .people-more {
     border-radius: var(--radius);
     background-color: color-mix(in srgb, var(--surface) var(--tint, 0%), transparent);
@@ -234,6 +238,9 @@
       }
       :is(.button-quiet, .button-danger):hover:not(:disabled) {
         background: var(--surface);
+      }
+      .button-delete:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--danger) 88%, var(--ink));
       }
     }
   }

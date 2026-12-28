@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { PLACEHOLDER_VERSE_NE } from "../src/lib/content/doc/fixtures";
+import { ANSWERED } from "./answered";
 import {
   adminNav,
   answer,
@@ -42,7 +43,7 @@ const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;
  * Contexts created inside a test inherit its `use` options, including the admin storageState,
  * so visitors get an explicitly empty one (and we check that no cookie is sent).
  */
-const NO_SESSION = { cookies: [], origins: [] };
+const NO_SESSION = ANSWERED;
 
 /** A request with no cookies at all: what any visitor or crawler gets. */
 async function anonymous(path: string) {

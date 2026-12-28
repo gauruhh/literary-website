@@ -178,15 +178,19 @@ function localeOf(formData: FormData): "ne" | "en" {
 }
 
 /**
- * Deletes the reader's own account (FR-13, owner decision 3):
+ * Deletes the reader's own account (FR-13, owner decision 3; the owner's design of 2026-12-28):
  * 1. the password is checked again with a real sign-in, which also gives the session the fresh
  *    password `amr` entry that `delete_own_account()` requires (at most five minutes old);
- * 2. the reader's avatar file is removed with their own session (storage policy), before the
+ * 2. the works whose public pages show this reader are noted;
+ * 3. the reader's avatar file is removed with their own session (storage policy), before the
  *    account, so no file outlives it;
- * 3. `delete_own_account()` deletes only the caller's auth user; the cascade removes profile,
- *    settings, comments, reactions, reports, limiter events and every session;
- * 4. the cached comment lists and reaction totals of the works they engaged with are expired;
- * 5. the cookies are cleared and the reader lands on the sign-in page with a notice.
+ * 4. `delete_own_account()` deletes only the caller's auth user; the cascade removes profile,
+ *    settings, comments, reactions, reports, limiter events, access and every session. Other
+ *    readers' replies stay;
+ * 5. the cached comment lists and reaction totals of those works are expired, the cookies are
+ *    cleared, and the reader lands on the home page, which says that it is done.
+ *
+ * Every answer says what is known and no more. "Nothing was deleted" is said only before step 3.
  */
 export async function deleteAccount(
   _previous: ProfileFormState,
@@ -196,19 +200,16 @@ export async function deleteAccount(
   const input = deleteAccountFormSchema.safeParse({
     locale: field(formData, "locale"),
     password: field(formData, "password"),
-    confirm: field(formData, "confirm"),
   });
-  if (!input.success) {
-    const confirmMissing = input.error.issues.some((issue) => issue.path[0] === "confirm");
-    return { message: confirmMissing ? "deleteConfirmMissing" : "invalidInput" };
-  }
+  if (!input.success) return { message: "invalidInput" };
   const { locale, password } = input.data;
   const session = await readerSession();
   if (!session) redirect(signInPath(locale));
   const { supabase, viewer } = session;
 
   // getUser() asks Auth for the current address; never a value from the form.
-  const { data: current } = await supabase.auth.getUser();
+  const { data: current, error: userError } = await supabase.auth.getUser();
+  if (userError && !isRefusal(userError)) return { message: "deleteNotDone" };
   const email = current.user?.email;
   if (!email || current.user?.id !== viewer.userId) redirect(signInPath(locale));
 
@@ -217,14 +218,11 @@ export async function deleteAccount(
     password,
   });
   if (authError || again.user?.id !== viewer.userId) {
-    const limited = authError?.status === 429 || authError?.code === "over_request_rate_limit";
-    return { message: limited ? "rateLimited" : "deletePasswordWrong" };
+    if (authError?.status === 429 || authError?.code === "over_request_rate_limit") {
+      return { message: "deleteLimited" };
+    }
+    return { message: isRefusal(authError) ? "deletePasswordWrong" : "deleteNotDone" };
   }
-
-  const { error: storageError } = await supabase.storage
-    .from("avatars")
-    .remove(avatarObjectPaths(viewer.userId));
-  if (storageError) return { message: "failed" };
 
   // The works whose public comment lists and reaction totals include this reader: their cached
   // entries are expired after the deletion, so nothing of the reader stays on public pages.
@@ -232,14 +230,29 @@ export async function deleteAccount(
     supabase.from("comments").select("work_id").eq("user_id", viewer.userId),
     supabase.from("reactions").select("work_id").eq("user_id", viewer.userId),
   ]);
-  if (ownComments.error || ownReactions.error) return { message: "failed" };
+  if (ownComments.error || ownReactions.error) return { message: "deleteNotDone" };
   const works = new Set([...ownComments.data, ...ownReactions.data].map((row) => row.work_id));
 
+  const { error: storageError } = await supabase.storage
+    .from("avatars")
+    .remove(avatarObjectPaths(viewer.userId));
+  // Whether the file went is not certain; the account did not.
+  if (storageError) return { message: "deletePartly" };
+
   const { error } = await supabase.rpc("delete_own_account");
-  if (error) return { message: "failed" };
+  if (error) {
+    // An answer that was lost on the way says nothing about the account: ask for it.
+    const { data: still, error: gone } = await supabase.auth.getUser();
+    if (still.user) return { message: "deletePartly" };
+    if (!isRefusal(gone)) return { message: "deleteUnknown" };
+  }
   for (const workId of works) updateTag(cacheTags.engagement(workId));
 
   // The sessions are already gone with the account; this clears the cookies in this browser.
   await supabase.auth.signOut({ scope: "local" });
-  redirect(`/${locale}/account/sign-in?deleted=1`);
+  redirect(`/${locale}#account-deleted`);
 }
+
+/** Auth answered and said no, which is not the same as no answer or a fault of its own. */
+const isRefusal = (error: { status?: number | undefined } | null) =>
+  error?.status !== undefined && error.status >= 400 && error.status < 500;

@@ -125,6 +125,8 @@ async function register(page: Page, email: string) {
   await field(page, "displayName").fill("Placeholder reader (fabricated)");
   await field(page, "email").fill(email);
   await field(page, "password").fill(PASSWORD);
+  // Still ticked when an address is corrected.
+  await field(page, "age").check();
   await form(page).locator('button[type="submit"]').click();
   await expect(page.getByTestId("entered-email")).toContainText(email);
 }
