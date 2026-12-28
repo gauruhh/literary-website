@@ -201,6 +201,8 @@ export function useCorrection(
     if (!go) return;
     const first = (selector: string) =>
       form.current?.querySelector<HTMLInputElement>(selector) ?? null;
-    (first('input[aria-invalid="true"]') ?? first('input[type="password"]'))?.focus();
+    (
+      first(':is(input, textarea)[aria-invalid="true"]') ?? first('input[type="password"]')
+    )?.focus();
   }, [form, answer, go]);
 }

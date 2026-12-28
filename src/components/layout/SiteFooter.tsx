@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
-import { siteConfig, type SocialAddresses } from "@/config/site";
+import { siteConfig } from "@/config/site";
 import { Link } from "@/i18n/navigation";
 import { toLocaleDigits } from "@/lib/i18n/digits";
 import { Logo } from "./Logo";
@@ -17,7 +17,7 @@ import { SocialLinks } from "./SocialLinks";
  * (P7-5 E1) is a plain link to the header, which takes focus (tabIndex -1), so keyboard users
  * continue from the top; no script and no floating button.
  */
-export function SiteFooter({ social }: { social?: SocialAddresses }) {
+export function SiteFooter() {
   const locale = useLocale();
   const t = useTranslations("Footer");
   const nav = useTranslations("Nav");
@@ -50,7 +50,7 @@ export function SiteFooter({ social }: { social?: SocialAddresses }) {
               {siteConfig.name}
             </p>
             <p className="site-footer-tagline">{t("tagline")}</p>
-            <SocialLinks {...(social ? { addresses: social } : {})} />
+            <SocialLinks />
           </div>
           {groups.map((group) => (
             <div key={group.key} className="site-footer-group">

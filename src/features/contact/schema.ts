@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { LIMITS } from "./limits";
 
-/** The contact form (Phase 7 branding, 2026-12-28), checked on the server. */
+/**
+ * One contact message (Phase 7 branding, 2026-12-28), checked on the server. The words come from
+ * the form; the name and the address only from the reader's account.
+ */
 
 const CONTROL = new RegExp("[\\u0000-\\u001f\\u007f]");
 
@@ -23,12 +26,12 @@ export const contactSchema = z.object({
     .refine((value) => value.trim().length > 0 && value.length <= LIMITS.message),
 });
 
-export type ContactField = "name" | "email" | "message";
-export type ContactAnswer = "sent" | "invalid" | "failed" | "limited" | "unavailable";
+export type ContactAnswer =
+  "sent" | "invalid" | "failed" | "limited" | "unavailable" | "signIn" | "account";
 export type ContactState = {
   answer?: ContactAnswer;
-  /** The fields to correct. */
-  fields?: ContactField[];
-  /** What the reader typed, given back to their own page after a refused or failed attempt. */
-  values?: Record<ContactField, string>;
+  /** What the reader wrote, given back to their own page after a refused or failed attempt. */
+  message?: string;
+  /** The account now signed in, when it is not the one the form showed. */
+  reader?: { name: string; email: string };
 };

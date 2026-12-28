@@ -6,7 +6,7 @@ import type { ConnectionLabels } from "@/lib/react/use-connection";
 import { useFormAction } from "@/lib/react/use-form-action";
 import { sendMessage } from "./actions";
 import { LIMITS } from "./limits";
-import type { ContactAnswer, ContactField, ContactState } from "./schema";
+import type { ContactAnswer, ContactState } from "./schema";
 
 export type ContactLabels = {
   name: string;
@@ -19,24 +19,30 @@ export type ContactLabels = {
   sentTitle: string;
   another: string;
   answers: Record<ContactAnswer, string>;
+  signInLink: string;
   connection: ConnectionLabels;
 };
 
 const FAILED: ContactState = { answer: "failed" };
-const EMPTY = { name: "", email: "", message: "" };
 
 /**
  * The contact form, made of the account forms' parts. It works before hydration and without
  * JavaScript (the answer then brings the typed words back), and keeps them in this page only
- * until the message was accepted. `available: false`: the form is shown but cannot be filled in,
+ * until the message was accepted, also when the reader's sign-in has ended meanwhile. The name
+ * and address are the account's: shown, not asked, and the server takes its own. `available: false`: the form is shown but cannot be filled in,
  * so nobody writes a message that has nowhere to go.
  */
 export function ContactForm({
   locale,
+  reader,
+  given,
   available,
   labels,
 }: {
   locale: string;
+  reader: { name: string; email: string };
+  /** The answer to a message sent without the page's script (same-request.ts). */
+  given?: ContactState | undefined;
   available: boolean;
   labels: ContactLabels;
 }) {
@@ -45,13 +51,15 @@ export function ContactForm({
   const doneRef = useRef<HTMLHeadingElement>(null);
   const statusId = useId();
   const messageId = useId();
-  const [entered, setEntered] = useState<Record<ContactField, string> | null>(null);
+  const [entered, setEntered] = useState<string | null>(null);
   // The answer the reader went on from, to write another message.
   const [left, setLeft] = useState<ContactState | null>(null);
-  const state = form.state === left ? {} : form.state;
+  const answered = form.state.answer ? form.state : (given ?? form.state);
+  const state = answered === left ? {} : answered;
   const sent = state.answer === "sent";
-  const values = entered ?? state.values ?? EMPTY;
-  const wrong = (name: ContactField) => state.fields?.includes(name) === true;
+  // As first shown: a redrawn page may no longer know the reader.
+  const [first] = useState(reader);
+  const { name, email } = state.reader ?? first;
   useCorrection(formRef, state, state.answer === "invalid");
 
   useEffect(() => {
@@ -73,7 +81,7 @@ export function ContactForm({
             if (!form.hydrated || event.metaKey || event.ctrlKey || event.shiftKey) return;
             event.preventDefault();
             setEntered(null);
-            setLeft(form.state);
+            setLeft(answered);
           }}
         >
           {labels.another}
@@ -86,9 +94,7 @@ export function ContactForm({
       ref={formRef}
       action={form.action}
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
-        const data = new FormData(event.currentTarget);
-        const typed = (name: string) => String(data.get(name) ?? "");
-        setEntered({ name: typed("name"), email: typed("email"), message: typed("message") });
+        setEntered(String(new FormData(event.currentTarget).get("message") ?? ""));
         form.onSubmit(event);
       }}
       className="account-form contact-form"
@@ -98,27 +104,10 @@ export function ContactForm({
     >
       <fieldset disabled={!available}>
         <input type="hidden" name="locale" value={locale} />
-        <Field
-          label={labels.name}
-          name="name"
-          autoComplete="name"
-          required
-          maxLength={LIMITS.name}
-          defaultValue={values.name}
-          invalid={wrong("name")}
-        />
-        <Field
-          label={labels.email}
-          hint={labels.emailHint}
-          type="email"
-          name="email"
-          autoComplete="email"
-          required
-          maxLength={LIMITS.email}
-          spellCheck={false}
-          defaultValue={values.email}
-          invalid={wrong("email")}
-        />
+        {/* Whose name and address the reader saw; the server compares, and uses its own. */}
+        <input type="hidden" name="account" value={email} />
+        <Field label={labels.name} readOnly value={name} />
+        <Field label={labels.email} hint={labels.emailHint} type="email" readOnly value={email} />
         <div className="field">
           <label htmlFor={messageId}>{labels.message}</label>
           <div className="field-box">
@@ -128,8 +117,8 @@ export function ContactForm({
               rows={8}
               required
               maxLength={LIMITS.message}
-              defaultValue={values.message}
-              aria-invalid={wrong("message") || undefined}
+              defaultValue={entered ?? state.message ?? ""}
+              aria-invalid={state.answer === "invalid" || undefined}
             />
           </div>
         </div>
@@ -149,6 +138,18 @@ export function ContactForm({
             connection: form.connection,
           }}
         />
+        {state.answer === "signIn" && !form.pending ? (
+          // A new tab: this page keeps the words.
+          <a
+            href={`/${locale}/account/sign-in?next=${encodeURIComponent(`/${locale}/contact`)}`}
+            target="_blank"
+            rel="noopener"
+            className="text-link"
+            data-testid="contact-sign-in"
+          >
+            {labels.signInLink}
+          </a>
+        ) : null}
         <SubmitButton
           pending={form.pending}
           label={labels.submit}

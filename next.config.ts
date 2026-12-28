@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
+import { SOCIAL } from "./src/config/site";
 import { assertEnvAtBuild } from "./src/lib/env";
 import {
   buildCommonSecurityHeaders,
@@ -89,12 +90,17 @@ const baseConfig: NextConfig = {
         ),
       },
       // The static CSP covers everything except the admin area and the reader account pages,
-      // whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
+      // with contact and the prompts before the author's pages elsewhere, whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
       // `default-src 'none'` policy itself. Two policies would both be enforced, and this one
       // would replace the route's.
       {
-        source: "/((?!admin(?:/|$)|media/|(?:ne|en)/account(?:/|$)).*)",
+        source: `/((?!admin(?:/|$)|media/|(?:ne|en)/(?:account(?:/|$)|(?:contact|go/(?:${SOCIAL.join("|")}))/?$)).*)`,
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
+      },
+      // The way to the author's pages elsewhere: they do not learn where the reader came from.
+      {
+        source: "/go/:network",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
       // Public pictures made to be shown elsewhere: the smiley in the account emails and the
       // sharing cards. Everything else stays readable by this site only.

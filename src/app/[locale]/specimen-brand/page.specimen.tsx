@@ -6,12 +6,11 @@ import { NotFoundScreen } from "@/components/system/NotFoundScreen";
 import { AboutView } from "@/features/about/AboutView";
 import { CatalogueNotice } from "@/features/catalogue/CatalogueNotice";
 import { ContactView } from "@/features/contact/ContactView";
-import type { SocialAddresses } from "@/config/site";
 
 /*
  * TEST PREVIEW of the owner's branding (2026-12-28): what cannot be seen on the real pages yet,
- * because the author's addresses elsewhere are not known, or because the state is hard to reach
- * (loading, an error, being offline). Like every `.specimen.tsx` file it exists only in builds
+ * because the state is hard to reach (loading, an error, being offline), and the footer and
+ * About in both themes side by side. Like every `.specimen.tsx` file it exists only in builds
  * made with DESIGN_SPECIMENS=1 (next.config.ts); a normal build has no such page.
  */
 export const metadata: Metadata = {
@@ -19,13 +18,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Made-up addresses on a domain reserved for examples; none of them is the author's. */
-const TEST_ADDRESSES: SocialAddresses = {
-  facebook: "https://example.org/test-facebook",
-  x: "https://example.org/test-x",
-  whatsapp: "https://example.org/test-whatsapp-channel",
-  instagram: "https://example.org/test-instagram",
-};
+/** Made up: nobody's account. */
+const TEST_READER = { name: "Placeholder Reader", email: "reader@example.org" };
 
 function BothThemes({ name, children }: { name: string; children: () => ReactNode }) {
   return (
@@ -71,17 +65,16 @@ export default async function BrandSpecimen() {
         .brand-specimen-pane .catalogue-loading{min-block-size:0}
       `}</style>
       <p className="access-notice" role="note">
-        TEST PREVIEW. The four icons lead to made-up test addresses on example.org. They are not the
-        author&apos;s pages. This page is not part of the real site.
+        TEST PREVIEW with made-up names and addresses. This page is not part of the real site.
       </p>
-      <BothThemes name="Footer">{() => <SiteFooter social={TEST_ADDRESSES} />}</BothThemes>
-      <BothThemes name="About">{() => <AboutView social={TEST_ADDRESSES} />}</BothThemes>
+      <BothThemes name="Footer">{() => <SiteFooter />}</BothThemes>
+      <BothThemes name="About">{() => <AboutView />}</BothThemes>
       <BothThemes name="Loading">{() => <CatalogueNotice state="loading" />}</BothThemes>
       <BothThemes name="Missing page">{() => <NotFoundScreen />}</BothThemes>
       <BothThemes name="Error">{() => failure(false)}</BothThemes>
       <BothThemes name="Offline">{() => failure(true)}</BothThemes>
       <BothThemes name="Contact, once sending is set up">
-        {() => <ContactView locale={locale} available />}
+        {() => <ContactView locale={locale} reader={TEST_READER} available />}
       </BothThemes>
     </div>
   );

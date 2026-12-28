@@ -52,6 +52,11 @@ export default defineConfig({
       CONTACT_API_KEY: "e2e-placeholder-not-a-key",
       CONTACT_FROM: "Gauruh Test <site@example.org>",
       CONTACT_TO: "author@example.org",
+      // Made-up pages elsewhere (e2e/members.spec.ts): never opened, and never sent to a guest.
+      SOCIAL_FACEBOOK_URL: "https://www.facebook.com/share/1PlaceHolder/",
+      SOCIAL_X_URL: "https://x.com/placeholder_x",
+      SOCIAL_WHATSAPP_URL: "https://www.whatsapp.com/channel/0000PlaceholderChannel",
+      SOCIAL_INSTAGRAM_URL: "https://www.instagram.com/placeholder.ig/",
     },
   },
 });

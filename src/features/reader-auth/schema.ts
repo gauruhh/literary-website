@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SOCIAL } from "@/config/site";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { isSlug } from "@/lib/reading/public-address";
 import { withReturn, type AccountMessageKey } from "./messages";
@@ -53,14 +54,22 @@ export function withLocale(path: string, locale: AppLocale): string {
  * AUTH-01 (P7-6 B): the reading page a new reader came from, which registration carries through the
  * confirmation email. Stricter than `nextPathSchema`: only a work or a chapter, on its public
  * address or its protected reading address, with no query at all, so nothing else (a key, an
- * email address, another page or site) can travel with it. Anything else is dropped.
+ * email address, another page or site) can travel with it. Two more places need an account since
+ * 2026-12-28 (owner) and are fixed names: the contact page, and this site's own way to one of the
+ * author's four pages elsewhere. Anything else is dropped.
  */
 export function readingReturn(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
+  if (MEMBERS.test(value)) return value;
   const match = /^\/(?:ne|en)\/(?:works|account\/read)\/([^/]+)(?:\/([^/]+))?$/.exec(value);
   if (!match || !isSlug(match[1]!)) return undefined;
   return match[2] === undefined || isSlug(match[2]) ? value : undefined;
 }
+
+const MEMBERS = new RegExp(`^/(?:ne|en)/(?:contact|go/(?:${SOCIAL.join("|")}))$`);
+
+/** Whether the way back leads to the contact page or elsewhere, not to a work or chapter. */
+export const isMembersPage = (path: string | undefined) => path !== undefined && MEMBERS.test(path);
 
 /** Whether a reading page is the private address of a protected work. */
 export const isProtectedReading = (path: string | undefined) =>

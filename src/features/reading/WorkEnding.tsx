@@ -7,6 +7,7 @@ import type { Catalogue } from "@/features/catalogue/catalogue";
 import { formOf } from "@/features/catalogue/catalogue";
 import { Engagement } from "@/features/engagement/Engagement";
 import type { CollectionNeighbours } from "./queries";
+import { GuestActions } from "@/features/reader-auth/GuestPanel";
 import { GUEST_PROMPT_ID } from "./guest";
 import { otherWorks, uniqueNeighbours } from "./read-next";
 import { textLang } from "./WorkText";
@@ -169,7 +170,6 @@ async function ExploreLinks({ form, locale }: { form: LiteraryForm; locale: "ne"
  */
 async function GuestPrompt({ locale, returnPath }: { locale: "ne" | "en"; returnPath: string }) {
   const t = await getTranslations({ locale, namespace: "Guest" });
-  const next = encodeURIComponent(`/${locale}${returnPath}`);
   return (
     <div
       id={GUEST_PROMPT_ID}
@@ -183,22 +183,20 @@ async function GuestPrompt({ locale, returnPath }: { locale: "ne" | "en"; return
         {t("title")}
       </p>
       <p className="guest-prompt-text">{t("text")}</p>
-      <p className="guest-prompt-actions">
-        <a href={`/${locale}/account/sign-up?next=${next}`} className="button">
-          {t("createAccount")}
-        </a>
-        <a href={`/${locale}/account/sign-in?next=${next}`} className="button button-quiet">
-          {t("signIn")}
-        </a>
-        <button
-          type="button"
-          popoverTarget={GUEST_PROMPT_ID}
-          popoverTargetAction="hide"
-          className="text-link guest-prompt-cancel"
-        >
-          {t("cancel")}
-        </button>
-      </p>
+      <GuestActions
+        locale={locale}
+        returnPath={returnPath}
+        leave={
+          <button
+            type="button"
+            popoverTarget={GUEST_PROMPT_ID}
+            popoverTargetAction="hide"
+            className="text-link guest-prompt-cancel"
+          >
+            {t("cancel")}
+          </button>
+        }
+      />
     </div>
   );
 }

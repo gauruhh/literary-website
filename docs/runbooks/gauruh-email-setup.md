@@ -30,6 +30,10 @@ Messages go from the site's server to an email provider, and from there to the c
 is no inbox in the Studio, and nothing is stored in the database or written to a log. Until all four settings exist, the
 page says that messages cannot be sent yet and the form is switched off.
 
+**For signed-in readers only (owner, 2026-12-28).** Guests see the Contact page with the sign-in prompt in the form's
+place. The name and address in a message are the account's, confirmed by Supabase for every message; whatever a form
+says about its sender is ignored. If the sign-in ends while someone is writing, their words stay in the form.
+
 | Setting (server only) | What it is |
 |---|---|
 | `CONTACT_API_URL` | The provider's sending address. The request has the form of Resend's (`https://api.resend.com/emails`); another provider needs a small change in `src/lib/mail/contact-mail.ts` |
@@ -37,7 +41,7 @@ page says that messages cannot be sent yet and the form is switched off.
 | `CONTACT_FROM` | The approved sender, for example `Gauruh <name@the-site's-domain>` |
 | `CONTACT_TO` | The owner's contact address. **Never commit it or write it in a document** |
 
-Set them in the hosting platform's private settings, then build the site again: the page checks them when it is built.
+Set them in the hosting platform's private settings and restart the site: they are read for every request.
 Choosing a provider, its plan and its sender is the owner's decision; nothing has been bought or registered.
 
 **Step by step, with Resend** (its rules read on 2026-12-28; check them again before starting):
@@ -54,14 +58,31 @@ Choosing a provider, its plan and its sender is the owner's decision; nothing ha
 5. The same domain and provider can also carry the account emails (section 1, SMTP settings).
 
 **Protection:** a hidden field for scripts, length limits (name 100, message 5,000 characters), at most 5 messages an
-hour from one address and 30 in all. The limit is kept in the server's memory: it starts again after a restart and is
+hour from one reader and 30 in all. The limit is kept in the server's memory: it starts again after a restart and is
 not shared between servers. **Phase 8:** the hosting platform's own limit for `POST` requests to `/ne/contact` and
 `/en/contact`, and `ANALYTICS_CLIENT_IP_HEADER`, which also limits by visitor.
 
 **Test after the settings exist:** send one message to yourself in each language; answer it, and check that the answer
-goes to the address typed in the form; check that nothing of the message is in the hosting log.
+goes to the address of the account that wrote; check that nothing of the message is in the hosting log.
 
-## 3. The four social links
+## 3. The author's four pages elsewhere
 
-`src/config/site.ts`, `socialAddresses`: Facebook, X, WhatsApp Channel, Instagram. Only full `https://` addresses; an
-empty one shows no icon. The local test preview shows all four: `DESIGN_SPECIMENS=1`, then `/en/specimen-brand`.
+The icons are on every page for everyone; only signed-in readers get further (owner, 2026-12-28). They lead to
+`/go/facebook`, `/go/x`, `/go/whatsapp` and `/go/instagram`, which ask Supabase who is asking and then redirect. The
+addresses are private settings of the server. **Never commit them or write them in a document: the repository is public.**
+
+| Setting (server only) | Accepted form |
+|---|---|
+| `SOCIAL_FACEBOOK_URL` | `https://www.facebook.com/<name>` or `https://www.facebook.com/share/<code>/` |
+| `SOCIAL_X_URL` | `https://x.com/<name>` |
+| `SOCIAL_WHATSAPP_URL` | `https://www.whatsapp.com/channel/<code>`; never a phone number, a chat or a group |
+| `SOCIAL_INSTAGRAM_URL` | `https://www.instagram.com/<name>/` |
+
+Anything else, also an address with a query, is refused: a signed-in reader then reads "This link is not available
+yet". They are read for every request, so a change needs a restart but no new build. On the owner's laptop they are in
+`.env.local`. **Before launch, put the four into the hosting platform's private settings.**
+
+Checked on 2026-12-28 in a browser that was signed in nowhere: the Instagram profile and the WhatsApp channel open; X
+confirms that the account exists, but its page refuses automated browsers. **Facebook** shows "This content isn't
+available" to visitors who are not signed in to Facebook, while known public pages open in the same browser. Only the
+owner can change that, in Facebook's settings.

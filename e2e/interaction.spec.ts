@@ -42,6 +42,8 @@ for (const theme of ["light", "dark"] as const) {
     ["footer link", "/en/about", ".site-footer-links a"],
     ["footer link in Nepali", "/ne/about", ".site-footer-links a"],
     ["Back to top", "/en/about", ".site-footer-top"],
+    ["social icon in the footer", "/ne/contact", ".site-footer .social-link"],
+    ["social icon on About", "/en/about", ".about .social-link"],
     ["header icon", "/en/about", ".site-header button.site-tool:visible"],
     ["account link", "/en/account/sign-in", ".auth-links a.account-link"],
     ["404 link", "/en/no-such-page-e1", "[data-testid=not-found] a:not(.button)"],
@@ -193,18 +195,26 @@ for (const locale of ["en", "ne"] as const) {
   test(`footer (${locale}) fits 320 px without sideways scrolling`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
     const page = await context.newPage();
-    await page.goto(`/${locale}/about`);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      320,
-    );
-    const boxes = await page
-      .locator(".site-footer a")
-      .evaluateAll((links) => links.map((a) => a.getBoundingClientRect().toJSON()));
-    expect(boxes.length).toBeGreaterThan(5);
-    for (const box of boxes) {
-      expect(box.left).toBeGreaterThanOrEqual(0);
-      expect(box.right).toBeLessThanOrEqual(320);
-      expect(box.height).toBeGreaterThanOrEqual(24);
+    // About closes with the four icons itself, so its footer leaves them out; elsewhere they show.
+    for (const [path, icons] of [
+      ["about", 0],
+      ["privacy", 4],
+    ] as const) {
+      await page.goto(`/${locale}/${path}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+      );
+      const links = page.locator(".site-footer a").filter({ visible: true });
+      await expect(links.and(page.locator(".social-link"))).toHaveCount(icons);
+      const boxes = await links.evaluateAll((all) =>
+        all.map((a) => a.getBoundingClientRect().toJSON()),
+      );
+      expect(boxes.length).toBeGreaterThan(5);
+      for (const box of boxes) {
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(320);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+      }
     }
     await context.close();
   });

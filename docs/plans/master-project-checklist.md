@@ -408,7 +408,8 @@ are resolved.
 | INFO-03 | Privacy information | OWNER CONTENT | The page exists and says honestly that the text is not published yet; noindex, not in the sitemap | Owner-approved text, both languages; no invented assurances | 8 A | P1 | Yes |
 | INFO-04 | Terms, copyright wording | OWNER CONTENT | The page exists with the same notice; copyright line: © year Gaurab Subedi. All rights reserved. | Owner text | 8 A | P2 | Yes |
 | FOOT-00 | Option C footer (mark, tagline, Explore links, copyright) | SUPERSEDED 2026-12-28 by FOOT-01 | P7-3 | — | — | — | — |
-| FOOT-01 | Final identity, signature, informational links | BUILT 2026-12-28, for the owner's review | The owner's outline signature, Explore and Information, configurable social icons (none shown: no address supplied) | Owner's acceptance; the four social addresses | P7-8 B | P2 | Yes |
+| FOOT-01 | Final identity, signature, informational links | BUILT 2026-12-28, for the owner's review | The owner's outline signature, Explore and Information, the four social icons (MEMBER-01) | Owner's acceptance | P7-8 B | P2 | Yes |
+| MEMBER-01 | The author's pages elsewhere and the contact form for signed-in readers only (owner, 2026-12-28): icons and link visible to everyone, sign-in prompt for guests, return to the same place, addresses kept on the server | BUILT 2026-12-28, for the owner's review | ADR-033; `docs/status/2026-12-28-members-only-report.md` | Owner's acceptance; the settings on the hosting platform; who may see the Facebook page | P7-8 B | P1 | Yes |
 | BRAND-01 | The owner's branding package (2026-12-28): original logos, favicon, tab titles, search wording, sharing cards, account emails, loading / missing / error / offline screens | BUILT 2026-12-28, for the owner's review | `docs/status/2026-12-28-gauruh-branding-report.md` | Owner's acceptance; hosted email templates; a look on a real phone | P7-8 B | P1 | Review |
 
 ### 3.16 System states and edge cases
@@ -551,8 +552,8 @@ A feature is never reported as hosted and working only because its migration and
 
 ### 8.2 Material only the owner can supply
 
-(Supplied 2026-12-28: website name, smiley, signature, favicon, About, copyright wording, contact address.)
-Four social addresses · contact delivery (provider, sender) · homepage
+(Supplied 2026-12-28: website name, smiley, signature, favicon, About, copyright wording, contact address, the four social addresses.)
+Contact delivery (provider, sender) · homepage
 introduction · favourites heading · the three favourite works ·
 privacy text · terms · final Nepali wording (all
 strings in `docs/i18n/ne-ui-review.md`, including completion, reader, About and the two comment

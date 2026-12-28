@@ -334,6 +334,7 @@
     "forgotIntro": "Enter your email address, and we will send a link to choose a new password.",
     "backToSignIn": "Back to sign in",
     "backToAccount": "Back to account",
+    "backToPage": "Continue to the page you asked for",
     "backToReading": "Return to your reading",
     "askNewLink": "Ask for a new link",
     "showPassword": "Show the password",
@@ -417,6 +418,9 @@
   "Guest": {
     "title": "Join to react and comment",
     "text": "Reading stays open to everyone. A free reader account lets you react and comment.",
+    "socialTitle": "Sign in to open {name}",
+    "contactTitle": "Sign in to write to the author",
+    "membersText": "Reading stays open to everyone. This needs a free reader account.",
     "createAccount": "Create an account",
     "signIn": "Sign in",
     "cancel": "Not now"
@@ -500,6 +504,8 @@
   },
   "Social": {
     "label": "Gaurab Subedi elsewhere",
+    "newTab": "{name} (opens in a new tab)",
+    "unavailable": "This link is not available yet. Please come back later.",
     "facebook": "Facebook",
     "x": "X",
     "whatsapp": "WhatsApp channel",
@@ -510,7 +516,7 @@
     "intro": "Write to Gaurab Subedi. Your message goes to the author privately and is never shown on this site.",
     "name": "Your name",
     "email": "Your email address",
-    "emailHint": "Used only to answer you.",
+    "emailHint": "From your account. Used only to answer you.",
     "message": "Message",
     "website": "Leave this field empty",
     "submit": "Send message",
@@ -521,6 +527,9 @@
     "failed": "Your message could not be sent. It is still here; please try again.",
     "limited": "Several messages were sent just now. Yours is still here; please try again later.",
     "unavailable": "Messages cannot be sent from this page yet. Please come back later.",
+    "signIn": "Your sign-in has ended or could not be checked. Your message is still here. Sign in, then send it again.",
+    "signInLink": "Sign in (opens in a new tab)",
+    "account": "You are now signed in with another account. Check the name and email address, then send again.",
     "another": "Write another message"
   },
   "Legal": {

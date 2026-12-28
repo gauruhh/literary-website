@@ -7,7 +7,7 @@ import { initialOf } from "@/features/reader-auth/initial";
 import { profileFormLabels } from "@/features/reader-auth/labels";
 import { AccountLink, PageNotice } from "@/features/reader-auth/page-parts";
 import { ProfileEditor } from "@/features/reader-auth/ProfileEditor";
-import { readingReturn } from "@/features/reader-auth/schema";
+import { isMembersPage, readingReturn } from "@/features/reader-auth/schema";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("Account"))("title") };
@@ -34,7 +34,7 @@ export default async function AccountPage({
       : query.password === "changed"
         ? t("passwordChanged")
         : null;
-  // The work someone was on the way to when they asked for a new password.
+  // The work, or other page, someone was on the way to when they asked for a new password.
   const reading = readingReturn(query.next);
 
   return (
@@ -49,7 +49,7 @@ export default async function AccountPage({
             {said}{" "}
             {reading ? (
               <AccountLink href={reading.replace(/^\/(?:ne|en)/, "")} inline>
-                {t("backToReading")}
+                {t(isMembersPage(reading) ? "backToPage" : "backToReading")}
               </AccountLink>
             ) : null}
           </PageNotice>

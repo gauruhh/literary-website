@@ -15,17 +15,10 @@ export const siteConfig = {
 export const studioSiteName = "Untitled";
 
 /**
- * The author's own pages elsewhere, in the order they are shown. Only addresses the owner has
- * supplied belong here; an empty one is left out of the site. WhatsApp takes the address of the
- * channel (https://whatsapp.com/channel/…), never a phone number.
+ * The author's own pages elsewhere, in the order they are shown. Their addresses are private
+ * settings of the server and never written here (features/elsewhere/destinations.ts).
  */
 export const SOCIAL = ["facebook", "x", "whatsapp", "instagram"] as const;
 export type SocialKey = (typeof SOCIAL)[number];
-export type SocialAddresses = Readonly<Record<SocialKey, string>>;
-
-export const socialAddresses: SocialAddresses = {
-  facebook: "",
-  x: "",
-  whatsapp: "",
-  instagram: "",
-};
+export const isSocialKey = (value: string): value is SocialKey =>
+  (SOCIAL as readonly string[]).includes(value);

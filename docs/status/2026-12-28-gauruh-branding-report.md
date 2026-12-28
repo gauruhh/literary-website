@@ -13,9 +13,9 @@ No migration was applied, no email sent, no hosted setting, account, work or Stu
 | 2 | Smiley in the header 48 / 36 px, sign-in and registration 56 px, the supplied favicon | Done. The originals are byte-identical to the supplied files; nothing redrawn or recoloured |
 | 3 | Browser tabs | Done, both languages. A protected work's chapter names never appear |
 | 4 | Footer: signature, cream circle in the dark theme, Explore, Information, copyright | Done. The year follows the calendar by itself |
-| 5 | Facebook, X, WhatsApp Channel, Instagram | Built. **No icon is shown on real pages: the four addresses are missing.** All four are in the test preview |
-| 6 | About: signature, name, one sentence | Done. The Nepali sentence is a proposal. Social icons appear with their addresses |
-| 7 | Contact, private delivery | Built and tested with a local mail capture. **Switched off until delivery is set up** (section 5) |
+| 5 | Facebook, X, WhatsApp Channel, Instagram | Done. Since later the same day for signed-in readers only: `2026-12-28-members-only-report.md` |
+| 6 | About: signature, name, one sentence | Done. The Nepali sentence is a proposal. The social icons close the page |
+| 7 | Contact, private delivery | Built and tested with a local mail capture; since later the same day for signed-in readers only. **Switched off until delivery is set up** (section 5) |
 | 8 | Search title and description | Done, in the sharing title, description and structured data. The HTML title stays the short "Gauruh": a page has only one, and a search engine chooses what it shows |
 | 9 | Sharing cards 1200 × 630 | Done: home (both languages), text only, with artwork (never cut or stretched), long and Nepali titles |
 | 10 | Registration and password emails | Done, both languages, with a plain link under the button. **The hosted project still sends the old ones** until the owner pastes them in |
@@ -109,7 +109,7 @@ colour feedback wait in it. After approval: one push, CI, corrections if needed,
 
 ## 9. Decisions for the owner
 
-1. The addresses of Facebook, X, the WhatsApp Channel and Instagram.
+1. Facebook: make the page visible to visitors who are not signed in to Facebook, or keep it as it is.
 2. The texts of the Privacy policy and the Terms of use.
 3. The contact provider, and the site's domain.
 4. Pasting the two emails into Supabase, with the sender name Gauruh.

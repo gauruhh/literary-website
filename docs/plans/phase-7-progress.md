@@ -135,3 +135,5 @@ file, then `git log` on the current branch. Update it at every commit that finis
    notation); Firefox findings 7, 12 and 13; the design review could not start (Docker network on the runner).
 5. **Gauruh branding (owner, 2026-12-28; BRAND-01)** is built and tested locally, **not pushed**: `docs/status/2026-12-28-gauruh-branding-report.md`.
    Local commits ac77282 to ff50e29 and the report. Next: the owner's review and decisions (report, section 9).
+6. **Social links and contact for signed-in readers only (owner, 2026-12-28; MEMBER-01)** are built and tested locally,
+   not pushed: `docs/status/2026-12-28-members-only-report.md`. Next: the owner's review.

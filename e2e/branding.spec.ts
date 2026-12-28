@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * The owner's branding (2026-12-28): the name and the original logos, the browser tab, the
@@ -157,8 +157,6 @@ test("the footer: one signature in both themes, on cream in the dark one; every 
     }
     expect(drawn[0]).toEqual(drawn[1]);
     expect(drawn[0]).toEqual([{ width: 89, height: 72, loaded: true, stretched: false }]);
-    // No address has been supplied, so there is no icon, no empty row and no dead link.
-    await expect(page.getByTestId("social-links")).toHaveCount(0);
     const addresses = await footer
       .locator("nav a")
       .evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
@@ -380,5 +378,91 @@ test("a page asks in advance only for the logo at its top", async ({ request }) 
       early.map(([, href]) => /\/([a-z-]+)\./.exec(href!)?.[1]),
       path,
     ).toEqual(["smiley"]);
+  }
+});
+
+/** The author's pages elsewhere, in the owner's order, with the names a screen reader says. */
+const ELSEWHERE = [
+  ["facebook", "Facebook", "Facebook"],
+  ["x", "X", "X"],
+  ["whatsapp", "WhatsApp channel", "WhatsApp च्यानल"],
+  ["instagram", "Instagram", "Instagram"],
+] as const;
+
+test("Facebook, X, WhatsApp and Instagram: once on every page, named, in the owner's order", async ({
+  page,
+}) => {
+  test.slow();
+  for (const locale of LOCALES) {
+    for (const [path, place] of [
+      ["", ".site-footer"],
+      ["/contact", ".site-footer"],
+      ["/account/sign-in", ".site-footer"],
+      // About closes with the row itself, so its footer leaves the row out.
+      ["/about", ".about"],
+    ] as const) {
+      await page.goto(`/${locale}${path}`);
+      const links = page.getByTestId("social-links").filter({ visible: true }).getByRole("link");
+      await expect(links, path).toHaveCount(4);
+      await expect(page.locator(place).getByTestId("social-links")).toBeVisible();
+      for (const [index, [network, en, ne]] of ELSEWHERE.entries()) {
+        const link = links.nth(index);
+        await expect(link).toHaveAccessibleName(
+          locale === "en" ? `${en} (opens in a new tab)` : `${ne} (नयाँ ट्याबमा खुल्छ)`,
+        );
+        await expect(link).toHaveAttribute("href", `/go/${network}?lang=${locale}`);
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", /\bnoopener noreferrer\b/);
+      }
+    }
+  }
+});
+
+test("the four icons: one row inside every width, a full touch target, the theme's colours", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "viewport set explicitly");
+  test.slow();
+  /** The colour as 0 to 255: a mixed colour is written color(srgb …), not rgb(…). */
+  const drawn = async (link: Locator) => {
+    const value = await link.evaluate((el) => getComputedStyle(el).color);
+    const parts = value.match(/[\d.]+(?:e-?\d+)?/g)!.slice(0, 3);
+    return parts
+      .map((n) => Math.round(Number(n) * (value.startsWith("color(") ? 255 : 1)))
+      .join(" ");
+  };
+  for (const width of [320, 390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Pages of a fixed height: the home page's lists arrive late and push its footer down.
+    for (const path of ["/en/contact", "/ne/about"]) {
+      await page.goto(path);
+      const links = page.locator(".social-link").filter({ visible: true });
+      for (const [colorScheme, ink, scarlet] of [
+        ["light", "41 38 32", "200 0 26"],
+        ["dark", "239 233 222", "255 90 102"],
+      ] as const) {
+        await page.mouse.move(0, 0);
+        await theme(page, colorScheme);
+        const label = `${path} ${width} ${colorScheme}`;
+        const boxes = await links.evaluateAll((all) =>
+          all.map((el) => {
+            const box = el.getBoundingClientRect();
+            return { top: box.top, left: box.left, right: box.right, h: box.height };
+          }),
+        );
+        expect(boxes, label).toHaveLength(4);
+        expect(new Set(boxes.map((box) => box.top)).size, label).toBe(1);
+        for (const box of boxes) {
+          expect(Math.min(box.right - box.left, box.h), label).toBeGreaterThanOrEqual(44);
+          expect(box.left, label).toBeGreaterThanOrEqual(0);
+          expect(box.right, label).toBeLessThanOrEqual(width);
+        }
+        for (const link of await links.all()) {
+          await expect.poll(() => drawn(link), label).toBe(ink);
+          await link.hover();
+          await expect.poll(() => drawn(link), label).toBe(scarlet);
+        }
+      }
+    }
   }
 });

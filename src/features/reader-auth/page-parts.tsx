@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/layout/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
-import { isProtectedReading } from "./schema";
+import { isMembersPage, isProtectedReading } from "./schema";
 
 /**
  * The frame of the pages for people who are not signed in (P7-7 A): on wide screens the
@@ -28,7 +28,8 @@ export async function AuthPage({
   logo?: boolean;
 }) {
   const t = await getTranslations("Account");
-  const guest = next && !isProtectedReading(next) ? next.replace(/^\/(?:ne|en)/, "") : "/";
+  const open = next && !isProtectedReading(next) && !isMembersPage(next);
+  const guest = open ? next.replace(/^\/(?:ne|en)/, "") : "/";
   return (
     <div className="auth">
       <div className="auth-intro">

@@ -85,13 +85,18 @@ describe("nextPathSchema (no open redirect)", () => {
   });
 });
 
-describe("readingReturn (AUTH-01: only a work or a chapter)", () => {
+describe("readingReturn (AUTH-01: a work, a chapter, or a page for readers with an account)", () => {
   it("accepts public and protected reading pages in both languages", () => {
     for (const ok of [
       "/ne/works/placeholder",
       "/en/works/placeholder-work/c-1",
       "/en/account/read/placeholder",
       "/ne/account/read/placeholder/m-12",
+      "/en/contact",
+      "/ne/go/facebook",
+      "/en/go/x",
+      "/ne/go/whatsapp",
+      "/en/go/instagram",
     ]) {
       expect(readingReturn(ok), ok).toBe(ok);
     }
@@ -119,6 +124,17 @@ describe("readingReturn (AUTH-01: only a work or a chapter)", () => {
       "/en/account",
       "/en/account/export",
       "/en/search",
+      "/en/go",
+      "/en/go/",
+      "/en/go/elsewhere",
+      "/en/go/facebook/",
+      "/en/go/facebook?to=https://example.org",
+      "/en/go/facebook/https://example.org",
+      "/en/go/https://example.org",
+      "/go/facebook",
+      "/fr/go/facebook",
+      "/en/contact/x",
+      "/en/contact?message=x",
       "javascript:alert(1)",
       `/en/works/${"x".repeat(121)}`,
       "",

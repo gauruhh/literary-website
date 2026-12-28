@@ -88,6 +88,16 @@ jobs:
       SUPABASE_CLI: supabase@3.5.0
       E2E_PORT: "3200"
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3200
+      # Contact sends to a capture inside the test run, and the pages elsewhere are never opened
+      # (e2e-auth/members.spec.ts). All made up.
+      CONTACT_API_URL: http://127.0.0.1:54999/emails
+      CONTACT_API_KEY: ci-placeholder-not-a-key
+      CONTACT_FROM: "Gauruh Test <site@example.org>"
+      CONTACT_TO: author@example.org
+      SOCIAL_FACEBOOK_URL: https://www.facebook.com/share/1PlaceHolder/
+      SOCIAL_X_URL: https://x.com/placeholder_x
+      SOCIAL_WHATSAPP_URL: https://www.whatsapp.com/channel/0000PlaceholderChannel
+      SOCIAL_INSTAGRAM_URL: https://www.instagram.com/placeholder.ig/
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

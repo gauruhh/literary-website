@@ -134,8 +134,8 @@ chrome and wide listings. The reading column and collection width are checked in
   48 px. Signature: About 150 px, system screens 96 px. Outline signature: footer, in a 110 px area; in the dark theme
   on a cream circle (`--logo-cream`) without a border.
 - Browser tabs: `Gauruh` on the home page, otherwise `Page name | Gauruh`; a chapter is `Chapter 3 – Story name`.
-- Footer: brand, Explore, Information. Three columns from 64rem, one centred column below it. Social icons only for
-  addresses the owner has supplied (`socialAddresses`).
+- Footer: brand, Explore, Information. Three columns from 64rem, one centred column below it. The four social
+  icons are always there, open a new tab and say so; guests get the sign-in prompt (`GuestPanel`), as on Contact.
 - Loading, missing page, error and offline share one look (`.brand-screen`): signature, title, one line, one button.
 - The Author Studio keeps its own icon and name for now.
 
