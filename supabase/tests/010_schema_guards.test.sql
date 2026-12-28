@@ -44,9 +44,25 @@ select is_empty(
        -- Migration 16 (FR-07): the served copies of a work's published figures that the caller
        -- may load, an invoker wrapper over is_media_public (tested in 140_*).
        and p.proname <> 'work_figure_media'
+       -- Migration 21: the link in a reply email that ends them (an unguessable number), and the
+       -- email queue, which answers only the site's own server (tested in 210_*).
+       and p.proname not in ('stop_reply_emails', 'claim_mail', 'finish_mail')
+       -- Migration 24: where a comment is hidden for now (its place, never its words; 240_*).
+       and p.proname <> 'comment_placeholders'
+       -- Migrations 25 and 26: Help & Support is open to guests and the job runs without a session;
+       -- each asks for the site's server key when there is no signed-in reader (250_*, 260_*).
+       and p.proname not in ('support_send', 'support_file_stored', 'support_file', 'support_open',
+                             'support_reply', 'claim_removals', 'finish_removals', 'run_jobs')
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
-  'anon cannot execute any function in public, except the allow-listed work_served_media, catalogue_works, record_visit and work_figure_media'
+  'anon cannot execute any function in public, except the allow-listed ones'
+);
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') and p.prosecdef
+       and not exists (select 1 from pg_depend d
+                       where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
+  'and every allow-listed one is SECURITY INVOKER'
 );
 select ok(
   (select not p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace

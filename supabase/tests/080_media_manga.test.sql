@@ -869,7 +869,7 @@ select results_eq($$ select count(*) from public.media where id = '00000000-0000
 
 select tests.authenticate_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa080', 'aal2');
 select results_eq($$ select bucket from public.media_storage_usage() order by bucket $$,
-  array['avatars', 'media-private', 'media-public'], 'the admin sees storage use per bucket');
+  array['avatars', 'media-private', 'media-public', 'support'], 'the admin sees storage use per bucket');
 select tests.authenticate_as('11111111-1111-1111-1111-111111111080', 'aal2');
 select throws_ok($$ select * from public.media_storage_usage() $$, '42501', null,
   'a reader cannot see storage use');
