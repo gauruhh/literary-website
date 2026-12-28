@@ -25,6 +25,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
 | Phone account redesign (owner, 2026-12-26) | Built and tested locally in three browsers; CI with the next push | this commit |
 | P7-8 A complete review | Done; phone account and reactions included; CI of 81ab050 green except Firefox findings 7, 12, 13 | 0c00623 to f8ce940 |
 | P7-8 B preparation | Pictures done; report `docs/status/2026-12-26-phase-7-completion-report.md` waits for the CI results | |
+| Four batches (owner, 2026-12-28): design consistency; privacy, Terms, analytics, retention; moderation and notifications; Help & Support | Built and tested locally, not pushed; migrations 17 to 26 not applied; report `docs/status/2026-12-28-four-batches-report.md`. **Waits for the owner's artistic review: nothing further starts before it** | 980fbc3 to a92ad01 and the report commit |
 
 ## Design decisions
 

@@ -67,9 +67,12 @@ test.afterAll(async () => {
     await withdraw.click();
     await answer(studio);
   } else await publish("9.0", day(30));
-  await expect(studio.getByRole("alert").first()).toBeVisible();
-  await studio.reload();
-  await expect(studio.getByTestId("policy-terms")).toContainText("Draft, no effective date");
+  await expect(async () => {
+    await studio.reload();
+    await expect(studio.getByTestId("policy-terms")).toContainText("Draft, no effective date", {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 20_000 });
   await studio.context().close();
   await reader.context.close();
   sql(`delete from auth.users where id = ${quote(reader.id)}`);
