@@ -411,6 +411,8 @@ test("Facebook, X, WhatsApp and Instagram: once on every page, named, in the own
           locale === "en" ? `${en} (opens in a new tab)` : `${ne} (नयाँ ट्याबमा खुल्छ)`,
         );
         await expect(link).toHaveAttribute("href", `/go/${network}?lang=${locale}`);
+        // The name is for screen readers; nothing pops up under the mouse (owner, 2026-12-28).
+        expect(await link.evaluate((el) => el.outerHTML)).not.toMatch(/title/i);
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", /\bnoopener noreferrer\b/);
       }

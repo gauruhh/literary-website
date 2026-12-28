@@ -82,7 +82,6 @@ Anything else, also an address with a query, is refused: a signed-in reader then
 yet". They are read for every request, so a change needs a restart but no new build. On the owner's laptop they are in
 `.env.local`. **Before launch, put the four into the hosting platform's private settings.**
 
-Checked on 2026-12-28 in a browser that was signed in nowhere: the Instagram profile and the WhatsApp channel open; X
-confirms that the account exists, but its page refuses automated browsers. **Facebook** shows "This content isn't
-available" to visitors who are not signed in to Facebook, while known public pages open in the same browser. Only the
-owner can change that, in Facebook's settings.
+Checked on 2026-12-28 in a browser that was signed in nowhere: the Facebook profile, the Instagram profile and the
+WhatsApp channel open. The Facebook setting is the profile's direct address, which Facebook itself names as the official
+one of the sharing link the owner supplied. X confirms that the account exists, but its page refuses automated browsers.

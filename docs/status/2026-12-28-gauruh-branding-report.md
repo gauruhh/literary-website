@@ -109,7 +109,7 @@ colour feedback wait in it. After approval: one push, CI, corrections if needed,
 
 ## 9. Decisions for the owner
 
-1. Facebook: make the page visible to visitors who are not signed in to Facebook, or keep it as it is.
+1. Settled: the Facebook profile is public and its direct address is used.
 2. The texts of the Privacy policy and the Terms of use.
 3. The contact provider, and the site's domain.
 4. Pasting the two emails into Supabase, with the sender name Gauruh.

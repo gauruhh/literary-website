@@ -32,7 +32,6 @@ export function SocialLinks() {
             target="_blank"
             rel="noopener noreferrer nofollow"
             className="social-link"
-            title={t("newTab", { name: t(key) })}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d={GLYPH[key]} />

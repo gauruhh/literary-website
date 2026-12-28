@@ -52,9 +52,7 @@ message was sent to anyone. These changes have not run in GitHub's CI.
 
 ## 5. For the owner
 
-1. **Facebook** shows "This content isn't available" to people who are not signed in to Facebook. Make the page public in
-   Facebook's settings, or keep it as it is. Instagram and the WhatsApp channel open. X confirms that the account exists,
-   but its page refuses automated browsers, so please open that one yourself.
+1. **X:** its page refuses automated browsers, so please open that one yourself. X does confirm that the account exists.
 2. **At launch:** the four `SOCIAL_*_URL` settings and the four `CONTACT_*` settings go into the hosting platform
    (`docs/runbooks/gauruh-email-setup.md`).
 3. **Nepali wording**, proposed by Claude:
@@ -73,3 +71,15 @@ message was sent to anyone. These changes have not run in GitHub's CI.
 | Continue to the page you asked for | तपाईंले खोज्नुभएको पृष्ठमा जानुहोस् |
 
 Pictures: the evidence folder of the branding work, "4 members only" (six sheets, fabricated data).
+
+## 6. Later the same day: Facebook and the tooltips
+
+- **Facebook:** the profile now opens for people who are not signed in to Facebook (it did not at the first check). The
+  sharing link leads to the owner's profile, and Facebook names that profile's direct address as the official one. The
+  setting now holds the direct address. Facebook covers the profile with its own sign-in window, which can be closed.
+- **All four addresses:** a made-up signed-in reader is sent to exactly the stored address; a guest gets the prompt. The
+  search for the addresses as a guest was repeated: 127 answers, none found.
+- **Tooltips:** the icons show no text under the mouse any more. Their names for screen readers, with "opens in a new
+  tab", are unchanged; a test guards both. Sizes, spacing, colours and sign-in rules are unchanged.
+- **Tests:** icons, guests and colours in four browser setups: 178 passed, 22 skipped (not meant for that setup).
+  Signed-in tests: Chromium 9, WebKit 7, Firefox 7, all passed.
