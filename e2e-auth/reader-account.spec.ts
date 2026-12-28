@@ -191,7 +191,12 @@ test("sign out, wrong password, sign in; reading pages carry nothing personal", 
   const badge = await page.request.get("/api/reader-badge");
   expect(badge.status()).toBe(200);
   expect(badge.headers()["cache-control"]).toContain("no-store");
-  expect(await badge.json()).toEqual({ initial: "P", avatarUrl: null });
+  expect(await badge.json()).toEqual({
+    initial: "P",
+    avatarUrl: null,
+    unread: false,
+    terms: false,
+  });
   const account = page.getByTestId("account-link");
   await expect(account).toHaveAttribute("data-signed-in", "");
   await expect(account).toContainText("P");
@@ -586,8 +591,10 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   });
   await expect(other.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await other.getByRole("button", { name: "Report" }).click();
-  await other.getByTestId("report-form").locator("input").fill("Placeholder reason (fabricated)");
-  await other.getByTestId("report-form").getByRole("button", { name: "Send report" }).click();
+  const report = other.getByTestId("report-form");
+  await report.locator("select").selectOption({ label: "Spam" });
+  await report.locator("textarea").fill("Placeholder reason (fabricated)");
+  await report.getByRole("button", { name: "Send report" }).click();
   await expect(other.getByText("Reported. Thank you.")).toBeVisible();
   expect(
     sql(`select count(*) from public.comment_reports where comment_id = ${quote(otherId)}`),

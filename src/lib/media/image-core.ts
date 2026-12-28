@@ -138,6 +138,35 @@ export async function makeAvatar(
 }
 
 /**
+ * A picture sent with a request for help: validated like every image, then drawn anew (oriented,
+ * sRGB, WebP, no metadata, nothing after the picture data). The uploaded bytes are never stored.
+ */
+export async function makeSupportPicture(
+  bytes: Buffer,
+  mime: AcceptedMime,
+): Promise<{ ok: true; bytes: Buffer; width: number; height: number } | { ok: false }> {
+  const { maxBytes, side, types } = mediaLimits.support;
+  if (bytes.byteLength > maxBytes || !(types as readonly string[]).includes(mime)) {
+    return { ok: false };
+  }
+  const check = await checkImage(bytes, mime);
+  if (!check.ok) return { ok: false };
+  try {
+    const { data, info } = await sharp(bytes, inputOptions())
+      .timeout({ seconds: processingLimits.imageTimeoutSeconds })
+      .resize({ width: side, height: side, fit: "inside", withoutEnlargement: true })
+      .toColourspace("srgb")
+      .webp({ quality: 82 })
+      .toBuffer({ resolveWithObject: true });
+    return data.byteLength > maxBytes
+      ? { ok: false }
+      : { ok: true, bytes: data, width: info.width, height: info.height };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
  * The widths to make for an image `width` pixels wide (as displayed): each approved width the
  * image reaches, plus the image's own width when it is narrower than the largest approved
  * width and more than 10 % wider than the largest one kept. Never larger than the original.

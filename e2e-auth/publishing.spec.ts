@@ -48,7 +48,10 @@ const NO_SESSION = ANSWERED;
 /** A request with no cookies at all: what any visitor or crawler gets. */
 async function anonymous(path: string) {
   const context = await playwrightRequest.newContext({ baseURL: BASE, storageState: NO_SESSION });
-  expect((await context.storageState()).cookies).toEqual([]);
+  // Nothing but the answer to the cookie question: no session of any kind.
+  expect((await context.storageState()).cookies.map((cookie) => cookie.name)).toEqual([
+    "cookie-choice",
+  ]);
   try {
     const response = await context.get(path, { maxRedirects: 0 });
     return { status: response.status(), headers: response.headers(), body: await response.text() };
@@ -82,7 +85,7 @@ async function expectNotPublic(page: Page, path: string) {
 /** Opens a public page in a fresh, signed-out browser context and returns it. */
 async function publicPage(page: Page, path: string) {
   const context = await page.context().browser()!.newContext({ storageState: NO_SESSION });
-  expect(await context.cookies()).toEqual([]);
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual(["cookie-choice"]);
   const visitor = await context.newPage();
   const response = await visitor.goto(path);
   return { visitor, status: response?.status(), close: () => context.close() };

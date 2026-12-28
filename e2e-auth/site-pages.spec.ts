@@ -405,8 +405,11 @@ test("about: the signature, the name and one sentence; linked from the footer, i
     expect(response?.status()).toBe(200);
     const about = page.getByTestId("about");
     await expect(about.getByRole("heading", { level: 1, name: "Gaurab Subedi" })).toBeVisible();
-    // Nothing else is said about the author.
-    expect((await about.innerText()).trim().split(/\n+/)).toEqual(["Gaurab Subedi", words]);
+    // Nothing else is said about the author; below stand the four icons (owner, 2026-12-28).
+    const lines = (await about.innerText()).trim().split(/\n+/);
+    expect(lines.slice(0, 2)).toEqual(["Gaurab Subedi", words]);
+    expect(lines).toHaveLength(6);
+    await expect(about.getByRole("link")).toHaveCount(4);
     // The preview stays out of search engines, like every page.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(1);

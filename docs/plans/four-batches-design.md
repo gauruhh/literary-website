@@ -18,7 +18,7 @@ prepared and tested in an isolated local database only. **The owner applies them
 | # | File | What |
 |---|---|---|
 | 21 | `20261228120000_reader_messages` | Server key, notifications, email queue with leases and retries, preference and unsubscribe |
-| 22 | `20261228130000_policies_terms` | Published policy versions, acceptance records, `private.may_take_part()` |
+| 22 | `20261228130000_policies_terms` | Published policy versions, acceptance records, `private.part_allowed()` |
 | 23 | `20261228140000_analytics_audience` | Country and device totals |
 | 24 | `20261228150000_moderation` | Report categories, flags, temporary hiding, decisions, appeals, anonymous records |
 | 25 | `20261228160000_support` | Requests, conversations, pictures, limits, guest links |
@@ -42,7 +42,7 @@ prepared and tested in an isolated local database only. **The owner applies them
   `public.policy_versions`, which nobody can change afterwards; the pages show the version in force from there.
 - A significant change needs 14 days, or a written urgent reason. It gives every reader a notice and an email and shows a
   line at the top of the site. A small correction does neither.
-- Terms: from the day a significant version takes effect, `private.may_take_part()` refuses comments, reactions, new and
+- Terms: from the day a significant version takes effect, `private.part_allowed()` refuses comments, reactions, new and
   used protected access until the reader has accepted it. Reading public works, policies, help, a copy of the data,
   deletion and signing out stay open.
 
@@ -66,3 +66,17 @@ prepared and tested in an isolated local database only. **The owner applies them
   bucket. The server moves a file only with a ticket for that one file, valid for a minute.
 - Limits: 5 an hour per account, 3 an hour per guest's address; more than 3 an hour from one network must be confirmed
   through the email link instead of being refused; the same words within ten minutes count once.
+
+## 7. Retention
+
+The periods, their starting points and the switch are in `docs/runbooks/regular-jobs.md`; migration 26 holds them in
+one function. Nothing is deleted until the owner switches it on. Decisions still open:
+
+- **Help requests that were never resolved** have no starting point for the 12 months, so they stay. Proposal: the owner
+  resolves or closes old ones in the Studio; no automatic rule.
+- **Decisions and appeals** stay while the account exists, because repeated violations lead to stricter levels. The
+  privacy draft says so.
+- **A deleted account's help requests** stay closed, without the account, until their 12 months are over. A reader who
+  wants them gone earlier asks for it; the Studio can delete one request at once.
+- **A comment's replies:** a comment the author removes takes its replies with it. A reader who deletes their own comment or account does
+  not take other readers' replies with them, as the deletion page promises.

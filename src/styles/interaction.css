@@ -66,7 +66,6 @@
     .work-membership a,
     .chapter-link:not([aria-current="page"]),
     .policy-side ol a:not([aria-current]),
-    .help-topics li a,
     :is(.chapter-fold, .chapter-more) summary,
     .chapter-nav-previous,
     .read-next-primary,
@@ -179,7 +178,8 @@
   .read-next-card,
   .account-nav a,
   .account-sign-out,
-  .account-works > li {
+  .account-works > li,
+  .policy-news {
     --interactive: var(--signature-text);
   }
   @media (max-width: 63.99rem) {

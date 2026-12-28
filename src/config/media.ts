@@ -39,6 +39,16 @@ export const mediaLimits = {
     size: 256,
     types: ["image/jpeg", "image/png", "image/webp"],
   },
+  /**
+   * Pictures sent with a request for help (owner, 2026-12-28): three of 5 MB. The server draws
+   * each one anew, at most `side` pixels long, without metadata; the sent file is never stored.
+   */
+  support: {
+    maxFiles: 3,
+    maxBytes: 5 * MiB,
+    side: 2400,
+    types: ["image/jpeg", "image/png", "image/webp"],
+  },
 } as const;
 
 /** Formats accepted as originals in this checkpoint (HTML and SVG wait for the importer). */

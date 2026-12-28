@@ -1,0 +1,404 @@
+/*
+ * Notices, help requests, policy versions and the question about updated Terms (owner,
+ * 2026-12-28). Tokens only; phone values first; no style attribute anywhere (strict policy).
+ */
+@layer components {
+  /* Something unread: a small scarlet dot, never a bell. Its meaning is always in words too. */
+  .unread-dot {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.5625rem;
+    block-size: 0.5625rem;
+    border-radius: 50%;
+    background: var(--signature);
+  }
+  .site-tool .unread-dot {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.375rem;
+    box-shadow: 0 0 0 2px var(--paper);
+  }
+  .site-tool:has(> .unread-dot) {
+    position: relative;
+  }
+  .account-nav .unread-dot {
+    margin-inline-start: 0.5rem;
+    vertical-align: middle;
+  }
+  /* What a person wrote, with its line breaks. */
+  .written {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .field-note {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--danger);
+  }
+  .field-note:empty {
+    display: none;
+  }
+
+  /* ── Lists of notices and requests ───────────────────────────────────────────────────── */
+  .notices {
+    inline-size: 100%;
+    margin-block-start: 1rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .notices > li {
+    display: grid;
+    gap: 0.25rem;
+    padding-block: 0.875rem 0.5rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .notice-text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5625rem;
+    font-size: 1.0625rem;
+  }
+  .notices > li > .scarlet-link,
+  .notice-text .scarlet-link {
+    font-weight: 400;
+    color: var(--link-ink, var(--ink));
+  }
+  .notices > li > .scarlet-link,
+  [data-unread] .notice-text,
+  [data-unread] .notice-text .scarlet-link {
+    font-weight: 600;
+  }
+  .notice-more,
+  .notice-foot,
+  .notices-foot {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+  .notice-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+  .account-main .mark + .notices {
+    margin-block-start: -0.5rem;
+  }
+  .notices-foot {
+    margin-block-start: 1.25rem;
+  }
+  .notices-foot a {
+    display: inline-block;
+    padding-block: 0.1875rem;
+  }
+  .mark {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+  }
+  .mark .scarlet-link {
+    min-block-size: var(--target);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .support-ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-block: 1.5rem 1rem;
+  }
+  .choice .check {
+    display: flex;
+    align-items: start;
+    gap: 0.75rem;
+    min-block-size: var(--target);
+  }
+  .account .check-choice .check input {
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-block-start: 0;
+    accent-color: var(--ink);
+  }
+
+  /* ── A request and its conversation ──────────────────────────────────────────────────── */
+  .request {
+    --measure: 40rem;
+    gap: 1rem;
+  }
+  /* These pages stand alone, so their way back is shown at every width. */
+  :is(.request, .decision) > .account-back {
+    display: inline-flex;
+  }
+  .request > section,
+  .request > .write-form,
+  .conversation {
+    inline-size: 100%;
+  }
+  .request-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    font-family: var(--font-sans);
+  }
+  .request-facts dt {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .request-facts dd {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .conversation {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .conversation > li {
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+  }
+  .conversation > li[data-author] {
+    border-color: transparent;
+    border-inline-start: 3px solid var(--signature-text);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    background: var(--surface);
+  }
+  .conversation-by {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    margin-block-end: 0.375rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+  }
+  .conversation-by time {
+    color: var(--muted);
+  }
+  .conversation-pictures,
+  .pictures ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 0.875rem;
+  }
+  .conversation-pictures img,
+  .pictures img {
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: 6.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    object-fit: contain;
+    background: var(--surface);
+  }
+  .conversation-pictures a {
+    display: block;
+    min-inline-size: var(--target);
+  }
+  .pictures {
+    display: grid;
+    justify-items: start;
+    gap: 0.375rem;
+  }
+  .pictures > .scarlet-link,
+  .pictures > label {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+  }
+  .pictures ul {
+    margin-block: 0 0.5rem;
+  }
+  .pictures li {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+  .write-form {
+    margin-block-start: 1rem;
+  }
+  .request-leave {
+    margin-block-start: 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--rule);
+    inline-size: 100%;
+  }
+  .request-leave button {
+    min-block-size: var(--target);
+    cursor: pointer;
+  }
+  .help-sent {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+  }
+  .help-reference strong {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ── An appeal ───────────────────────────────────────────────────────────────────────── */
+  .decision-review > :is(section, details, p) {
+    inline-size: 100%;
+  }
+  .decision-review h3 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .appeal-form > summary {
+    list-style: none;
+  }
+  .appeal-form > summary::-webkit-details-marker {
+    display: none;
+  }
+  .appeal-form[open] > summary {
+    margin-block-end: 1.25rem;
+  }
+
+  /* ── Policy versions ─────────────────────────────────────────────────────────────────── */
+  .policy-news {
+    padding: 0.5rem var(--gutter);
+    border-block-end: 1px solid var(--rule);
+    background: var(--surface);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+  .policy-news a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .policy-news a:hover {
+    color: var(--signature-text);
+  }
+  .policy-history {
+    max-inline-size: calc(46rem + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(1.5rem, 1rem + 2.5vw, 3rem) var(--gutter) 1rem;
+    font-family: var(--font-body);
+    overflow-wrap: anywhere;
+  }
+  .policy-history h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-work-title);
+    line-height: 1.25;
+  }
+  .policy-history ol {
+    margin-block-start: 1.75rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .policy-history li {
+    padding-block: 1.125rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .policy-history h2 {
+    font-family: var(--font-display);
+    font-size: var(--fs-tile);
+    line-height: 1.4;
+  }
+  .policy-history h2 a {
+    font: inherit;
+  }
+  .policy-dates {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+  .policy-summary {
+    margin-block-start: 0.375rem;
+    white-space: pre-wrap;
+  }
+
+  /* ── The question about updated Terms ────────────────────────────────────────────────── */
+  .terms-dialog {
+    inset: 0;
+    margin: auto;
+    inline-size: min(30rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    overflow-y: auto;
+    padding: 1.75rem 1.5rem 1.25rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .terms-dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  .terms-dialog:focus-visible {
+    outline: none;
+  }
+  .terms-page {
+    --measure: 30rem;
+  }
+  .terms-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.875rem;
+    inline-size: 100%;
+    font-family: var(--font-body);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .terms-card > img {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+  }
+  .terms-card h1 {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    line-height: 1.3;
+  }
+  .terms-card .notice-box {
+    inline-size: 100%;
+    text-align: start;
+  }
+  .terms-card h2 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .terms-summary {
+    margin-block: 0.25rem 0.5rem;
+    white-space: pre-wrap;
+  }
+  .terms-date,
+  .terms-guest {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+  .terms-card > form {
+    inline-size: 100%;
+  }
+  .terms-card .button {
+    inline-size: 100%;
+    font-weight: 600;
+  }
+  .terms-card > .scarlet-link,
+  .terms-options .scarlet-link {
+    min-block-size: var(--target);
+    cursor: pointer;
+  }
+  .terms-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1.5rem;
+    inline-size: 100%;
+    padding-block-start: 0.875rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  .terms-options h2 {
+    flex: 1 1 100%;
+  }
+}

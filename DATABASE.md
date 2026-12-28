@@ -110,6 +110,28 @@ administrator. Editing a published work's draft changes nothing public until `pu
 | `comment_reports` | A reader may report a visible approved comment once; the admin reads and resolves. |
 | `work_engagement` | Public totals per work (five reactions + approved comments), kept by triggers. No identities. |
 
+### Messages, policies, moderation, support, retention (migrations 21 to 26, prepared, not applied)
+
+Design and reasons: `docs/plans/four-batches-design.md`. Review: `docs/security/migrations-21-26-review.md`. Applied in
+order, by the owner, after 17 to 20 (21 to 26 need 5, 14 and 15; they do not need 17 to 20).
+
+| Migration | Adds |
+|---|---|
+| 21 `reader_messages` | `public.notifications`, `private.outbox`, `private.site_settings` (one row: the server key's fingerprint, the retention switch), `profile_settings.reply_emails`; `my_notifications`, `mark_notifications`, `unread_notifications`, `stop_reply_emails`, `claim_mail`, `finish_mail` |
+| 22 `policies_terms` | `public.policy_versions` (never changed after publishing), `public.terms_acceptances` (account, version, time); `publish_policy`, `withdraw_policy`, `accept_terms`, `reader_state` |
+| 23 `analytics_audience` | Country and kind of device per visit, added up by day; `record_visit` with two more values |
+| 24 `moderation` | `public.account_decisions`, `public.appeals`, `private.moderation_flags`, evidence and archive; report categories; `decide_account`, `change_decision`, `appeal_decision`, `answer_appeal`, `reopen_appeal`, `moderate_comment`, `comment_placeholders` |
+| 25 `support` | `private.support_requests`, `_messages`, `_files`, `_keys`, `_numbers`; the private bucket `support`; the `support_*` functions |
+| 26 `retention` | `private.retention_due()`, `run_jobs()`; counts only until `retention_enabled` is switched on |
+
+- `private.part_allowed()` and `private.restriction()` are asked by the policies of comments, reactions and protected
+  access, so a restriction and waiting Terms hold for direct requests too. Refusals: `PT403` suspended, `PT423` comments
+  paused, `PT428` Terms waiting, `PT409` changed meanwhile or closed, `PT429` limit.
+- What only the site's own server may do (`claim_mail`, `support_open`, `run_jobs`, …) needs a request header with the
+  server key; the database compares SHA-256 values. The service-role key is not used anywhere.
+- Website and database can be updated separately: before these migrations the new pages say "not available yet", and
+  comments, reports, reactions and analytics work as before.
+
 ### Audit
 `audit_log` is append-only: written only by SECURITY DEFINER triggers (`work.created`,
 `work.status`, `work.republished`, `work.deleted/restored/purged`, `role.*`,

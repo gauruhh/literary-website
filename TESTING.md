@@ -171,6 +171,8 @@ also runs on changes to public routes (`src/app/**`), `src/lib/**`, components a
 | E2E | `protected-works.spec.ts` | FR-29 / C7 in all three browsers |
 | E2E | `search.spec.ts` | FR-22 in all three browsers |
 | E2E | `analytics.spec.ts` | Phase 6: beacon, exclusions, accuracy run, dashboard, log review |
+| pgTAP | `210_reader_messages` to `260_retention` | Migrations 21 to 26 (2026-12-28): notices and the email queue, policy versions and acceptance, audience counts, decisions and appeals, help requests, retention that only counts |
+| E2E | `community.spec.ts`, `help-requests.spec.ts`, `zy-terms.spec.ts` | From one person to another: reply, report, decision, appeal; a guest's and a reader's request answered in the Studio; publishing and accepting Terms. Emails go to a capture. Chromium, WebKit, Firefox |
 | E2E | `autosave.spec.ts` (OI-43 additions, 2026-12-13) | Undo cannot cross a restored or replaced text; leaving through an in-app link right after typing still saves; writing after the session ended is recovered |
 
 **Known failure:** Firefox finding 7 (`docs/security/phase-5-review.md`), never skipped and never

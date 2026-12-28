@@ -9,6 +9,7 @@ import { ANSWERED } from "./e2e-auth/answered";
  * Phase 5 close-out), basic search (FR-22) and the analytics beacon (Phase 6) also run in WebKit
  * and Firefox, after Chromium, as do the order of comments (newest first, 2026-12-17) and the
  * manga reader's layouts (P7-6 A, own fabricated work) and covers (COVER-01 to COVER-03),
+ * and the journeys of 2026-12-28 (community, help-requests, zy-terms),
  * whose publishing tests leave the placeholder works the reader journeys use (the C7, search and
  * analytics specs create their own works each run).
  * Ordered by the project list (one worker), not by `dependencies`: a failure in a dependency
@@ -17,7 +18,7 @@ import { ANSWERED } from "./e2e-auth/answered";
  * publishing.spec.ts (published works), as a separate, separately reported step.
  */
 const READER_JOURNEYS =
-  /(account-(pages|deletion)|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|engagement|members|covers|protected-(journeys|works)|search|analytics)\.spec\.ts$/;
+  /(account-(pages|deletion)|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|community|engagement|help-requests|members|covers|protected-(journeys|works)|search|analytics|zy-terms)\.spec\.ts$/;
 /** The original failing steps of open Firefox findings 7 and 13: they fail while Firefox crashes. */
 const FIREFOX_DIAGNOSTICS = /firefox-diagnostics\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);

@@ -1115,6 +1115,16 @@
     flex-wrap: wrap;
     gap: 0.125rem 0.875rem;
   }
+  .comment-facts .studio-link {
+    min-block-size: 0;
+    font-size: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .comment-facts {
+    align-items: baseline;
+  }
   .comment-facts strong {
     color: var(--ink);
   }
@@ -1637,5 +1647,88 @@
     .works-form > span:last-child {
       display: block;
     }
+  }
+}
+
+/* ── Moderation, Support, Policies (owner, 2026-12-28) ───────────────────────────────────── */
+@layer components {
+  .studio-form {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    max-inline-size: 42rem;
+  }
+  .studio-form > :is(.studio-field, fieldset, p) {
+    inline-size: 100%;
+  }
+  .studio-form > p:empty {
+    display: none;
+  }
+  .studio-choices legend {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .studio-unavailable {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+  }
+  .studio-case {
+    display: grid;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .studio-case .studio-case {
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--rule);
+  }
+  .studio-explain,
+  .studio-history {
+    display: grid;
+    gap: 0.75rem;
+    max-inline-size: 42rem;
+  }
+  .studio-history li {
+    display: grid;
+  }
+  /* Needs the author first: a filled mark and the word, never the colour alone. */
+  .studio-urgent {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    font-size: var(--fs-ui-sm);
+    font-weight: 600;
+    color: var(--signature-text);
+  }
+  .studio-urgent::before {
+    content: "";
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--signature);
+  }
+  .studio-status[data-status="submitted"]::before {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .studio-status[data-status="review"]::before {
+    border-color: var(--ink);
+    background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+  }
+  .studio-waiting {
+    margin-inline-start: auto;
+    padding: 0.0625rem 0.4375rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .studio-waiting[data-urgent] {
+    border-color: var(--signature-text);
+    color: var(--signature-text);
   }
 }

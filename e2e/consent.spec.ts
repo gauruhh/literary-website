@@ -260,12 +260,12 @@ for (const locale of LOCALES) {
   });
 }
 
-test("inside every width, larger text and both themes; axe-clean; never over the end", async ({
-  page,
-}, info) => {
-  test.slow();
-  const widths = info.project.name === "desktop-chromium" ? [320, 390, 768, 1024, 1440] : [null];
-  for (const locale of LOCALES) {
+for (const locale of LOCALES)
+  test(`inside every width, larger text and both themes; axe-clean; never over the end (${locale})`, async ({
+    page,
+  }, info) => {
+    test.slow();
+    const widths = info.project.name === "desktop-chromium" ? [320, 390, 768, 1024, 1440] : [null];
     for (const width of widths) {
       if (width) await page.setViewportSize({ width, height: 800 });
       for (const colorScheme of ["light", "dark"] as const) {
@@ -315,8 +315,7 @@ test("inside every width, larger text and both themes; axe-clean; never over the
           expect(await tooWide(page, "#cookie-banner"), `${locale} ${width}`).toEqual([]);
       }
     }
-  }
-});
+  });
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });

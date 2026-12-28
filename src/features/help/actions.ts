@@ -1,68 +1,131 @@
 "use server";
 
+import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
-import { readClientIpHeader, readContactEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mail/contact-mail";
+import { z } from "zod";
+import { LIMITS } from "@/features/contact/limits";
+import { CATEGORY_KEYS } from "@/features/support/categories";
+import { announce, readPictures, storePictures } from "@/features/support/files";
+import { MESSAGE_MAX } from "@/features/support/limits";
+import { viewerFromClaims } from "@/lib/auth/claims";
+import { hasSupabaseEnv, readClientIpHeader, readServerKey } from "@/lib/env";
+import { deliverMail } from "@/lib/mail/deliver";
+import { mailSoon } from "@/lib/mail/soon";
 import { keepAnswer } from "@/lib/same-request";
-import { createLimiter, mark } from "../contact/limit";
-import { helpText } from "./mail";
-import { helpSchema } from "./schema";
-import type { HelpField, HelpState, HelpValues } from "./topics";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseSiteClient } from "@/lib/supabase/site";
+import { plainText } from "@/lib/text/plain";
+import type { HelpField, HelpState, HelpValues } from "./state";
 
 /**
  * Sends a request for help to the author privately, from anyone: people who cannot sign in need it
- * most (owner, decision 1, 2026-12-28).
+ * most (owner, 2026-12-28). It is stored with its conversation (migration 25), which sets the
+ * number, the priority and the limits: five an hour for a reader, three for a guest's address, two
+ * more for safety and privacy.
  *
- * - The address is whatever was typed. Nothing is looked up, nothing is said about it, and no
- *   email is ever sent to it from here, so the form can neither tell who has an account nor be used
- *   to write to a stranger.
- * - Its limits are its own: a flood here never uses up what readers with an account may send.
- * - Nothing is stored or logged; what was typed goes back to the same page until it is sent.
+ * Nothing is said about whether an address belongs to an account. What was typed goes back to the
+ * same page until it has been stored.
  */
-const HOUR = 3_600_000;
-const limiter = createLimiter();
-const FIELDS = ["reason", "original", "page", "email", "message"] as const;
+const schema = z.object({
+  locale: z.enum(["ne", "en"]).catch("ne"),
+  category: z.enum(CATEGORY_KEYS),
+  message: plainText(MESSAGE_MAX),
+});
+const address = z.string().trim().max(LIMITS.email).pipe(z.email());
+
+const answerSchema = z.object({
+  outcome: z.enum(["sent", "confirm", "same", "notice"]),
+  ref: z.string().optional(),
+  id: z.string().nullish(),
+  mail: z.string().nullish(),
+  files: z.array(z.object({ id: z.string(), path: z.string() })).default([]),
+});
 
 export async function sendHelpRequest(_previous: HelpState, form: FormData): Promise<HelpState> {
-  return keepAnswer(await deliver(form));
+  return keepAnswer(await store(form));
 }
 
-async function deliver(form: FormData): Promise<HelpState> {
+async function store(form: FormData): Promise<HelpState> {
   const text = (name: string) => {
     const value = form.get(name);
     return typeof value === "string" ? value : "";
   };
   // A script that fills every field learns nothing: it gets the ordinary answer.
   if (text("website") !== "") return { answer: "sent" };
+  const values: HelpValues = {
+    category: text("category").slice(0, 40),
+    email: text("email").slice(0, 300),
+    message: text("message").slice(0, 3 * MESSAGE_MAX),
+  };
+  if (!hasSupabaseEnv()) return { answer: "unavailable", values };
 
-  const values: HelpValues = Object.fromEntries(
-    FIELDS.map((name) => [name, text(name).slice(0, 6000)]),
-  );
-  const input = helpSchema.safeParse({
+  const own = await createSupabaseServerClient({ bySite: true });
+  const { data: claims } = await own.auth.getClaims();
+  const viewer = claims ? viewerFromClaims(claims.claims) : null;
+  if (viewer?.isAdmin) return { answer: "author", values };
+  // The page was opened signed in, and the session has ended since: not silently as a guest.
+  if (!viewer && text("reader") === "1") return { answer: "signIn", values };
+
+  const input = schema.safeParse({
     locale: text("locale"),
-    topic: text("topic"),
-    ...Object.fromEntries(FIELDS.map((name) => [name, text(name)])),
+    category: text("category"),
+    message: text("message"),
   });
-  if (!input.success) {
-    const named = new Set(input.error.issues.map((issue) => issue.path[0]));
-    const fields: HelpField[] = FIELDS.filter((name) => named.has(name));
-    // Without a field to correct, the form itself was not ours.
-    return fields.length > 0 ? { answer: "invalid", fields, values } : { answer: "failed", values };
+  const email = viewer ? null : address.safeParse(text("email"));
+  if (!input.success || email?.success === false) {
+    const named = new Set(input.error?.issues.map((issue) => issue.path[0]));
+    const fields: HelpField[] = (["category", "message"] as const).filter((name) =>
+      named.has(name),
+    );
+    if (email?.success === false) fields.push("email");
+    return { answer: "invalid", fields, values };
   }
+  const client = viewer ? own : createSupabaseSiteClient();
+  if (!client) return { answer: "unavailable", values };
 
-  const env = readContactEnv();
-  if (!env) return { answer: "unavailable", values };
+  const pictures = await readPictures(form);
+  if (pictures === null) return { answer: "pictures", values };
+  if (pictures === "busy") return { answer: "failed", values };
 
+  const { data, error } = await client.rpc("support_send", {
+    p_category: input.data.category,
+    p_body: input.data.message,
+    p_locale: input.data.locale,
+    ...(email?.data ? { p_email: email.data } : {}),
+    ...(viewer ? {} : await networkMark()),
+    p_files: announce(pictures),
+  });
+  if (error) {
+    const answer =
+      error.code === "PT429" ? "limited" : error.code === "PGRST202" ? "unavailable" : "failed";
+    return { answer, values };
+  }
+  const result = answerSchema.safeParse(data).data;
+  if (!result) return { answer: "failed", values };
+  const { outcome, ref: reference, id, mail, files } = result;
+  if (outcome === "notice") return { answer: "notice", values };
+  if (outcome === "same") {
+    return { answer: "same", ...(reference ? { reference } : {}), ...(id ? { id } : {}) };
+  }
+  const stored = await storePictures(client, files, pictures);
+  // The confirmation now, so the page can say truthfully whether it was accepted; the rest later.
+  const delivery = mail ? await deliverMail({ only: mail, seconds: 8 }).catch(() => null) : null;
+  mailSoon();
+  return {
+    answer: outcome,
+    ...(reference ? { reference } : {}),
+    ...(id ? { id } : {}),
+    mailed: delivery?.sent === 1,
+    picturesLost: !stored,
+  };
+}
+
+/** The network as a keyed fingerprint: the database counts it for an hour and never sees more. */
+async function networkMark(): Promise<{ p_network?: string }> {
   const header = readClientIpHeader();
-  const address = header ? (await headers()).get(header) : null;
-  const allowed = limiter.allow([
-    ["everyone", { most: 30, within: HOUR }],
-    [mark("reply", input.data.email.toLowerCase()), { most: 3, within: HOUR }],
-    ...(address ? [[mark("address", address), { most: 5, within: HOUR }] as const] : []),
-  ]);
-  if (!allowed) return { answer: "limited", values };
-
-  return (await sendMail(env, helpText(input.data)))
-    ? { answer: "sent" }
-    : { answer: "failed", values };
+  const key = readServerKey();
+  const from = header && key ? (await headers()).get(header)?.trim() : null;
+  return from && key
+    ? { p_network: createHmac("sha256", key).update(`network:${from}`).digest("hex") }
+    : {};
 }

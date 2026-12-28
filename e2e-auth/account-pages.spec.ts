@@ -17,7 +17,16 @@ test.setTimeout(150_000);
 const run = Date.now();
 const PASSWORD = `Placeholder${run % 1000}Aa`;
 const WIDTHS = [320, 360, 375, 390, 430, 768, 1024, 1440];
-const PAGES = ["", "/profile", "/preferences", "/protected-works", "/security", "/privacy"];
+const PAGES = [
+  "",
+  "/profile",
+  "/preferences",
+  "/notifications",
+  "/protected-works",
+  "/support",
+  "/security",
+  "/privacy",
+];
 const PHONE = { width: 390, height: 844 };
 const guarded = { id: "", slug: `e2e-account-${run}`, title: `Placeholder guarded story ${run}` };
 const CHAPTER = `Placeholder locked chapter ${run}`;
@@ -140,7 +149,14 @@ test("phones: the account leads to every section and back; nothing is repeated a
 }) => {
   const { page, email, close } = await reader(browser);
   const rows = page.locator(".account-nav a").filter({ visible: true });
-  await expect(rows).toHaveText(["Preferences", "Protected works", "Security", "Privacy"]);
+  await expect(rows).toHaveText([
+    "Preferences",
+    "Notifications",
+    "Protected works",
+    "Support requests",
+    "Security",
+    "Privacy",
+  ]);
   await expect(hubName(page)).toHaveText("Placeholder reader");
   // The way in shows no form and no address.
   await expect(editor(page)).toHaveCount(0);
@@ -157,7 +173,9 @@ test("phones: the account leads to every section and back; nothing is repeated a
 
   for (const [name, path] of [
     ["Preferences", "preferences"],
+    ["Notifications", "notifications"],
     ["Protected works", "protected-works"],
+    ["Support requests", "support"],
     ["Security", "security"],
     ["Privacy", "privacy"],
     ["Edit profile", "profile"],
@@ -183,6 +201,7 @@ test("phones: the account leads to every section and back; nothing is repeated a
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Profile visibility",
     "Your data",
+    "Terms acceptance history",
     "Delete account",
   ]);
   // The heading has the warning colour of the button below it.

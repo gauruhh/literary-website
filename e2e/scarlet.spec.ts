@@ -14,7 +14,7 @@ const PAGES = [
   "/en/about",
   "/en/privacy",
   "/en/help",
-  "/en/help/account",
+  "/en/help/request",
   "/en/account/sign-in",
   "/en/account/sign-up",
   "/en/no-such-page-scarlet",

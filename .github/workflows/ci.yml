@@ -84,6 +84,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci-placeholder-not-a-key
       # Contact and the author's pages elsewhere (e2e/members.spec.ts). All made up.
       CONTACT_API_URL: http://127.0.0.1:54999/emails
+      # Opens the help form; without a database behind it nothing is stored. Made up.
+      SITE_SERVER_KEY: abababababababababababababababababababababababababababababababab
       CONTACT_API_KEY: ci-placeholder-not-a-key
       CONTACT_FROM: "Gauruh Test <site@example.org>"
       CONTACT_TO: author@example.org

@@ -137,3 +137,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
    Local commits ac77282 to ff50e29 and the report. Next: the owner's review and decisions (report, section 9).
 6. **Social links and contact for signed-in readers only (owner, 2026-12-28; MEMBER-01)** are built and tested locally,
    not pushed: `docs/status/2026-12-28-members-only-report.md`. Next: the owner's review.
+7. **Four batches (owner, 2026-12-28)** are built and tested locally, not pushed: design and consistency; privacy, Terms
+   and analytics; moderation, notifications and appeals; Help & Support. Migrations 21 to 26 are prepared, **not applied**.
+   Design `docs/plans/four-batches-design.md`, report `docs/status/2026-12-28-four-batches-report.md`. Next: the owner's
+   review and decisions (report, section 18).

@@ -554,7 +554,7 @@ test("18: every reader page has the returning header: listings, reading, account
     "/en/privacy",
     "/ne/terms",
     "/en/help",
-    "/ne/help/account",
+    "/ne/help/request",
     "/en/contact",
     "/en/account/sign-in",
     "/ne/account/sign-up",

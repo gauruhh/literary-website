@@ -52,6 +52,8 @@ export default defineConfig({
       CONTACT_API_KEY: "e2e-placeholder-not-a-key",
       CONTACT_FROM: "Gauruh Test <site@example.org>",
       CONTACT_TO: "author@example.org",
+      // The help form is open with this; without a database behind it nothing can be stored.
+      SITE_SERVER_KEY: "ab".repeat(32),
       // Made-up pages elsewhere (e2e/members.spec.ts): never opened, and never sent to a guest.
       SOCIAL_FACEBOOK_URL: "https://www.facebook.com/share/1PlaceHolder/",
       SOCIAL_X_URL: "https://x.com/placeholder_x",
