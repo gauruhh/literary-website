@@ -30,6 +30,9 @@ const NONE: PolicyState = { current: null, coming: null, all: [] };
  * A policy's published versions, the same for every visitor. Publishing one expires the cache;
  * while a version is waiting for its day the answer is looked at again every five minutes, so it
  * takes effect by itself. Without the table (before migration 22) there is nothing published.
+ * Otherwise an hour at most, like every other page: a single server forgets after a restart which
+ * of the pages on its disk have expired. "revalidate" equals "expire" on purpose: otherwise the
+ * page would tell browsers to show an old copy while they fetch the new one, and Firefox does.
  */
 export async function policyState(policy: PolicyName): Promise<PolicyState> {
   "use cache";
@@ -58,7 +61,7 @@ export async function policyState(policy: PolicyName): Promise<PolicyState> {
   const now = Date.now();
   const current = all.find((version) => Date.parse(version.effectiveAt) <= now) ?? null;
   const coming = all.find((version) => Date.parse(version.effectiveAt) > now) ?? null;
-  if (error || coming) cacheLife({ stale: 60, revalidate: 300, expire: 86_400 });
-  else cacheLife({ stale: 300, revalidate: 86_400, expire: 31_536_000 });
+  if (error || coming) cacheLife({ stale: 60, revalidate: 300, expire: 300 });
+  else cacheLife({ stale: 60, revalidate: 3600, expire: 3600 });
   return { current, coming, all };
 }

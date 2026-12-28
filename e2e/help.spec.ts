@@ -11,6 +11,10 @@ const RECIPIENT = "author@example.org";
 const LOCALES = ["en", "ne"] as const;
 const MESSAGE = "Placeholder request.\n\n  Second line: “नमस्ते” & <b>no markup</b>.";
 const CATEGORIES = 10;
+const PICTURE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 const form = (page: Page) => page.locator("[data-testid=help-form][data-ready]");
 const said = (page: Page) => page.getByTestId("help-message");
@@ -107,16 +111,11 @@ test("offline, or a request that cannot be stored: it says so and keeps everythi
   await page.goto("/en/help?about=appeal");
   await field(page, "category").selectOption("copyright");
   await fill(page);
-  await form(page)
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "Placeholder.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-        "base64",
-      ),
-    });
+  await form(page).locator("input[type=file]").setInputFiles({
+    name: "Placeholder.png",
+    mimeType: "image/png",
+    buffer: PICTURE,
+  });
   const kept = async () => {
     await expect(field(page, "category")).toHaveValue("copyright");
     await expect(field(page, "email")).toHaveValue(someone);
@@ -132,6 +131,37 @@ test("offline, or a request that cannot be stored: it says so and keeps everythi
   await expect(said(page)).toHaveText(/was not sent/);
   await kept();
   await expect(page.getByTestId("help-sent")).toHaveCount(0);
+});
+
+test("Send, pressed while a picture is still prepared, waits for it; a refused one stops it", async ({
+  page,
+}) => {
+  // A slow phone.
+  await page.addInitScript(() => {
+    const real = window.createImageBitmap.bind(window) as (file: Blob) => Promise<ImageBitmap>;
+    window.createImageBitmap = (async (file: Blob) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return real(file);
+    }) as typeof window.createImageBitmap;
+  });
+  const picture = (buffer: Buffer) => ({ name: "Placeholder.png", mimeType: "image/png", buffer });
+  const pictures = page.getByTestId("pictures");
+  await page.goto("/en/help");
+  await fill(page);
+  await form(page)
+    .locator("input[type=file]")
+    .setInputFiles(picture(Buffer.from("not a picture")));
+  await send(page);
+  await expect(form(page).getByRole("button", { name: "Sending…" })).toBeVisible();
+  // Nothing goes without the picture that was meant to go.
+  await expect(pictures).toContainText(/could not|cannot|only/i);
+  await expect(form(page).getByRole("button", { name: "Send request" })).toBeVisible();
+  await expect(said(page)).toHaveText("");
+  await form(page).locator("input[type=file]").setInputFiles(picture(PICTURE));
+  await send(page);
+  await expect(pictures.getByRole("listitem")).toHaveCount(1);
+  await expect(said(page)).toHaveText(/was not sent/);
+  await expect(field(page, "message")).toHaveValue(MESSAGE);
 });
 
 test("what is missing is marked and has the focus; a script gets the ordinary answer", async ({

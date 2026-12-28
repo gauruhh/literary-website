@@ -145,7 +145,7 @@ export function HelpForm({
     }));
     if (!form.hydrated) return form.onSubmit(event);
     event.preventDefault();
-    if (form.pending || pictures.busy || !form.online()) return;
+    if (form.pending || !form.online() || pictures.hold(event.currentTarget)) return;
     pictures.append(data);
     startTransition(() => form.action(data));
   };
@@ -256,7 +256,7 @@ export function HelpForm({
           </a>
         ) : null}
         <SubmitButton
-          pending={form.pending}
+          pending={form.pending || pictures.held}
           label={labels.submit}
           pendingLabel={labels.submitting}
           disabled={!available}

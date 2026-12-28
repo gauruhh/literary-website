@@ -193,8 +193,8 @@ async function decide(level: string, reason: string) {
 
 test("a pause: refused comments, the notice, one appeal, its answer, and comments again", async () => {
   await studio.goto(`/admin/moderation/reader/${ann.id}`);
+  await expect(studio.locator("#decide-level option")).toHaveCount(5);
   const levels = await studio.locator("#decide-level option").allInnerTexts();
-  expect(levels).toHaveLength(5);
   await scan(studio);
   await fits(studio);
   await decide(levels[1]!, "Placeholder reason one (fabricated).");
@@ -258,6 +258,7 @@ test("a pause: refused comments, the notice, one appeal, its answer, and comment
 
 test("a suspension: reading, the data and the way out stay; taking part does not", async () => {
   await studio.goto(`/admin/moderation/reader/${ann.id}`);
+  await expect(studio.locator("#decide-level option")).toHaveCount(5);
   const levels = await studio.locator("#decide-level option").allInnerTexts();
   await decide(levels[3]!, "Placeholder reason two (fabricated).");
 

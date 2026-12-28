@@ -1,7 +1,13 @@
 // When the reader last went back or forward. The browser then puts the page back to its earlier
 // place in one jump: that is not the reader scrolling, so the header stays.
 let travelled = -Infinity;
-addEventListener("popstate", () => (travelled = performance.now()));
+// Back to top (a link to #top) makes the same event, though nobody went back; Firefox some
+// frames later.
+let toTop = -Infinity;
+addEventListener("popstate", () => {
+  const now = performance.now();
+  if (now - toTop > 500) travelled = now;
+});
 
 /** Scrolling this far in one direction (CSS px) counts as deliberate (HDR-01: more than 10). */
 export const RETURN_THRESHOLD = 12;
@@ -115,6 +121,7 @@ export function startReturningHeader(): () => void {
     const modified = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
     if (event.defaultPrevented || event.button !== 0 || modified) return;
     delete header.dataset.returning;
+    toTop = performance.now();
     window.scrollTo({ top: 0, behavior: "instant" });
     cancelAnimationFrame(restore);
     restore = requestAnimationFrame(() => {
@@ -128,8 +135,15 @@ export function startReturningHeader(): () => void {
   // Any other way the page navigates to #top (for example a browser that follows a middle click
   // in this tab) ends with the header itself focused, as the fragment's target; nothing else
   // focuses it (Tab reaches only its links). The page then goes to the very top too.
+  // Safari is the exception: a press on a link there focuses the header around it, not the link.
+  // Moving the page then would take the link away from under the finger.
+  let pressing = false;
+  const onPress = () => {
+    pressing = true;
+    setTimeout(() => (pressing = false));
+  };
   const onHeaderFocus = () => {
-    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
+    if (window.scrollY > 0 && !pressing) window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   lastY = position();
@@ -144,10 +158,12 @@ export function startReturningHeader(): () => void {
   // The menu's <details> toggle does not bubble; listen in the capture phase.
   header.addEventListener("toggle", reveal, true);
   document.addEventListener("click", onClick);
+  header.addEventListener("mousedown", onPress, true);
   header.addEventListener("focus", onHeaderFocus);
 
   return () => {
     document.removeEventListener("click", onClick);
+    header.removeEventListener("mousedown", onPress, true);
     header.removeEventListener("focus", onHeaderFocus);
     cancelAnimationFrame(restore);
     window.removeEventListener("scroll", onScroll);

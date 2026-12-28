@@ -163,6 +163,8 @@ test("a significant change: 14 days of notice for readers and visitors, then the
   await page.goto(`/ne/works/${work.slug}`);
   await dialog(page).locator("button.button").first().click();
   await expect(dialog(page)).toHaveCount(0);
+  // The page refreshes itself after the answer; Firefox gives up a visit begun during it.
+  await page.waitForLoadState("networkidle");
   await page.goto("/en/account/privacy");
   await expect(page.getByTestId("terms-history")).toContainText("Version 2.0");
   await expect(page.getByTestId("terms-history")).toContainText("Version 1.0");

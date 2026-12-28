@@ -333,6 +333,38 @@ test("10c: after Back to top the header returns to normal: scrolling down hides 
   expect(await headerBottom(page)).toBeGreaterThan(0);
 });
 
+test("10c-2: a long jump down right after Back to top hides it too", async ({ page }) => {
+  // Back to top is a navigation of its own; it was taken for the browser's Back, after which the
+  // header stays (found 2026-12-29).
+  await openListing(page);
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(() => stateOf(page)).toBe("hidden");
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>("[data-testid=back-to-top]")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    window.scrollTo(0, 900);
+  });
+  await expect.poll(() => stateOf(page)).toBe("hidden");
+});
+
+test("10c-3: part-way down, the header's links work by click and by tap, in Safari too", async ({
+  page,
+}, info) => {
+  // Safari focuses the header, not the link, when a link is pressed; the page then jumped to the
+  // top under the finger and the press was lost (found 2026-12-29).
+  for (const how of ["click", "tap"] as const) {
+    if (how === "tap" && !isMobile(info.project.name)) continue;
+    await openListing(page);
+    await glide(page, 600);
+    await expect.poll(() => stateOf(page)).toBe("hidden");
+    await glide(page, -60);
+    await expect.poll(() => stateOf(page)).toBe("shown");
+    await settled(page);
+    await page.getByTestId("site-logo")[how]();
+    await expect(page, how).toHaveURL(/\/en$/);
+  }
+});
+
 test("10d: navigating by header links, footer links and Back to top leaves the header behaving normally", async ({
   page,
 }, info) => {

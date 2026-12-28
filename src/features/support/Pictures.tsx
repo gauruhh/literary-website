@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { shrinkPicture } from "@/lib/media/shrink";
 import { useHydrated } from "@/lib/react/use-hydrated";
 
@@ -29,12 +29,29 @@ export function usePictures(room = MAX_FILES) {
   const next = useRef(0);
   const [note, setNote] = useState<"refused" | "tooMany" | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Send" pressed while a picture is still being prepared: it goes as soon as that is done.
+  const [held, setHeld] = useState(false);
+  const waiting = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    if (busy) return;
+    waiting.current?.requestSubmit();
+    waiting.current = null;
+  }, [busy]);
   const free = Math.min(room, MAX_FILES) - chosen.length;
   return {
     chosen,
     note,
     busy,
     free,
+    held,
+    /** Whether sending has to wait for a picture; it then starts by itself. */
+    hold(form: HTMLFormElement) {
+      if (busy) {
+        waiting.current = form;
+        setHeld(true);
+      }
+      return busy;
+    },
     async choose(files: File[]) {
       setNote(files.length > free ? "tooMany" : null);
       setBusy(true);
@@ -48,9 +65,12 @@ export function usePictures(room = MAX_FILES) {
           ready.push({ file: best, url: URL.createObjectURL(best), id: next.current++ });
         } catch {
           setNote("refused");
+          // Not without the picture the reader wanted to send: they see why, and decide.
+          waiting.current = null;
         }
       }
       setChosen((now) => [...now, ...ready]);
+      setHeld(false);
       setBusy(false);
     },
     remove(id: number) {

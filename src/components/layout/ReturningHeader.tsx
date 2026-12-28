@@ -13,8 +13,17 @@ import { useEffect } from "react";
 export function ReturningHeader() {
   const pathname = usePathname();
   useEffect(() => {
-    const started = import("./returning-header").then((m) => m.startReturningHeader());
-    return () => void started.then((stop) => stop());
+    // The browser's Back can start it twice in a row: the first must neither start late nor, by
+    // ending late, switch off the second.
+    let over = false;
+    let stop: (() => void) | undefined;
+    void import("./returning-header").then((m) => {
+      if (!over) stop = m.startReturningHeader();
+    });
+    return () => {
+      over = true;
+      stop?.();
+    };
   }, [pathname]);
   return null;
 }

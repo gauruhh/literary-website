@@ -66,7 +66,7 @@ export function WriteForm({
     setEntered(String(new FormData(event.currentTarget).get("body") ?? ""));
     if (!form.hydrated || !labels.pictures) return form.onSubmit(event);
     event.preventDefault();
-    if (form.pending || pictures.busy || !form.online()) return;
+    if (form.pending || !form.online() || pictures.hold(event.currentTarget)) return;
     const data = new FormData(event.currentTarget);
     pictures.append(data);
     startTransition(() => form.action(data));
@@ -127,7 +127,7 @@ export function WriteForm({
         </a>
       ) : null}
       <SubmitButton
-        pending={form.pending}
+        pending={form.pending || pictures.held}
         label={labels.submit}
         pendingLabel={labels.submitting}
         className="button-wide"

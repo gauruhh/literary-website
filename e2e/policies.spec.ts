@@ -165,3 +165,16 @@ test.describe("registration", () => {
     await expect(page).toHaveURL(/\/en$/);
   });
 });
+
+test("browsers are never told to show an old copy while they fetch the new one", async ({
+  request,
+}) => {
+  // Firefox keeps to "stale-while-revalidate": readers would see the old policy once more.
+  for (const path of ["privacy", "terms", "terms/versions", "about"]) {
+    const { status, cache } = await request
+      .get(`/en/${path}`)
+      .then((r) => ({ status: r.status(), cache: r.headers()["cache-control"] ?? "" }));
+    expect(status, path).toBe(200);
+    expect(cache, path).not.toMatch(/stale-while-revalidate|(?<!s-)max-?age=[1-9]/);
+  }
+});

@@ -98,13 +98,6 @@ export function loadSharedState(): SharedState {
 /** Signs the test administrator in with a fresh TOTP code (codes are single-use). */
 export async function signInWithCode(page: Page) {
   const admin = { email: env("E2E_ADMIN_EMAIL"), password: env("E2E_ADMIN_PASSWORD") };
-  const state = loadSharedState();
-  let now = Date.now();
-  if (Math.floor(now / 30_000) <= state.lastStep) {
-    await page.waitForTimeout(msUntilNextStep(now) + 1_000);
-    now = Date.now();
-  }
-  saveSharedState({ ...state, lastStep: Math.floor(now / 30_000) });
 
   await page.goto("/admin/login");
   await expect(page.locator("form[data-ready]")).toBeVisible();
@@ -112,6 +105,14 @@ export async function signInWithCode(page: Page) {
   await page.getByLabel("Password").fill(admin.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin\/mfa$/);
+  // Worked out only now: on a slow run a code made before the first page would have expired.
+  const state = loadSharedState();
+  let now = Date.now();
+  if (Math.floor(now / 30_000) <= state.lastStep) {
+    await page.waitForTimeout(msUntilNextStep(now) + 1_000);
+    now = Date.now();
+  }
+  saveSharedState({ ...state, lastStep: Math.floor(now / 30_000) });
   await page.getByLabel("6-digit code").fill(totp(state.totpSecret, now));
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/admin$/);
