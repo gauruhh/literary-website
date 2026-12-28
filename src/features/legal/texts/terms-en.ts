@@ -1,4 +1,5 @@
-// The owner's draft of 2026-12-28, word for word. Change it only with the owner's text.
+// The owner's draft of 2026-12-28 with the factual corrections of docs/plans/policy-corrections.md,
+// which wait for the owner's approval. Change it only with the owner's text.
 const text = `# Terms of Use
 
 **Draft for review · Effective date pending**
@@ -55,9 +56,9 @@ Permission to display a contribution ends when it is removed from the site. Limi
 
 Do not disrupt the service, access another person’s account or collect reader information without permission. Automated tools must respect access restrictions and reasonable traffic limits. Ordinary browsing, assistive technology and permitted indexing of public pages are welcome.
 
-Use the report option on a comment when available. I may remove a contribution or restrict access to address a rule violation, credible safety risk or legal requirement. I will consider the context and seriousness, explain the decision where practical and review mistakes. Urgent action may come first. You can ask for a review using the help route below.
+Use the report option on a comment when available. I may remove a contribution or restrict access to address a rule violation, credible safety risk or legal requirement. I will consider the context and seriousness, explain the decision where practical and review mistakes. Urgent action may come first: a comment reported for a serious reason may be hidden until I have looked at it. Only I decide about an account. Reports alone never restrict one.
 
-A minor incident may lead to a warning and removal of the comment. Repeated violations may lead to a 7-day commenting restriction, a 30-day account restriction or permanent suspension. These are guidelines. I may take lighter or stronger action depending on the circumstances. You can request a review through **Help & Support** without signing in.
+A minor incident may lead to a warning and removal of the comment. Repeated violations may lead to a commenting pause of 24 hours or 7 days, a 30-day account suspension or permanent suspension. These are guidelines. I may take lighter or stronger action depending on the circumstances. A suspended reader can still sign in, read public works, download their data and delete their account. You can appeal each decision once from its notice in your account, or through **Help & Support** without signing in.
 
 ## 7. Availability, outside links and your rights
 
@@ -69,7 +70,7 @@ External sites set their own rules and may ask you to sign in separately. I do n
 
 For permission to reuse my work, use Contact when available. Include the title, the passage or image and how you plan to use it. For an account problem, a moderation review or a copyright complaint, use **Help & Support**. For copyright issues, include the original work, the page in question, your connection to the rights holder and a way to reach you. Never send a password or access key.
 
-I will date revisions here and give reasonable advance notice of significant changes where possible. A change takes effect on its stated date. You can review the new terms before deciding whether to continue using Gauruh.
+I will date revisions here, keep earlier versions and announce significant changes at least 14 days before they take effect, unless an urgent security or legal reason makes that impossible. A change takes effect on its stated date. From then on I ask signed-in readers to accept the new terms before they continue to use their account. If you do not want to, you can still read public works, download your data and delete your account.
 `;
 
 export default text;

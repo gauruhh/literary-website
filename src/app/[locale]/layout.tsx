@@ -9,6 +9,7 @@ import { SkipLink } from "@/components/layout/SkipLink";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { siteConfig } from "@/config/site";
 import { CookieChoice } from "@/features/consent/CookieChoice";
+import { PolicyNews } from "@/features/legal/PolicyNews";
 import { siteCard } from "@/features/share/queries";
 import { ogLocale } from "@/lib/seo/metadata";
 import { routing } from "@/i18n/routing";
@@ -60,6 +61,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
         <NextIntlClientProvider messages={{ Error: (await getMessages()).Error }}>
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
+          <PolicyNews />
           <SiteHeader />
           <ReturningHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">

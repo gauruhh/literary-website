@@ -1,0 +1,31 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { readJobsSecret } from "@/lib/env";
+import { deliverMail } from "@/lib/mail/deliver";
+import { clearFiles } from "@/features/support/files";
+import { createSupabaseSiteClient } from "@/lib/supabase/site";
+
+export const maxDuration = 60;
+
+const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
+const digest = (value: string) => createHash("sha256").update(value).digest();
+
+/**
+ * The regular jobs: emails that are due, notices about restrictions that have run out, technical
+ * leftovers. A scheduler calls this every minute with `Authorization: Bearer <JOBS_SECRET>`. Two
+ * calls at once do each thing once. The answer holds numbers only. What the retention periods
+ * would delete is counted and nothing more until the owner switches it on in the database.
+ */
+export async function POST(request: Request): Promise<Response> {
+  const secret = readJobsSecret();
+  const given = request.headers.get("authorization") ?? "";
+  if (!secret || !timingSafeEqual(digest(given), digest(`Bearer ${secret}`))) {
+    return new Response(null, { status: 404, headers });
+  }
+  const site = createSupabaseSiteClient();
+  if (!site) return Response.json({ configured: false }, { status: 503, headers });
+  const { data: jobs, error } = await site.rpc("run_jobs");
+  if (error) return Response.json({ jobs: null }, { status: 503, headers });
+  const files = await clearFiles(site);
+  const mail = await deliverMail({ seconds: 25 });
+  return Response.json({ jobs, files, mail }, { headers });
+}

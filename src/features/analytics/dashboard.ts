@@ -148,7 +148,10 @@ export type Overview = {
   pages: { pageKind: string; locale: string; views: number }[];
   collections: { id: string; title: string; slug: string; views: number }[];
   referrers: { host: string; views: number }[];
+  /** Null before migration 23. */
+  audience: Record<"country" | "device", AudienceRow[]> | null;
 };
+export type AudienceRow = { name: string; views: number; visitorDays: number };
 
 export async function loadOverview(
   period: PeriodDays,
@@ -158,7 +161,7 @@ export async function loadOverview(
   if (!health) return { state: "unavailable" };
   const { current, previous } = periodRanges(health.today, period);
 
-  const [days, daysBefore, pages, pagesBefore, workStats, referrers, comments, reactions] =
+  const [days, daysBefore, pages, pagesBefore, workStats, referrers, comments, reactions, crowd] =
     await Promise.all([
       loadDays(supabase, current),
       loadDays(supabase, previous),
@@ -174,6 +177,7 @@ export async function loadOverview(
         countCreated(supabase, "reactions", current),
         countCreated(supabase, "reactions", previous),
       ]),
+      supabase.rpc("analytics_audience", { p_from: current.from, p_to: current.to }),
     ]);
   if (workStats.error || referrers.error) throw new Error("analytics failed");
 
@@ -233,7 +237,21 @@ export async function loadOverview(
     pages: [...pageViews.values()],
     collections,
     referrers: [...(referrers.data ?? [])].sort((a, b) => b.views - a.views),
+    audience: crowd.error
+      ? null
+      : { country: audience(crowd.data, "country"), device: audience(crowd.data, "device") },
   };
+}
+
+/** One part of the audience: the most views first, "other" last. */
+function audience(
+  rows: { part: string; name: string; views: number; visitor_days: number }[],
+  part: string,
+): AudienceRow[] {
+  return rows
+    .filter((row) => row.part === part)
+    .map(({ name, views, visitor_days }) => ({ name, views, visitorDays: visitor_days }))
+    .sort((a, b) => +(a.name === "other") - +(b.name === "other") || b.views - a.views);
 }
 
 export type WorkReport = {

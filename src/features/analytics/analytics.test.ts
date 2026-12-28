@@ -9,8 +9,16 @@ const getClaims = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ rpc, auth: { getClaims } }),
 }));
-const { clientAddress, parseBeacon, readLimitedText, recordBeacon, screenRequest, visitorPrehash } =
-  await import("./intake");
+const {
+  clientAddress,
+  countryOf,
+  deviceOf,
+  parseBeacon,
+  readLimitedText,
+  recordBeacon,
+  screenRequest,
+  visitorPrehash,
+} = await import("./intake");
 
 // Placeholder values only: a throwaway key, documentation addresses (RFC 5737 / 3849).
 const KEY = "0f".repeat(32);
@@ -204,6 +212,40 @@ describe("beacon validation", () => {
   });
 });
 
+describe("country and device", () => {
+  it.each([
+    ["NP", "NP"],
+    ["au", "AU"],
+    ["XX", undefined],
+    ["T1", undefined],
+    ["Nepal", undefined],
+    ["", undefined],
+  ])("country %s", (value, expected) => {
+    expect(countryOf(new Headers({ c: value }), "c")).toBe(expected);
+  });
+
+  const mac =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";
+  it.each([
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148", true, "phone"],
+    ["Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/140.0 Mobile Safari/537.36", true, "phone"],
+    ["Mozilla/5.0 (Linux; Android 15; SM-X710) Chrome/140.0 Safari/537.36", true, "tablet"],
+    ["Mozilla/5.0 (iPad; CPU OS 12_0 like Mac OS X) Mobile/15E148", true, "tablet"],
+    [mac, true, "tablet"],
+    [mac, false, "desktop"],
+    [AGENT, true, "desktop"],
+  ])("device %s, touch %s", (agent, touch, expected) => {
+    expect(deviceOf(agent, touch)).toBe(expected);
+  });
+
+  it("the browser says no more than that it has a touch screen", () => {
+    const body = beaconBody({ kind: "home", locale: "en" }, "view", undefined, true);
+    expect(JSON.parse(body)).toEqual({ e: "view", k: "home", l: "en", t: 1 });
+    expect(parseBeacon(body)).not.toBeNull();
+    expect(parseBeacon(body.replace("1}", '"Pixel"}'))).toBeNull();
+  });
+});
+
 describe("environment (A8)", () => {
   it("needs both a 32-byte hex key and a header name; no fallback", () => {
     expect(readAnalyticsEnv({})).toBeNull();
@@ -240,10 +282,27 @@ describe("recordBeacon", () => {
       p_work_id: WORK,
       p_collection_id: undefined,
       p_referrer_host: "example.org",
+      p_country: undefined,
+      p_device: "desktop",
     });
     const sent = JSON.stringify(args);
     expect(sent).not.toContain(IP);
     expect(sent).not.toContain("Mozilla");
+  });
+
+  it("adds the country only from the header the hosting names", async () => {
+    const request = () => beaconRequest(view, { "x-test-country": "np" });
+    await recordBeacon(request(), ENV);
+    expect(rpc.mock.calls[0]![1].p_country).toBeUndefined();
+    await recordBeacon(request(), { ...ENV, countryHeader: "x-test-country" });
+    expect(rpc.mock.calls[1]![1].p_country).toBe("NP");
+  });
+
+  it("still counts where the database does not know country and device yet", async () => {
+    rpc.mockResolvedValueOnce({ error: { code: "PGRST202" } });
+    expect(await recordBeacon(beaconRequest(view), ENV)).toBe("recorded");
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[1]![1]).not.toHaveProperty("p_device");
   });
 
   it("counts nothing without the configuration", async () => {

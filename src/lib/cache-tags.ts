@@ -18,5 +18,7 @@ export const cacheTags = {
   collection: (id: string) => `collection:${id}`,
   collectionSlug: (slug: string) => `collection-slug:${slug}`,
   catalogue: "catalogue",
+  /** The published versions of both policies (migration 22). */
+  policies: "policies",
   engagement: (workId: string) => `engagement:${workId}`,
 } as const;

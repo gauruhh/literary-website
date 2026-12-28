@@ -10,8 +10,8 @@ import type { Viewer } from "./claims";
  * when the router hides it, and is followed again when the reader comes back to the address: after
  * signing in, someone could be sent round once more (found by the protected journeys, 2026-12-26).
  *
- * - Signed out, on a page of the account → sign in; on a protected work or chapter → sign in,
- *   and back to it afterwards.
+ * - Signed out, on a page of the account → sign in; on a protected work or chapter, or on a page
+ *   an email leads to (a reply, a notice, a request) → sign in, and back to it afterwards.
  * - Signed in as a reader, on the sign-in or registration page → the work or chapter they were on
  *   the way to, else their account.
  * - Administrators have no reader account; the pages answer them.
@@ -23,8 +23,8 @@ export function accountGate(url: URL, viewer: Viewer | null): string | null {
   if (!match) return null;
   const [, locale, page = ""] = match;
   if (!viewer) {
-    if (PRIVATE_PAGES.has(page)) return `/${locale}/account/sign-in`;
     const reading = readingReturn(`/${locale}/account/${page}`);
+    if (!reading && PRIVATE_PAGES.has(page)) return `/${locale}/account/sign-in`;
     return reading ? `/${locale}/account/sign-in?next=${encodeURIComponent(reading)}` : null;
   }
   if (viewer.isAdmin || (page !== "sign-in" && page !== "sign-up")) return null;

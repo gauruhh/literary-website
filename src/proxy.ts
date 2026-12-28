@@ -15,7 +15,6 @@ import { hasSupabaseEnv, readPublicEnv } from "./lib/env";
 import { parsePublicAddress, publicAddressExists } from "./lib/reading/public-address";
 import { refreshSession } from "./lib/supabase/proxy";
 import { BEACON_PATH } from "./features/analytics/beacon";
-import { TOPICS } from "./features/help/topics";
 
 const handleLocale = createMiddleware(routing);
 
@@ -206,12 +205,12 @@ function handleSpecimen(): NextResponse {
 const PRIVATE = "private, no-cache, no-store, must-revalidate, max-age=0";
 
 /** The account, the pages for readers with an account (contact, the way elsewhere), and help. */
-const ACCOUNT_PATH = /^\/(?:ne|en)\/(?:(?:account|help)(?:\/|$)|contact\/?$|go\/)/;
+const ACCOUNT_PATH = /^\/(?:ne|en)\/(?:(?:account|help)(?:\/|$)|reply-emails\/?$|contact\/?$|go\/)/;
 
 const GO_PATH = new RegExp(`^/go/(?:${SOCIAL.join("|")})/?$`);
 /** Pages with a fixed list of names, asked for another one: a real 404, not a page saying so. */
 const UNKNOWN_PATH = new RegExp(
-  `^/(?:ne|en)/(?:go(?:/(?!(?:${SOCIAL.join("|")})/?$)|$)|help/(?!(?:${TOPICS.join("|")})?/?$))`,
+  `^/(?:ne|en)/(?:go(?:/(?!(?:${SOCIAL.join("|")})/?$)|$)|help/(?!(?:request(?:/open)?)?/?$))`,
 );
 
 const ORIGINAL_DOWNLOAD = /^\/admin\/media\/[^/]+\/(?:original|sandbox)$/;

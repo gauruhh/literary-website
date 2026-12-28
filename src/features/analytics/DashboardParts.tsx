@@ -1,4 +1,4 @@
-import type { Health } from "./dashboard";
+import type { AudienceRow, Health } from "./dashboard";
 import { formatBytes, formatCount } from "./report";
 
 /** A figure with its comparison and, where needed, its definition (A1). */
@@ -23,6 +23,107 @@ export function Tile({
   );
 }
 
+const regions = new Intl.DisplayNames("en", { type: "region" });
+const DEVICES: Record<string, string> = {
+  phone: "Phones",
+  tablet: "Tablets",
+  desktop: "Computers",
+  other: "Not known",
+};
+
+function AudienceTable({
+  title,
+  rows,
+  testId,
+  label,
+}: {
+  title: string;
+  rows: AudienceRow[];
+  testId: string;
+  label: (name: string) => string;
+}) {
+  return rows.length === 0 ? (
+    <p className="studio-note">None in this period.</p>
+  ) : (
+    <div className="studio-scroll">
+      <table className="studio-table" data-testid={testId}>
+        <thead>
+          <tr>
+            <th scope="col">{title}</th>
+            <th scope="col" className="studio-number">
+              Views
+            </th>
+            <th scope="col" className="studio-number">
+              Visitor-days
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name}>
+              <th scope="row">{label(row.name)}</th>
+              <td className="studio-number">{formatCount(row.views)}</td>
+              <td className="studio-number">{formatCount(row.visitorDays)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Countries and kinds of device: totals only, never both together or with a page (migration 23). */
+export function Audience({
+  audience,
+}: {
+  audience: Record<"country" | "device", AudienceRow[]> | null;
+}) {
+  return (
+    <div className="studio-pair" data-testid="analytics-audience">
+      <section aria-labelledby="countries" className="studio-section">
+        <h2 id="countries">Countries</h2>
+        {audience ? (
+          <>
+            <p className="studio-note">
+              As the hosting service reports them, by country only. Countries with fewer than 5
+              views on a day are grouped as “Other or not known”.
+            </p>
+            <AudienceTable
+              title="Country"
+              rows={audience.country}
+              testId="analytics-countries"
+              label={(name) =>
+                name === "other" ? "Other or not known" : (regions.of(name) ?? name)
+              }
+            />
+          </>
+        ) : (
+          <p className="studio-note">Not available yet: migration 23 has not been applied.</p>
+        )}
+      </section>
+      <section aria-labelledby="devices" className="studio-section">
+        <h2 id="devices">Phones, tablets and computers</h2>
+        {audience ? (
+          <>
+            <p className="studio-note">
+              Told apart by what the browser says about itself; nothing else about the device is
+              kept.
+            </p>
+            <AudienceTable
+              title="Device"
+              rows={audience.device}
+              testId="analytics-devices"
+              label={(name) => DEVICES[name] ?? name}
+            />
+          </>
+        ) : (
+          <p className="studio-note">Not available yet: migration 23 has not been applied.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
 /** What the numbers are, and are not (A1, A6). */
 export function EstimatesNote() {
   return (
@@ -34,13 +135,15 @@ export function EstimatesNote() {
       <h2 id="about-numbers">About these numbers</h2>
       <p>
         All numbers are <strong>estimates</strong>. Visitors without JavaScript, with Do Not Track
-        or Global Privacy Control, automated clients and your own visits are not counted, and the
-        counting address can be sent requests directly, so counts can also be inflated.
+        or Global Privacy Control, automated clients and your own visits are not counted, nor is
+        anyone who has not agreed to optional analytics, and the counting address can be sent
+        requests directly, so counts can also be inflated.
       </p>
       <p>
-        No address, user agent or account is stored. Visitors are told apart within one day only, by
-        a pseudonymous identifier derived from a daily random value that is deleted after two days,
-        so unique visitors over a longer period cannot be counted.
+        No address, browser description or account is stored; of the country and the kind of device
+        only daily totals are kept. Visitors are told apart within one day only, by a pseudonymous
+        identifier derived from a daily random value that is deleted after two days, so unique
+        visitors over a longer period cannot be counted.
       </p>
     </section>
   );

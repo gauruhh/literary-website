@@ -16,6 +16,25 @@ const PRIVATE_HEADERS = {
   "Referrer-Policy": "no-referrer",
 };
 
+/** The notices of the last 90 days, with what they say but not the reply's text. */
+async function everyNotice(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
+  const all = [];
+  let before: string | undefined;
+  for (let page = 0; page < 100; page++) {
+    const { data } = await supabase.rpc("my_notifications", { p_before: before, p_limit: 50 });
+    all.push(...(data ?? []));
+    if (!data || data.length < 50) break;
+    before = data.at(-1)!.id;
+  }
+  return all.map(({ kind, created_at, unread, detail, comment_id }) => ({
+    kind,
+    created_at,
+    unread,
+    detail,
+    comment_id,
+  }));
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ locale: string }> },
@@ -68,6 +87,21 @@ export async function GET(
     // C7: the protected works this reader unlocked (title, address, date); never keys or hashes.
     supabase.rpc("my_work_grants"),
   ]);
+  // Later migrations (21, 22, 24, 25): what is not there yet is left out, never invented.
+  const [reply, notices, acceptances, decisions, appeals, support] = await Promise.all([
+    supabase.from("profile_settings").select("reply_emails").eq("user_id", id).maybeSingle(),
+    everyNotice(supabase),
+    supabase.from("terms_acceptances").select("version, accepted_at").order("accepted_at"),
+    supabase
+      .from("account_decisions")
+      .select("id, level, category, reason, made_at, ends_at, over_at, over_how")
+      .order("made_at"),
+    supabase
+      .from("appeals")
+      .select("decision_id, body, created_at, outcome, answer, answered_at")
+      .order("created_at"),
+    supabase.rpc("support_mine", { p_full: true }),
+  ]);
   const failed = [user, profile, settings, comments, reactions, reports, grants].some(
     (part) => part.error,
   );
@@ -97,6 +131,12 @@ export async function GET(
       granted_at: grant.granted_at,
       current: grant.current,
     })),
+    reply_emails: reply.data?.reply_emails ?? null,
+    notifications: notices,
+    terms_acceptances: acceptances.data ?? [],
+    account_decisions: decisions.data ?? [],
+    appeals: appeals.data ?? [],
+    support_requests: support.data ?? [],
   };
   return new NextResponse(`${JSON.stringify(body, null, 2)}\n`, {
     status: 200,

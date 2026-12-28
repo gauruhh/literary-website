@@ -4,7 +4,7 @@ import { describeWork } from "@/features/works/labels";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { Icon } from "@/components/ui/Icon";
 import { DayChart } from "@/features/analytics/DayChart";
-import { EstimatesNote, ExpiryPanel, Tile } from "@/features/analytics/DashboardParts";
+import { Audience, EstimatesNote, ExpiryPanel, Tile } from "@/features/analytics/DashboardParts";
 import { loadOverview, type WorkRow } from "@/features/analytics/dashboard";
 import {
   change,
@@ -336,6 +336,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
                 ) : null}
               </section>
             </div>
+
+            <Audience audience={report.audience} />
 
             <EstimatesNote />
             <ExpiryPanel health={report.health} />

@@ -259,6 +259,14 @@ with originals the same day (section 9).
 ## 6. Local copies (owner, monthly and after important changes)
 - Download the newest backup artifacts to an external drive (they are encrypted; safe to keep
   anywhere). Artifacts expire after 30 or 15 days, so the local drive keeps the history.
+- **How long (owner, 2026-12-28; the Privacy Policy says the same).** Automatic backups: 30 days at most. Your own
+  encrypted copies: 90 days, because they hold readers' data too. Once a month, after the new copy has been checked,
+  delete copies older than 90 days from the external drive; always keep the newest one that opened successfully, even
+  when it is older. Nothing does this for you, and no existing copy has been deleted or shortened for this rule.
+- Your literature is not limited to 90 days: manuscripts, artwork and the **Export (ZIP)** files hold none of your
+  readers' data. Keep them apart from the database copies, as long as you like.
+- After a restore, readers who had deleted their account since that backup are back. Delete them again before the site
+  opens (the audit log's `account.deleted` entries of the damaged project, if it can still be read, say when).
 - Use each work's **Export (ZIP)** for a readable copy of your texts (and, from M5, of your
   original files, byte-for-byte). Keep those on the external drive too.
 - Keep your own manuscripts and the source files of your artwork, as always.

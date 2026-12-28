@@ -13,6 +13,7 @@ import { ThemeHandoff } from "@/components/layout/ThemeHandoff";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { siteConfig } from "@/config/site";
 import { CookieChoice } from "@/features/consent/CookieChoice";
+import { PolicyNews } from "@/features/legal/PolicyNews";
 import { routing } from "@/i18n/routing";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
@@ -72,6 +73,7 @@ export default async function AccountLayout({
           <ThemeHandoff />
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
+          <PolicyNews />
           <SiteHeader />
           <ReturningHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">

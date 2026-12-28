@@ -56,7 +56,12 @@ export function referrerHost(referrer: string, ownHost: string): string | undefi
 }
 
 /** The JSON body of one beacon. */
-export function beaconBody(target: BeaconTarget, event: BeaconEvent, referrer?: string): string {
+export function beaconBody(
+  target: BeaconTarget,
+  event: BeaconEvent,
+  referrer?: string,
+  touch = false,
+): string {
   return JSON.stringify({
     e: event,
     k: target.kind,
@@ -64,6 +69,8 @@ export function beaconBody(target: BeaconTarget, event: BeaconEvent, referrer?: 
     ...(target.work ? { w: target.work } : {}),
     ...(target.collection ? { c: target.collection } : {}),
     ...(referrer && event === "view" ? { r: referrer } : {}),
+    // An iPad calls itself a Mac; only this tells the server that the Mac has a touch screen.
+    ...(touch ? { t: 1 } : {}),
   });
 }
 

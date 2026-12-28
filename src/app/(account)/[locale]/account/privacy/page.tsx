@@ -5,6 +5,8 @@ import { Icon } from "@/components/ui/Icon";
 import { AccountShell } from "@/features/reader-auth/AccountShell";
 import { accountReader } from "@/features/reader-auth/account-data";
 import { Link } from "@/i18n/navigation";
+import { toLocaleDigits } from "@/lib/i18n/digits";
+import { momentIn } from "@/lib/i18n/moment";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("Account"))("privacyTitle") };
@@ -16,6 +18,12 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
   const reader = await accountReader();
   if (!reader) return <Leave to={`/${locale}/account/sign-in`} />;
   const t = await getTranslations("Account");
+  const terms = await getTranslations("Terms");
+  // RLS: the reader's own acceptances only. Null before migration 22.
+  const { data: accepted } = await reader.supabase
+    .from("terms_acceptances")
+    .select("version, accepted_at")
+    .order("accepted_at", { ascending: false });
   return (
     <AccountShell locale={locale} reader={reader} section="privacyTitle">
       <div className="account-part">
@@ -37,6 +45,28 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
           {t("exportLink")}
         </a>
       </div>
+      {accepted ? (
+        <div className="account-part" id="terms-history" data-testid="terms-history">
+          <h2>{terms("history")}</h2>
+          <p>{terms("historyIntro")}</p>
+          {accepted.length === 0 ? (
+            <p>{terms("historyEmpty")}</p>
+          ) : (
+            <ul>
+              {accepted.map(({ version, accepted_at }) => (
+                <li key={version}>
+                  <Link href={`/terms/versions/${version}`} className="scarlet-link">
+                    {terms("historyRow", {
+                      number: toLocaleDigits(version, locale),
+                      date: momentIn(accepted_at, "Asia/Kathmandu", locale).longDate,
+                    })}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
       <div className="account-part">
         <h2 data-danger="">{t("deleteTitle")}</h2>
         <p>{t("deleteIntro")}</p>

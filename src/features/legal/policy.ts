@@ -12,7 +12,7 @@ export type PolicyName = "privacy" | "terms";
 export type Block =
   { kind: "heading" | "paragraph"; text: string } | { kind: "list"; items: string[] };
 export type Policy = {
-  /** The line under the title: a draft, and no date before the owner sets one. */
+  /** The line under a draft's title; empty in a published text, whose dates stand beside it. */
   status: string;
   intro: string;
   /** The summary: the paragraph the draft itself puts first and in bold. */
@@ -25,9 +25,19 @@ const TEXTS = {
   terms: { en: termsEn, ne: termsNe },
 } as const;
 
-export function policy(name: PolicyName, locale: "en" | "ne"): Policy {
-  const parts = TEXTS[name][locale].trim().split(/\n{2,}/);
-  const [, status = "", intro = "", glance = "", ...rest] = parts;
+/** The text in the repository: the draft, or the version that is published next. */
+export const draft = (name: PolicyName, locale: "en" | "ne") => TEXTS[name][locale];
+
+/** Only the line between the title and the introduction may say that this is a draft. */
+const STATUS = /^(# [^\n]+\n{2,})\*\*[^*\n]+\*\*\n{2,}/;
+
+/** A draft as it is published: every word of it except that line. */
+export const withoutStatus = (text: string) => text.trim().replace(STATUS, "$1");
+
+export function readPolicy(text: string): Policy {
+  const status = /^# [^\n]+\n{2,}\*\*([^*\n]+)\*\*\n{2,}/.exec(text.trim())?.[1] ?? "";
+  const parts = withoutStatus(text).split(/\n{2,}/);
+  const [, intro = "", glance = "", ...rest] = parts;
   const sections: Policy["sections"] = [];
   for (const part of rest) {
     if (part.startsWith("## ")) {
@@ -44,8 +54,10 @@ export function policy(name: PolicyName, locale: "en" | "ne"): Policy {
       else blocks.push({ kind: "list", items });
     } else blocks.push({ kind: "paragraph", text: part });
   }
-  return { status: status.replaceAll("**", ""), intro, glance, sections };
+  return { status, intro, glance, sections };
 }
+
+export const policy = (name: PolicyName, locale: "en" | "ne") => readPolicy(draft(name, locale));
 
 /** A paragraph as plain and bold pieces, in order. */
 export const pieces = (text: string) =>

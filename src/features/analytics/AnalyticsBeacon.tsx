@@ -43,7 +43,8 @@ export function AnalyticsBeacon({
     // Asked every time: the choice may have changed, in this tab or in another one.
     const agreed = () => readChoice(document.cookie) === "all";
     const send = (event: "view" | "read", referrer?: string) =>
-      agreed() && nav.sendBeacon(BEACON_PATH, beaconBody(target, event, referrer));
+      agreed() &&
+      nav.sendBeacon(BEACON_PATH, beaconBody(target, event, referrer, nav.maxTouchPoints > 1));
 
     let stopped = false;
     let started = false;

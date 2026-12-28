@@ -65,12 +65,22 @@ not shared between servers. **Phase 8:** the hosting platform's own limit for `P
 **Test after the settings exist:** send one message to yourself in each language; answer it, and check that the answer
 goes to the address of the account that wrote; check that nothing of the message is in the hosting log.
 
-**Help & Support (`/help`, open to everyone, 2026-12-28)** uses the same four settings and the same inbox; its subject line
-begins with the topic. The sender types the reply address, so it is **not confirmed**: before you change, disclose or
-delete anything for someone, let them prove that the address is theirs (a reply to the account's address). Each hour at most
-3 requests for one reply address, 5 from one visitor (once `ANALYTICS_CLIENT_IP_HEADER` is set) and 30 in all. **Phase 8:** a hosting limit for `POST` to `/ne/help/*` and `/en/help/*`.
+**The site's own emails (2026-12-28, batches 2 to 4).** The same provider, key and sender also carry the emails about
+replies, account decisions, policy changes and help requests; the notice to you about a new help request or an appeal goes
+to `CONTACT_TO` and says only the number and the subject. They need migrations 21 to 26 and `SITE_SERVER_KEY`
+(`docs/runbooks/regular-jobs.md`). Help requests are no longer emails: they are answered in the Author Studio, under
+Support. A guest's address is **not confirmed** by asking for help: before you change, disclose or delete anything for
+someone, let them prove that the address is theirs.
 
-**Keeping messages:** the privacy policy says 12 months after a matter is settled. Nothing deletes them for you: go
+- Provider allowance (Resend's free plan, checked 2026-12-28: 100 a day, 3,000 a month). An announcement of new policies
+  is one email to every reader. The queue tries each email six times within about 15 hours and then gives up on it, so with
+  more than about 90 readers that plan would leave some without the email. The notice in the account is there in any case.
+  Before the first announcement to more readers than that: a larger plan, or a longer queue (a small change).
+- Each email exists as HTML and as plain text, in the reader's own language (Account → Preferences). A guest gets the
+  language of the page.
+- Emails about replies carry the one-press unsubscribe that mailbox providers ask for.
+
+**Keeping messages:** the privacy policy says 12 months after a matter is settled. For contact messages, nothing deletes them for you: go
 through the inbox, its sent and deleted mail, and the provider's own message log.
 
 ## 3. The author's four pages elsewhere

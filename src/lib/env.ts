@@ -116,16 +116,21 @@ export function assertEnvAtBuild(source: EnvSource, mode: "production" | "develo
  * - ANALYTICS_CLIENT_IP_HEADER: the request header in which the hosting platform puts the
  *   visitor's address (a Phase 8 hosting decision; a test header locally and in CI).
  * Without both, nothing is counted (there is no unkeyed or address-less fallback).
+ * - ANALYTICS_COUNTRY_HEADER (optional): the header in which the hosting platform puts the
+ *   visitor's country as two letters. Without it, visits count as "other". The site looks up no
+ *   address itself.
  */
-export type AnalyticsEnv = { hashKey: string; clientIpHeader: string };
+export type AnalyticsEnv = { hashKey: string; clientIpHeader: string; countryHeader?: string };
+
+const headerName = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9-]{1,64}$/);
 
 const analyticsEnvSchema = z.object({
   hashKey: z.string().regex(/^[0-9a-fA-F]{64}$/),
-  clientIpHeader: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9-]{1,64}$/),
+  clientIpHeader: headerName,
 });
 
 export function readAnalyticsEnv(source: EnvSource = process.env): AnalyticsEnv | null {
@@ -133,7 +138,25 @@ export function readAnalyticsEnv(source: EnvSource = process.env): AnalyticsEnv 
     hashKey: source.ANALYTICS_HASH_KEY,
     clientIpHeader: source.ANALYTICS_CLIENT_IP_HEADER,
   });
-  return result.success ? result.data : null;
+  if (!result.success) return null;
+  const country = headerName.safeParse(source.ANALYTICS_COUNTRY_HEADER);
+  return country.success ? { ...result.data, countryHeader: country.data } : result.data;
+}
+
+const secret = z.string().regex(/^[0-9a-f]{64}$/);
+
+/**
+ * What only the site's own server may do in the database (migration 21): hand out emails that are
+ * due, open a guest's request, run the regular jobs. 64 hex characters (`openssl rand -hex 32`);
+ * the database knows its SHA-256 only (private.set_server_key). Never NEXT_PUBLIC_, never logged.
+ */
+export function readServerKey(source: EnvSource = process.env): string | null {
+  return secret.safeParse(source.SITE_SERVER_KEY).data ?? null;
+}
+
+/** What a scheduler has to send to /api/jobs. Another value of the same form. */
+export function readJobsSecret(source: EnvSource = process.env): string | null {
+  return secret.safeParse(source.JOBS_SECRET).data ?? null;
 }
 
 /**

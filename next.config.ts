@@ -41,6 +41,12 @@ const baseConfig: NextConfig = {
   // Next 16.4 defaults (create-next-app): Cache Components + partial prefetching.
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // A request for help may bring three pictures of 5 MB (owner, 2026-12-28). Every Server Action
+    // checks the size of what it uses itself; the proxy has to let the same amount through.
+    serverActions: { bodySizeLimit: "16mb" },
+    proxyClientMaxBodySize: "16mb",
+  },
   // Allow `next dev` from 127.0.0.1 as well as localhost (Playwright uses 127.0.0.1).
   // ACCT-05 (P7-5 E3): a phone on the Wi-Fi address is blocked from the dev resources by default,
   // so the page never hydrates (the theme button does nothing; a refresh shows the device theme).

@@ -20,6 +20,16 @@ export async function GET(request: Request): Promise<Response> {
     ...report.days.map((d) => ["day", d.day, null, d.views, d.visitorDays, d.reads]),
     ...report.works.map((w) => ["work", w.slug, w.title, w.views, w.visitorDays, w.reads]),
     ...report.referrers.map((r) => ["referrer", r.host, null, r.views, null, null]),
+    ...(["country", "device"] as const).flatMap((part) =>
+      (report.audience?.[part] ?? []).map((row) => [
+        part,
+        row.name,
+        null,
+        row.views,
+        row.visitorDays,
+        null,
+      ]),
+    ),
   ];
   return new Response(toCsv(rows), {
     headers: {
