@@ -277,7 +277,7 @@ test("a request without news: pointed out after 30, 60 and 90 days, closed only 
   await scan(studio);
   await fits(studio);
   await row.getByRole("link").first().click();
-  await expect(review.getByRole("heading")).toHaveText("30 days without news");
+  await expect(review.getByRole("heading")).toHaveText("30 days without news. Reminder");
   await expect(review.getByRole("button", { name: "Close the request" })).toHaveCount(0);
   await scan(studio);
   await keep();
@@ -285,7 +285,7 @@ test("a request without news: pointed out after 30, 60 and 90 days, closed only 
   // 60: a review.
   later(30);
   await studio.reload();
-  await expect(review.getByRole("heading")).toContainText("60 days without news: please review it");
+  await expect(review.getByRole("heading")).toContainText("60 days without news. Review it");
   await keep();
 
   // 90: the decision. A message that comes meanwhile is not closed over.
@@ -313,6 +313,53 @@ test("a request without news: pointed out after 30, 60 and 90 days, closed only 
   await expect(studio.getByTestId("case-status")).toHaveText("Resolved");
   await expect(review).toHaveCount(0);
   expect(status()).toBe("resolved");
+  await studio.context().close();
+});
+
+test("a privacy request: pointed out after 7, 14 and 21 days, more urgent each time, never closed by time", async ({
+  browser,
+}) => {
+  const ref = refs[1]!;
+  const studio = await (await browser.newContext({ storageState: ANSWERED })).newPage();
+  const since = (days: number) =>
+    sql(
+      `update private.support_requests set category = 'privacy', priority = 'normal', status = 'review',
+         resolved_at = null, closed_at = null, reviewed_at = reviewed_at - interval '7 days'
+       where ref = ${quote(ref)}`,
+    ) ||
+    sql(
+      `update private.support_requests set open_since = now() - interval '${days} days', last_at = now() where ref = ${quote(ref)}`,
+    );
+  const row = studio.getByTestId("request-row").filter({ hasText: ref });
+  const review = studio.getByTestId("quiet-review");
+  await signInWithCode(studio);
+  for (const [days, said, priority] of [
+    [7, "7 days since it arrived. First reminder", "Normal"],
+    [14, "14 days since it arrived. High priority: answer it", "High"],
+    [21, "21 days since it arrived. Urgent: answer it now", "Urgent"],
+  ] as const) {
+    since(days);
+    await studio.goto("/admin/support");
+    await studio
+      .getByTestId("quiet-requests")
+      .getByRole("link", { name: new RegExp(`Privacy: ${days} days`) })
+      .click();
+    await expect(row.getByTestId("quiet")).toContainText(said);
+    await expect(row).toContainText(priority);
+    await row.getByRole("link").first().click();
+    await expect(review.getByRole("heading")).toHaveText(said);
+    await expect(review).toContainText("A law may set an earlier date");
+    await expect(review.getByRole("button", { name: "Close the request" })).toHaveCount(0);
+    if (days === 21) await scan(studio);
+    await review
+      .locator("[data-testid=keep-open][data-ready]")
+      .getByRole("button", { name: "I have looked at it: keep it open" })
+      .click();
+    await expect(review).toHaveCount(0);
+  }
+  expect(sql(`select status from private.support_requests where ref = ${quote(ref)}`)).toBe(
+    "review",
+  );
   await studio.context().close();
 });
 

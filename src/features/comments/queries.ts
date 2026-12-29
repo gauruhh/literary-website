@@ -22,8 +22,11 @@ export type PublicComment = {
   body: string;
   createdAt: string;
   editedAt: string | null;
-  /** Hidden while the author reviews it (migration 24): only its place is known. */
-  hidden: boolean;
+  /**
+   * Only its place is known: hidden while the author reviews it (migration 24), or deleted by its
+   * writer while others' replies stay (migration 27).
+   */
+  place?: "review" | "gone";
 };
 
 /**
@@ -80,7 +83,12 @@ async function readComments(
   if (work.error || comments.error) {
     throw new Error(`Could not load the comments (${(work.error ?? comments.error)?.code})`);
   }
-  const hidden = placeholders.data ?? [];
+  const places = placeholders.data ?? [];
+  const hidden = places.filter((row) => !row.replies);
+  // A deleted comment stands only where a reply to it is shown; the reply itself has no comment.
+  const present = new Set([...comments.data, ...hidden].map((row) => row.id));
+  const gone = places.filter((row) => row.replies?.some((id) => present.has(id)));
+  const answers = new Map(gone.flatMap((row) => row.replies.map((id) => [id, row.id] as const)));
   const loaded = new Set([...comments.data, ...hidden].map((row) => row.id));
   const missing = [
     ...new Set(
@@ -116,17 +124,16 @@ async function readComments(
     total: comments.count ?? rows.length,
     comments: [
       ...rows.map((row) => ({
-        hidden: false,
         id: row.id,
-        parentId: row.parent_id,
+        parentId: row.parent_id ?? answers.get(row.id) ?? null,
         author: row.profiles?.display_name ?? "",
         avatar: pictures.get(row.profiles?.avatar_path ?? "") ?? null,
         body: row.body,
         createdAt: row.created_at,
         editedAt: row.edited_at,
       })),
-      ...hidden.map((row) => ({
-        hidden: true,
+      ...[...hidden, ...gone].map((row) => ({
+        place: row.replies ? ("gone" as const) : ("review" as const),
         id: row.id,
         parentId: row.parent_id,
         author: "",

@@ -143,6 +143,13 @@ const readerCase = z.object({
   evidence: z.array(evidence),
 });
 
+/** Whether addresses of deleted, permanently suspended accounts are kept back; null: not yet. */
+export async function barredState() {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("barred_state").maybeSingle();
+  return error ? null : data;
+}
+
 /** One reader for deciding about them; never their email address. */
 export async function readerForReview(id: string) {
   const supabase = await createSupabaseServerClient();

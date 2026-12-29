@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { StudioForm } from "@/components/admin/StudioForm";
 import { REPORT_CATEGORIES } from "@/features/comments/reports";
 import { CommentItem, EvidenceItem, FlagItem } from "@/features/moderation/CommentItem";
-import { listCases, waiting, type Listed } from "@/features/moderation/data";
+import { allowEmail } from "@/features/moderation/actions";
+import { barredState, listCases, waiting, type Listed } from "@/features/moderation/data";
 import { DecisionItem } from "@/features/moderation/DecisionItem";
 import { ENDING_NAMES, LEVEL_NAMES, OUTCOME_NAMES } from "@/features/moderation/labels";
 import { requireAdminPage } from "@/lib/auth/session";
@@ -188,16 +190,48 @@ async function Cases({
   }
   const { items, more } = shown(await listCases(view, page));
   return (
-    <Listing
-      view={view}
-      page={page}
-      more={more}
-      empty={view === "appeals" ? "No appeal is waiting." : "No account is restricted."}
-    >
-      {items.map((decision) => (
-        <DecisionItem key={decision.id} decision={decision} />
-      ))}
-    </Listing>
+    <>
+      <Listing
+        view={view}
+        page={page}
+        more={more}
+        empty={view === "appeals" ? "No appeal is waiting." : "No account is restricted."}
+      >
+        {items.map((decision) => (
+          <DecisionItem key={decision.id} decision={decision} />
+        ))}
+      </Listing>
+      {view === "restrictions" && page === 0 ? <KeptBack /> : null}
+    </>
+  );
+}
+
+/** Addresses of permanently suspended accounts after their deletion (migration 28). */
+async function KeptBack() {
+  const state = await barredState();
+  if (!state) return null;
+  return (
+    <section aria-labelledby="kept-back" className="studio-section" data-testid="kept-back">
+      <h2 id="kept-back">Deleted accounts that were suspended for good</h2>
+      <p>
+        {state.ready
+          ? `For 12 months after such an account is deleted, its email address cannot be used to register again. The address itself is not kept. ${state.active === 1 ? "One address is" : `${state.active} addresses are`} kept back now.`
+          : "Switched off: nothing is kept and nobody is refused until you have set its secret key, after the professional privacy review."}
+      </p>
+      {state.ready ? (
+        <StudioForm
+          action={allowEmail}
+          label="Allow this address again"
+          variant="secondary"
+          testId="allow-email"
+        >
+          <div className="studio-field">
+            <label htmlFor="allow-email">Email address</label>
+            <input id="allow-email" name="email" type="email" autoComplete="off" required />
+          </div>
+        </StudioForm>
+      ) : null}
+    </section>
   );
 }
 const shown = <T,>(list: { items: T[]; more: boolean } | null) =>
@@ -223,7 +257,8 @@ async function History({ page }: { page: number }) {
       <section aria-labelledby="kept" className="studio-section">
         <h2 id="kept">Comments you hid or removed</h2>
         <p className="studio-note">
-          Kept for your records only, and deleted together with the reader&apos;s account.
+          Kept for 90 days, longer only while a restriction, report or appeal of this account is
+          open, and deleted together with the account.
         </p>
         <List empty="None.">
           {kept.items.map((item) => (

@@ -167,6 +167,28 @@ export async function answerAppeal(_previous: ModerationState, form: FormData) {
   );
 }
 
+/** A suspension that was wrong, after its account was deleted: the address may register again. */
+export async function allowEmail(
+  _previous: ModerationState,
+  form: FormData,
+): Promise<ModerationState> {
+  const supabase = await studioClient();
+  if (!supabase) return { error: SESSION_EXPIRED };
+  const email = z
+    .email()
+    .max(320)
+    .safeParse(String(form.get("email") ?? "").trim());
+  if (!email.success) return { error: "Write the full email address." };
+  const { data, error } = await supabase.rpc("allow_email", { p_email: email.data });
+  if (error) return { error: problem(error.code) };
+  refresh();
+  return {
+    done: data
+      ? "This address can register again."
+      : "This address was not kept back. It can register.",
+  };
+}
+
 export async function reopenAppeal(_previous: ModerationState, form: FormData) {
   return act(
     form,

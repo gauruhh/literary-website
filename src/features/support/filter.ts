@@ -5,7 +5,7 @@ import { QUIET, type QuietStep } from "./quiet";
 export const VIEWS = {
   open: "Waiting for you",
   waiting: "Waiting for the sender",
-  quiet: "Without news",
+  quiet: "Waiting too long",
   done: "Finished",
   all: "All",
 } as const;
@@ -14,7 +14,7 @@ export type SupportFilter = {
   view: SupportView;
   category: string | null;
   priority: string | null;
-  /** Days without news. */
+  /** How long it has waited (quiet.ts). */
   quiet: QuietStep | null;
   /** A reference, or its number alone. */
   find: string;

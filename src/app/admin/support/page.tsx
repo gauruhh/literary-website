@@ -11,7 +11,14 @@ import {
   type SupportFilter,
   type SupportView,
 } from "@/features/support/filter";
-import { isQuietStep, QUIET, quietLines } from "@/features/support/quiet";
+import {
+  isLastStep,
+  isQuietStep,
+  QUIET,
+  quietLines,
+  quietName,
+  type QuietStep,
+} from "@/features/support/quiet";
 import { listRequests, type SupportCase } from "@/features/support/studio";
 import { waiting } from "@/features/moderation/data";
 import { requireAdminPage } from "@/lib/auth/session";
@@ -21,7 +28,8 @@ export const metadata: Metadata = { title: "Support" };
 
 /**
  * Requests for help (owner, 2026-12-28): urgent ones first, then the one that waits longest.
- * Those without news for 30, 60 or 90 days are pointed out above the list (2026-12-29).
+ * Those that wait too long are pointed out above the list: privacy requests after 7, 14 and 21 days,
+ * the others after 30, 60 and 90 days without news (2026-12-29, 2026-12-30).
  */
 export default async function SupportPage({ searchParams }: PageProps<"/admin/support">) {
   const viewer = await requireAdminPage();
@@ -56,7 +64,7 @@ function Quiet({ counts }: { counts: Parameters<typeof quietLines>[0] }) {
   if (lines.length === 0) return null;
   return (
     <section aria-labelledby="quiet" className="studio-section" data-testid="quiet-requests">
-      <h2 id="quiet">Open requests without news</h2>
+      <h2 id="quiet">Open requests that wait too long</h2>
       <ul className="studio-list">
         {lines.map(({ step, count }) => (
           <li key={step}>
@@ -65,15 +73,18 @@ function Quiet({ counts }: { counts: Parameters<typeof quietLines>[0] }) {
               className="studio-row-title"
               prefetch={false}
             >
-              {count} {count === 1 ? "request" : "requests"}: {QUIET[step].name}
+              {count} {count === 1 ? "request" : "requests"}: {quietName(step)}
             </Link>
-            <span className={step === 90 ? "studio-urgent" : "studio-note"}>{QUIET[step].ask}</span>
+            <span className={isLastStep(step) ? "studio-urgent" : "studio-note"}>
+              {QUIET[step].ask}
+            </span>
           </li>
         ))}
       </ul>
       <p className="studio-note">
-        Nothing closes by itself for want of news. Privacy, legal matters, disputes and appeals are
-        looked at one by one.
+        Nothing closes by itself because time has passed. Privacy, legal matters, disputes and
+        appeals are looked at one by one. For a privacy request a law may set an earlier date than
+        these reminders: that date comes first.
       </p>
     </section>
   );
@@ -162,8 +173,9 @@ function RequestRow({ request }: { request: SupportCase }) {
           {STATUSES[status]}
         </span>
         {isQuietStep(quiet) ? (
-          <span className={quiet === 90 ? "studio-urgent" : "studio-note"} data-testid="quiet">
-            {request.quiet_days} days without news. {QUIET[quiet].ask}
+          <span className={isLastStep(quiet) ? "studio-urgent" : "studio-note"} data-testid="quiet">
+            {request.quiet_days} days {QUIET[quiet].privacy ? "since it arrived" : "without news"}.{" "}
+            {QUIET[quiet].ask}
             {request.individual ? ", one by one" : ""}
           </span>
         ) : null}
@@ -221,8 +233,10 @@ function FilterForm({ filter, filtered }: { filter: SupportFilter; filtered: boo
       {select("priority", "Priority", PRIORITIES)}
       {select(
         "quiet",
-        "Without news for",
-        Object.fromEntries(Object.entries(QUIET).map(([days, { name }]) => [days, name])),
+        "Waiting too long",
+        Object.fromEntries(
+          Object.keys(QUIET).map((days) => [days, quietName(Number(days) as QuietStep)]),
+        ),
       )}
       <p className="studio-actions">
         <button type="submit" className="button button-quiet">

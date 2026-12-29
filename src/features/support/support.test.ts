@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { photoLike } from "../../../tests/support/media-fixtures";
 import { filterHref, parseFilter } from "./filter";
-import { isQuietStep, quietLines } from "./quiet";
+import { isLastStep, isQuietStep, quietLines, quietName } from "./quiet";
 import { pictureRoom, readRequest } from "./shape";
 
 vi.mock("server-only", () => ({}));
@@ -121,19 +121,28 @@ describe("the Studio's list", () => {
     expect(nothing.page).toBe(0);
   });
 
-  it("filters by the days without news, in the three steps only", () => {
+  it("filters by how long it has waited, in the steps that exist only", () => {
     const filter = parseFilter({ view: "quiet", quiet: "90" });
     expect(filterHref(filter)).toBe("/admin/support?view=quiet&quiet=90");
     expect(parseFilter({ quiet: "45" }).quiet).toBeNull();
     expect(parseFilter({ quiet: ["90"] }).quiet).toBeNull();
-    expect([0, 30, 60, 90].map(isQuietStep)).toEqual([false, true, true, true]);
+    expect([0, 7, 14, 21, 28, 30, 60, 90].filter(isQuietStep)).toEqual([7, 14, 21, 30, 60, 90]);
+    expect(parseFilter({ quiet: "14" }).quiet).toBe(14);
+    expect(quietName(14)).toBe("Privacy: 14 days");
+    expect(quietName(60)).toBe("60 days without news");
   });
 
-  it("points out the longest wait first and says nothing about empty steps", () => {
+  it("points out the most urgent first and says nothing about empty steps", () => {
     expect(quietLines({ quiet30: 2, quiet60: 0, quiet90: 1 })).toEqual([
       { step: 90, count: 1 },
       { step: 30, count: 2 },
     ]);
+    expect(
+      quietLines({ quiet7: 1, quiet14: 1, quiet21: 1, quiet30: 1, quiet60: 1, quiet90: 1 }).map(
+        ({ step }) => step,
+      ),
+    ).toEqual([21, 90, 14, 60, 7, 30]);
+    expect(([7, 14, 21, 30, 60, 90] as const).filter(isLastStep)).toEqual([21, 90]);
     expect(quietLines({ quiet30: 0, quiet60: 0, quiet90: 0 })).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ import { ReaderLink } from "@/features/moderation/CommentItem";
 import { CATEGORIES, PRIORITIES, STATUSES } from "@/features/support/categories";
 import { Conversation } from "@/features/support/Conversation";
 import { MESSAGE_MAX } from "@/features/support/limits";
-import { isQuietStep } from "@/features/support/quiet";
+import { isQuietStep, QUIET } from "@/features/support/quiet";
 import { requestCase, type SupportCase } from "@/features/support/studio";
 import {
   answerRequest,
@@ -70,7 +70,7 @@ export default async function RequestPage({ params }: PageProps<"/admin/support/
           <dd>{studioDateTime(request.created)}</dd>
           {request.reviewed ? (
             <>
-              <dt>Looked at without news</dt>
+              <dt>Last looked at</dt>
               <dd>{studioDateTime(request.reviewed)}</dd>
             </>
           ) : null}
@@ -175,25 +175,29 @@ export default async function RequestPage({ params }: PageProps<"/admin/support/
   );
 }
 
-/** After 30, 60 or 90 days without news: what is asked, and saying that it was looked at. */
+/** A request that waits too long: what is asked, and saying that it was looked at. */
 function QuietReview({ request }: { request: SupportCase }) {
   const { id, quiet, individual } = request;
   if (!isQuietStep(quiet)) return null;
+  const { ask, privacy } = QUIET[quiet];
   return (
     <section aria-labelledby="review" className="studio-section" data-testid="quiet-review">
       <h2 id="review">
-        {request.quiet_days} days without news
-        {quiet === 90 ? ": decide whether to close it" : quiet === 60 ? ": please review it" : ""}
+        {request.quiet_days} days {privacy ? "since it arrived" : "without news"}. {ask}
       </h2>
       <p>
-        {individual
-          ? "This is about privacy, a legal matter, a dispute or an appeal. Look at it by itself: is something still owed to the sender, or a decision still open?"
-          : "Is something still open? An answer below, or a new status, also takes it off this list."}
+        {privacy
+          ? "Somebody asks about their personal information. Answer it, or tell them why it takes longer and until when. A law may set an earlier date than this reminder: that date comes first."
+          : individual
+            ? "This is about a legal matter, a dispute or an appeal. Look at it by itself: is something still owed to the sender, or a decision still open?"
+            : "Is something still open? An answer below, or a new status, also takes it off this list."}
       </p>
       <p className="studio-note">
-        {quiet === 90
-          ? "If you keep it open, you are asked again after 30 more days without news. If you close it, the sender is told and has 14 days to write back."
-          : "It stays open. You are asked again after 30 more days without news."}
+        {privacy
+          ? "It stays open, and you are asked again every 7 days until it is resolved."
+          : quiet === 90
+            ? "If you keep it open, you are asked again after 30 more days without news. If you close it, the sender is told and has 14 days to write back."
+            : "It stays open. You are asked again after 30 more days without news."}
       </p>
       <div className="studio-actions">
         <StudioForm
@@ -211,7 +215,7 @@ function QuietReview({ request }: { request: SupportCase }) {
             variant="secondary"
             confirm={
               individual
-                ? "Close this request? It is about privacy, a legal matter, a dispute or an appeal: close it only if nothing is owed to the sender. They are told and have 14 days to write back."
+                ? "Close this request? It is about a legal matter, a dispute or an appeal: close it only if nothing is owed to the sender. They are told and have 14 days to write back."
                 : "Close this request? The sender is told and has 14 days to write back."
             }
             testId="close-quiet"

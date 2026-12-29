@@ -14,7 +14,7 @@ const caseSchema = requestSchema.extend({
   locale: z.enum(["ne", "en"]),
   /** The final closure; the 12 months count from it. */
   closed: z.string().nullable(),
-  /** 30, 60 or 90 days without news and not looked at since; 0: nothing to do. */
+  /** The reminder it is at and not looked at since (quiet.ts); 0: nothing to do. */
   quiet: z.number(),
   quiet_days: z.number(),
   reviewed: z.string().nullable(),

@@ -136,7 +136,7 @@ export async function Engagement({
           // Day, month and year in both languages (P7-5, as on every reader page).
           date: shortDate(comment.createdAt, locale),
           edited: comment.editedAt !== null,
-          ...(comment.hidden ? { hidden: t("hidden") } : {}),
+          ...(comment.place ? { hidden: t(comment.place === "gone" ? "gone" : "hidden") } : {}),
         })),
       }
     : null;
