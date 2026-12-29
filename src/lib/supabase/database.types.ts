@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"comments": {
                   Row: {
-                    "body": string,"cleared_at": string | null,"created_at": string,"edited_at": string | null,"id": string,"moderated_at": string | null,"moderated_by": string | null,"parent_id": string | null,"review_since": string | null,"section_id": string | null,"status": Database["public"]['Enums']["comment_status"],"user_id": string,"work_id": string
+                    "body": string,"cleared_at": string | null,"created_at": string,"edited_at": string | null,"gap_id": string | null,"id": string,"moderated_at": string | null,"moderated_by": string | null,"parent_id": string | null,"review_since": string | null,"section_id": string | null,"status": Database["public"]['Enums']["comment_status"],"user_id": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"cleared_at"?: string | null,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"parent_id"?: string | null,"review_since"?: string | null,"section_id"?: string | null,"status"?: Database["public"]['Enums']["comment_status"],"user_id"?: string,"work_id": string
+                    "body": string,"cleared_at"?: string | null,"created_at"?: string,"edited_at"?: string | null,"gap_id"?: string | null,"id"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"parent_id"?: string | null,"review_since"?: string | null,"section_id"?: string | null,"status"?: Database["public"]['Enums']["comment_status"],"user_id"?: string,"work_id": string
                   }
                   Update: {
-                    "body"?: string,"cleared_at"?: string | null,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"parent_id"?: string | null,"review_since"?: string | null,"section_id"?: string | null,"status"?: Database["public"]['Enums']["comment_status"],"user_id"?: string,"work_id"?: string
+                    "body"?: string,"cleared_at"?: string | null,"created_at"?: string,"edited_at"?: string | null,"gap_id"?: string | null,"id"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"parent_id"?: string | null,"review_since"?: string | null,"section_id"?: string | null,"status"?: Database["public"]['Enums']["comment_status"],"user_id"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -275,14 +275,14 @@ isOneToOne: false
                   ]
                 },"profile_settings": {
                   Row: {
-                    "preferred_locale": string,"preferred_theme": string,"reply_emails": boolean,"updated_at": string,"user_id": string
+                    "age_declared": number | null,"age_declared_at": string | null,"preferred_locale": string,"preferred_theme": string,"reply_emails": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id": string
+                    "age_declared"?: number | null,"age_declared_at"?: string | null,"preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "age_declared"?: number | null,"age_declared_at"?: string | null,"preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -564,6 +564,9 @@ isOneToOne: false
               "current": boolean,"display_name": string,"granted_at": string,"user_id": string
             }[]
                            },
+"allow_email":
+{ Args: { "p_email": string }; Returns: boolean
+                           },
 "analytics_audience":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "name": string,"part": string,"views": number,"visitor_days": number
@@ -605,6 +608,14 @@ isOneToOne: false
 "appeal_decision":
 { Args: { "p_body": string,"p_id": string }; Returns: undefined
                            },
+"backup_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"barred_state":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": number,"ready": boolean
+            }[]
+                           },
 "catalogue_works":
 { Args: { "p_ids"?: (string)[],"p_slugs"?: (string)[] }; Returns: {
               "access_level": Database["public"]['Enums']["access_level"],"chapter_count": number,"completion": string,"excerpt": string,"featured_rank": number,"id": string,"kind": Database["public"]['Enums']["work_kind"],"lang": Database["public"]['Enums']["content_lang"],"opening_doc": Json,"published_at": string,"slug": string,"subtitle": string,"title": string,"translation_group": string
@@ -629,11 +640,14 @@ isOneToOne: false
                            },
 "comment_placeholders":
 { Args: { "p_work_id": string }; Returns: {
-              "created_at": string,"id": string,"parent_id": string
+              "created_at": string,"id": string,"parent_id": string,"replies": (string)[]
             }[]
                            },
 "confirm_manga_import":
 { Args: { "p_acknowledge_warnings": boolean,"p_expected_version": number,"p_section_id": string }; Returns: undefined
+                           },
+"copy_gone":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "create_part":
 { Args: { "p_cover_media_id": string,"p_slug": string,"p_title": string,"p_work_id": string }; Returns: string
@@ -704,10 +718,16 @@ isOneToOne: false
               "comment_id": string,"created_at": string,"detail": Json,"id": string,"kind": string,"reader": string,"unread": boolean,"work_kind": Database["public"]['Enums']["work_kind"],"work_lang": Database["public"]['Enums']["content_lang"],"work_slug": string,"work_title": string
             }[]
                            },
+"my_records":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_work_grants":
 { Args: Record<PropertyKey, never>; Returns: {
               "current": boolean,"granted_at": string,"slug": string,"title": string,"work_id": string
             }[]
+                           },
+"note_copy":
+{ Args: { "p_made_at": string }; Returns: undefined
                            },
 "publish_collection":
 { Args: { "p_collection_id": string }; Returns: {
@@ -813,6 +833,9 @@ isOneToOne: false
                            },
 "redeem_work_key":
 { Args: { "p_key": string,"p_work_id": string }; Returns: string
+                           },
+"refuse_registration":
+{ Args: { "p_email": string,"p_locale": string }; Returns: boolean
                            },
 "refused_comment":
 { Args: { "p_body": string }; Returns: undefined
@@ -957,7 +980,7 @@ isOneToOne: false
                            },
 "support_counts":
 { Args: Record<PropertyKey, never>; Returns: {
-              "fresh": number,"open": number,"quiet30": number,"quiet60": number,"quiet90": number,"urgent": number,"waiting": number
+              "fresh": number,"open": number,"quiet14": number,"quiet21": number,"quiet30": number,"quiet60": number,"quiet7": number,"quiet90": number,"urgent": number,"waiting": number
             }[]
                            },
 "support_delete":

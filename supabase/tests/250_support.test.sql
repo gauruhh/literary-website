@@ -259,7 +259,7 @@ insert into private.support_requests (id, ref, user_id, guest_email, locale, cat
   (pg_temp.id('29'), 'GAU-2020-00029', null, 'guest@example.test', 'en', 'other', 'normal', 'submitted', '\x00', now() - interval '30 days' + interval '1 minute', null, null, now()),
   (pg_temp.id('30'), 'GAU-2020-00030', null, 'guest@example.test', 'en', 'other', 'low', 'submitted', '\x00', now() - interval '30 days', null, null, now()),
   (pg_temp.id('60'), 'GAU-2020-00060', pg_temp.id('1001'), null, 'en', 'reading', 'urgent', 'waiting', '\x00', now() - interval '60 days', null, null, now()),
-  (pg_temp.id('90'), 'GAU-2020-00090', null, 'guest@example.test', 'en', 'privacy', 'normal', 'review', '\x00', now() - interval '3 years', null, null, now()),
+  (pg_temp.id('90'), 'GAU-2020-00090', null, 'guest@example.test', 'en', 'concern', 'normal', 'review', '\x00', now() - interval '3 years', null, null, now()),
   (pg_temp.id('91'), 'GAU-2020-00091', pg_temp.id('1002'), null, 'en', 'reading', 'normal', 'resolved', '\x00', now() - interval '13 days', now() - interval '13 days', null, now()),
   (pg_temp.id('92'), 'GAU-2020-00092', pg_temp.id('1002'), null, 'en', 'reading', 'normal', 'closed', '\x00', now() - interval '200 days', now() - interval '210 days', now() - interval '200 days', now()),
   (pg_temp.id('93'), 'GAU-2020-00093', null, 'guest@example.test', 'en', 'reading', 'normal', 'submitted', '\x00', now() - interval '100 days', null, null, null);
@@ -275,7 +275,7 @@ select results_eq($$ select l ->> 'ref', (l ->> 'quiet')::integer from public.su
 select results_eq($$ select open, waiting, quiet30, quiet60, quiet90 from public.support_counts() $$, $$ values (3, 4, 1, 1, 1) $$, 'counted, each once');
 select results_eq($$ select l ->> 'ref' from public.support_list('all', p_quiet => 60) l $$, array['GAU-2020-00060'], 'the filter');
 select is((select count(*)::integer from public.support_list(p_quiet => 60)), 0, 'together with a view');
-select results_eq($$ select l ->> 'ref' from public.support_list('all') l where (l ->> 'individual')::boolean $$, array['GAU-2020-00090'], 'privacy is looked at one by one');
+select results_eq($$ select l ->> 'ref' from public.support_list('all') l where (l ->> 'individual')::boolean $$, array['GAU-2020-00090'], 'a concern is looked at one by one');
 select throws_ok($$ select public.support_review(pg_temp.id('60'), true) $$, 'PT409', null, 'no closing before 90 days');
 select throws_ok($$ select public.support_review(pg_temp.id('29'), false) $$, 'PT409', null, 'and no review of what is not quiet');
 select throws_ok($$ select public.support_review(pg_temp.id('91'), true) $$, 'PT409', null, 'or settled');

@@ -53,6 +53,8 @@ select is_empty(
        -- each asks for the site's server key when there is no signed-in reader (250_*, 260_*).
        and p.proname not in ('support_send', 'support_file_stored', 'support_file', 'support_open',
                              'support_reply', 'claim_removals', 'finish_removals', 'run_jobs')
+       -- Migration 28: asked by the site's server when somebody registers (280_*).
+       and p.proname <> 'refuse_registration'
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
   'anon cannot execute any function in public, except the allow-listed ones'
