@@ -122,6 +122,18 @@ jobs:
           scripts/backup/seal.sh "$RUNNER_TEMP/media" media.tar.gz.age "$recipient"
           test ! -e "$RUNNER_TEMP/db" && test ! -e "$RUNNER_TEMP/media"
 
+      # Decision 13 (2026-12-30): a reader leaves and another deletes a comment AFTER the backup.
+      # Only the separate, newer list of deletions knows about it.
+      - name: Deleted after the backup, and the list of it
+        run: |
+          recipient=$(age-keygen -y "$RUNNER_TEMP/throwaway-key.txt")
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "delete from public.comments where id = '00000000-0000-4000-8000-0000000000c2'" \
+            -c "delete from auth.users where id = '00000000-0000-4000-8000-0000000000b1'"
+          scripts/backup/deletion-list.sh "$DB" "$RUNNER_TEMP/list"
+          if grep -qiE 'example\.com|Placeholder' "$RUNNER_TEMP/list/deletions.json"; then
+            echo "::error::the list of deletions holds an address or a text"; exit 1; fi
+          scripts/backup/seal.sh "$RUNNER_TEMP/list" list.tar.gz.age "$recipient"
+
       - name: Negative checks (tampering and the wrong key are detected)
         run: |
           mkdir -p "$RUNNER_TEMP/legacy-src" && echo placeholder > "$RUNNER_TEMP/legacy-src/x"
@@ -150,7 +162,7 @@ jobs:
           npx -y "$SUPABASE_CLI" stop --no-backup
           mv supabase/migrations "$RUNNER_TEMP/migrations-aside"
           npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
-          scripts/backup/restore-db.sh "$RUNNER_TEMP/restore-db" "$DB"
+          RESTORE_TO_COMPARE=1 scripts/backup/restore-db.sh "$RUNNER_TEMP/restore-db" "$DB"
           scripts/backup/restore-media.sh "$RUNNER_TEMP/restore-media"
 
       - name: Compare the restored copy with the original
@@ -180,6 +192,38 @@ jobs:
             on o.bucket_id = 'media-private' and o.name = m.private_path and o.metadata ->> 'mimetype' = m.mime")
           [ "$rows" = "$match" ] || { echo "::error::$match of $rows restored files have their recorded type"; exit 1; }
           echo "all $rows restored files have their recorded type"
+
+      - name: What was deleted stays deleted (section 5 E), and the copy opens only then
+        run: |
+          q() { psql "$DB" -v ON_ERROR_STOP=1 -At -c "$1"; }
+          back="select (select count(*) from auth.users where id = '00000000-0000-4000-8000-0000000000b1')
+                     + (select count(*) from public.comments where id in ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000c2'))"
+          [ "$(q "$back")" = 3 ] || { echo "::error::the restored backup should still hold what was deleted later"; exit 1; }
+          scripts/backup/open.sh list.tar.gz.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/restore-list"
+          refused() { if "$@" > "$RUNNER_TEMP/refused.txt" 2>&1; then echo "::error::accepted, should have been refused: $*"; exit 1; fi; }
+          # An open database is refused: the list can never run against a site in use.
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB"
+          # A real restore ends closed; here the comparison came first.
+          q "select private.recovery_close()" > /dev/null
+          refused psql "$DB" -v ON_ERROR_STOP=1 -c "set role anon" -c "select 1 from public.works limit 1"
+          refused psql "$DB" -v ON_ERROR_STOP=1 -c "select private.recovery_open()"
+          mkdir -p "$RUNNER_TEMP/bad" "$RUNNER_TEMP/too-old"
+          echo '{"format": "gauruh-deletions", "version": 1}' > "$RUNNER_TEMP/bad/deletions.json"
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/bad" "$DB"
+          sed -E 's/"made_at": "[0-9]{4}/"made_at": "2020/' "$RUNNER_TEMP/restore-list/deletions.json" > "$RUNNER_TEMP/too-old/deletions.json"
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/too-old" "$DB"
+          [ "$(q "$back")" = 3 ] && [ "$(q "select closed_at is not null from private.site_settings")" = t ]
+          scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB"
+          [ "$(q "$back")" = 0 ] || { echo "::error::something deleted is still there"; exit 1; }
+          [ "$(q "select count(*) from public.comments where id = '00000000-0000-4000-8000-0000000000c3'")" = 1 ]
+          [ "$(q "select count(*) from auth.users where id = '00000000-0000-4000-8000-0000000000b2'")" = 1 ]
+          # Open again, with exactly the privileges of the source.
+          npx -y "$SUPABASE_CLI" db dump --remote="$DB" -f "$RUNNER_TEMP/schema-opened.sql"
+          diff -u "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-opened.sql"
+          # A second time changes nothing.
+          q "select private.recovery_close()" > /dev/null
+          scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" | grep -q '"account": 0'
+          echo "deleted after the backup: gone again; closed until then; repeatable"
 
       - name: Stop Supabase
         if: always()

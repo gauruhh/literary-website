@@ -6,6 +6,9 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { loadWeekSummary } from "@/features/analytics/dashboard";
 import { formatCount } from "@/features/analytics/report";
+import { BackupPanel } from "@/features/backup-status/BackupPanel";
+import { readBackupState } from "@/features/backup-status/data";
+import { backupWarnings } from "@/features/backup-status/state";
 import { auditLabel } from "@/features/publishing/audit-labels";
 import { FavouritesPanel } from "@/features/publishing/FavouritesPanel";
 import { loadDashboard } from "@/features/studio/queries";
@@ -50,11 +53,12 @@ async function requestTime(): Promise<number> {
 export default async function AdminDashboardPage() {
   const viewer = await requireAdminPage();
   const supabase = await createSupabaseServerClient();
-  const [{ data: claimsData }, works, data, week, now] = await Promise.all([
+  const [{ data: claimsData }, works, data, week, backups, now] = await Promise.all([
     supabase.auth.getClaims(),
     listWorks(),
     loadDashboard(viewer.userId),
     loadWeekSummary(),
+    readBackupState(),
     requestTime(),
   ]);
   const claims = claimsData?.claims as Record<string, unknown> | undefined;
@@ -64,6 +68,13 @@ export default async function AdminDashboardPage() {
     works,
     parseWorksFilter({ status: "published", sort: "published" }),
   ).slice(0, RECENT);
+
+  const warnings =
+    backups === null
+      ? ["The state of the backups could not be read."]
+      : backups === "missing"
+        ? []
+        : backupWarnings(backups, now);
 
   return (
     <>
@@ -80,6 +91,19 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
         </header>
+
+        {warnings.length > 0 ? (
+          <aside aria-label="Backups" className="studio-notice" data-testid="backup-warnings">
+            <ul>
+              {warnings.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <a href="#backups" className="studio-link">
+              Backups
+            </a>
+          </aside>
+        ) : null}
 
         <nav aria-label="At a glance" className="studio-counts">
           <Count
@@ -240,6 +264,19 @@ export default async function AdminDashboardPage() {
             )}
           </section>
         </div>
+
+        <section aria-labelledby="backups" className="studio-section">
+          <h2 id="backups">Backups</h2>
+          {backups === null || backups === "missing" ? (
+            <p className="studio-note" role="status">
+              {backups
+                ? "Not available yet: the database update for backups (migration 29) has not been applied."
+                : "It could not be read."}
+            </p>
+          ) : (
+            <BackupPanel state={backups} now={now} />
+          )}
+        </section>
 
         <section aria-label="Secure administrator session" className="studio-section">
           <More label="Secure administrator session" icon="lock">

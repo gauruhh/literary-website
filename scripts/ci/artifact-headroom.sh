@@ -32,7 +32,7 @@ if ! sizes=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_p
   echo "::warning::Artifact storage could not be read, so $* was not uploaded. Test results are unaffected."
   decide false
 fi
-read -r used tests < <(awk '{s+=$1; if ($2 !~ /^(db|media)-backup-/) t+=$1} END {printf "%.0f %.0f\n", s, t}' <<< "$sizes")
+read -r used tests < <(awk '{s+=$1; if ($2 !~ /^((db|media)-backup|deletion-list)-/) t+=$1} END {printf "%.0f %.0f\n", s, t}' <<< "$sizes")
 mb() { echo $((($1 + 1048575) / 1048576)); }
 total_mb=$(mb $((used + new)))
 tests_mb=$(mb $((tests + new)))

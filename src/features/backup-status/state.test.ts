@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { backupWarnings, copyIsOver, type BackupState } from "./state";
+
+const NOW = Date.parse("2027-06-01T00:00:00Z");
+const before = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
+const days = (count: number) => before(count * 24);
+const good: BackupState = {
+  automatic: before(20),
+  copies: [{ id: "a", made: days(30) }],
+  jobs: before(1),
+  deleting: false,
+};
+
+describe("backup warnings", () => {
+  it("are silent while everything is up to date", () => {
+    expect(backupWarnings(good, NOW)).toEqual([]);
+    expect(backupWarnings({ ...good, automatic: before(35) }, NOW)).toEqual([]);
+  });
+
+  it("say that the nightly backup is missing or late", () => {
+    expect(backupWarnings({ ...good, automatic: null }, NOW)[0]).toMatch(/No automatic backup/);
+    expect(backupWarnings({ ...good, automatic: before(37) }, NOW)).toHaveLength(1);
+  });
+
+  it("ask for a new own copy, and never to delete the newest one", () => {
+    expect(backupWarnings({ ...good, copies: [] }, NOW)[0]).toMatch(/No backup copy of your own/);
+    const only = { ...good, copies: [{ id: "a", made: days(200) }] };
+    expect(backupWarnings(only, NOW)).toHaveLength(1);
+    expect(backupWarnings(only, NOW)[0]).toMatch(/keep the old one/);
+    expect(copyIsOver(only.copies, "a", NOW)).toBe(false);
+  });
+
+  it("ask to delete an old copy once a newer one was checked", () => {
+    const copies = [
+      { id: "new", made: days(3) },
+      { id: "young", made: days(89) },
+      { id: "old", made: days(91) },
+    ];
+    expect(copies.map(({ id }) => copyIsOver(copies, id, NOW))).toEqual([false, false, true]);
+    expect(backupWarnings({ ...good, copies }, NOW)[0]).toMatch(/^One of your own copies is older/);
+  });
+
+  it("say that the regular job stands still", () => {
+    expect(backupWarnings({ ...good, jobs: null }, NOW)[0]).toMatch(/has not run yet/);
+    expect(backupWarnings({ ...good, jobs: before(25) }, NOW)).toHaveLength(1);
+  });
+});

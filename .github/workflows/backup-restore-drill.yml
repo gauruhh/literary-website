@@ -133,7 +133,7 @@ jobs:
           scripts/backup/check-db-url.sh # masks again in this step (no-op when empty)
           mv supabase/migrations "$W/migrations-aside" # the restore must recreate everything
           npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
-          RESTORE_TARGET_LOCAL_ONLY=1 SOURCE_DB_URL="$SUPABASE_DB_URL" \
+          RESTORE_TO_COMPARE=1 RESTORE_TARGET_LOCAL_ONLY=1 SOURCE_DB_URL="$SUPABASE_DB_URL" \
             scripts/backup/restore-db.sh "$W/opened" "$LOCAL_DB"
 
       # ── Compare and probe the restored copy ──────────────────────────────────────────────

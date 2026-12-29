@@ -9,7 +9,7 @@ grow=$((${1:-14} * 1048576))
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || exit 1
 rows=$(gh api --paginate "repos/$repo/actions/artifacts?per_page=100" \
   --jq '.artifacts[] | select(.expired | not) | "\(.size_in_bytes) \(.name)"') || exit 1
-read -r all tests < <(awk '{s+=$1; if ($2 !~ /^(db|media)-backup-/) t+=$1} END {printf "%.0f %.0f\n", s, t}' <<< "$rows")
+read -r all tests < <(awk '{s+=$1; if ($2 !~ /^((db|media)-backup|deletion-list)-/) t+=$1} END {printf "%.0f %.0f\n", s, t}' <<< "$rows")
 mb() { awk -v b="$1" 'BEGIN {printf "%.1f", b / 1048576}'; }
 bad=0
 judge() { # <what> <bytes after the push> <limit in MB>

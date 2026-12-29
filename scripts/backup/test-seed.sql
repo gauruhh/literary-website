@@ -14,3 +14,15 @@ values (current_date, 'home', 'ne', 7);
 insert into private.analytics_salts (day) values (current_date);
 insert into private.analytics_visitors (day, visitor, events)
 values (current_date, extensions.digest('restore-test placeholder visitor', 'sha256'), 1);
+
+-- What readers delete after the backup must not come back with it (decision 13): fabricated readers,
+-- comments, a reaction and a help request. The restore test deletes the ones called "leaving".
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'restore-test-leaving@example.com', '{"display_name":"Placeholder leaving"}', now()),
+  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'restore-test-staying@example.com', '{"display_name":"Placeholder staying"}', now());
+insert into public.comments (id, work_id, user_id, body, status) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b1', 'Placeholder comment of the leaving reader', 'approved'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b2', 'Placeholder comment, deleted later', 'approved'),
+  ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b2', 'Placeholder comment that stays', 'approved');
