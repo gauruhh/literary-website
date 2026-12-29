@@ -39,7 +39,7 @@ export type ThreadComment = {
   body: string;
   date: string;
   edited: boolean;
-  /** Hidden for now: the sentence in its place; its words and name are not known here. */
+  /** Hidden for now or gone: the sentence in its place; its words and name are not known here. */
   hidden?: string;
 };
 
@@ -138,6 +138,8 @@ export function CommentThread({
   const [replying, setReplying] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [Report, setReport] = useState<typeof ReportForm | null>(null);
+  /** Opened in the visitors' version, which this one is about to replace: it stays open. */
+  const [opened] = useState(() => document.querySelector(".comments-more[open]") !== null);
   const [pending, startTransition] = useTransition();
   const { connection, guard } = useConnection();
   const { confirm, confirmDialog } = useConfirm();
@@ -343,7 +345,7 @@ export function CommentThread({
       {confirmDialog}
       {shown.length > 0 ? <ThreadList threads={shown} item={item} /> : null}
       {rest.length > 0 ? (
-        <details className="comments-more" data-testid="comments-more">
+        <details className="comments-more" data-testid="comments-more" open={opened}>
           <summary className="comments-more-toggle">{labels.showAll}</summary>
           <ThreadList threads={rest} item={item} />
         </details>

@@ -307,9 +307,23 @@ test("a signed-in reader: writing box first; their new comment, reply and edit s
   // A new account's interface language is Nepali, the site's default.
   await expect(page).toHaveURL(/\/(ne|en)\/account$/);
 
-  await page.goto(`/en/works/${works.reader.slug}`);
   const thread = page.locator('[data-testid="comments"][data-ready]');
   const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
+  // Older comments opened before the reader's own controls have arrived stay open.
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  await page.goto(`/en/works/${works.reader.slug}`, { waitUntil: "commit" });
+  const early = page.locator("[data-testid=comments-more]");
+  await early.locator("summary").click();
+  await expect(early).toHaveAttribute("open", "");
+  await expect(form).toHaveCount(0);
+  await expect(form).toBeVisible({ timeout: 20_000 });
+  await expect(early).toHaveAttribute("open", "");
+  await page.unroute("**/_next/static/**/*.js");
+
+  await page.goto(`/en/works/${works.reader.slug}`);
   await expect(form).toBeVisible();
   expect(await threadLabels(page)).toEqual([["r4"], ["r3"], ["r2"]]);
   const more = thread.getByTestId("comments-more");
