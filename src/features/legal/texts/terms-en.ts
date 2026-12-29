@@ -1,5 +1,6 @@
-// The owner's draft of 2026-12-28 with the factual corrections of docs/plans/policy-corrections.md,
-// which wait for the owner's approval. Change it only with the owner's text.
+// The owner's draft of 2026-12-28 with the changes listed in docs/plans/policy-corrections.md: the
+// owner's 20 decisions of 2026-12-30 and factual corrections, which wait for review. Change it only
+// with the owner's text or a recorded decision, and record the change there.
 const text = `# Terms of Use
 
 **Draft for review · Effective date pending**
@@ -46,6 +47,10 @@ Comments and replies appear immediately. You can report inappropriate comments f
 
 - Do not manipulate reactions, submit knowingly false reports or use multiple accounts to evade restrictions.
 
+**When I remove a comment.** If a comment breaks these rules, I may remove it permanently. When a comment is permanently removed, all replies associated with it are also removed, including replies written by other readers.
+
+**When you delete your own.** If you delete your comment or your account, replies written by other readers stay. A note in place of your comment says that it is no longer available.
+
 ### Your contributions
 
 You keep your rights in your comments and pictures. By posting, you give me limited, non-exclusive, royalty-free permission to store, format, resize, display and moderate them on Gauruh. Service providers may process them for these purposes. This permission does not cover selling your writing, using it in advertising or training AI models.
@@ -58,11 +63,11 @@ Do not disrupt the service, access another person’s account or collect reader 
 
 Use the report option on a comment when available. I may remove a contribution or restrict access to address a rule violation, credible safety risk or legal requirement. I will consider the context and seriousness, explain the decision where practical and review mistakes. Urgent action may come first: a comment reported for a serious reason may be hidden until I have looked at it. Only I decide about an account. Reports alone never restrict one.
 
-A minor incident may lead to a warning and removal of the comment. Repeated violations may lead to a commenting pause of 24 hours or 7 days, a 30-day account suspension or permanent suspension. These are guidelines. I may take lighter or stronger action depending on the circumstances. A suspended reader can still sign in, read public works, download their data and delete their account. You can appeal each decision once from its notice in your account, or through **Help & Support** without signing in.
+A minor incident may lead to a warning and removal of the comment. Repeated violations may lead to a commenting pause of 24 hours or 7 days, a 30-day account suspension or permanent suspension. These are guidelines. I may take lighter or stronger action depending on the circumstances. A suspended reader can still sign in, read public works, download their data and delete their account. During a permanent suspension, and for 12 months after such an account is deleted, its email address cannot be used to register again. If the suspension is reversed, the address can be used again. You can appeal each decision once, within 90 days of the decision or while it still applies, whichever is longer. Appeal from its notice in your account, or through **Help & Support** without signing in. I may open an appeal again when there is a good reason.
 
 ## 7. Availability, outside links and your rights
 
-Works may be revised or withdrawn. Maintenance or technical problems may interrupt access. Keep a copy of anything you write that you want to save. You can stop using Gauruh at any time and delete your account under **Account → Privacy**.
+Works may be revised or withdrawn. Maintenance or technical problems may interrupt access. Keep a copy of anything you write that you want to save. You can stop using Gauruh at any time and delete your account under **Account → Privacy**. An account is not deleted because it has not been used.
 
 External sites set their own rules and may ask you to sign in separately. I do not control their availability or content. Nothing in these terms removes rights, remedies or consumer guarantees that applicable law protects.
 

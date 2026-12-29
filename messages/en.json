@@ -308,10 +308,10 @@
     "localeEn": "English",
     "saved": "Saved.",
     "dataTitle": "Your data",
-    "exportIntro": "Download everything this site stores about your account as a JSON file.",
+    "exportIntro": "Download a copy of the personal information this site keeps with your account: a ZIP file with your details, your words, your choices, your records and your pictures. It also says what is not included, and why.",
     "exportLink": "Download my data",
     "deleteTitle": "Delete account",
-    "deleteIntro": "This permanently removes your account and everything you wrote here. The next page shows what goes and what stays before anything happens.",
+    "deleteIntro": "Deleting your account permanently removes your profile, comments, replies and reactions. Some records may be retained temporarily as explained in our Privacy Policy.",
     "deleteButton": "Permanently delete my account",
     "deleting": "Deleting…",
     "deletePasswordWrong": "Incorrect password. Nothing was deleted.",
@@ -386,7 +386,7 @@
     "deleteProfile": "Your profile, picture and preferences",
     "deleteWords": "Your comments, replies, reactions and reports",
     "deleteAccess": "Your access to protected works",
-    "deleteExceptions": "Replies written by other readers stay. Your help requests are closed and kept without your account for up to 12 months. Automatic backup copies may remain for up to 30 days. See the <policy>privacy policy</policy> for other exceptions.",
+    "deleteExceptions": "Replies written by other readers stay. Your help requests are closed and kept without your account for up to 12 months. Automatic backup copies may remain for up to 30 days, and the author’s own encrypted copies usually for up to 90 days. See the <policy>Privacy Policy</policy> for other exceptions.",
     "deletePassword": "Enter your password to confirm",
     "deleteNotDone": "That did not work. Nothing was deleted. Try again in a moment.",
     "deleteLimited": "Too many attempts. Nothing was deleted. Wait a few minutes, then try again.",
@@ -411,7 +411,7 @@
     "cancel": "Cancel",
     "remove": "Delete",
     "removeConfirm": "Delete this comment?",
-    "removeConfirmText": "This cannot be undone.",
+    "removeConfirmText": "This cannot be undone. Replies written by other readers stay.",
     "removed": "Comment deleted.",
     "report": "Report",
     "reportReason": "What is wrong with this comment?",
@@ -445,6 +445,7 @@
     "reportWords": "More details (optional)",
     "reportOther": "Please describe the problem",
     "hidden": "This comment is temporarily hidden while under review.",
+    "gone": "This comment is no longer available.",
     "openAccount": "Open your account",
     "category": {
       "spam": "Spam",
@@ -718,7 +719,7 @@
     "over": "No longer applies",
     "reason": "Reason",
     "appeal": "Appeal decision",
-    "appealOnce": "You can appeal each decision once. Gaurab will read it and answer here and by email.",
+    "appealOnce": "You can appeal each decision once, within 90 days or while it still applies, whichever is longer. Gaurab will read it and answer here and by email.",
     "appealLabel": "Why should this decision change?",
     "appealHint": "Up to 2,000 characters.",
     "appealSend": "Send appeal",
@@ -762,7 +763,7 @@
     "answerLead": "Our answer:",
     "until": "This lasts until {date} at {time} Sydney time.",
     "openNotice": "Open the notice",
-    "appealHow": "Think we made a mistake? You can appeal once: open the notice and choose “Appeal decision”.",
+    "appealHow": "Think we made a mistake? You can appeal once, within 90 days or while the decision still applies, whichever is longer: open the notice and choose “Appeal decision”.",
     "received": "Your request has been received.",
     "receivedSubject": "We received your request {ref}",
     "reference": "Reference number: {ref}",
@@ -777,7 +778,12 @@
     "supportReplyText": "Gaurab has answered your request. Open it to read the answer and to write back.",
     "supportStatusSubject": "Your request {ref}: {status}",
     "supportStatusText": "The status of your request is now “{status}”.",
-    "supportReopen": "If something is still open, you can reply within 14 days; after that the request closes."
+    "supportReopen": "If something is still open, you can reply within 14 days; after that the request closes.",
+    "refusedSubject": "About an attempt to register at Gauruh",
+    "refusedText": "Someone, perhaps you, tried to create an account with this email address. An account with this address was permanently suspended, so no new account was created.",
+    "refusedHelp": "If you think the suspension was wrong, you can ask for a review through Help & Support. You can read public works without an account.",
+    "refusedNotYou": "If it was not you, there is nothing you need to do.",
+    "refusedButton": "Open Help & Support"
   },
   "Terms": {
     "title": "We’ve updated our Terms of Use",
@@ -911,5 +917,25 @@
       "refused": "This picture cannot be used. Choose a JPEG, PNG or WebP of up to 5 MB.",
       "tooMany": "A request takes three pictures in all."
     }
+  },
+  "Export": {
+    "title": "A copy of your personal information from Gauruh",
+    "made": "Made on {date}",
+    "files": "What is in this file",
+    "data": "account-data.json: your account and profile, your age confirmation, preferences, comments, replies, reactions, reports you sent, notifications, decisions and appeals, accepted Terms, your access to protected works, and your requests for help. Any text editor opens it.",
+    "pictures": "pictures: your profile picture and the pictures in your requests for help.",
+    "missing": "These pictures could not be added this time. Try again later, or ask through Help & Support:",
+    "noPictures": "There are no pictures.",
+    "notTitle": "What is not included, and why",
+    "not": {
+      "reporters": "Whether other readers reported something of yours, and who they are: this protects the people who report.",
+      "safety": "Signs of unusual activity and the site’s security records: showing them would make it easier to get around the protection.",
+      "signIns": "The login service’s technical records of your sign-ins (time, network address, browser). Ask through Help & Support if you want to see them.",
+      "contact": "Messages you sent with the contact form: they are in the author’s mailbox, not on the site. Ask through Help & Support.",
+      "statistics": "Visitor statistics: they are not connected to your account, so none can be found for it.",
+      "secrets": "Your password and access keys: the site keeps only a scrambled form of them.",
+      "backups": "Backup copies: they hold older states of the same information and are deleted after a limited time."
+    },
+    "more": "If you miss something or want something corrected, write to us through Help & Support: {address}"
   }
 }

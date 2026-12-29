@@ -111,6 +111,191 @@ differ: `docs/status/2026-12-29-consolidated-review.md`, section 3.
 | English | You can review the new terms before deciding whether to continue using Gauruh. | From then on I ask signed-in readers to accept the new terms before they continue to use their account. If you do not want to, you can still read public works, download your data and delete your account. |
 | Nepali | Gauruh प्रयोग गरिरहने निर्णय गर्नुअघि नयाँ सर्त हेर्न सक्नुहुन्छ। | त्यसपछि साइन इन गरेका पाठकलाई खाता प्रयोग गरिरहनुअघि नयाँ सर्त स्वीकार गर्न भन्नेछु। स्वीकार गर्न नचाहे पनि सार्वजनिक रचना पढ्न, आफ्नो डाटा डाउनलोड गर्न र खाता हटाउन सक्नुहुन्छ। |
 
+# Changes of 2026-12-30 (the owner's 20 decisions)
+
+Each table shows the sentence as it stood after the changes above and as it stands now. The decisions are
+the owner's; the exact words, except the sentences the owner wrote (removing a comment, both languages), are Claude's
+and wait for review. Changes marked "found while checking the site" were not decided by the owner: they describe
+what the site already does.
+
+## Privacy Policy
+
+**1. Section “1. Reading and cookies”.** What else the browser remembers (found while checking the site).
+
+| | Before | Now |
+|---|---|---|
+| English | Cookies and browser storage help keep you signed in and remember choices such as language and theme. You can clear them in your browser. | Cookies and browser storage help keep you signed in and remember choices such as language and theme. The place where you stopped reading and a comment you have not sent yet are kept in your browser only and are not sent to me. You can clear all of this in your browser. |
+| Nepali | कुकी र ब्राउजरमा राखिएका विवरणले तपाईंलाई साइन इन गरिराख्न र भाषा तथा रङको छनोट सम्झन मद्दत गर्छन्। ब्राउजरबाट ती विवरण हटाउन सक्नुहुन्छ। | कुकी र ब्राउजरमा राखिएका विवरणले तपाईंलाई साइन इन गरिराख्न र भाषा तथा रङको छनोट सम्झन मद्दत गर्छन्। पढ्दै गर्दा रोकिएको ठाउँ र नपठाइएको टिप्पणी तपाईंको ब्राउजरमा मात्र रहन्छन्, मकहाँ आउँदैनन्। ब्राउजरबाट यी सबै विवरण हटाउन सक्नुहुन्छ। |
+
+**2. Section “1. Reading and cookies”.** The referring website is counted too (found while checking the site).
+
+| | Before | Now |
+|---|---|---|
+| English | group visits by country and by phone, tablet or computer, and estimate how often readers finish a work. | group visits by country and by phone, tablet or computer, see which website led readers here, and estimate how often readers finish a work. |
+| Nepali | देशअनुसार र फोन, ट्याब्लेट वा कम्प्युटरअनुसार भ्रमण छुट्याउन र कति पटक रचना अन्त्यसम्म हेरियो भन्ने अनुमान गर्न सक्छ। | देशअनुसार र फोन, ट्याब्लेट वा कम्प्युटरअनुसार भ्रमण छुट्याउन, पाठक कुन वेबसाइटबाट आए हेर्न र कति पटक रचना अन्त्यसम्म हेरियो भन्ने अनुमान गर्न सक्छ। |
+
+**3. Section “1. Reading and cookies”.** How long the totals stay, and temporary technical information (decisions 6 and 9).
+
+| | Before | Now |
+|---|---|---|
+| English | Visits already counted stay in the daily totals, which contain no name, account or address. | Visits already counted stay in the daily totals for 25 months. The totals contain no name, account or address.<br><br>**Temporary technical information.** Protecting the site and counting visits need a few short-lived technical records.<br><br>- When a guest sends a help request, a scrambled code made from their network address — 1 hour, so that one network cannot send too many requests.<br>- For signed-in readers, counters of recent comments, reactions, reports and attempts to enter an access key — up to 2 days, to stop misuse.<br>- A scrambled code of the words of each new comment — 1 day, to recognise copies.<br>- Only if you agree to optional analytics, a scrambled code made from your network address and browser, with the works it opened — until the end of the next day, so that a visitor is counted once.<br><br>The first three protect the site and do not depend on your choice about analytics. While such a code exists, it could in principle be connected with you. That is why I do not call these records completely anonymous. |
+| Nepali | गनिसकिएका भ्रमण दैनिक जम्मा सङ्ख्यामा रहन्छन्। तिनमा नाम, खाता वा ठेगाना हुँदैन। | गनिसकिएका भ्रमण दैनिक जम्मा सङ्ख्यामा २५ महिनासम्म रहन्छन्। तिनमा नाम, खाता वा ठेगाना हुँदैन।<br><br>**अस्थायी प्राविधिक विवरण।** वेबसाइटको सुरक्षा र भ्रमणको गणनाका लागि केही प्राविधिक अभिलेख छोटो समय राखिन्छन्।<br><br>- खाता नभएको व्यक्तिले सहायताको अनुरोध पठाउँदा उहाँको नेटवर्क ठेगानाबाट बनेको साङ्केतिक कोड — १ घण्टा, एउटै नेटवर्कबाट अत्यधिक अनुरोध आउन नदिन।<br>- साइन इन गरेका पाठकले भर्खरै पठाएका टिप्पणी, प्रतिक्रिया, उजुरी र पहुँच कुञ्जी हाल्ने प्रयासको गणना — बढीमा २ दिन, दुरुपयोग रोक्न।<br>- हरेक नयाँ टिप्पणीका शब्दबाट बनेको साङ्केतिक कोड — १ दिन, दोहोरिएका टिप्पणी चिन्न।<br>- वैकल्पिक विश्लेषणमा सहमत भएमा मात्र, तपाईंको नेटवर्क ठेगाना र ब्राउजरबाट बनेको साङ्केतिक कोड र त्यसबाट खोलिएका रचना — भोलिपल्टको अन्त्यसम्म, एउटा आगन्तुकलाई एकै पटक गन्न।<br><br>पहिला तीन वटा सुरक्षाका लागि हुन् र विश्लेषणसम्बन्धी तपाईंको छनोटमा निर्भर हुँदैनन्। यस्तो कोड रहुन्जेल सिद्धान्ततः तपाईंसँग जोड्न सकिने हुनाले म यी अभिलेखलाई पूर्ण रूपमा बेनामी भन्दिनँ। |
+
+**4. Section “2. Your reader account”.** No provider names, sign-in records, emails (decisions 9 and 11).
+
+| | Before | Now |
+|---|---|---|
+| English | Supabase handles sign-in, email verification and password recovery. | A service provider handles sign-in, email verification and password recovery for me. It keeps the time, network address and browser of a sign-in for as long as that sign-in lasts, and security log entries for up to 90 days. |
+| Nepali | साइन इन, इमेल पुष्टि र पासवर्ड पुनः सेट गर्ने काम Supabase मार्फत हुन्छ। | साइन इन, इमेल पुष्टि र पासवर्ड पुनः सेट गर्ने काम एउटा सेवा प्रदायकमार्फत हुन्छ। उसले साइन इन गरेको समय, नेटवर्क ठेगाना र ब्राउजरको विवरण साइन इन रहुन्जेल र सुरक्षासम्बन्धी अभिलेख बढीमा ९० दिन राख्छ। |
+
+**5. Section “2. Your reader account”.** Which emails are sent (found while checking the site).
+
+| | Before | Now |
+|---|---|---|
+| English | Account emails may include confirmation and reset links. Keep those links private. | Account emails may include confirmation and reset links. Keep those links private. The site also emails you about replies to your comments, unless you switch this off in your preferences. Emails about your account’s security, decisions, policy changes and your own requests are always sent. |
+| Nepali | इमेलमा आउने पुष्टि र पासवर्ड परिवर्तनका लिङ्क गोप्य राख्नुहोस्। | इमेलमा आउने पुष्टि र पासवर्ड परिवर्तनका लिङ्क गोप्य राख्नुहोस्। तपाईंका टिप्पणीमा जवाफ आउँदा पनि इमेल पठाइन्छ। यसलाई प्राथमिकताबाट बन्द गर्न सक्नुहुन्छ। खाताको सुरक्षा, निर्णय, नीतिका परिवर्तन र तपाईंका आफ्नै अनुरोधसम्बन्धी इमेल भने सधैँ पठाइन्छन्। |
+
+**6. Section “2. Your reader account”.** The age confirmation (decision 12).
+
+| | Before | Now |
+|---|---|---|
+| English | Accounts are for readers aged 13 or older, subject to any higher local minimum. | Accounts are for readers aged 13 or older, subject to any higher local minimum. When you register, you confirm this, and the site records the confirmation with its date and time. It does not ask for your date of birth and does not check your age in any other way. Accounts made before this record existed have none. |
+| Nepali | खाता खोल्न कम्तीमा १३ वर्ष पुगेको हुनुपर्छ। स्थानीय नियमले बढी उमेर तोकेमा सोही लागू हुन्छ। | खाता खोल्न कम्तीमा १३ वर्ष पुगेको हुनुपर्छ। स्थानीय नियमले बढी उमेर तोकेमा सोही लागू हुन्छ। खाता खोल्दा तपाईं यो कुरा पुष्टि गर्नुहुन्छ र वेबसाइटले पुष्टि गरेको मिति र समय अभिलेखमा राख्छ। जन्ममिति सोधिँदैन र उमेर अरू कुनै तरिकाले जाँचिँदैन। यो अभिलेख सुरु हुनुअघि खोलिएका खातामा यस्तो पुष्टि हुँदैन। |
+
+**7. Section “2. Your reader account”.** “I”, not “the author” (decision 1).
+
+| | Before | Now |
+|---|---|---|
+| English | The author can change or end that access. | I can change or end that access. |
+| Nepali | लेखकले त्यो अनुमति बदल्न वा हटाउन सक्छन्। | म त्यो अनुमति बदल्न वा हटाउन सक्छु। |
+
+**8. Section “3. Who can see what you share?”.** Deleting and removing a comment (decisions 16 and 18).
+
+| | Before | Now |
+|---|---|---|
+| English | Others may copy what they see before you remove it. | Others may copy what they see before you delete it. If you delete a comment that others have answered, their replies stay under a note that the comment is no longer available. If I permanently remove a comment, the replies to it are removed as well. |
+| Nepali | तपाईंले हटाउनुअघि नै अरूले प्रतिलिपि राख्न सक्छन्। | तपाईंले मेटाउनुअघि नै अरूले प्रतिलिपि राख्न सक्छन्। अरूले जवाफ दिइसकेको टिप्पणी मेटाउँदा तिनका जवाफ रहन्छन् र त्यस ठाउँमा टिप्पणी अब उपलब्ध नभएको जानकारी देखिन्छ। मैले कुनै टिप्पणी स्थायी रूपमा हटाएमा त्यसका जवाफ पनि हट्छन्। |
+
+**9. Section “3. Who can see what you share?”.** Earlier reactions (decision 2).
+
+| | Before | Now |
+|---|---|---|
+| English | On a protected work only readers with access to it can see any of this. | On a protected work only readers with access to it can see any of this. Reactions given before names were shown are only counted. |
+| Nepali | सुरक्षित रचनामा भने यी कुरा त्यहाँ पहुँच भएका पाठकले मात्र देख्छन्। | सुरक्षित रचनामा भने यी कुरा त्यहाँ पहुँच भएका पाठकले मात्र देख्छन्। नाम देखाउन थाल्नुअघि दिइएका प्रतिक्रियाको सङ्ख्या मात्र गनिन्छ। |
+
+**10. Section “3. Who can see what you share?”.** “I”, not “the author” (decision 1).
+
+| | Before | Now |
+|---|---|---|
+| English | If you report a comment, the author can review the report and the relevant conversation. | If you report a comment, I can review the report and the relevant conversation. |
+| Nepali | कुनै टिप्पणीबारे उजुरी गर्दा लेखकले उजुरी र सम्बन्धित संवाद हेर्न सक्छन्। | कुनै टिप्पणीबारे उजुरी गर्दा म उजुरी र सम्बन्धित संवाद हेर्न सक्छु। |
+
+**11. Section “5. Service providers and storage”.** Categories instead of names (decision 11).
+
+| | Before | Now |
+|---|---|---|
+| English | I use service providers to run Gauruh. These include Supabase for accounts, the database and media storage, and Gmail for the contact inbox. Hosting, email delivery and backup providers may also process information needed for their tasks. | I use service providers to run Gauruh. They fall into these groups.<br><br>- Website hosting<br>- Database, sign-in and media storage<br>- Email delivery and the mailbox for contact messages<br>- Storage of encrypted backup copies<br>- Other technical infrastructure needed to run the site<br><br>Each may process the information needed for its task. Some of them may store or process information in countries other than yours. |
+| Nepali | Gauruh सञ्चालन गर्न म विभिन्न सेवा प्रदायकको सहयोग लिन्छु। खाता, डाटाबेस र तस्बिरलगायतका फाइलका लागि Supabase र सम्पर्क सन्देश पाउन Gmail प्रयोग गर्छु। होस्टिङ, इमेल र जगेडा प्रतिलिपि राख्ने सेवाले पनि आफ्नो कामका लागि आवश्यक विवरण प्रशोधन गर्न सक्छन्। | Gauruh सञ्चालन गर्न म विभिन्न सेवा प्रदायकको सहयोग लिन्छु। तिनका प्रकार यी हुन्।<br><br>- वेबसाइट होस्टिङ<br>- डाटाबेस, साइन इन र तस्बिरलगायतका फाइलको भण्डारण<br>- इमेल पठाउने सेवा र सम्पर्क सन्देश आउने इमेल सेवा<br>- गोप्य सङ्केतमा राखिएका जगेडा प्रतिलिपिको भण्डारण<br>- वेबसाइट चलाउन चाहिने अन्य प्राविधिक पूर्वाधार<br><br>हरेक सेवाले आफ्नो कामका लागि आवश्यक विवरण प्रशोधन गर्न सक्छ। तीमध्ये केहीले तपाईं बसेको देशबाहिर पनि विवरण राख्न वा प्रशोधन गर्न सक्छन्। |
+
+**12. Section “6. Keeping and deleting information”.** The download, what stays, unused accounts (decisions 3, 10, 18 and 20).
+
+| | Before | Now |
+|---|---|---|
+| English | You can download your data before deleting your account under **Account → Privacy**. Deletion is permanent. | You can download a copy of the personal information kept with your account under **Account → Privacy** before you delete it. The file also says what it does not contain and why. Deletion is permanent. |
+| Nepali | **खाता → गोपनीयता** बाट खाता हटाउनुअघि आफ्ना विवरण डाउनलोड गर्न सक्नुहुन्छ। हटाएको खाता फिर्ता ल्याउन सकिँदैन। | खाता मेटाउनुअघि **खाता → गोपनीयता** बाट खातासँग राखिएका आफ्ना व्यक्तिगत विवरणको प्रतिलिपि डाउनलोड गर्न सक्नुहुन्छ। त्यसमा के समावेश छैन र किन भन्ने पनि लेखिएको हुन्छ। मेटाएको खाता फिर्ता ल्याउन सकिँदैन। |
+
+**13. Section “6. Keeping and deleting information”.** What stays after a deletion (decisions 3 and 18).
+
+| | Before | Now |
+|---|---|---|
+| English | It does not recall email already delivered or copies that others have made. | Replies that other readers wrote stay. Some records are kept for a limited time, as listed below. Deletion does not recall email already delivered or copies that others have made. |
+| Nepali | खाता, प्रोफाइल तस्बिर, प्राथमिकता, टिप्पणी, जवाफ, प्रतिक्रिया, सूचना, स्वीकार गरेका सर्तको अभिलेख र सुरक्षित रचनामा पहुँच दिने अनुमति हट्छन्। पठाइसकेका इमेल वा अरूले राखेका प्रतिलिपि भने फिर्ता आउँदैनन्। | खाता, प्रोफाइल तस्बिर, प्राथमिकता, टिप्पणी, जवाफ, प्रतिक्रिया, सूचना, स्वीकार गरेका सर्तको अभिलेख र सुरक्षित रचनामा पहुँच दिने अनुमति मेटिन्छन्। अरू पाठकले लेखेका जवाफ रहन्छन्। तल दिइएअनुसार केही अभिलेख सीमित अवधिका लागि राखिन्छन्। पठाइसकेका इमेल वा अरूले राखेका प्रतिलिपि भने फिर्ता आउँदैनन्। |
+
+**14. Section “6. Keeping and deleting information”.** Unused accounts (decision 20).
+
+| | Before | Now |
+|---|---|---|
+| English | I keep account details while the account is active and remove replaced profile pictures promptly. The following periods apply to separate records. | I keep account details for as long as the account exists and remove replaced profile pictures promptly. An account is not deleted because it has not been used, and no reminders about that are sent. The following periods apply to separate records. |
+| Nepali | खाता कायम रहँदासम्म म खाताका विवरण राख्छु र फेरिएका पुराना प्रोफाइल तस्बिर चाँडै हटाउँछु। अन्य अभिलेख राखिने अवधि यसप्रकार छन्। | खाता कायम रहँदासम्म म खाताका विवरण राख्छु र फेरिएका पुराना प्रोफाइल तस्बिर चाँडै मेटाउँछु। धेरै समय प्रयोग नगरेकै कारणले खाता मेटाइँदैन र त्यसबारे सम्झाउने इमेल पनि पठाइँदैन। अन्य अभिलेख राखिने अवधि यसप्रकार छन्। |
+
+**15. Section “6. Keeping and deleting information”.** Privacy requests are looked at earlier (decision 15).
+
+| | Before | Now |
+|---|---|---|
+| English | I look again at those without a new message after 30, 60 and 90 days. I do not close one only because time has passed. | I am reminded of open privacy requests after 7, 14 and 21 days, and of others without a new message after 30, 60 and 90 days. I do not close one only because time has passed. |
+| Nepali | नयाँ सन्देश नआएका अनुरोध म ३०, ६० र ९० दिनपछि फेरि हेर्छु। | गोपनीयतासम्बन्धी खुला अनुरोधबारे मलाई ७, १४ र २१ दिनपछि र नयाँ सन्देश नआएका अन्य अनुरोधबारे ३०, ६० र ९० दिनपछि सम्झाइन्छ। |
+
+**16. Section “6. Keeping and deleting information”.** Reports, kept words, signs of misuse, sent emails (decisions 4 and 8).
+
+| | Before | Now |
+|---|---|---|
+| English | - Notifications in your account — 90 days. | - Notifications in your account — 90 days.<br>- Reports about comments — 90 days after I have decided about them.<br>- The words of a comment that I hid or removed — 90 days after that, longer only while a restriction, an investigation or an appeal about the account is open. Only I can see them. If I removed your comment, its words are in your own download as well.<br>- Signs of unusual activity — 90 days, longer only while an investigation or an appeal about the account is open.<br>- The record that an email was sent — 30 days, without its address. |
+| Nepali | - तपाईंको खाताका सूचना — ९० दिन। | - तपाईंको खाताका सूचना — ९० दिन।<br>- टिप्पणीसम्बन्धी उजुरी — मैले निर्णय गरेपछि ९० दिन।<br>- मैले लुकाएका वा हटाएका टिप्पणीका शब्द — त्यसपछि ९० दिन। सम्बन्धित खातामा रोक, जाँच वा पुनरवलोकन बाँकी रहुन्जेल मात्र त्योभन्दा लामो। ती शब्द म मात्र देख्न सक्छु। मैले तपाईंको टिप्पणी हटाएको भए त्यसका शब्द तपाईंको आफ्नै डाउनलोडमा पनि हुन्छन्।<br>- असामान्य गतिविधिका सङ्केत — ९० दिन। सम्बन्धित खाताको जाँच वा पुनरवलोकन बाँकी रहुन्जेल मात्र त्योभन्दा लामो।<br>- इमेल पठाइएको अभिलेख — ३० दिन, इमेल ठेगानाबिना। |
+
+**17. Section “6. Keeping and deleting information”.** The address of a suspended account, the list of deletions (decisions 13 and 19).
+
+| | Before | Now |
+|---|---|---|
+| English | After it is deleted, only a record without a name, address or text, for up to 90 days. | After it is deleted, only a record without a name, address or text, for up to 90 days.<br>- If a permanently suspended account is deleted, a protected code of its email address — 12 months, so that the same address cannot register again. I do not keep the address itself. The code is removed earlier if the suspension is reversed.<br>- A list of deletions with the kind of item, its internal number and the date — at least 90 days, and as long as an older backup copy exists. It contains no name, address or text. |
+| Nepali | खाता हटाएपछि नाम, ठेगाना र लेखेका कुरा नभएको अभिलेख मात्र बढीमा ९० दिन। | खाता मेटाएपछि नाम, ठेगाना र लेखेका कुरा नभएको अभिलेख मात्र बढीमा ९० दिन।<br>- स्थायी रूपमा निलम्बित खाता मेटाइएमा त्यसको इमेल ठेगानाबाट बनेको सुरक्षित कोड — १२ महिना, त्यही ठेगानाबाट फेरि खाता खोल्न नदिन। ठेगाना नै भने राखिँदैन। निलम्बन फिर्ता लिइएमा कोड त्यसअघि नै मेटाइन्छ।<br>- मेटाइएका कुराको सूची, जसमा प्रकार, आन्तरिक नम्बर र मिति मात्र हुन्छ — कम्तीमा ९० दिन र त्योभन्दा पुरानो जगेडा प्रतिलिपि रहुन्जेल। यसमा नाम, ठेगाना वा लेखेका कुरा हुँदैनन्। |
+
+**18. Section “6. Keeping and deleting information”.** Backups and what happens after a restore (decisions 5 and 13).
+
+| | Before | Now |
+|---|---|---|
+| English | - Backup copies of deleted information — up to 30 days in automatic backups and up to 90 days in my own encrypted copies. | - Backup copies of deleted information — up to 30 days in automatic backups and up to 90 days in my own encrypted copies. I always keep the latest working copy, even if it is older, until a newer one has been checked. If a backup has to be restored, I use the list of deletions to delete those items again before the site opens. |
+| Nepali | - हटाइएका विवरणका जगेडा प्रतिलिपि — स्वचालित प्रतिलिपिमा बढीमा ३० दिन र मेरा आफ्नै गोप्य सङ्केतमा राखिएका प्रतिलिपिमा बढीमा ९० दिन। | - मेटाइएका विवरणका जगेडा प्रतिलिपि — स्वचालित प्रतिलिपिमा बढीमा ३० दिन र मेरा आफ्नै गोप्य सङ्केतमा राखिएका प्रतिलिपिमा बढीमा ९० दिन। काम गर्ने सबैभन्दा नयाँ प्रतिलिपि भने पुरानो भए पनि अर्को नयाँ प्रतिलिपि नजाँचिएसम्म राख्छु। जगेडा प्रतिलिपि फेरि प्रयोग गर्नुपरेमा वेबसाइट खोल्नुअघि मेटाइएका कुराको सूचीअनुसार ती कुरा फेरि मेटाउँछु। |
+
+**19. Section “6. Keeping and deleting information”.** Statistics (decision 6).
+
+| | Before | Now |
+|---|---|---|
+| English | - Statistics that contain only totals — no fixed end date. | - Statistics that contain only daily totals — 25 months. |
+| Nepali | - जम्मा सङ्ख्या मात्र भएको तथ्याङ्क — निश्चित अन्तिम मिति छैन। | - दैनिक जम्मा सङ्ख्या मात्र भएको तथ्याङ्क — २५ महिना। |
+
+**20. Section “7. Your choices and privacy concerns”.** The download (decision 10).
+
+| | Before | Now |
+|---|---|---|
+| English | You can edit your name and picture in your profile, change preferences and download account data from **Account → Privacy**. | You can edit your name and picture in your profile, change preferences and download a copy of your information from **Account → Privacy**. |
+| Nepali | प्रोफाइलमा नाम र तस्बिर बदल्न, प्राथमिकता छान्न र **खाता → गोपनीयता** बाट खाताका विवरण डाउनलोड गर्न सक्नुहुन्छ। | प्रोफाइलमा नाम र तस्बिर बदल्न, प्राथमिकता छान्न र **खाता → गोपनीयता** बाट आफ्ना विवरणको प्रतिलिपि डाउनलोड गर्न सक्नुहुन्छ। |
+
+## Terms of Use
+
+**1. Section “5. Comments and replies”.** Removing and deleting a comment (decisions 16 and 18).
+
+| | Before | Now |
+|---|---|---|
+| English | - Do not manipulate reactions, submit knowingly false reports or use multiple accounts to evade restrictions. | - Do not manipulate reactions, submit knowingly false reports or use multiple accounts to evade restrictions.<br><br>**When I remove a comment.** If a comment breaks these rules, I may remove it permanently. When a comment is permanently removed, all replies associated with it are also removed, including replies written by other readers.<br><br>**When you delete your own.** If you delete your comment or your account, replies written by other readers stay. A note in place of your comment says that it is no longer available. |
+| Nepali | - प्रतिक्रिया सङ्ख्या कृत्रिम रूपमा नबढाउनुहोस्, जानीजानी झुटो उजुरी नदिनुहोस् र प्रतिबन्ध छल्न धेरै खाता प्रयोग नगर्नुहोस्। | - प्रतिक्रिया सङ्ख्या कृत्रिम रूपमा नबढाउनुहोस्, जानीजानी झुटो उजुरी नदिनुहोस् र प्रतिबन्ध छल्न धेरै खाता प्रयोग नगर्नुहोस्।<br><br>**मैले टिप्पणी हटाउँदा।** यी नियम उल्लङ्घन गर्ने टिप्पणी म स्थायी रूपमा हटाउन सक्छु। कुनै टिप्पणी स्थायी रूपमा हटाइएमा त्यससँग सम्बन्धित सबै जवाफहरू पनि हटाइनेछन्, जसमा अन्य पाठकहरूले लेखेका जवाफहरू समेत समावेश छन्।<br><br>**तपाईंले आफ्नो टिप्पणी मेटाउँदा।** तपाईंले आफ्नो टिप्पणी वा खाता मेटाउँदा अरू पाठकले लेखेका जवाफ रहन्छन्। तपाईंको टिप्पणीको ठाउँमा त्यो अब उपलब्ध नभएको जानकारी देखिन्छ। |
+
+**2. Section “6. Safety, moderation and review”.** How long a decision can be appealed (decision 7).
+
+| | Before | Now |
+|---|---|---|
+| English | You can appeal each decision once from its notice in your account, or through **Help & Support** without signing in. | You can appeal each decision once, within 90 days of the decision or while it still applies, whichever is longer. Appeal from its notice in your account, or through **Help & Support** without signing in. I may open an appeal again when there is a good reason. |
+| Nepali | हरेक निर्णयमा एक पटक खातामा आएको सूचनाबाट वा साइन इन नगरी **सहायता केन्द्र** मार्फत पुनरवलोकन माग्न सक्नुहुन्छ। | हरेक निर्णयमा एक पटक पुनरवलोकन माग्न सक्नुहुन्छ: निर्णय भएको ९० दिनभित्र वा निर्णय लागू रहुन्जेल, जुन अवधि लामो हुन्छ। खातामा आएको सूचनाबाट वा साइन इन नगरी **सहायता केन्द्र** मार्फत माग्नुहोस्। उचित कारण भए म पुनरवलोकन अनुरोध फेरि खोल्न सक्छु। |
+
+**3. Section “6. Safety, moderation and review”.** No new account with a suspended address (decisions 14 and 19).
+
+| | Before | Now |
+|---|---|---|
+| English | A suspended reader can still sign in, read public works, download their data and delete their account. | A suspended reader can still sign in, read public works, download their data and delete their account. During a permanent suspension, and for 12 months after such an account is deleted, its email address cannot be used to register again. If the suspension is reversed, the address can be used again. |
+| Nepali | निलम्बित पाठकले पनि साइन इन गर्न, सार्वजनिक रचना पढ्न, आफ्नो डाटा डाउनलोड गर्न र खाता हटाउन सक्छन्। | निलम्बित पाठकले पनि साइन इन गर्न, सार्वजनिक रचना पढ्न, आफ्नो डाटा डाउनलोड गर्न र खाता मेटाउन सक्छन्। स्थायी निलम्बन रहुन्जेल र त्यस्तो खाता मेटाइएको १२ महिनासम्म त्यसको इमेल ठेगानाबाट फेरि खाता खोल्न मिल्दैन। निलम्बन फिर्ता लिइएमा त्यो ठेगाना फेरि प्रयोग गर्न सकिन्छ। |
+
+**4. Section “7. Availability, outside links and your rights”.** Unused accounts (decision 20).
+
+| | Before | Now |
+|---|---|---|
+| English | You can stop using Gauruh at any time and delete your account under **Account → Privacy**. | You can stop using Gauruh at any time and delete your account under **Account → Privacy**. An account is not deleted because it has not been used. |
+| Nepali | जुनसुकै बेला Gauruh प्रयोग गर्न छोड्न र **खाता → गोपनीयता** बाट खाता हटाउन सक्नुहुन्छ। | जुनसुकै बेला Gauruh प्रयोग गर्न छोड्न र **खाता → गोपनीयता** बाट खाता मेटाउन सक्नुहुन्छ। धेरै समय प्रयोग नगरेकै कारणले खाता मेटाइँदैन। |
+
+## Nepali words for deleting and removing
+
+The owner's words (decision 1): *delete for good* is मेटाउनु, *remove* is हटाउनु, *hide* is लुकाउनु. The heading of
+section 6 of the Privacy Policy, the request to delete data in section 7 and the deletion of an account in section 8
+of the Terms now say मेटाउनु instead of हटाउनु.
+
 ## Questions for a professional before launch
 
 1. Whether 13 is the right minimum age everywhere the site is read, and whether a parent's consent must be recorded.
@@ -129,3 +314,26 @@ differ: `docs/status/2026-12-29-consolidated-review.md`, section 3.
 11. Whether the words of a removed or reported comment may be kept for 90 days as evidence, and whether its writer must
    get them with the data download.
 12. Whether accounts nobody uses any more need an end date.
+    **Decided by the owner on 2026-12-30:** they are never deleted for want of use. Whether that is allowed
+    everywhere the site is read still needs an answer.
+13. Whether the providers must be named, or the countries where they keep information, although the policy lists
+    groups only (decision 11). Several laws ask for the recipients or their countries, or for an answer on request.
+14. Whether the protected code of a suspended address may be kept for 12 months after the account was deleted, on
+    which legal basis, and what a reader who asks for its deletion must be told. The feature stays off until then
+    (decision 19).
+15. Whether a checkbox is enough for the age of 13, and which countries ask for an older age or a parent's consent
+    (decision 12). In Australia, age-restricted social media platforms must keep under-16s from having accounts since
+    10 December 2025. eSafety asks every service to assess itself, and to presume that social interaction is a
+    significant purpose when it is unsure. Whether a site for literature with comments and reactions falls under this
+    needs a written answer before launch.
+16. Which time limits apply to privacy requests, and whether reminders after 7, 14 and 21 days are early enough
+    (decision 15).
+17. Whether the codes made from a guest's network address may be kept for an hour without consent, as protection of
+    the site.
+18. Whether the words of an account that is deleted while an investigation or a legal claim is open may, or must,
+    be kept: today they go with the account.
+19. Whether hiding a comment by itself after a serious report, until the administrator has looked, is an automated
+    decision that the policy must describe further (Australian Privacy Principle 1.7 and 1.8).
+20. Whether the Terms need a sentence on liability. They have none today, and Claude added none.
+21. How often readers must be asked again about statistics. The site keeps the answer for 12 months; the British
+    authority recommends six.

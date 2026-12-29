@@ -296,6 +296,19 @@ export async function writeLetter(
         link,
       );
     }
+    // Somebody tried to register with the address of a permanently suspended account.
+    case "registration_refused":
+      return letter(
+        locale,
+        site,
+        now,
+        {
+          subject: t("refusedSubject"),
+          blocks: [{ p: t("refusedText") }, { p: t("refusedHelp") }],
+          after: [{ small: t("refusedNotYou") }],
+        },
+        { path: `/${locale}/help`, button: t("refusedButton") },
+      );
     // To the author: which case, never what it says.
     case "author_appeal":
       return letter(

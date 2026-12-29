@@ -65,6 +65,7 @@ describe("interface messages (FR-19)", () => {
     reader: "x",
     ref: "GAU-2026-00125",
     status: "x",
+    address: "x",
   };
 
   it("every message formats without error in its locale", () => {

@@ -166,3 +166,16 @@ describe("any letter", () => {
     expect(await write(mail("support_reply", {}))).toBeNull();
   });
 });
+
+describe("a refused registration", () => {
+  it("tells the owner of the mailbox why, and how to have it looked at", async () => {
+    for (const locale of ["en", "ne"] as const) {
+      const letter = await write(mail("registration_refused", {}, { locale }));
+      expect(letter!.text).toContain(`${SITE}/${locale}/help`);
+      expect(letter!.html).toContain(`lang="${locale}"`);
+    }
+    const letter = await write(mail("registration_refused", {}));
+    expect(letter!.text).toContain("no new account was created");
+    expect(letter!.text).toContain("Help & Support");
+  });
+});
