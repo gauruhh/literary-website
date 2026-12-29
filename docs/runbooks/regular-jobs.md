@@ -1,6 +1,6 @@
 # Regular jobs: emails that are due, and retention
 
-Prepared 2026-12-28 (batches 2 to 4). **Nothing here is switched on.** It needs migrations 21 to 26, a hosting
+Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 30, a hosting
 place and an email provider, all of which wait for the owner (Phase 8).
 
 ## What it does
@@ -33,6 +33,9 @@ notice that a restriction has ended (the restriction itself ends on time by itse
    GitHub Actions workflow (every five minutes at best, and not punctual). The choice is an owner decision.
 4. The email provider: `docs/runbooks/gauruh-email-setup.md`.
 
+**Is it running?** The Studio's dashboard says when the jobs last ran and warns after a day without them, as it does for
+backups.
+
 If a value is missing, the site keeps working: help requests say that they cannot be sent yet, and no email leaves.
 
 ## Retention
@@ -40,6 +43,11 @@ If a value is missing, the site keeps working: help requests say that they canno
 | What | Kept | Counted from |
 |---|---|---|
 | Security records (audit log) | 90 days | the entry |
+| Words of a comment the author hid or removed | 90 days | hiding or removing; longer while a restriction it led to is running or its appeal is open |
+| Automatic flags | 90 days | the flag; not while the case is open |
+| Daily totals of the statistics | 25 months | the day |
+| Marks of addresses that may not register again | 12 months | deletion of the account |
+| The list of deletions | 90 days | the deletion; longer while an older backup of your own is recorded, or while none is recorded |
 | Help requests with messages and pictures | 12 months | the final closure: 14 days after they were resolved, or the later closure if they were reopened |
 | Guests' requests that were never confirmed | 2 days | sending |
 | Notices in the account | 90 days | the notice; a running restriction and an open appeal stay visible |
@@ -53,7 +61,38 @@ decide about closing. "Keep it open" is quiet for 30 days. "Close it" (from 90 d
 back for 14 days. Privacy, safety, copyright and appeal requests carry a note that each one is looked at individually.
 The reminders are counted when the page is opened, so they need no scheduler; no email is sent for them.
 
-Decisions and appeals stay while the account exists.
+**About privacy the days are shorter** (owner, 2026-12-30, decision 15): 7 days after the request arrived a reminder, 14
+days high priority, 21 days urgent. They count from the arrival (or the last reopening), also when messages went back
+and forth. A law may set an earlier date; the reminders never replace it.
+
+Decisions and appeals stay while the account exists. Accounts are never deleted because nobody used them (decision 20).
+
+The numbers live in `private.kept_for()` (migration 30) and in `src/config/policy-values.ts`; a test compares both with
+the policies in both languages (`docs/legal/keeping-policies-true.md`).
+
+## Addresses that may not register again (decisions 14 and 19)
+
+**Off until the owner's professional advice** (question 14 in `docs/plans/policy-corrections.md`). When the account of a
+permanently suspended reader is deleted, the database can keep a coded mark of its email address for 12 months. The mark
+cannot be turned back into the address without a secret key, and nothing about the device or the network is kept.
+
+Switch on, once, in the SQL Editor:
+
+```sql
+select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'email_mark_key');
+```
+
+Then read it once and keep it in your password manager, apart from the backups (no backup holds it):
+
+```sql
+select decrypted_secret from vault.decrypted_secrets where name = 'email_mark_key';
+```
+
+Off again: delete that secret in the dashboard (Vault). Existing marks are then ignored and end after 12 months.
+After a restore put the **same** value back: `select vault.create_secret('<the kept value>', 'email_mark_key');`
+
+Studio → Moderation → Restrictions says how many addresses are kept back and allows one again (after a successful
+appeal by email, for example). A changed plus-address (`name+1@…`) counts as another address.
 
 Look first, always, in the SQL Editor:
 

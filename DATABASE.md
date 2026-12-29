@@ -132,6 +132,22 @@ order, by the owner, after 17 to 20 (21 to 26 need 5, 14 and 15; they do not nee
 - Website and database can be updated separately: before these migrations the new pages say "not available yet", and
   comments, reports, reactions and analytics work as before.
 
+### Age, left threads, barred addresses, recovery, periods (migrations 27 to 30, prepared, not applied)
+
+Review: `docs/security/migrations-27-30-review.md`. Applied in order, by the owner, after 26 (29 also needs 20).
+
+| Migration | Adds |
+|---|---|
+| 27 `age_and_left_threads` | `profile_settings.age_declared`, `age_declared_at`; `private.comment_gaps` and `comments.gap_id`: a deleted comment leaves its place while another reader's reply is there; `comment_placeholders` returns those places as well |
+| 28 `barred_emails` | `private.barred_emails` (a keyed mark, 12 months), `barred_accounts`; `refuse_registration`, `allow_email`, `barred_state`. Off without the Vault secret `email_mark_key` |
+| 29 `recovery` | `private.deletion_records` (kind, number, time), `backup_log`; `deletion_list`, `recovery_close`, `recovery_reapply`, `recovery_open` for the database's owner; `backup_state`, `note_copy`, `copy_gone` for the Studio |
+| 30 `periods` | `private.kept_for()` (every period), `retention_names()`; reminders for privacy requests after 7, 14 and 21 days; `my_records()` for the download |
+
+- Deleting an account, comment, named reaction or help request writes one line into `deletion_records`. The database
+  backup leaves that table out; it has a sealed file of its own, and a restored database stays closed until the newest
+  one was applied (`docs/runbooks/backup-restore.md`, section 5 E).
+- A comment the administrator removes takes its replies with it; a comment its writer deletes does not.
+
 ### Audit
 `audit_log` is append-only: written only by SECURITY DEFINER triggers (`work.created`,
 `work.status`, `work.republished`, `work.deleted/restored/purged`, `role.*`,

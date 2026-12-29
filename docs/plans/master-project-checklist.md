@@ -447,6 +447,27 @@ applied. Details, tests and links: `docs/status/2026-12-28-four-batches-report.m
 | SUPPORT-01 | Help & Support with numbers, states, pictures, answers and the Studio's Support | BUILT; migration 25 not applied |
 | RETAIN-01 | Retention periods in one place, counting only | BUILT; migration 26 not applied; deletion off until the owner switches it on |
 
+### 3.18 The 20 decisions and the consistency audit (owner, 2026-12-30)
+
+Built locally; not pushed, nothing accepted, migrations 27 to 30 prepared and not applied
+(`docs/security/migrations-27-30-review.md`). Report: `docs/status/2026-12-30-twenty-decisions-report.md`. Audit:
+`docs/status/2026-12-30-consistency-audit.md`. Every decision with its state: `docs/plans/requirements-register.md`.
+
+| ID | Decisions | Item | Status |
+|---|---|---|---|
+| WORDS-01 | 1, 3 | Nepali wording, "म" for personal statements, exact deletion texts | BUILT, for the owner's review |
+| THREAD-01 | 16, 18 | A deleted comment leaves a neutral place while others' replies stay; a removed comment takes its replies | BUILT; migration 27 not applied |
+| AGE-01 | 12 | The confirmation of 13 or older with its time; none for earlier accounts | BUILT; migration 27 not applied |
+| BAR-01 | 14, 19 | No new account with the address of a permanently suspended one; coded mark for 12 months | BUILT, **off** until the professional review; migration 28 not applied |
+| RECOVER-01 | 13 | Deleted things stay deleted after a restore; a restored database stays closed until then | BUILT; migration 29 not applied; the restore test on GitHub runs with the next approved push |
+| BACKUP-01 | 5 | 30 and 90 days, the newest working copy always stays, warnings in the Studio | BUILT; migration 29 not applied |
+| RETAIN-02 | 4, 6, 8, 9 | Kept words 90 days, statistics 25 months, flags 90 days, temporary technical information disclosed | BUILT; migration 30 not applied |
+| SUPPORT-03 | 15 | Privacy requests pointed out after 7, 14 and 21 days | BUILT; migration 30 not applied |
+| EXPORT-01 | 10 | The wider download as a ZIP, with a list of what is left out | BUILT; needs migration 30 for all of it |
+| LEGAL-03 | 7, 11, 20 | Appeals within 90 days or while a decision applies, groups of providers, unused accounts | BUILT, for the owner's review; questions 12 to 21 for the professional review |
+| POL-12 | 17 | Semi-bold headings on phones and tablets in the reader's account | BUILT, for the owner's review |
+| DRIFT-01 | audit | One place for the numbers, a test that compares them, a checklist for later changes (`docs/legal/keeping-policies-true.md`) | BUILT |
+
 ## 4. Author Studio register (FR-06–FR-10; paused, reader work first)
 
 The existing studio is **functionally complete and accepted** (Phase 3). What remains is the

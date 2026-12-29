@@ -31,6 +31,13 @@ backups are the safety net.
    (free plan: 500 MB, shared with CI reports and Packages). The run then fails visibly; nothing
    is charged.
 4. The job summary records each backup's size, file count and SHA-256.
+5. **The list of deletions** (owner, 2026-12-30, decision 13; from migration 29 on): `deletion-list.sh` writes a small
+   file of its own, sealed the same way and kept as long (`deletion-list-…`). It holds what readers have deleted as
+   numbers and times, and the coded marks of addresses that may not register again: no name, address or text. The
+   database backup itself leaves the list out, because after a restore the **newest** list counts.
+6. Only when everything was uploaded does the job note the backup in the database. The Studio's dashboard warns when
+   the last note is more than two days old, or when there is none (a failed run, a missing secret, a paused schedule).
+   GitHub also emails the owner about a failed run.
 
 The private key never touches GitHub, so a GitHub compromise cannot read old backups.
 
@@ -243,6 +250,39 @@ never names, hashes, definitions or data. No caches; permissions `contents: read
 `actions: read`. Limit: pg_dump's snapshot is consistent within each dump file, and the
 before/after fingerprints confirm the data did not change between them.
 
+### E. Before a restored copy opens: what readers deleted stays deleted (owner, 2026-12-30, decision 13)
+
+A backup still holds what readers deleted after it was made. So `restore-db.sh` leaves the restored database
+**closed**: the site and every reader are refused until the newest list of deletions has been applied.
+
+1. Take the **newest** list there is, not the one from the day of the backup:
+   - the old project still answers: `scripts/backup/deletion-list.sh "<old project's URL>" list`;
+   - otherwise the newest `deletion-list-…` artifact (or the one on the external drive), opened with
+     `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`.
+2. The backup is older than migration 29: apply the missing migrations to the restored project first, then
+   `select private.recovery_close();` in its SQL Editor.
+3. Run it. It says how many accounts, comments, reactions and requests had come back, deletes them again, checks that
+   nothing on the list is left, ends every sign-in, drops emails that were waiting in the backup, and opens the
+   database:
+   ```bash
+   scripts/backup/reconcile-deletions.sh list "<new project's session-pooler URL>"
+   ```
+4. It refuses, and the database stays closed, if the database is in use, if the list is older than the restored data or
+   damaged, or if anything on the list is still there. Running it twice does no harm.
+5. Set the key for the marks again (`docs/runbooks/regular-jobs.md`, "Addresses that may not register again"); without
+   the same key they cannot be recognised.
+6. Readers' profile pictures and the pictures of help requests are in **no** backup (only the works' own files are). In a
+   new project their files are missing: `update public.profiles set avatar_path = null where avatar_path is not null;`
+   shows the letter instead until a reader uploads a picture again.
+7. Only now point the site at the new project.
+
+**What this cannot do.** If the old project is lost completely, deletions since the newest list (at most a day) are not
+known. Decisions, opt-outs and accepted policies made after the backup are lost with it. While the database is closed,
+the sign-in service of the new project itself still answers: do not publish its address before step 7.
+
+Tested with fabricated readers in `backup-restore-test.yml` (every week), in `supabase/tests/290_recovery.test.sql` and,
+with a real copy of the database files, on the laptop (2026-12-30).
+
 ### Three different checks: do not confuse them
 | Check | What it uses | What it proves | Status |
 |---|---|---|---|
@@ -259,14 +299,19 @@ with originals the same day (section 9).
 ## 6. Local copies (owner, monthly and after important changes)
 - Download the newest backup artifacts to an external drive (they are encrypted; safe to keep
   anywhere). Artifacts expire after 30 or 15 days, so the local drive keeps the history.
-- **How long (owner, 2026-12-28; the Privacy Policy says the same).** Automatic backups: 30 days at most. Your own
-  encrypted copies: 90 days, because they hold readers' data too. Once a month, after the new copy has been checked,
-  delete copies older than 90 days from the external drive; always keep the newest one that opened successfully, even
-  when it is older. Nothing does this for you, and no existing copy has been deleted or shortened for this rule.
+- **How long (owner, 2026-12-28 and 2026-12-30, decision 5; the Privacy Policy says the same).** Automatic backups: 30
+  days. Your own encrypted copies: 90 days, because they hold readers' data too. **Always keep the newest one that
+  opened successfully, even when it is older.** Once a month:
+  1. download the newest `db-backup-…`, `media-backup-…` and `deletion-list-…`, and check them (section 5 B);
+  2. Studio → Dashboard → **Backups**: enter the day the backup was made, tick that it opened and that every checksum
+     matched, and press *Record this copy*;
+  3. the list there says which older copies are past 90 days. Delete those files from the external drive yourself, then
+     press *I have deleted this copy*. The newest one has no such button.
+  The Studio deletes no file. No existing copy has been deleted or shortened for this rule.
 - Your literature is not limited to 90 days: manuscripts, artwork and the **Export (ZIP)** files hold none of your
   readers' data. Keep them apart from the database copies, as long as you like.
-- After a restore, readers who had deleted their account since that backup are back. Delete them again before the site
-  opens (the audit log's `account.deleted` entries of the damaged project, if it can still be read, say when).
+- After a restore, readers who had deleted their account since that backup would be back: section 5 E deletes them again
+  before the site opens.
 - Use each work's **Export (ZIP)** for a readable copy of your texts (and, from M5, of your
   original files, byte-for-byte). Keep those on the external drive too.
 - Keep your own manuscripts and the source files of your artwork, as always.
@@ -278,7 +323,7 @@ with originals the same day (section 9).
 | A work moved to Trash | Trash → Restore |
 | A work deleted permanently | Restore its rows from the latest dump into a scratch project and copy them back |
 | An original file damaged or deleted | Take it from the latest media backup or a local copy; check its SHA-256 against `media.sha256` |
-| Project lost or corrupted | New project → restore (C) → `restore-media.sh` (originals and derived files, recorded types) |
+| Project lost or corrupted | New project → restore (C) → the list of deletions (E) → `restore-media.sh` (originals and derived files, recorded types) |
 | Leaked database password or S3 key | Reset or revoke it in the dashboard, update the GitHub secret, review `audit_log` |
 | Lost backup key | Old backups are unreadable: create a new key at once, update `BACKUP_AGE_RECIPIENT`, run a backup |
 
