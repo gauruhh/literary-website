@@ -957,7 +957,7 @@ isOneToOne: false
                            },
 "support_counts":
 { Args: Record<PropertyKey, never>; Returns: {
-              "fresh": number,"open": number,"urgent": number
+              "fresh": number,"open": number,"quiet30": number,"quiet60": number,"quiet90": number,"urgent": number,"waiting": number
             }[]
                            },
 "support_delete":
@@ -973,7 +973,7 @@ isOneToOne: false
 { Args: { "p_hidden": boolean,"p_id": string }; Returns: undefined
                            },
 "support_list":
-{ Args: { "p_category"?: string,"p_find"?: string,"p_page"?: number,"p_priority"?: string,"p_view"?: string }; Returns: Json[]
+{ Args: { "p_category"?: string,"p_find"?: string,"p_page"?: number,"p_priority"?: string,"p_quiet"?: number,"p_view"?: string }; Returns: Json[]
                            },
 "support_mine":
 { Args: { "p_full"?: boolean }; Returns: Json[]
@@ -983,6 +983,9 @@ isOneToOne: false
                            },
 "support_reply":
 { Args: { "p_body": string,"p_files"?: Json,"p_id"?: string,"p_key"?: string }; Returns: Json
+                           },
+"support_review":
+{ Args: { "p_close"?: boolean,"p_id": string }; Returns: undefined
                            },
 "support_send":
 { Args: { "p_body": string,"p_category": string,"p_email"?: string,"p_files"?: Json,"p_locale": string,"p_network"?: string }; Returns: Json

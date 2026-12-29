@@ -40,15 +40,20 @@ If a value is missing, the site keeps working: help requests say that they canno
 | What | Kept | Counted from |
 |---|---|---|
 | Security records (audit log) | 90 days | the entry |
-| Help requests with messages and pictures | 12 months | the day they were resolved |
+| Help requests with messages and pictures | 12 months | the final closure: 14 days after they were resolved, or the later closure if they were reopened |
 | Guests' requests that were never confirmed | 2 days | sending |
 | Notices in the account | 90 days | the notice; a running restriction and an open appeal stay visible |
 | Resolved reports; kept words of reported comments | 90 days | resolving; not while the case is open |
 | Anonymous case records of deleted accounts | 90 days | deletion |
 | Finished rows of the email queue (no address, no content) | 30 days | sending |
 
-A help request that was never resolved has no starting point and stays; so do decisions and appeals while the account
-exists. Both are owner decisions still open (`docs/plans/four-batches-design.md`, section 7).
+**Open help requests never end by themselves** (owner, 2026-12-29). Without a new message the Studio's Support page points
+them out: after 30 days a reminder, after 60 days for review, after 90 days first in the list, for the administrator to
+decide about closing. "Keep it open" is quiet for 30 days. "Close it" (from 90 days on) tells the sender, who can write
+back for 14 days. Privacy, safety, copyright and appeal requests carry a note that each one is looked at individually.
+The reminders are counted when the page is opened, so they need no scheduler; no email is sent for them.
+
+Decisions and appeals stay while the account exists.
 
 Look first, always, in the SQL Editor:
 

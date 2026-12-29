@@ -973,7 +973,7 @@
 | 783 | `Support.unhide` | Show again | फेरि देखाउनुहोस् |  |
 | 784 | `Support.showHidden` | Show hidden requests | लुकाइएका अनुरोध हेर्नुहोस् |  |
 | 785 | `Support.showCurrent` | Back to current requests | हालका अनुरोधमा फर्कनुहोस् |  |
-| 786 | `Support.kept` | Requests and their pictures are deleted 12 months after they are resolved. | अनुरोध र तिनका तस्बिर समाधान भएको १२ महिनापछि मेटाइन्छन्। |  |
+| 786 | `Support.kept` | A resolved request closes after 14 days. Requests and their pictures are deleted 12 months after they close. | समाधान भएको अनुरोध १४ दिनपछि बन्द हुन्छ। बन्द भएको १२ महिनापछि अनुरोध र तिनका तस्बिर मेटाइन्छन्। |  |
 | 787 | `Support.notYet` | Support requests are not available yet. | सहायताका अनुरोध अझै उपलब्ध छैनन्। |  |
 | 788 | `Support.leave` | Close this request on this device | यस उपकरणमा अनुरोध बन्द गर्नुहोस् |  |
 | 789 | `Support.leaveHint` | On a shared device, close it when you finish. The link in the email opens it again. | अरूले पनि चलाउने उपकरणमा काम सकिएपछि बन्द गर्नुहोस्। इमेलको लिङ्कले फेरि खोल्छ। |  |

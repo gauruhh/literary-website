@@ -435,12 +435,15 @@ applied. Details, tests and links: `docs/status/2026-12-28-four-batches-report.m
 |---|---|---|
 | HDR-02 | Returning header on every reader page (replaces the listing-only rule of HDR-01) | BUILT, for the owner's review |
 | POL-10 | Bright scarlet for everything interactive, with measured exceptions | BUILT, for the owner's review |
-| POL-11 | One typography on every reader page | BUILT, for the owner's review |
+| POL-11 | One typography on every reader page; headings in the normal weight everywhere (owner approved 2026-12-29) | BUILT, for the owner's review |
 | CONSENT-02 | "Reject all"; the reading pages' 0.6 to 0.8 KB exception approved | BUILT, for the owner's review |
 | LEGAL-02 | Policy versions, effective dates, previous versions, 14 days' notice, visitors' line, acceptance of updated Terms with a record | BUILT; migrations 21 and 22 not applied; the texts are drafts until launch |
 | ANALYTICS-02 | Country and kind of device, as totals | BUILT; migration 23 not applied |
 | MOD-01 | Report categories, serious reports, temporary hiding, flags, five levels, appeals, the Studio's Moderation | BUILT; migration 24 not applied |
 | NOTIFY-01 | Notifications in the account, emails about replies (grouped, optional, one press to stop) | BUILT; migration 21 not applied; needs a provider and a scheduler |
+| PERF-06 | **Specific exception (owner, 2026-12-29):** +1.2 KB of script on reading pages for the four batches. Limits unchanged, no precedent | APPROVED by the owner. A work page 162,983 B for visitors, 1,369 B below the limit; the growth is the returning header |
+| SUPPORT-02 | Open requests without news: reminder after 30, review after 60, closing decision after 90 days; never closed by time alone; 12 months from the final closure (owner, 2026-12-29) | BUILT; migrations 25 and 26 not applied |
+| REVIEW-01 | Consolidated review: Nepali wording, policy sentences, differences, open questions (`docs/status/2026-12-29-consolidated-review.md`) | WAITS for the owner |
 | SUPPORT-01 | Help & Support with numbers, states, pictures, answers and the Studio's Support | BUILT; migration 25 not applied |
 | RETAIN-01 | Retention periods in one place, counting only | BUILT; migration 26 not applied; deletion off until the owner switches it on |
 

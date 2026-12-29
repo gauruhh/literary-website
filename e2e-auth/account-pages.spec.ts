@@ -242,6 +242,14 @@ for (const locale of ["en", "ne"] as const) {
           return {
             wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             headings: [...document.querySelectorAll("h1")].filter(shown).length,
+            // The letter and the normal weight of every heading (owner, 2026-12-29).
+            heavy: [...document.querySelectorAll("#content :is(h1, h2, h3)")]
+              .filter(shown)
+              .filter((el) => {
+                const { fontWeight, fontFamily } = getComputedStyle(el);
+                return fontWeight !== "400" || !/^"?Gelasio/.test(fontFamily);
+              })
+              .map((el) => el.textContent),
             small: own
               .filter((el) => shown(el) && !el.matches("[type=radio], [type=file]"))
               .map((el) => ({ name: el.textContent || el.id, box: el.getBoundingClientRect() }))
@@ -249,7 +257,12 @@ for (const locale of ["en", "ne"] as const) {
               .map(({ name }) => name),
           };
         });
-        expect(found, `${path || "/"} at ${width} px`).toEqual({ wide: 0, headings: 1, small: [] });
+        expect(found, `${path || "/"} at ${width} px`).toEqual({
+          wide: 0,
+          headings: 1,
+          heavy: [],
+          small: [],
+        });
       }
       for (const [width, colorScheme] of [
         [390, "light"],

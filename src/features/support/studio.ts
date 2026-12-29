@@ -12,7 +12,14 @@ const caseSchema = requestSchema.extend({
   reader: z.string().nullable(),
   email: z.string().nullable(),
   locale: z.enum(["ne", "en"]),
-  resolved: z.string().nullable(),
+  /** The final closure; the 12 months count from it. */
+  closed: z.string().nullable(),
+  /** 30, 60 or 90 days without news and not looked at since; 0: nothing to do. */
+  quiet: z.number(),
+  quiet_days: z.number(),
+  reviewed: z.string().nullable(),
+  /** Privacy, legal matters, disputes and appeals. */
+  individual: z.boolean(),
   first: z.string().nullable(),
 });
 export type SupportCase = z.infer<typeof caseSchema>;
@@ -26,6 +33,7 @@ export async function listRequests(filter: SupportFilter) {
     p_page: filter.page,
     ...(filter.category ? { p_category: filter.category } : {}),
     ...(filter.priority ? { p_priority: filter.priority } : {}),
+    ...(filter.quiet ? { p_quiet: filter.quiet } : {}),
     ...(filter.find ? { p_find: filter.find } : {}),
   });
   if (error?.code === "PGRST202") return null;

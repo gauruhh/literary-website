@@ -8,7 +8,8 @@
 -- Both in the SQL Editor, by the owner. Backups are separate (docs/runbooks/backup-restore.md).
 --
 --   security records (audit_log)                      90 days
---   help requests with messages and pictures          12 months after they were resolved
+--   help requests with messages and pictures          12 months after their final closure (14 days
+--                                                     after resolving, unless the author closed them)
 --   guests' requests that were never confirmed        2 days
 --   notices in the account                            90 days; a running restriction and an open
 --                                                     appeal are read from the decision itself
@@ -16,7 +17,8 @@
 --   anonymous case records of deleted accounts        90 days
 --   finished rows of the email queue                  30 days (no address and no content)
 --
--- A help request that was never resolved has no starting point and stays (owner's decision open).
+-- A help request that is still open has no starting point and stays. The Studio points it out after 30,
+-- 60 and 90 days without news (migration 25); the author decides, nothing closes it by itself.
 --
 -- Forward-only. Recovery: drop the functions; nothing refers to them.
 
@@ -36,7 +38,7 @@ begin
       v_table := 'public.audit_log'; v_where := 't.created_at < now() - interval ''90 days''';
     when 'support' then
       v_table := 'private.support_requests';
-      v_where := 't.status in (''resolved'', ''closed'') and t.resolved_at < now() - interval ''12 months''';
+      v_where := 'private.support_closed_at(t) < now() - interval ''12 months''';
     when 'support_unconfirmed' then
       v_table := 'private.support_requests';
       v_where := 't.confirmed_at is null and t.guest_email is not null and t.created_at < now() - interval ''2 days''';

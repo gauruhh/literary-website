@@ -8,8 +8,14 @@ import { ReaderLink } from "@/features/moderation/CommentItem";
 import { CATEGORIES, PRIORITIES, STATUSES } from "@/features/support/categories";
 import { Conversation } from "@/features/support/Conversation";
 import { MESSAGE_MAX } from "@/features/support/limits";
-import { requestCase } from "@/features/support/studio";
-import { answerRequest, changeRequest, deleteRequest } from "@/features/support/studio-actions";
+import { isQuietStep } from "@/features/support/quiet";
+import { requestCase, type SupportCase } from "@/features/support/studio";
+import {
+  answerRequest,
+  changeRequest,
+  deleteRequest,
+  reviewRequest,
+} from "@/features/support/studio-actions";
 import { requireAdminPage } from "@/lib/auth/session";
 import { studioDateTime } from "@/lib/studio-dates";
 
@@ -62,7 +68,20 @@ export default async function RequestPage({ params }: PageProps<"/admin/support/
           <dd>{request.locale === "en" ? "English" : "Nepali"}</dd>
           <dt>Received</dt>
           <dd>{studioDateTime(request.created)}</dd>
+          {request.reviewed ? (
+            <>
+              <dt>Looked at without news</dt>
+              <dd>{studioDateTime(request.reviewed)}</dd>
+            </>
+          ) : null}
+          {request.closed ? (
+            <>
+              <dt>Closed for good</dt>
+              <dd>{studioDateTime(request.closed)}</dd>
+            </>
+          ) : null}
         </dl>
+        <QuietReview request={request} />
         <section aria-labelledby="conversation" className="studio-section">
           <h2 id="conversation">Conversation</h2>
           <Conversation
@@ -140,7 +159,7 @@ export default async function RequestPage({ params }: PageProps<"/admin/support/
             </summary>
             <p className="studio-note">
               Only when somebody asks for their data to be deleted, or for rubbish. Otherwise a
-              request goes 12 months after it was resolved.
+              request is kept for 12 months after it closed for good.
             </p>
             <StudioForm
               action={deleteRequest}
@@ -153,6 +172,53 @@ export default async function RequestPage({ params }: PageProps<"/admin/support/
         </section>
       </div>
     </>
+  );
+}
+
+/** After 30, 60 or 90 days without news: what is asked, and saying that it was looked at. */
+function QuietReview({ request }: { request: SupportCase }) {
+  const { id, quiet, individual } = request;
+  if (!isQuietStep(quiet)) return null;
+  return (
+    <section aria-labelledby="review" className="studio-section" data-testid="quiet-review">
+      <h2 id="review">
+        {request.quiet_days} days without news
+        {quiet === 90 ? ": decide whether to close it" : quiet === 60 ? ": please review it" : ""}
+      </h2>
+      <p>
+        {individual
+          ? "This is about privacy, a legal matter, a dispute or an appeal. Look at it by itself: is something still owed to the sender, or a decision still open?"
+          : "Is something still open? An answer below, or a new status, also takes it off this list."}
+      </p>
+      <p className="studio-note">
+        {quiet === 90
+          ? "If you keep it open, you are asked again after 30 more days without news. If you close it, the sender is told and has 14 days to write back."
+          : "It stays open. You are asked again after 30 more days without news."}
+      </p>
+      <div className="studio-actions">
+        <StudioForm
+          action={reviewRequest}
+          fields={{ id, close: "no" }}
+          label="I have looked at it: keep it open"
+          variant="secondary"
+          testId="keep-open"
+        />
+        {quiet === 90 ? (
+          <StudioForm
+            action={reviewRequest}
+            fields={{ id, close: "yes" }}
+            label="Close the request"
+            variant="secondary"
+            confirm={
+              individual
+                ? "Close this request? It is about privacy, a legal matter, a dispute or an appeal: close it only if nothing is owed to the sender. They are told and have 14 days to write back."
+                : "Close this request? The sender is told and has 14 days to write back."
+            }
+            testId="close-quiet"
+          />
+        ) : null}
+      </div>
+    </section>
   );
 }
 

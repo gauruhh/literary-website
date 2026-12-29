@@ -237,6 +237,85 @@ test("a reader: no address asked, the request in their account, hidden and shown
   await stranger.context.close();
 });
 
+test("a request without news: pointed out after 30, 60 and 90 days, closed only by the administrator", async ({
+  browser,
+}) => {
+  const ref = refs[1]!;
+  const studio = await (await browser.newContext({ storageState: ANSWERED })).newPage();
+  const later = (days: number) =>
+    sql(
+      `update private.support_requests set last_at = last_at - interval '${days} days', reviewed_at = reviewed_at - interval '${days} days' where ref = ${quote(ref)}`,
+    );
+  const status = () => sql(`select status from private.support_requests where ref = ${quote(ref)}`);
+  const row = studio.getByTestId("request-row").filter({ hasText: ref });
+  const review = studio.getByTestId("quiet-review");
+  const keep = async () => {
+    await review
+      .locator("[data-testid=keep-open][data-ready]")
+      .getByRole("button", { name: "I have looked at it: keep it open" })
+      .click();
+    await expect(review).toHaveCount(0);
+    expect(status()).toBe("submitted");
+  };
+  sql(
+    `update private.support_requests set last_at = now() - interval '29 days' where ref = ${quote(ref)}`,
+  );
+  await signInWithCode(studio);
+  await studio.goto("/admin/support?view=quiet");
+  await expect(studio.getByRole("heading", { name: "Support" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+
+  // 30 days: a reminder. Looking at it puts it away, and it stays open.
+  later(1);
+  await studio.goto("/admin/support");
+  await studio
+    .getByTestId("quiet-requests")
+    .getByRole("link", { name: /30 days/ })
+    .click();
+  await expect(studio).toHaveURL(/view=quiet&quiet=30$/);
+  await expect(row.getByTestId("quiet")).toHaveText("30 days without news. Reminder");
+  await scan(studio);
+  await fits(studio);
+  await row.getByRole("link").first().click();
+  await expect(review.getByRole("heading")).toHaveText("30 days without news");
+  await expect(review.getByRole("button", { name: "Close the request" })).toHaveCount(0);
+  await scan(studio);
+  await keep();
+
+  // 60: a review.
+  later(30);
+  await studio.reload();
+  await expect(review.getByRole("heading")).toContainText("60 days without news: please review it");
+  await keep();
+
+  // 90: the decision. A message that comes meanwhile is not closed over.
+  later(30);
+  await studio.goto("/admin/support?view=quiet&quiet=90");
+  await expect(row.getByTestId("quiet")).toContainText("90 days without news. Decide");
+  await row.getByRole("link").first().click();
+  const close = async () => {
+    await review
+      .locator("[data-testid=close-quiet][data-ready]")
+      .getByRole("button", { name: "Close the request" })
+      .click();
+    await answer(studio);
+  };
+  await scan(studio);
+  await fits(studio);
+  await expect(review).toBeVisible();
+  sql(`update private.support_requests set last_at = now() where ref = ${quote(ref)}`);
+  await close();
+  await expect(review.getByRole("alert")).toContainText("perhaps a new message");
+  expect(status()).toBe("submitted");
+  later(95);
+  await studio.reload();
+  await close();
+  await expect(studio.getByTestId("case-status")).toHaveText("Resolved");
+  await expect(review).toHaveCount(0);
+  expect(status()).toBe("resolved");
+  await studio.context().close();
+});
+
 test("the administrator deletes a request: gone for everybody", async ({ browser }) => {
   const studio = await (await browser.newContext({ storageState: ANSWERED })).newPage();
   await signInWithCode(studio);

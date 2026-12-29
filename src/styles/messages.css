@@ -247,11 +247,6 @@
   .decision-review > :is(section, details, p) {
     inline-size: 100%;
   }
-  .decision-review h3 {
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    font-weight: 600;
-  }
   .appeal-form > summary {
     list-style: none;
   }
@@ -361,11 +356,6 @@
   .terms-card .notice-box {
     inline-size: 100%;
     text-align: start;
-  }
-  .terms-card h2 {
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    font-weight: 600;
   }
   .terms-summary {
     margin-block: 0.25rem 0.5rem;

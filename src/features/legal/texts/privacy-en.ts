@@ -54,7 +54,8 @@ You can download your data before deleting your account under **Account → Priv
 
 I keep account details while the account is active and remove replaced profile pictures promptly. The following periods apply to separate records.
 
-- Contact messages, help requests and their pictures — 12 months after resolution.
+- Contact messages, help requests and their pictures — 12 months after they are closed for good. You can reply to a resolved request for 14 days, and then it closes. If you reply in that time, the 12 months are counted from the next closure.
+- Help requests that are still open — until they are closed. I look again at those without a new message after 30, 60 and 90 days. I do not close one only because time has passed.
 - Security logs kept by the site — 90 days.
 - Notifications in your account — 90 days.
 - Decisions about an account — while the account exists. After it is deleted, only a record without a name, address or text, for up to 90 days.

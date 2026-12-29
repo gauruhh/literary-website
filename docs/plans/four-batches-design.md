@@ -72,8 +72,8 @@ prepared and tested in an isolated local database only. **The owner applies them
 The periods, their starting points and the switch are in `docs/runbooks/regular-jobs.md`; migration 26 holds them in
 one function. Nothing is deleted until the owner switches it on. Decisions still open:
 
-- **Help requests that were never resolved** have no starting point for the 12 months, so they stay. Proposal: the owner
-  resolves or closes old ones in the Studio; no automatic rule.
+- **Help requests** (decided by the owner, 2026-12-29): the 12 months count from the final closure. Open requests never
+  close by themselves; the Studio points them out after 30, 60 and 90 days without news (`docs/runbooks/regular-jobs.md`).
 - **Decisions and appeals** stay while the account exists, because repeated violations lead to stricter levels. The
   privacy draft says so.
 - **A deleted account's help requests** stay closed, without the account, until their 12 months are over. A reader who

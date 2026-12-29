@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  * - every text takes one of the two approved stacks: Gelasio with Noto Serif Devanagari for
  *   headings and sentences, the interface letter (with the same Devanagari) for labels and buttons;
  *   nothing falls back to a browser's own font for buttons, fields or dialogs;
- * - headings and sentences are set in the first;
+ * - headings and sentences are set in the first, headings at its normal weight (owner, 2026-12-29);
  * - what is really drawn is the site's own font files, Nepali above all (Chromium).
  */
 const PAGES = [
@@ -34,7 +34,7 @@ for (const locale of ["en", "ne"] as const) {
     for (const path of PAGES) {
       await page.goto(`/${locale}${path}`);
       await page.evaluate(() => document.fonts.ready);
-      const { strange, sentences } = await page.evaluate(() => {
+      const { strange, sentences, heavy } = await page.evaluate(() => {
         for (const box of document.querySelectorAll("details")) box.open = true;
         for (const box of document.querySelectorAll("dialog")) box.setAttribute("open", "");
         const name = (el: Element) =>
@@ -54,9 +54,20 @@ for (const locale of ["en", "ne"] as const) {
           const quiet = el.closest(".site-footer, .field-hint, .field, .age, .skip-link");
           if (!serif && !quiet && (long || el.matches("h1"))) sentences.push(name(el));
         }
-        return { strange, sentences };
+        // "Read next" is a label in small capitals, not a heading of the text.
+        const heavy = [
+          ...document.querySelectorAll("#content :is(h1, h2, h3, h4), dialog :is(h1, h2, h3)"),
+        ]
+          .filter((el) => {
+            const { fontWeight, fontFamily } = getComputedStyle(el);
+            return fontWeight !== "400" || !/^"?Gelasio/.test(fontFamily);
+          })
+          .filter((el) => !el.matches(".smallcaps"))
+          .map(name);
+        return { strange, sentences, heavy };
       });
       expect(strange, path).toEqual([]);
+      expect(heavy, `${path}: headings with their own letter or weight`).toEqual([]);
       expect(sentences, `${path}: sentences and titles in the interface letter`).toEqual([]);
     }
 

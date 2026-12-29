@@ -36,7 +36,11 @@ export async function AdminNav({
       count: moderation.reports + moderation.flags + moderation.appeals,
       urgent: moderation.urgent > 0,
     },
-    "/admin/support": support && { count: support.open, urgent: support.urgent > 0 },
+    // With those that wait for the sender but have had no news for 30 days or more.
+    "/admin/support": support && {
+      count: support.waiting,
+      urgent: support.urgent + support.quiet90 > 0,
+    },
   };
   return (
     <>

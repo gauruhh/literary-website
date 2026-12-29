@@ -26,14 +26,15 @@ insert into public.audit_log (action, entity, created_at) values
   ('placeholder.old', 'x', now() - interval '90 days 1 minute'), ('placeholder.new', 'x', now() - interval '89 days 23 hours 59 minutes');
 insert into public.notifications (user_id, kind, created_at) values
   (pg_temp.id('1001'), 'policy', now() - interval '90 days 1 minute'), (pg_temp.id('1001'), 'policy', now() - interval '89 days 23 hours 59 minutes');
-insert into private.support_requests (id, ref, user_id, guest_email, locale, category, priority, status, words, created_at, resolved_at, confirmed_at) values
-  (pg_temp.id('d1'), 'GAU-2020-00001', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'resolved', '\x00', now() - interval '2 years', now() - interval '12 months 1 minute', now()),
-  (pg_temp.id('d2'), 'GAU-2020-00002', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'closed', '\x00', now() - interval '2 years', now() - interval '12 months' + interval '1 minute', now()),
-  (pg_temp.id('d3'), 'GAU-2020-00003', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'review', '\x00', now() - interval '5 years', null, now()),
-  (pg_temp.id('d4'), 'GAU-2020-00004', null, 'guest@example.test', 'en', 'other', 'normal', 'submitted', '\x00', now() - interval '49 hours', null, null),
-  (pg_temp.id('d5'), 'GAU-2020-00005', null, 'guest@example.test', 'en', 'other', 'normal', 'submitted', '\x00', now() - interval '47 hours', null, null);
+insert into private.support_requests (id, ref, user_id, guest_email, locale, category, priority, status, words, created_at, resolved_at, closed_at, confirmed_at) values
+  (pg_temp.id('d1'), 'GAU-2020-00001', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'resolved', '\x00', now() - interval '2 years', now() - interval '12 months' - interval '14 days 1 minute', null, now()),
+  (pg_temp.id('d2'), 'GAU-2020-00002', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'closed', '\x00', now() - interval '2 years', now() - interval '18 months', now() - interval '12 months' + interval '1 minute', now()),
+  (pg_temp.id('d6'), 'GAU-2020-00006', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'resolved', '\x00', now() - interval '2 years', now() - interval '12 months 1 minute', null, now()),
+  (pg_temp.id('d3'), 'GAU-2020-00003', pg_temp.id('1001'), null, 'en', 'other', 'normal', 'review', '\x00', now() - interval '5 years', null, null, now()),
+  (pg_temp.id('d4'), 'GAU-2020-00004', null, 'guest@example.test', 'en', 'other', 'normal', 'submitted', '\x00', now() - interval '49 hours', null, null, null),
+  (pg_temp.id('d5'), 'GAU-2020-00005', null, 'guest@example.test', 'en', 'other', 'normal', 'submitted', '\x00', now() - interval '47 hours', null, null, null);
 insert into private.support_messages (id, request_id, from_author, body)
-  select pg_temp.id('e' || n), pg_temp.id('d' || n), false, 'Placeholder message' from generate_series(1, 5) n;
+  select pg_temp.id('e' || n), pg_temp.id('d' || n), false, 'Placeholder message' from generate_series(1, 6) n;
 insert into private.support_files (request_id, message_id, path, bytes, width, height, stored_at)
   select pg_temp.id('d' || n), pg_temp.id('e' || n), 'requests/placeholder-' || n || '.webp', 1, 1, 1, now() from generate_series(1, 2) n;
 insert into public.comment_reports (comment_id, reporter_id, category, outcome, resolved_at) values
@@ -58,16 +59,16 @@ create function pg_temp.left() returns text language sql as $$
 select results_eq($$ select name, rows from private.retention_due() $$, $$ values ('security', 1), ('support', 1),
   ('support_unconfirmed', 1), ('notices', 1), ('reports', 1), ('evidence', 1), ('archive', 1), ('email', 1) $$, 'what would go');
 select is(public.run_jobs() ->> 'deleting', 'false', 'off when the migration is applied');
-select is(pg_temp.left(), '2 2 5 1 3 2 2', 'nothing is gone');
+select is(pg_temp.left(), '2 2 6 1 3 2 2', 'nothing is gone');
 
 -- ── On ────────────────────────────────────────────────────────────────────────────────────
 update private.site_settings set retention_enabled = true;
 select is((public.run_jobs() -> 'retention' ->> 'support')::integer, 1, 'on: the job deletes');
-select is(pg_temp.left(), '1 1 3 0 2 1 1', 'one of each kind');
-select is(pg_temp.left(), '1 1 3 0 2 1 1', 'and a second run nothing more') from (select public.run_jobs()) x;
-select results_eq($$ select ref from private.support_requests order by ref $$, array['GAU-2020-00002', 'GAU-2020-00003', 'GAU-2020-00005'],
-  'an unresolved request stays, however old');
-select is((select count(*)::integer from private.support_messages), 3, 'the messages go with their request');
+select is(pg_temp.left(), '1 1 4 0 2 1 1', 'one of each kind');
+select is(pg_temp.left(), '1 1 4 0 2 1 1', 'and a second run nothing more') from (select public.run_jobs()) x;
+select results_eq($$ select ref from private.support_requests order by ref $$, array['GAU-2020-00002', 'GAU-2020-00003', 'GAU-2020-00005', 'GAU-2020-00006'],
+  'an unresolved request stays, however old, and 12 months count from the final closure');
+select is((select count(*)::integer from private.support_messages), 4, 'the messages go with their request');
 select results_eq($$ select path from private.file_removals $$, array['requests/placeholder-1.webp'], 'and its picture is left for the job');
 select is((select count(*)::integer from private.moderation_evidence where user_id = pg_temp.id('1001')), 1, 'evidence stays while a restriction runs');
 select results_eq($$ select count(*)::integer from public.account_decisions $$, array[1], 'and so does the decision');

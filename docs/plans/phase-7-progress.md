@@ -142,3 +142,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
    and analytics; moderation, notifications and appeals; Help & Support. Migrations 21 to 26 are prepared, **not applied**.
    Design `docs/plans/four-batches-design.md`, report `docs/status/2026-12-28-four-batches-report.md`. Next: the owner's
    review and decisions (report, section 18).
+8. **Second round (owner, 2026-12-29)**, built and tested locally, not pushed: the consolidated review
+   (`docs/status/2026-12-29-consolidated-review.md`), normal heading weight everywhere, open help requests pointed out after
+   30, 60 and 90 days, the script exception recorded and made smaller. Report: `docs/status/2026-12-29-second-round-report.md`.
+   Next: the owner's artistic review and decisions. Nothing is accepted, and Phase 8 has not begun.

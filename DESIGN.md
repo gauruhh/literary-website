@@ -49,7 +49,9 @@ All fonts are self-hosted through `next/font/google` (build time, no runtime req
 **Which of the two a text takes** (audit of 2026-12-28; checked on every page by `e2e/typography.spec.ts`):
 
 - Headings, titles and every sentence, also on policies, help, cookie texts, registration, account, dialogs and system
-  screens: `--font-body`, headings at weight 400.
+  screens: `--font-body`, headings at weight 400 everywhere (owner, 2026-12-29). Small headings inside a page (parts of an
+  account page, a policy's sub-headings, notices) share one size, 1.1875 rem with line-height 1.35. Exceptions: small-capital
+  labels such as "Read next" are labels, and the reader's own name in the account stays 600.
 - Labels, buttons, navigation, dates, hints under fields, small print, tables and the contents list of a policy:
   `--font-sans`. Its Devanagari is the same Noto Serif Devanagari, so Nepali never falls back to a computer's own font.
 - Form controls inherit; no browser default remains anywhere. The Author Studio keeps its own rules.

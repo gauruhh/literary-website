@@ -57,6 +57,7 @@ select throws_ok($$ select * from public.support_counts() $$, '42501', null, 'or
 select throws_ok($$ select * from public.support_list() $$, '42501', null, 'or lists');
 select throws_ok($$ select public.support_case('GAU-2026-00001') $$, '42501', null, 'or a case by its number');
 select throws_ok($$ select public.support_answer(((select r from made where n = 'one') ->> 'id')::uuid, 'Placeholder', 'resolved') $$, '42501', null, 'or answer as the author');
+select throws_ok($$ select public.support_review(((select r from made where n = 'one') ->> 'id')::uuid, true) $$, '42501', null, 'or close one that is quiet');
 select tests.as_anon();
 select throws_ok($$ select pg_temp.guest('Placeholder') $$, '42501', null, 'a guest only through the site''s server');
 select throws_ok($$ select public.support_open(null, repeat('0', 64)) $$, '42501', null, 'as every key');
@@ -249,11 +250,103 @@ select tests.authenticate_as(pg_temp.id('1002'));
 select pg_temp.forget();
 select is(public.support_send('appeal', 'Placeholder appeal', 'en') ->> 'outcome', 'sent', 'without one it is a request');
 
--- ── 9. A deleted account ──────────────────────────────────────────────────────────────────
+-- ── 9. Without news: 30, 60 and 90 days (owner, 2026-12-29) ───────────────────────────────
 select tests.as_owner();
+delete from private.support_requests;
+delete from private.outbox;
+delete from public.notifications;
+insert into private.support_requests (id, ref, user_id, guest_email, locale, category, priority, status, words, last_at, resolved_at, closed_at, confirmed_at) values
+  (pg_temp.id('29'), 'GAU-2020-00029', null, 'guest@example.test', 'en', 'other', 'normal', 'submitted', '\x00', now() - interval '30 days' + interval '1 minute', null, null, now()),
+  (pg_temp.id('30'), 'GAU-2020-00030', null, 'guest@example.test', 'en', 'other', 'low', 'submitted', '\x00', now() - interval '30 days', null, null, now()),
+  (pg_temp.id('60'), 'GAU-2020-00060', pg_temp.id('1001'), null, 'en', 'reading', 'urgent', 'waiting', '\x00', now() - interval '60 days', null, null, now()),
+  (pg_temp.id('90'), 'GAU-2020-00090', null, 'guest@example.test', 'en', 'privacy', 'normal', 'review', '\x00', now() - interval '3 years', null, null, now()),
+  (pg_temp.id('91'), 'GAU-2020-00091', pg_temp.id('1002'), null, 'en', 'reading', 'normal', 'resolved', '\x00', now() - interval '13 days', now() - interval '13 days', null, now()),
+  (pg_temp.id('92'), 'GAU-2020-00092', pg_temp.id('1002'), null, 'en', 'reading', 'normal', 'closed', '\x00', now() - interval '200 days', now() - interval '210 days', now() - interval '200 days', now()),
+  (pg_temp.id('93'), 'GAU-2020-00093', null, 'guest@example.test', 'en', 'reading', 'normal', 'submitted', '\x00', now() - interval '100 days', null, null, null);
+insert into private.support_messages (request_id, from_author, body) select id, false, 'Placeholder message' from private.support_requests;
+create function pg_temp.row(p text) returns jsonb language sql as $$
+  select l from public.support_list('all') l where l ->> 'ref' = 'GAU-2020-000' || p; $$;
+create function pg_temp.back(p text, p_time interval) returns void language sql security definer as $$
+  update private.support_requests set last_at = last_at - p_time, reviewed_at = reviewed_at - p_time where id = pg_temp.id(p); $$;
+grant execute on function pg_temp.back(text, interval) to authenticated;
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select results_eq($$ select l ->> 'ref', (l ->> 'quiet')::integer from public.support_list('quiet') l $$,
+  $$ values ('GAU-2020-00090', 90), ('GAU-2020-00060', 60), ('GAU-2020-00030', 30) $$, 'the quietest first; not a day too early, nothing settled or unconfirmed');
+select results_eq($$ select open, waiting, quiet30, quiet60, quiet90 from public.support_counts() $$, $$ values (3, 4, 1, 1, 1) $$, 'counted, each once');
+select results_eq($$ select l ->> 'ref' from public.support_list('all', p_quiet => 60) l $$, array['GAU-2020-00060'], 'the filter');
+select is((select count(*)::integer from public.support_list(p_quiet => 60)), 0, 'together with a view');
+select results_eq($$ select l ->> 'ref' from public.support_list('all') l where (l ->> 'individual')::boolean $$, array['GAU-2020-00090'], 'privacy is looked at one by one');
+select throws_ok($$ select public.support_review(pg_temp.id('60'), true) $$, 'PT409', null, 'no closing before 90 days');
+select throws_ok($$ select public.support_review(pg_temp.id('29'), false) $$, 'PT409', null, 'and no review of what is not quiet');
+select throws_ok($$ select public.support_review(pg_temp.id('91'), true) $$, 'PT409', null, 'or settled');
+select public.support_review(pg_temp.id('30'));
+select is(pg_temp.row('30') ->> 'quiet', '0', 'looked at: away until the next step');
+select is(pg_temp.row('30') ->> 'status', 'submitted', 'and still open');
+select pg_temp.back('30', interval '29 days 23 hours');
+select is(pg_temp.row('30') ->> 'quiet', '0', 'not before 60 days');
+select pg_temp.back('30', interval '1 hour');
+select is(pg_temp.row('30') ->> 'quiet', '60', 'the days go on counting: a review');
+select pg_temp.back('30', interval '30 days');
+select is(pg_temp.row('30') ->> 'quiet', '90', 'then the decision');
+select public.support_review(pg_temp.id('30'));
+select pg_temp.back('30', interval '29 days');
+select is(pg_temp.row('30') ->> 'quiet', '0', 'kept open');
+select pg_temp.back('30', interval '1 day');
+select results_eq($$ select r ->> 'quiet', r ->> 'quiet_days', r ->> 'status' from pg_temp.row('30') r $$, $$ values ('90', '120', 'submitted') $$, 'asked again after 30 more days, never closed by itself');
+-- News takes it off the list.
+select tests.authenticate_as(pg_temp.id('1001'));
+select ok(not (select m ?| array['quiet', 'quiet_days', 'reviewed', 'individual'] from public.support_mine() m), 'the reader is not shown any of it');
+select public.support_reply('Placeholder news', pg_temp.id('60'));
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select is(pg_temp.row('60') ->> 'quiet', '0', 'a message starts the days again');
+select throws_ok($$ select public.support_review(pg_temp.id('60'), true) $$, 'PT409', null, 'and is not closed over');
+select tests.as_owner();
+select is((select count(*)::integer from public.notifications) + (select count(*)::integer from private.outbox where kind not like 'author%'), 0, 'nobody was written to so far');
+select set_config('request.headers', json_build_object('x-site-key', repeat('cd', 32))::text, true);
+update private.site_settings set retention_enabled = true;
+select public.run_jobs();
+update private.site_settings set retention_enabled = false;
+select results_eq($$ select ref, status from private.support_requests where ref in ('GAU-2020-00030', 'GAU-2020-00090') order by ref $$,
+  $$ values ('GAU-2020-00030', 'submitted'), ('GAU-2020-00090', 'review') $$, 'the regular job neither closes nor deletes an open one, even switched on');
+-- The author closes one.
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select public.support_review(pg_temp.id('90'), true);
+select is(pg_temp.row('90') ->> 'status', 'resolved', 'closed by the author: 14 days to write back');
+select is(pg_temp.row('90') ->> 'closed', null, 'not finally yet');
+select is((select count(*)::integer from public.support_list('quiet') l where l ->> 'ref' = 'GAU-2020-00090'), 0, 'and off the list');
+select tests.as_owner();
+select is((select string_agg(kind || ' ' || (detail ->> 'status'), ', ') from private.outbox where address = 'guest@example.test'), 'support_status resolved', 'the sender is told');
+select results_eq($$ select meta ->> 'closed' from public.audit_log where action = 'support.reviewed' and entity_id = pg_temp.id('90') $$, array['true'], 'recorded');
+
+-- The 12 months count from the final closure.
+create function pg_temp.closed(p text) returns timestamptz language sql as $$
+  select private.support_closed_at(r) from private.support_requests r where r.id = pg_temp.id(p); $$;
+select is(pg_temp.closed('91'), null, 'resolved 13 days ago: not closed');
+update private.support_requests set resolved_at = now() - interval '20 days' where id = pg_temp.id('91');
+select is(pg_temp.closed('91'), now() - interval '6 days', 'closed by itself after 14 days');
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select public.support_change(pg_temp.id('91'), 'closed', 'low', 'reading');
+select tests.as_owner();
+select is(pg_temp.closed('91'), now() - interval '6 days', 'saving the form does not move it');
+select is((select count(*)::integer from public.notifications where user_id = pg_temp.id('1002')), 0, 'or tell the reader anything');
+select is(pg_temp.closed('92'), now() - interval '200 days', 'closed by the author: that day');
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select public.support_change(pg_temp.id('92'), 'review');
+select tests.as_owner();
+select is(pg_temp.closed('92'), null, 'opened again: nothing runs');
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select public.support_change(pg_temp.id('92'), 'closed');
+select tests.as_owner();
+select is(pg_temp.closed('92'), now(), 'and the next closure counts');
+update private.support_requests set status = 'review', closed_at = null, resolved_at = null, last_at = now() where id = pg_temp.id('92');
+insert into public.appeals (decision_id, user_id, body)
+  select id, user_id, 'Placeholder appeal' from public.account_decisions where user_id = pg_temp.id('1001');
+select ok(private.support_individual(r), 'somebody with an open appeal is looked at one by one') from private.support_requests r where id = pg_temp.id('60');
+
+-- ── 10. A deleted account ─────────────────────────────────────────────────────────────────
 delete from auth.users where id = pg_temp.id('1002');
-select ok((select bool_and(user_id is null and status = 'closed' and resolved_at is not null) from private.support_requests
-  where words = private.support_words('Placeholder safety')), 'its requests are closed and belong to nobody');
+select results_eq($$ select status, user_id, pg_temp.closed('92') = now() from private.support_requests where id = pg_temp.id('92') $$, $$ values ('closed', null::uuid, true) $$, 'its open requests are closed that day and belong to nobody');
+select is(pg_temp.closed('91'), now() - interval '6 days', 'one that was closed keeps its day');
 select is((select count(*)::integer from public.audit_log where action like 'support.%' and meta::text like '%Placeholder%'), 0, 'the records hold no words');
 
 select * from finish();

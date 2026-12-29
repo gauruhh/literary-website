@@ -12,6 +12,8 @@
 --   * A guest's address is kept with the request, because the answer goes there. For a reader it is
 --     read from the account. The network a request came from is kept for an hour as a keyed
 --     fingerprint, never as an address and never with the request.
+--   * A request without news is pointed out to the author after 30, 60 and 90 days (2026-12-29). It
+--     is never closed because of that; only the author closes one that was not resolved.
 --
 -- Forward-only. Recovery: drop the new objects and the four storage policies; the bucket must be
 -- emptied through the Storage API first.
@@ -35,14 +37,20 @@ create table private.support_requests (
   created_at timestamptz not null default now(),
   -- The last message or change.
   last_at timestamptz not null default now(),
-  -- The 12 months are counted from here; empty again when it is reopened.
+  -- The 14 days for writing back are counted from here; empty again when it is reopened.
   resolved_at timestamptz,
+  -- Closed by the author or with its account. One that closed by itself has no entry here:
+  -- private.support_closed_at() knows both, and the 12 months are counted from that.
+  closed_at timestamptz,
+  -- When the author last looked at a request that had gone quiet (section 3).
+  reviewed_at timestamptz,
   -- A guest's request that first has to be confirmed through the emailed link.
   confirmed_at timestamptz,
   -- Put out of sight by its reader; the record stays.
   hidden_at timestamptz,
   constraint support_requests_resolved_check
     check ((status in ('resolved', 'closed')) = (resolved_at is not null)),
+  constraint support_requests_closed_check check ((status = 'closed') = (closed_at is not null)),
   constraint support_requests_sender_check check (user_id is null or guest_email is null)
 );
 create index support_requests_user_idx on private.support_requests (user_id, last_at desc);
@@ -183,6 +191,54 @@ set search_path = ''
 as $$
   select case when r.status = 'resolved' and r.resolved_at <= now() - interval '14 days'
               then 'closed' else r.status end;
+$$;
+
+-- The final closure, or null while the request can still go on (owner, 2026-12-29).
+create function private.support_closed_at(r private.support_requests)
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select case when r.status = 'closed' then r.closed_at
+              when private.support_status(r) = 'closed' then r.resolved_at + interval '14 days' end;
+$$;
+
+-- Requests that went quiet (owner, 2026-12-29). Full days without a message or a change of status:
+-- from 30 a reminder, from 60 a review, from 90 a decision whether to close. Looking at one puts it
+-- away until the next step; after 90 days the decision comes back every 30 days. This only marks a
+-- request for the author. Nothing closes, emails or deletes because of it.
+create function private.support_quiet_days(r private.support_requests)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select case when r.status in ('resolved', 'closed') or r.confirmed_at is null then 0
+              else greatest(0, floor(extract(epoch from now() - r.last_at) / 86400))::integer end;
+$$;
+create function private.support_quiet(r private.support_requests)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select case
+    when r.reviewed_at >= r.last_at + (d / 30) * interval '30 days' then 0
+    else least(d / 30, 3) * 30 end
+  from private.support_quiet_days(r) d;
+$$;
+
+-- Privacy, legal matters, disputes and appeals: never closed as one of many.
+create function private.support_individual(r private.support_requests)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.category in ('privacy', 'concern', 'appeal', 'copyright') or exists (
+    select 1 from public.appeals a where a.user_id = r.user_id and a.outcome is null);
 $$;
 
 -- A first suggestion for the author, who can change it. Readers never see or choose it. The words
@@ -579,7 +635,8 @@ $$;
 
 -- ── 6. The administrator ──────────────────────────────────────────────────────────────────
 create function private.support_counts()
-returns table (open integer, urgent integer, fresh integer)
+returns table (open integer, urgent integer, fresh integer, waiting integer,
+               quiet30 integer, quiet60 integer, quiet90 integer)
 language plpgsql
 stable
 security definer
@@ -588,10 +645,18 @@ as $$
 begin
   perform private.require_admin_aal2();
   return query
-    select count(*)::integer, (count(*) filter (where r.priority = 'urgent'))::integer,
-           (count(*) filter (where r.status = 'submitted'))::integer
-    from private.support_requests r
-    where r.status in ('submitted', 'review') and r.confirmed_at is not null;
+    select (count(*) filter (where x.mine))::integer,
+           (count(*) filter (where x.mine and x.priority = 'urgent'))::integer,
+           (count(*) filter (where x.status = 'submitted'))::integer,
+           -- What the navigation shows: each request once, however many reasons it has.
+           (count(*) filter (where x.mine or x.quiet > 0))::integer,
+           (count(*) filter (where x.quiet = 30))::integer,
+           (count(*) filter (where x.quiet = 60))::integer,
+           (count(*) filter (where x.quiet = 90))::integer
+    from (select r.status, r.priority, r.status in ('submitted', 'review') as mine,
+                 private.support_quiet(r) as quiet
+          from private.support_requests r
+          where r.status not in ('resolved', 'closed') and r.confirmed_at is not null) x;
 end;
 $$;
 
@@ -604,14 +669,20 @@ set search_path = ''
 as $$
   select private.support_shape(r.id, p_full) || jsonb_build_object(
     'priority', r.priority, 'user', r.user_id, 'reader', p.display_name, 'email', r.guest_email,
-    'locale', r.locale, 'resolved', r.resolved_at,
+    'locale', r.locale, 'closed', private.support_closed_at(r),
+    'quiet', private.support_quiet(r), 'quiet_days', private.support_quiet_days(r),
+    'reviewed', case when r.reviewed_at >= r.last_at then r.reviewed_at end,
+    'individual', private.support_individual(r),
     'first', (select left(m.body, 160) from private.support_messages m where m.request_id = r.id
               order by m.created_at, m.id limit 1))
   from private.support_requests r left join public.profiles p on p.id = r.user_id where r.id = p_id;
 $$;
 
--- p_view: 'open' (what waits for the author first), 'waiting', 'done', 'all'. Urgent ones first.
-create function private.support_list(p_view text, p_category text, p_priority text, p_find text, p_page integer)
+-- p_view: 'open' (what waits for the author first), 'waiting', 'quiet' (the quietest first), 'done',
+-- 'all'. Urgent ones first. p_quiet: only those at this step (30, 60 or 90 days).
+create function private.support_list(
+  p_view text, p_category text, p_priority text, p_find text, p_page integer, p_quiet integer
+)
 returns setof jsonb
 language plpgsql
 stable
@@ -625,16 +696,19 @@ begin
     where r.confirmed_at is not null
       and (p_category is null or r.category = p_category)
       and (p_priority is null or r.priority = p_priority)
+      and (p_quiet is null or private.support_quiet(r) = p_quiet)
       and case
         -- A number finds a request wherever it is: "GAU-2026-00125", "2026-125" or "125".
         when nullif(btrim(p_find), '') is not null then
           r.ref = upper(btrim(p_find))
           or (btrim(p_find) ~ '^[0-9]{1,9}$' and split_part(r.ref, '-', 3)::bigint = btrim(p_find)::bigint)
         when p_view = 'waiting' then r.status = 'waiting'
+        when p_view = 'quiet' then private.support_quiet(r) > 0
         when p_view = 'done' then r.status in ('resolved', 'closed')
         when p_view = 'all' then true
         else r.status in ('submitted', 'review') end
-    order by case when r.status in ('resolved', 'closed') then 9
+    order by case when p_view = 'quiet' then private.support_quiet(r) end desc nulls last,
+             case when r.status in ('resolved', 'closed') then 9
                   else array_position(array['urgent', 'high', 'normal', 'low'], r.priority) end,
              case when r.status in ('resolved', 'closed') then null else r.last_at end,
              r.last_at desc
@@ -699,7 +773,7 @@ begin
   insert into private.support_messages (request_id, from_author, body) values (p_id, true, p_body);
   update private.support_requests x
   set status = p_status, last_at = now(), hidden_at = null,
-      resolved_at = case when p_status = 'resolved' then now() end
+      resolved_at = case when p_status = 'resolved' then now() end, closed_at = null
   where x.id = p_id returning * into r;
   perform private.support_tell(r, 'support_reply', true);
   perform private.audit('support.answered', 'support_requests', p_id, jsonb_build_object('status', p_status));
@@ -715,25 +789,58 @@ as $$
 declare
   o private.support_requests;
   r private.support_requests;
+  v_was text;
 begin
   perform private.require_admin_aal2();
   select * into o from private.support_requests x where x.id = p_id for update;
   if not found then
     raise exception 'This request no longer exists.' using errcode = 'P0002';
   end if;
+  -- As the author saw it: one that closed by itself is closed, although it still says 'resolved'.
+  v_was := private.support_status(o);
   update private.support_requests x
-  set status = coalesce(p_status, x.status), priority = coalesce(p_priority, x.priority),
-      category = coalesce(p_category, x.category),
-      resolved_at = case when coalesce(p_status, x.status) in ('resolved', 'closed')
-                         then coalesce(x.resolved_at, now()) end
-  where x.id = p_id returning * into r;
-  if r.status is distinct from o.status then
-    update private.support_requests x set last_at = now(), hidden_at = null where x.id = p_id;
+  set priority = coalesce(p_priority, x.priority), category = coalesce(p_category, x.category)
+  where x.id = p_id;
+  if p_status is distinct from v_was and p_status is not null then
+    update private.support_requests x
+    set status = p_status,
+        -- Resolved again: 14 new days. Closed: the time it was resolved stays.
+        resolved_at = case p_status when 'resolved' then now() when 'closed' then coalesce(x.resolved_at, now()) end,
+        closed_at = case p_status when 'closed' then now() end, last_at = now(), hidden_at = null
+    where x.id = p_id returning * into r;
     perform private.support_tell(r, 'support_status', r.status in ('resolved', 'closed')
-      or o.status in ('resolved', 'closed'));
+      or v_was in ('resolved', 'closed'));
   end if;
   perform private.audit('support.changed', 'support_requests', p_id, jsonb_strip_nulls(jsonb_build_object(
     'status', p_status, 'priority', p_priority, 'category', p_category)));
+end;
+$$;
+
+-- A quiet request, after the author looked at it: it stays open, or, after 90 days, the author
+-- decides to close it. Closing says 'resolved': the sender is told and has the usual 14 days to
+-- write back. Refused when it is not quiet any more, so a message that has just come is not missed.
+create function private.support_review(p_id uuid, p_close boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r private.support_requests;
+  v_quiet integer;
+begin
+  perform private.require_admin_aal2();
+  select * into r from private.support_requests x where x.id = p_id for update;
+  v_quiet := private.support_quiet(r);
+  if r.id is null or v_quiet = 0 or (p_close and v_quiet < 90) then
+    raise exception 'This request is not waiting for a review.' using errcode = 'PT409';
+  end if;
+  update private.support_requests x set reviewed_at = now() where x.id = p_id;
+  perform private.audit('support.reviewed', 'support_requests', p_id,
+    jsonb_build_object('days', private.support_quiet_days(r), 'closed', p_close));
+  if p_close then
+    perform private.support_change(p_id, 'resolved', null, null);
+  end if;
 end;
 $$;
 
@@ -748,7 +855,8 @@ set search_path = ''
 as $$
 begin
   update private.support_requests r
-  set user_id = null, status = 'closed', resolved_at = coalesce(r.resolved_at, now()), last_at = now()
+  set user_id = null, status = 'closed', resolved_at = coalesce(r.resolved_at, now()),
+      closed_at = coalesce(private.support_closed_at(r), now()), last_at = now()
   where r.user_id = old.id;
   return old;
 end;
@@ -815,16 +923,19 @@ $$;
 -- ── 9. Privileges and wrappers ────────────────────────────────────────────────────────────
 revoke all on function
   private.support_files_removed(), private.has_ticket(text, text[]), private.give_ticket(text, text),
-  private.support_status(private.support_requests), private.support_priority(text, text),
+  private.support_status(private.support_requests), private.support_closed_at(private.support_requests),
+  private.support_quiet_days(private.support_requests), private.support_quiet(private.support_requests),
+  private.support_individual(private.support_requests), private.support_priority(text, text),
   private.support_words(text), private.new_support_key(uuid), private.support_find(uuid, text),
   private.support_shape(uuid, boolean), private.support_take_files(uuid, uuid, jsonb),
   private.support_send(text, text, text, text, text, jsonb), private.support_file_stored(uuid),
   private.support_file(uuid, text), private.support_mine(boolean), private.support_open(uuid, text),
   private.support_reply(uuid, text, text, jsonb), private.support_hide(uuid, boolean),
   private.support_counts(), private.support_case_shape(uuid, boolean),
-  private.support_list(text, text, text, text, integer), private.support_case(text),
+  private.support_list(text, text, text, text, integer, integer), private.support_case(text),
   private.support_tell(private.support_requests, text, boolean), private.support_answer(uuid, text, text),
-  private.support_change(uuid, text, text, text), private.support_sender_gone(),
+  private.support_change(uuid, text, text, text), private.support_review(uuid, boolean),
+  private.support_sender_gone(),
   private.support_delete(uuid), private.claim_removals(integer), private.finish_removals()
 from public, anon, authenticated;
 grant execute on function
@@ -834,9 +945,9 @@ grant execute on function
 to anon, authenticated;
 grant execute on function
   private.support_mine(boolean), private.support_hide(uuid, boolean), private.support_counts(),
-  private.support_list(text, text, text, text, integer), private.support_case(text),
+  private.support_list(text, text, text, text, integer, integer), private.support_case(text),
   private.support_answer(uuid, text, text), private.support_change(uuid, text, text, text),
-  private.support_delete(uuid)
+  private.support_review(uuid, boolean), private.support_delete(uuid)
 to authenticated;
 
 create function public.support_send(
@@ -872,15 +983,16 @@ create function public.support_hide(p_id uuid, p_hidden boolean)
 returns void language sql security invoker set search_path = ''
 as $$ select private.support_hide(p_id, p_hidden); $$;
 create function public.support_counts()
-returns table (open integer, urgent integer, fresh integer)
+returns table (open integer, urgent integer, fresh integer, waiting integer,
+               quiet30 integer, quiet60 integer, quiet90 integer)
 language sql stable security invoker set search_path = ''
 as $$ select * from private.support_counts(); $$;
 create function public.support_list(
   p_view text default 'open', p_category text default null, p_priority text default null,
-  p_find text default null, p_page integer default 0
+  p_find text default null, p_page integer default 0, p_quiet integer default null
 )
 returns setof jsonb language sql stable security invoker set search_path = ''
-as $$ select * from private.support_list(p_view, p_category, p_priority, p_find, p_page); $$;
+as $$ select * from private.support_list(p_view, p_category, p_priority, p_find, p_page, p_quiet); $$;
 create function public.support_case(p_ref text)
 returns jsonb language sql stable security invoker set search_path = ''
 as $$ select private.support_case(p_ref); $$;
@@ -892,6 +1004,9 @@ create function public.support_change(
 )
 returns void language sql security invoker set search_path = ''
 as $$ select private.support_change(p_id, p_status, p_priority, p_category); $$;
+create function public.support_review(p_id uuid, p_close boolean default false)
+returns void language sql security invoker set search_path = ''
+as $$ select private.support_review(p_id, p_close); $$;
 create function public.support_delete(p_id uuid)
 returns void language sql security invoker set search_path = ''
 as $$ select private.support_delete(p_id); $$;
@@ -901,9 +1016,9 @@ revoke all on function
   public.support_file(uuid, text), public.support_open(uuid, text),
   public.support_reply(text, uuid, text, jsonb), public.claim_removals(integer), public.finish_removals(),
   public.support_mine(boolean), public.support_hide(uuid, boolean), public.support_counts(),
-  public.support_list(text, text, text, text, integer), public.support_case(text),
+  public.support_list(text, text, text, text, integer, integer), public.support_case(text),
   public.support_answer(uuid, text, text), public.support_change(uuid, text, text, text),
-  public.support_delete(uuid)
+  public.support_review(uuid, boolean), public.support_delete(uuid)
 from public, anon, authenticated;
 grant execute on function
   public.support_send(text, text, text, text, text, jsonb), public.support_file_stored(uuid),
@@ -912,7 +1027,7 @@ grant execute on function
 to anon, authenticated;
 grant execute on function
   public.support_mine(boolean), public.support_hide(uuid, boolean), public.support_counts(),
-  public.support_list(text, text, text, text, integer), public.support_case(text),
+  public.support_list(text, text, text, text, integer, integer), public.support_case(text),
   public.support_answer(uuid, text, text), public.support_change(uuid, text, text, text),
-  public.support_delete(uuid)
+  public.support_review(uuid, boolean), public.support_delete(uuid)
 to authenticated;

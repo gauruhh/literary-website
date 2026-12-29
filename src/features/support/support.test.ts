@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { photoLike } from "../../../tests/support/media-fixtures";
 import { filterHref, parseFilter } from "./filter";
+import { isQuietStep, quietLines } from "./quiet";
 import { pictureRoom, readRequest } from "./shape";
 
 vi.mock("server-only", () => ({}));
@@ -118,5 +119,21 @@ describe("the Studio's list", () => {
     const nothing = parseFilter({ view: "toString", category: "x", priority: ["a"], page: "-1" });
     expect(filterHref(nothing)).toBe("/admin/support");
     expect(nothing.page).toBe(0);
+  });
+
+  it("filters by the days without news, in the three steps only", () => {
+    const filter = parseFilter({ view: "quiet", quiet: "90" });
+    expect(filterHref(filter)).toBe("/admin/support?view=quiet&quiet=90");
+    expect(parseFilter({ quiet: "45" }).quiet).toBeNull();
+    expect(parseFilter({ quiet: ["90"] }).quiet).toBeNull();
+    expect([0, 30, 60, 90].map(isQuietStep)).toEqual([false, true, true, true]);
+  });
+
+  it("points out the longest wait first and says nothing about empty steps", () => {
+    expect(quietLines({ quiet30: 2, quiet60: 0, quiet90: 1 })).toEqual([
+      { step: 90, count: 1 },
+      { step: 30, count: 2 },
+    ]);
+    expect(quietLines({ quiet30: 0, quiet60: 0, quiet90: 0 })).toEqual([]);
   });
 });

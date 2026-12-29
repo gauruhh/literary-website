@@ -75,6 +75,32 @@ export async function changeRequest(
   return { done: "Saved." };
 }
 
+/** A request without news, after the administrator looked at it: it stays open, or it is closed. */
+export async function reviewRequest(
+  _previous: SupportState,
+  form: FormData,
+): Promise<SupportState> {
+  const supabase = await studioClient();
+  if (!supabase) return { error: SESSION_EXPIRED };
+  const input = z
+    .object({ id: z.uuid(), close: z.enum(["yes", "no"]) })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: UNREADABLE };
+  const close = input.data.close === "yes";
+  const { error } = await supabase.rpc("support_review", { p_id: input.data.id, p_close: close });
+  if (error) {
+    return {
+      error:
+        error.code === "PT409"
+          ? "Something has changed meanwhile, perhaps a new message. Load the page again."
+          : "It was not saved. Try again.",
+    };
+  }
+  if (close) mailSoon();
+  refresh();
+  return {};
+}
+
 export async function deleteRequest(
   _previous: SupportState,
   form: FormData,

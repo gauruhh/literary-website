@@ -1,6 +1,6 @@
 # Migrations 21 to 26 security review: messages, policies, moderation, support, retention
 
-**Date:** 2026-12-28 · **Phase:** 7, P7-8 B (batches 2 to 4) · **Status:** prepared and reviewed; **not applied** to any
+**Date:** 2026-12-28, 25 and 26 again on 2026-12-29 · **Phase:** 7, P7-8 B (batches 2 to 4) · **Status:** prepared and reviewed; **not applied** to any
 hosted project. Design: `docs/plans/four-batches-design.md`. This is my own review of my own work; an independent one is
 recommended before the owner applies them.
 
@@ -10,8 +10,8 @@ recommended before the owner applies them.
 | 22 | `20261228130000_policies_terms.sql` | `1b964902b8671026b8cc60516d6c1e256a7c085e44c49b22b4ddf8dc85070f8a` | `220_policies_terms` |
 | 23 | `20261228140000_analytics_audience.sql` | `f5551e8db3a422e4629c1ee37aee0e5cad4fc1e230c2472c96567c2cc916aae9` | `230_analytics_audience` |
 | 24 | `20261228150000_moderation.sql` | `941b642cec17b7896145f879f928cd3be01c3119be05f65bdd18b18364c7d6cb` | `240_moderation` |
-| 25 | `20261228160000_support.sql` | `8f42935e7b036d186de808285becf6050875a84ce469a95c402829531151ef36` | `250_support` |
-| 26 | `20261228170000_retention.sql` | `5d321e8bef510cc6957276be9f87753ec7696f29ccd3d1291289e4ef0519fdf1` | `260_retention` |
+| 25 | `20261228160000_support.sql` | `b9eb600df060b8b493f37f920c4f70e274ee6f59b7b2356e1eafd09da02f0bea` | `250_support` |
+| 26 | `20261228170000_retention.sql` | `05c60e40404e5fbeb19a56479531b68684e0e9f085c37385760c9a19c132dd71` | `260_retention` |
 
 In the browser: `e2e-auth/community.spec.ts`, `help-requests.spec.ts`, `zy-terms.spec.ts`.
 
@@ -58,7 +58,10 @@ None blocking.
   site keeps nothing that would recognise them, on purpose (privacy). Owner decision if this is ever misused.
 - **N3.** A suspended reader can still change their name and picture. Nothing new of theirs is shown elsewhere except next
   to comments that are already public.
-- **N4.** Help requests that are never resolved have no end of retention (owner decision open).
+- **N4.** *Settled by the owner, 2026-12-29:* open help requests are never closed because of time alone. Migration 25 has the
+  columns `closed_at` and `reviewed_at` and one new function, `support_review(request, close)`: administrator with the second
+  factor only, refused for a request that is not without news, closing refused before 90 days, every use in the audit log.
+  Migration 26 counts the 12 months from the final closure. Tested in `250_support` (section 9) and `260_retention`.
 - **N5.** `/api/jobs` and the server key are only as safe as the hosting settings that hold them.
 - **N6.** The first call from an email to a guest carries the link's key in the address (`/help/request/open?key=…`), and
   so does the unsubscribe link its code. The site moves the key into a cookie at once, but a hosting log could keep the

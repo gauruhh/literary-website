@@ -899,7 +899,7 @@
     "unhide": "Show again",
     "showHidden": "Show hidden requests",
     "showCurrent": "Back to current requests",
-    "kept": "Requests and their pictures are deleted 12 months after they are resolved.",
+    "kept": "A resolved request closes after 14 days. Requests and their pictures are deleted 12 months after they close.",
     "notYet": "Support requests are not available yet.",
     "leave": "Close this request on this device",
     "leaveHint": "On a shared device, close it when you finish. The link in the email opens it again.",

@@ -11,17 +11,22 @@ import {
   type SupportFilter,
   type SupportView,
 } from "@/features/support/filter";
+import { isQuietStep, QUIET, quietLines } from "@/features/support/quiet";
 import { listRequests, type SupportCase } from "@/features/support/studio";
+import { waiting } from "@/features/moderation/data";
 import { requireAdminPage } from "@/lib/auth/session";
 import { studioDateTime } from "@/lib/studio-dates";
 
 export const metadata: Metadata = { title: "Support" };
 
-/** Requests for help (owner, 2026-12-28): urgent ones first, then the one that waits longest. */
+/**
+ * Requests for help (owner, 2026-12-28): urgent ones first, then the one that waits longest.
+ * Those without news for 30, 60 or 90 days are pointed out above the list (2026-12-29).
+ */
 export default async function SupportPage({ searchParams }: PageProps<"/admin/support">) {
   const viewer = await requireAdminPage();
   const filter = parseFilter(await searchParams);
-  const list = await listRequests(filter);
+  const [list, { support: counts }] = await Promise.all([listRequests(filter), waiting()]);
   return (
     <>
       <AdminNav current="/admin/support" userId={viewer.userId} />
@@ -32,6 +37,7 @@ export default async function SupportPage({ searchParams }: PageProps<"/admin/su
             <p>Requests for help from readers and guests, and your answers.</p>
           </div>
         </header>
+        {counts ? <Quiet counts={counts} /> : null}
         {list ? (
           <Requests filter={filter} items={list.items} more={list.more} />
         ) : (
@@ -44,6 +50,35 @@ export default async function SupportPage({ searchParams }: PageProps<"/admin/su
   );
 }
 
+/** What has had no news, by what is asked of the administrator. */
+function Quiet({ counts }: { counts: Parameters<typeof quietLines>[0] }) {
+  const lines = quietLines(counts);
+  if (lines.length === 0) return null;
+  return (
+    <section aria-labelledby="quiet" className="studio-section" data-testid="quiet-requests">
+      <h2 id="quiet">Open requests without news</h2>
+      <ul className="studio-list">
+        {lines.map(({ step, count }) => (
+          <li key={step}>
+            <Link
+              href={`/admin/support?view=quiet&quiet=${step}`}
+              className="studio-row-title"
+              prefetch={false}
+            >
+              {count} {count === 1 ? "request" : "requests"}: {QUIET[step].name}
+            </Link>
+            <span className={step === 90 ? "studio-urgent" : "studio-note"}>{QUIET[step].ask}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="studio-note">
+        Nothing closes by itself for want of news. Privacy, legal matters, disputes and appeals are
+        looked at one by one.
+      </p>
+    </section>
+  );
+}
+
 function Requests({
   filter,
   items,
@@ -53,14 +88,18 @@ function Requests({
   items: SupportCase[];
   more: boolean;
 }) {
-  const filtered = filter.category !== null || filter.priority !== null || filter.find !== "";
+  const filtered =
+    filter.category !== null ||
+    filter.priority !== null ||
+    filter.quiet !== null ||
+    filter.find !== "";
   return (
     <>
       <nav aria-label="Requests" className="works-tabs">
         {(Object.keys(VIEWS) as SupportView[]).map((view) => (
           <Link
             key={view}
-            href={filterHref(filter, { view, find: "" })}
+            href={filterHref(filter, { view, find: "", quiet: null })}
             aria-current={view === filter.view && !filter.find ? "page" : undefined}
             prefetch={false}
           >
@@ -109,7 +148,7 @@ function Requests({
 }
 
 function RequestRow({ request }: { request: SupportCase }) {
-  const { priority, status, first, reader, email } = request;
+  const { priority, status, first, reader, email, quiet } = request;
   return (
     <div className="studio-case" data-testid="request-row" data-priority={priority}>
       <p className="comment-facts">
@@ -122,6 +161,12 @@ function RequestRow({ request }: { request: SupportCase }) {
         <span className="studio-status" data-status={status}>
           {STATUSES[status]}
         </span>
+        {isQuietStep(quiet) ? (
+          <span className={quiet === 90 ? "studio-urgent" : "studio-note"} data-testid="quiet">
+            {request.quiet_days} days without news. {QUIET[quiet].ask}
+            {request.individual ? ", one by one" : ""}
+          </span>
+        ) : null}
       </p>
       <p className="written" lang={commentLang(first ?? "")}>
         {first}
@@ -137,7 +182,11 @@ function RequestRow({ request }: { request: SupportCase }) {
 
 /** A plain form: it works before the page's script has arrived. */
 function FilterForm({ filter, filtered }: { filter: SupportFilter; filtered: boolean }) {
-  const select = (name: "category" | "priority", label: string, names: Record<string, string>) => (
+  const select = (
+    name: "category" | "priority" | "quiet",
+    label: string,
+    names: Record<string, string>,
+  ) => (
     <label>
       <span>{label}</span>
       <select name={name} defaultValue={filter[name] ?? ""} key={filter[name]}>
@@ -170,13 +219,18 @@ function FilterForm({ filter, filtered }: { filter: SupportFilter; filtered: boo
       </div>
       {select("category", "Category", CATEGORIES)}
       {select("priority", "Priority", PRIORITIES)}
+      {select(
+        "quiet",
+        "Without news for",
+        Object.fromEntries(Object.entries(QUIET).map(([days, { name }]) => [days, name])),
+      )}
       <p className="studio-actions">
         <button type="submit" className="button button-quiet">
           Filter
         </button>
         {filtered ? (
           <Link
-            href={filterHref(filter, { category: null, priority: null, find: "" })}
+            href={filterHref(filter, { category: null, priority: null, quiet: null, find: "" })}
             className="studio-link"
             prefetch={false}
           >

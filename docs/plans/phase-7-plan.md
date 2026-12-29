@@ -699,6 +699,16 @@ Parts 2 to 4 go beyond the first scope of Phase 7 and are recorded separately (c
 
 Not authorised: push, merge, deployment, remote migrations, real email, destructive clean-up, Phase 8, acceptance.
 
+**Decisions after the four batches (owner, 2026-12-29).** Report: `docs/status/2026-12-29-second-round-report.md`.
+
+1. The +1.2 KB of script on reading pages is approved as a specific exception for the four batches. The limits stay, no
+   unrelated script is added, and the exception is no precedent.
+2. Headings in the normal weight on every reader page. The reading typography is unchanged.
+3. Open help requests: 30 days reminder, 60 review, 90 closing decision by the administrator, never closed by time alone.
+   The 12 months count from the final closure. Retention stays switched off against real data.
+4. A consolidated review of wording, policies and design (`docs/status/2026-12-29-consolidated-review.md`). Artistic and
+   legal acceptance stay with the owner.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:

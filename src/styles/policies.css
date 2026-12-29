@@ -4,6 +4,20 @@
  * only; phone values first.
  */
 @layer components {
+  /* Small headings inside a page, a card or a dialog: the letter and weight of every heading
+     (owner, 2026-12-29); their size and the room around them set them apart from the text. */
+  .section-head-small h2,
+  .account-part h2,
+  .delete h2,
+  .terms-card h2,
+  .decision > .notice-box h2,
+  .decision-review h3,
+  .policy-section h3,
+  .cookie-kind h3 {
+    font-size: 1.1875rem;
+    line-height: 1.35;
+  }
+
   /* A link on its own in the signature colour, as in the designs. Hover: interaction.css. */
   .scarlet-link {
     display: inline-flex;
@@ -185,11 +199,6 @@
     padding-block-start: 1.125rem;
     border-block-start: 1px solid var(--rule);
   }
-  .cookie-kind h3 {
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    font-weight: 600;
-  }
   .cookie-kind > :last-child {
     grid-column: 1 / -1;
     max-inline-size: 25rem;
@@ -367,10 +376,6 @@
   .policy-section + .policy-section {
     padding-block-start: 1.75rem;
     border-block-start: 1px solid var(--rule);
-  }
-  .policy-section h3 {
-    font-size: 1.0625rem;
-    font-weight: 600;
   }
   .policy-section ul {
     display: grid;
@@ -624,11 +629,6 @@
     inline-size: 100%;
     padding-block: 1.125rem 1.5rem;
   }
-  .decision > .notice-box h2 {
-    font-family: var(--font-sans);
-    font-size: 1.0625rem;
-    font-weight: 600;
-  }
   .decision > .notice-box p {
     max-inline-size: 27rem;
     margin-block-start: 0.25rem;
@@ -646,6 +646,10 @@
   .decision-review h2 {
     justify-self: start;
     font-size: var(--fs-section);
+  }
+  .decision-review h3,
+  .policy-section h3 {
+    margin-block-start: 0.5rem;
   }
   .decision-review .button {
     font-weight: 600;
@@ -670,11 +674,6 @@
     margin-block: 0.5rem 1.25rem;
     font-weight: 600;
     color: var(--danger);
-  }
-  .delete h2 {
-    font-family: var(--font-sans);
-    font-size: 1.0625rem;
-    font-weight: 600;
   }
   .delete ul {
     display: grid;
