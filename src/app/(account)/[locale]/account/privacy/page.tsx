@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("Account"))("privacyTitle") };
 }
 
-/** What others see of this reader, a copy of everything stored, and the way out (Phase 5 C2). */
+/** What others see of this reader, a copy of their information, and the way out (Phase 5 C2). */
 export default async function PrivacyPage({ params }: PageProps<"/[locale]/account/privacy">) {
   const { locale } = await params;
   const reader = await accountReader();
@@ -37,7 +37,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/accou
         {/* A file download, not a page: a plain link (no client-side navigation). */}
         <a
           href={`/${locale}/account/export`}
-          download="account-export.json"
+          download="gauruh-my-data.zip"
           data-testid="export-link"
           className="button button-quiet"
         >

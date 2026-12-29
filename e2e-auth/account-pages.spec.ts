@@ -26,6 +26,7 @@ const PAGES = [
   "/support",
   "/security",
   "/privacy",
+  "/delete",
 ];
 const PHONE = { width: 390, height: 844 };
 const guarded = { id: "", slug: `e2e-account-${run}`, title: `Placeholder guarded story ${run}` };
@@ -242,12 +243,14 @@ for (const locale of ["en", "ne"] as const) {
           return {
             wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             headings: [...document.querySelectorAll("h1")].filter(shown).length,
-            // The letter and the normal weight of every heading (owner, 2026-12-29).
+            // The letter of every heading, and its weight: semi-bold on the reader's own pages below
+            // the wide layout (owner, 2026-12-30), normal from there on.
             heavy: [...document.querySelectorAll("#content :is(h1, h2, h3)")]
               .filter(shown)
               .filter((el) => {
                 const { fontWeight, fontFamily } = getComputedStyle(el);
-                return fontWeight !== "400" || !/^"?Gelasio/.test(fontFamily);
+                const weight = matchMedia("(max-width: 63.99rem)").matches ? "600" : "400";
+                return fontWeight !== weight || !/^"?Gelasio/.test(fontFamily);
               })
               .map((el) => el.textContent),
             small: own

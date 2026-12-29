@@ -21,7 +21,7 @@ export default async function DeletePage({ params }: PageProps<"/[locale]/accoun
   if (!reader) return <Leave to={`/${locale}/account/sign-in`} />;
   const t = await getTranslations("Account");
   return (
-    <section className="focused delete" aria-labelledby="delete-title">
+    <section className="focused delete" data-account="" aria-labelledby="delete-title">
       <Link href="/account/privacy" className="account-back focused-back">
         <Icon name="left" className="site-icon" />
         {t("privacyTitle")}
@@ -38,7 +38,7 @@ export default async function DeletePage({ params }: PageProps<"/[locale]/accoun
       {/* A file download, not a page: a plain link (no client-side navigation). */}
       <a
         href={`/${locale}/account/export`}
-        download="account-export.json"
+        download="gauruh-my-data.zip"
         data-testid="export-link"
         className="scarlet-link delete-export"
       >

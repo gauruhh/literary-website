@@ -87,7 +87,7 @@ test("opened on purpose, left without a trace: Cancel, the way back and an empty
   // The copy to take along is the same file as on the privacy page.
   const download = page.waitForEvent("download");
   await page.getByTestId("export-link").click();
-  expect((await download).suggestedFilename()).toBe("account-export.json");
+  expect((await download).suggestedFilename()).toBe("gauruh-my-data.zip");
   // Last, because the browser's own reminder to fill the field in may take the next press.
   await remove(page).click();
   await expect(password(page)).toBeFocused();

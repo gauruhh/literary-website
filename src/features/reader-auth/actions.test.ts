@@ -48,6 +48,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth, from }),
 }));
 
+let site: { rpc: ReturnType<typeof vi.fn> } | null = null;
+vi.mock("@/lib/supabase/site", () => ({ createSupabaseSiteClient: () => site }));
+const mailSoon = vi.fn();
+vi.mock("@/lib/mail/soon", () => ({ mailSoon }));
+
 const { requestPasswordReset, resendConfirmation, setNewPassword, signIn, signOut, signUp } =
   await import("./actions");
 
@@ -66,6 +71,7 @@ beforeEach(() => {
   viewer = null;
   settings = null;
   authError = null;
+  site = null;
 });
 
 describe("signUp", () => {
@@ -78,6 +84,38 @@ describe("signUp", () => {
       age: "confirmed",
       ...extra,
     });
+
+  it("keeps the confirmed age, never a birth date", async () => {
+    await signUp({}, signUpForm());
+    expect(auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          data: { display_name: "Placeholder Reader", locale: "en", age_declared: 13 },
+        }),
+      }),
+    );
+  });
+
+  it("answers as always for a suspended address and registers nothing", async () => {
+    site = { rpc: vi.fn(async () => ({ data: true })) };
+    const usual = await signUp({}, signUpForm({ email: "other@example.com" }));
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(site.rpc).toHaveBeenCalledWith("refuse_registration", {
+      p_email: "other@example.com",
+      p_locale: "en",
+    });
+    expect(mailSoon).toHaveBeenCalledTimes(1);
+    site = { rpc: vi.fn(async () => ({ data: false })) };
+    expect(await signUp({}, signUpForm())).toEqual(usual);
+    expect(auth.signUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on when the list cannot be asked: the database marks such an account itself", async () => {
+    site = { rpc: vi.fn(async () => ({ data: null, error: { code: "PGRST202" } })) };
+    await signUp({}, signUpForm());
+    expect(auth.signUp).toHaveBeenCalledTimes(1);
+    expect(mailSoon).not.toHaveBeenCalled();
+  });
 
   it("a filled honeypot gets the normal answer and nothing is sent", async () => {
     expect(await signUp({}, signUpForm({ website: "x" }))).toEqual({
@@ -100,9 +138,6 @@ describe("signUp", () => {
       fields: ["email", "age"],
     });
     expect(auth.signUp).not.toHaveBeenCalled();
-    // And with it, the answer goes nowhere: it is not kept with the account.
-    await signUp({}, signUpForm());
-    expect(JSON.stringify(auth.signUp.mock.calls)).not.toMatch(/age|confirmed/);
   });
 
   it("a weak password is explained before anything is sent", async () => {

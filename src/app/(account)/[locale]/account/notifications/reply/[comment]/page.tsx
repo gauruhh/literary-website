@@ -41,7 +41,7 @@ export default async function ReplyPage({
   }
   const t = await getTranslations("Notifications");
   return (
-    <section className="focused" aria-labelledby="gone" data-testid="reply-gone">
+    <section className="focused" data-account="" aria-labelledby="gone" data-testid="reply-gone">
       <h1 id="gone">{t("gone")}</h1>
       <p>
         <Link href="/account/notifications" className="scarlet-link">

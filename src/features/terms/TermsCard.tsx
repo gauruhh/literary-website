@@ -68,7 +68,7 @@ export function TermsCard({
         </form>
         <a
           href={`/${locale}/account/export`}
-          download="account-export.json"
+          download="gauruh-my-data.zip"
           className="scarlet-link"
         >
           {words.download}

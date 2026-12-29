@@ -719,6 +719,11 @@
   }
 
   @media (max-width: 63.99rem) {
+    /* The reader's own pages on phones and tablets: semi-bold headings (owner, 2026-12-30). Every
+       other page, and this one on a wide screen, keeps the normal weight (globals.css). */
+    :is(.account, .focused[data-account]) :is(h1, h2, h3) {
+      font-weight: 600;
+    }
     /* The first page: its heading is for screen readers, the name says the same to the eye. */
     .account[data-hub] .account-title {
       position: absolute;

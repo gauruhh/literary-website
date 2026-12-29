@@ -1,3 +1,5 @@
+import { policyValues } from "@/config/policy-values";
+
 /** The clock a decision's dates are written in: the author's, one for everybody. */
 export const DECISION_CLOCK = "Australia/Sydney";
 
@@ -32,10 +34,12 @@ export const holds = ({ level, endsAt, overAt }: Decision, now: Date) =>
   level > 1 && overAt === null && (endsAt === null || now.getTime() < Date.parse(endsAt));
 
 const DAY = 86_400_000;
-/** One appeal for each decision, while it applies or for 90 days (the database decides). */
+/** One appeal for each decision, for 90 days or while it applies, whichever is longer (the database
+ *  decides). */
 export const canAppeal = (decision: Decision, now: Date) =>
   decision.overHow !== "reversed" &&
-  (holds(decision, now) || now.getTime() - Date.parse(decision.madeAt) < 90 * DAY);
+  (holds(decision, now) ||
+    now.getTime() - Date.parse(decision.madeAt) < policyValues.appealDays * DAY);
 
 /** Why a decision no longer applies, as a key of the wording; null while it does. */
 export function ending(decision: Decision, now: Date) {

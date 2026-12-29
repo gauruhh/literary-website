@@ -50,7 +50,12 @@ export function DecisionNotice({
   const over = ending(decision, now);
   const end = endsAt ? momentIn(endsAt, DECISION_CLOCK, locale) : null;
   return (
-    <section className="focused decision" aria-labelledby="decision-title" data-testid="decision">
+    <section
+      className="focused decision"
+      data-account=""
+      aria-labelledby="decision-title"
+      data-testid="decision"
+    >
       <Link href="/account/notifications" className="account-back focused-back">
         <Icon name="left" className="site-icon" />
         {t("back")}

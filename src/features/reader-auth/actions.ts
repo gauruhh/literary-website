@@ -2,10 +2,13 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { policyValues } from "@/config/policy-values";
 import { siteConfig } from "@/config/site";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
+import { mailSoon } from "@/lib/mail/soon";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseSiteClient } from "@/lib/supabase/site";
 import {
   forgotPasswordSchema,
   messageForAuthError,
@@ -82,6 +85,7 @@ export async function signUp(
   }
   const { locale, email, password, displayName, next } = input.data;
 
+  if (await refused(email, locale)) return { ok: true, message: "checkEmail" };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signUp({
     email,
@@ -90,11 +94,32 @@ export async function signUp(
       // The reading page travels inside the account address: the hosted project lets email
       // links lead to account pages only. /auth/confirm checks it again and opens it (AUTH-01).
       emailRedirectTo: destination(withReturn(`/${locale}/account?welcome=1`, next)),
-      data: { display_name: displayName, locale },
+      // The age as it was confirmed, not a birth date; the database adds when (migration 27).
+      data: { display_name: displayName, locale, age_declared: policyValues.minimumAge },
     },
   });
   // An existing or just-used address gets the same answer as a new one (no enumeration).
   return emailAnswer(error, "checkEmail");
+}
+
+/**
+ * An address whose account was suspended for good and then deleted (migration 28). The database
+ * keeps only a protected mark of it and tells the owner of the mailbox; here the answer is the
+ * usual one, so nobody learns anything about an address. Without the site's key, before the
+ * migration or when it cannot be asked, registration goes on: the database marks such an account
+ * itself.
+ */
+async function refused(email: string, locale: string): Promise<boolean> {
+  const { data } =
+    (await createSupabaseSiteClient()?.rpc("refuse_registration", {
+      p_email: email,
+      p_locale: locale,
+    })) ?? {};
+  if (data !== true) return false;
+  mailSoon();
+  // An ordinary registration takes a moment as well.
+  await new Promise((resolve) => setTimeout(resolve, 400 + Math.random() * 600));
+  return true;
 }
 
 /**

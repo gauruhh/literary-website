@@ -27,7 +27,12 @@ export default async function RequestPage({ params }: PageProps<"/[locale]/accou
   await markSeen(reader.supabase, id);
   const t = await getTranslations("Support");
   return (
-    <section className="focused request" aria-labelledby="request-title" data-testid="request">
+    <section
+      className="focused request"
+      data-account=""
+      aria-labelledby="request-title"
+      data-testid="request"
+    >
       <Link href="/account/support" className="account-back focused-back">
         <Icon name="left" className="site-icon" />
         {t("mine")}

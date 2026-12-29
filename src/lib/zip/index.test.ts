@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { crc32, createZip } from "./index";
+import { crc32, createZip, streamZip } from "./index";
 
 /** Reads a stored-only archive back through its central directory (independent of the writer). */
 function readZip(zip: Uint8Array) {
@@ -69,6 +69,20 @@ describe("createZip", () => {
     expect(new TextDecoder().decode(files["draft/कविता.txt"])).toBe(verse);
     expect(files["empty.txt"]!.length).toBe(0);
     expect([...files["bin.dat"]!]).toEqual([0, 255, 10, 13]);
+  });
+
+  it("gives the same bytes piece by piece", async () => {
+    const entries = [
+      { name: "a.txt", data: verse },
+      { name: "pictures/b.webp", data: new Uint8Array([1, 2, 3]) },
+    ];
+    const at = new Date("2027-01-05T00:00:00Z");
+    const parts: Uint8Array[] = [];
+    for await (const part of streamZip(entries, at)) parts.push(part);
+    expect(Buffer.concat(parts).equals(Buffer.from(createZip(entries, at)))).toBe(true);
+    await expect(async () => {
+      for await (const part of streamZip([entries[0]!, entries[0]!])) void part;
+    }).rejects.toThrow(/Duplicate/);
   });
 
   it("refuses unsafe or duplicate names", () => {

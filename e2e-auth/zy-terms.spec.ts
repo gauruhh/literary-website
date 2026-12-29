@@ -163,6 +163,22 @@ test("a significant change: 14 days of notice for readers and visitors, then the
     await expect(page.locator("h1").first()).toBeVisible();
     await expect(dialog(page), path).toHaveCount(0);
   }
+  expect((await page.request.get("/en/account/export")).status()).toBe(200);
+  // Somebody who does not accept can really leave.
+  const leaving = await newReader(browser, "Placeholder Leaving");
+  sql("delete from public.terms_acceptances where user_id = " + quote(leaving.id));
+  sql(
+    `update auth.users set encrypted_password = extensions.crypt('Placeholder123Aa', extensions.gen_salt('bf'))
+     where id = ${quote(leaving.id)}`,
+  );
+  await leaving.page.goto(`/en/works/${work.slug}`);
+  await expect(dialog(leaving.page)).toBeVisible();
+  await leaving.page.goto("/en/account/delete");
+  const form = leaving.page.locator("[data-testid=delete-account-form][data-ready]");
+  await form.locator("[name=password]").fill("Placeholder123Aa");
+  await form.getByRole("button", { name: "Permanently delete my account" }).click();
+  await expect(leaving.page).toHaveURL(/\/en#account-deleted$/);
+  await leaving.context.close();
   await page.goto(`/ne/works/${work.slug}`);
   await dialog(page).locator("button.button").first().click();
   await expect(dialog(page)).toHaveCount(0);

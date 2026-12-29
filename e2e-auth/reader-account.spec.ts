@@ -11,6 +11,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { zipFiles } from "../tests/support/zip";
 import { freshLoadInFirefox } from "./firefox-fresh-load";
 
 /*
@@ -738,7 +739,10 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   expect(exported.status()).toBe(200);
   expect(exported.headers()["cache-control"]).toContain("no-store");
   expect(exported.headers()["content-disposition"]).toContain("attachment");
-  const text = await exported.text();
+  expect(exported.headers()["content-type"]).toBe("application/zip");
+  const files = zipFiles(await exported.body());
+  expect(files.get("README.txt")!.toString()).toContain("What is not included, and why");
+  const text = files.get("account-data.json")!.toString();
   expect(text).not.toContain("moderated_by");
   const data = JSON.parse(text) as {
     account: { id: string; email: string };
@@ -746,9 +750,13 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     settings: { preferred_locale: string };
     comments: { body: string }[];
     reactions: { kind: string }[];
+    age_confirmation: { at_least: number; confirmed_at: string } | null;
   };
   expect(data.account).toMatchObject({ id: userId, email: reader.email });
   expect(data.profile.display_name).toBe(renamed);
+  // Confirmed in the form, with the time; no birth date anywhere.
+  expect(data.age_confirmation?.at_least).toBe(13);
+  expect(text).not.toMatch(/birth/i);
   expect(data.settings.preferred_locale).toBe("ne");
   expect(data.comments.map((comment) => comment.body)).toEqual([COMMENT]);
   expect(data.reactions.map((reaction) => reaction.kind)).toEqual(["loved"]);
@@ -906,6 +914,8 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   sql(`delete from auth.users where id = ${quote(otherId)}`);
   // The deleted reader's comment is gone from the public page at once (cache expired).
   expect(await visitorPage()).not.toContain(COMMENT);
+  // The other reader left as well: no reply, so no sentence about a missing comment either.
+  expect(sql("select count(*) from private.comment_gaps")).toBe("0");
   expect(await accessTokenFromCookies(page.context())).toBeNull();
 
   const id = quote(userId);

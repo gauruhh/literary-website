@@ -19,14 +19,14 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/account
   const offer = terms ? await termsOffer(locale, terms) : null;
   if (offer) {
     return (
-      <div className="focused terms-page" data-testid="terms-page">
+      <div className="focused terms-page" data-account="" data-testid="terms-page">
         <TermsCard offer={offer} locale={locale} />
       </div>
     );
   }
   const t = await getTranslations("Terms");
   return (
-    <div className="focused" data-testid="terms-none">
+    <div className="focused" data-account="" data-testid="terms-none">
       <h1>{t("nothing")}</h1>
       <Link href="/account/privacy" className="scarlet-link">
         {t("history")}
