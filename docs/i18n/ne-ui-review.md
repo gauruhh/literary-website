@@ -194,7 +194,7 @@
 | 109 | `Reactions.failed` | Your reaction could not be saved. Try again. | तपाईंको प्रतिक्रिया सुरक्षित हुन सकेन। फेरि प्रयास गर्नुहोस्। |  |
 | 110 | `Reactions.like` | Like | मन पराउनुहोस् |  |
 | 111 | `Reactions.choose` | Choose a reaction | प्रतिक्रिया छान्नुहोस् |  |
-| 112 | `Reactions.notice` | Signed-in readers can see your name and reaction. | साइन इन गरेका पाठकले तपाईंको नाम र प्रतिक्रिया देख्न सक्छन्। |  |
+| 112 | `Reactions.notice` | Signed-in readers can see your name, picture and reaction. | साइन इन गरेका पाठकले तपाईंको नाम, तस्बिर र प्रतिक्रिया देख्न सक्छन्। |  |
 | 113 | `Reactions.people` | Readers who reacted | प्रतिक्रिया दिने पाठकहरू |  |
 | 114 | `Reactions.all` | All | सबै |  |
 | 115 | `Reactions.more` | Show more | थप देखाउनुहोस् |  |

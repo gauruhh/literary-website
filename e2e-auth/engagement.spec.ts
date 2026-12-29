@@ -629,7 +629,7 @@ test("who reacted: names for signed-in readers, by reaction and page by page", a
        where work_id = ${quote(id)} and user_id = ${quote(before.id)}`);
   const { page, close } = await open(browser, `/en/works/${slug}`, reader);
   await expect(page.getByTestId("reaction-notice")).toHaveText(
-    "Signed-in readers can see your name and reaction.",
+    "Signed-in readers can see your name, picture and reaction.",
   );
   await expect(like(page)).toHaveAccessibleDescription(/can see your name/);
   const opener = page.getByTestId("reactions-open");
