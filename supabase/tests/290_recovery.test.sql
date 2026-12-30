@@ -29,6 +29,10 @@ begin
   insert into public.reactions (work_id, user_id, kind, shown_as) values
     (pg_temp.id('b1'), pg_temp.id('1001'), 'loved', pg_temp.id('e1')), (pg_temp.id('b1'), pg_temp.id('1003'), 'loved', pg_temp.id('e3')),
     (pg_temp.id('b1'), pg_temp.id('1004'), 'loved', pg_temp.id('e4')) on conflict do nothing;
+  -- The backup also knows the numbers of the reactions, and only what was written before it.
+  update public.reactions set recovery_id = case user_id when pg_temp.id('1001') then pg_temp.id('a1')
+    when pg_temp.id('1003') then pg_temp.id('a3') else pg_temp.id('a4') end;
+  update private.site_settings set list_seq = 0, applied_seq = null, histories = histories[1:1];
   update public.reactions set shown_as = case user_id when pg_temp.id('1001') then pg_temp.id('e1')
     when pg_temp.id('1003') then pg_temp.id('e3') else pg_temp.id('e4') end;
   insert into private.support_requests (id, ref, user_id, locale, category, priority, status, words, confirmed_at) values
@@ -48,14 +52,12 @@ select tests.authenticate_as(pg_temp.id('a'), 'aal2');
 select public.support_delete(pg_temp.id('92'));
 select tests.as_owner();
 select results_eq($$ select kind, id from private.deletion_records order by kind, id $$, $$ values
-  ('account', pg_temp.id('1001')), ('comment', pg_temp.id('c2')), ('reaction', pg_temp.id('e3')), ('request', pg_temp.id('92')) $$,
+  ('account', pg_temp.id('1001')), ('comment', pg_temp.id('c2')), ('reaction', pg_temp.id('a3')), ('request', pg_temp.id('92')) $$,
   'one line each: kind and number; what goes with an account is not listed again');
 select ok((select bool_and(d::text !~* 'placeholder|reader') from private.deletion_records d), 'no name, address or text');
 select is((select count(*)::integer from private.barred_emails), 1, 'the suspended address has its mark');
 create temp table list as select private.deletion_list() as l;
 select ok((select l::text !~* 'placeholder|example|reader' from list), 'nor in the list');
--- The real time of the list is later than everything in the backup.
-update list set l = jsonb_set(l, '{made_at}', to_jsonb(now() + interval '1 second'));
 create temp table archived as select count(*) as n from private.moderation_archive;
 
 -- ── 2. The older backup comes back ────────────────────────────────────────────────────────
@@ -75,12 +77,13 @@ select tests.as_owner();
 select throws_ok($$ select private.recovery_open() $$, '55000', null, 'it does not open before the list was applied');
 select throws_ok($$ select private.recovery_reapply('{}') $$, '22023', null, 'something else is refused');
 select throws_ok($$ select private.recovery_reapply(jsonb_set((select l from list), '{made_at}', '"2020-01-01T00:00:00Z"')) $$, '22023', null, 'and an older list');
+select throws_ok($$ select private.recovery_reapply((select l from list)) $$, '55000', null, 'the old database was still in use when it was written: somebody has to say that it is lost');
 select throws_ok($$ select private.recovery_open(true) $$, '55000', null, 'still closed');
 select throws_ok($$ select private.deletion_list() $$, '55000', null, 'and it gives no list of its own, which would lack what is missing');
 
 -- ── 3. The list is applied ────────────────────────────────────────────────────────────────
 create function pg_temp.back() returns jsonb language sql as $$
-  select jsonb_object_agg(k, v) from jsonb_each(private.recovery_reapply((select l from list))) x(k, v)
+  select jsonb_object_agg(k, v) from jsonb_each(private.recovery_reapply((select l from list), true)) x(k, v)
   where k in ('account', 'comment', 'reaction', 'request'); $$;
 select is(pg_temp.back(), '{"account": 1, "comment": 1, "reaction": 1, "request": 1}', 'what was back');
 create function pg_temp.state() returns text language sql as $$
@@ -106,7 +109,7 @@ delete from private.barred_accounts;
 -- Something came back in between: it stays closed.
 select tests.create_user(pg_temp.id('1001'), 'reader-290-1@example.test', 'Placeholder');
 select throws_ok($$ select private.recovery_open(true) $$, '55000', null, 'not while a deleted account is there');
-select private.recovery_reapply((select l from list));
+select private.recovery_reapply((select l from list), true);
 select throws_ok($$ select private.recovery_open() $$, '55000', null, 'the old database was still in use when this list was written');
 select lives_ok($$ select private.recovery_open(true) $$, 'it is lost: then this one opens');
 select tests.as_anon();

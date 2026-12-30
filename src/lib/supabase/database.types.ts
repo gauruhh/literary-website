@@ -309,14 +309,14 @@ isOneToOne: true
                   ]
                 },"reactions": {
                   Row: {
-                    "created_at": string,"kind": Database["public"]['Enums']["reaction_kind"],"shown_as": string | null,"user_id": string,"work_id": string
+                    "created_at": string,"kind": Database["public"]['Enums']["reaction_kind"],"recovery_id": string,"shown_as": string | null,"user_id": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"kind": Database["public"]['Enums']["reaction_kind"],"shown_as"?: string | null,"user_id"?: string,"work_id": string
+                    "created_at"?: string,"kind": Database["public"]['Enums']["reaction_kind"],"recovery_id"?: string,"shown_as"?: string | null,"user_id"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"kind"?: Database["public"]['Enums']["reaction_kind"],"shown_as"?: string | null,"user_id"?: string,"work_id"?: string
+                    "created_at"?: string,"kind"?: Database["public"]['Enums']["reaction_kind"],"recovery_id"?: string,"shown_as"?: string | null,"user_id"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -835,7 +835,7 @@ isOneToOne: false
 { Args: { "p_collection_id"?: string,"p_country"?: string,"p_device"?: string,"p_event": string,"p_locale": string,"p_page_kind": string,"p_prehash": string,"p_referrer_host"?: string,"p_work_id"?: string }; Returns: undefined
                            },
 "recovery_copied":
-{ Args: { "p_sha256": string }; Returns: undefined
+{ Args: { "p_seq": number,"p_sha256": string }; Returns: undefined
                            },
 "recovery_copy":
 { Args: Record<PropertyKey, never>; Returns: Json

@@ -43,7 +43,7 @@ values ('terms', '1.0', 'first', 'Placeholder', 'Placeholder', repeat('Placehold
 -- Made around the registration page, and one through it.
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at)
 values (pg_temp.id('3001'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'around-310@example.test', '{"display_name":"Placeholder"}', now(), now(), now()),
-       (pg_temp.id('3002'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'through-310@example.test', '{"display_name":"Placeholder","age_declared":13}', now(), now(), now());
+       (pg_temp.id('3002'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'through-310@example.test', '{"display_name":"Placeholder","age_declared":13,"terms_version":"1.0"}', now(), now(), now());
 select results_eq($$ select age_due, age_declared::integer, (select count(*)::integer from public.terms_acceptances a where a.user_id = s.user_id)
   from public.profile_settings s where user_id in (pg_temp.id('3001'), pg_temp.id('3002')) order by user_id $$,
   $$ values (true, null, 0), (false, 13, 1) $$, 'without the page: no age and no accepted Terms are written down');
@@ -98,6 +98,7 @@ insert into public.comments (id, work_id, user_id, body, status) values
   (pg_temp.id('c2'), pg_temp.id('b1'), pg_temp.id('1002'), 'Placeholder two', 'approved'), (pg_temp.id('c3'), pg_temp.id('b1'), pg_temp.id('1003'), 'Placeholder three', 'approved');
 -- f1: suspended in the backup, reversed later · f2: made later · f3: over since long
 create function pg_temp.backup() returns void language sql as $$
+  update private.site_settings set list_seq = 0, applied_seq = null, histories = histories[1:1];
   delete from public.account_decisions; delete from public.terms_acceptances; delete from private.work_access_grants; delete from public.notifications;
   insert into public.account_decisions (id, user_id, level, category, reason, made_at) values
     (pg_temp.id('f1'), pg_temp.id('1001'), 5, 'spam', 'Placeholder reason one', now() - interval '9 days');
@@ -137,11 +138,10 @@ select lives_ok($$ select private.recovery_open() $$, 'the old database opens ag
 -- The older backup.
 select pg_temp.backup();
 select private.recovery_close();
--- The clock stands still in a test: the list is a second younger than the backup.
-update list set l = jsonb_set(l, '{made_at}', to_jsonb(now() + interval '1 second'));
 select throws_ok($$ select private.recovery_reapply((select l - 'silent' from list)) $$, '22023', null, 'a list with something missing is refused');
 select is((select private.recovery_reapply(l) from list), '{"account": 0, "comment": 0, "reaction": 0, "request": 0, "decisions_changed": 1,
-  "decisions_added": 1, "comments_hidden": 1, "terms_added": 1, "keys_withdrawn": 0, "grants_ended": 1, "emails_corrected": 2}', 'what had changed');
+  "decisions_added": 1, "comments_hidden": 1, "terms_added": 1, "keys_withdrawn": 0, "grants_ended": 1, "emails_corrected": 2, "works_gone": 0,
+  "works_withdrawn": 0, "works_protected": 0, "works_older": 0, "chapters_withdrawn": 0, "collections_withdrawn": 0, "policies_missing": 0}', 'what had changed');
 select is(pg_temp.state(), '1:5:reversed:true 2:4:runs:false | c1:approved c2:hidden c3:approved | 12456 | 1:1.0 2:1.0 | 1 | 3:true',
   'as it stood last; only the new reason is lost, and no acceptance is made up for a version this database does not know');
 select is(private.restriction(pg_temp.id('1002')), 4::smallint, 'the later suspension holds');
@@ -155,7 +155,7 @@ select lives_ok($$ select private.recovery_open() $$, 'and it opens');
 select pg_temp.backup();
 select private.recovery_close();
 update list set l = jsonb_set(l, '{final}', 'false');
-select is((select private.recovery_reapply(l) ->> 'emails_off' from list), '4', 'reply emails: a notice for those who had them on');
+select is((select private.recovery_reapply(l, true) ->> 'emails_off' from list), '4', 'reply emails: a notice for those who had them on');
 select is((select count(*)::integer from public.profile_settings where reply_emails), 0, 'off for everybody');
 select results_eq($$ select right(user_id::text, 1), kind from public.notifications order by 1 $$, $$ values ('1', 'emails_off'), ('2', 'emails_off'), ('4', 'emails_off'), ('6', 'emails_off') $$,
   'not for whoever had switched them off themselves, nor for the author');
@@ -169,7 +169,7 @@ select tests.as_owner();
 select pg_temp.backup();
 update list set l = jsonb_set(l, '{keys}', jsonb_build_array(jsonb_build_array(pg_temp.id('b2'), 4, true)));
 select private.recovery_close();
-select private.recovery_reapply(l) from list;
+select private.recovery_reapply(l, true) from list;
 select is((select key_version || ':' || (key_hash is null) from private.work_access_keys), '4:true', 'the old key opens nothing any more');
 
 -- ── 4. The files are lost as well ─────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ select throws_ok($$ select private.recovery_files_lost() $$, '55000', null, 'nev
 select set_config('request.headers', '{}', true);
 select tests.as_anon();
 select throws_ok($$ select public.recovery_copy() $$, '42501', null, 'not without the server''s key');
-select throws_ok($$ select public.recovery_copied(repeat('a', 64)) $$, '42501', null, 'nor the note about it');
+select throws_ok($$ select public.recovery_copied(1, repeat('a', 64)) $$, '42501', null, 'nor the note about it');
 select tests.authenticate_as(pg_temp.id('a'), 'aal2');
 select throws_ok($$ select public.recovery_copy() $$, '42501', null, 'not in a browser, not even the author''s');
 select tests.as_anon();
@@ -198,13 +198,15 @@ select set_config('request.headers', json_build_object('x-site-key', repeat('ef'
 create temp table copy as select public.recovery_copy() as c;
 select is((select c #>> '{list,format}' from copy), 'gauruh-deletions', 'the site''s server gets the list');
 select is((select c #> '{list,final}' from copy), 'false'::jsonb, 'which is not final');
-select lives_ok($$ select public.recovery_copied((select c ->> 'sha256' from copy)) $$, 'and notes that it arrived');
+select lives_ok($$ select public.recovery_copied((select (c ->> 'seq')::bigint from copy), (select c ->> 'sha256' from copy)) $$, 'and notes that it arrived');
 select is(public.recovery_copy(), null, 'nothing new: nothing to send');
 select tests.as_owner();
 update public.profile_settings set reply_emails = true where user_id = pg_temp.id('1004');
 select isnt(private.recovery_copy(), null, 'a change is sent again');
 update public.profile_settings set reply_emails = false where user_id = pg_temp.id('1004');
-select is(private.recovery_copy(), null, 'as before: nothing to send');
+select isnt(private.recovery_copy(), null, 'as before, but nobody said that the one in between arrived: sent again');
+update private.site_settings set copy_seq = list_seq;
+select is(private.recovery_copy(), null, 'the newest number has arrived: nothing to send');
 update private.site_settings set copied_at = now() - interval '25 hours';
 select isnt(private.recovery_copy(), null, 'and once a day in any case');
 select tests.authenticate_as(pg_temp.id('a'), 'aal2');

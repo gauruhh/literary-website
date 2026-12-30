@@ -1,9 +1,12 @@
 -- Representative access-control checks on a RESTORED copy (never on the live database: the
 -- write probe calls a function). Each probe raises 'PROBE FAILED' on a violation; output is
 -- one "probe ok" line each, no data.
+-- A restored copy is closed. Each probe then gives visitors and readers the use of the schema inside its
+-- own transaction, which nobody else sees and which is always rolled back.
 \set ON_ERROR_STOP 1
 \pset tuples_only on
 \pset format unaligned
+select not has_schema_privilege('anon', 'public', 'usage') as closed \gset
 select set_config('drill.published', count(*)::text, false) from public.works
   where status = 'published' and deleted_at is null and published_at <= now() \g /dev/null
 select set_config('drill.drafts', count(*)::text, false) from public.work_drafts \g /dev/null
@@ -11,6 +14,9 @@ select set_config('drill.admin', coalesce((select user_id::text from public.user
 
 -- 1. Visitors (anon) see exactly the published works and nothing private.
 begin;
+\if :closed
+grant usage on schema public to anon, authenticated;
+\endif
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true) \g /dev/null
 do $$ declare n bigint; begin
@@ -33,6 +39,9 @@ select 'probe ok: visitors see only published works and cannot read or publish d
 
 -- 2. A signed-in non-admin reader sees no drafts, revisions or audit log.
 begin;
+\if :closed
+grant usage on schema public to anon, authenticated;
+\endif
 set local role authenticated;
 select set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-4000-8000-00000000d71a","aal":"aal2"}', true) \g /dev/null
 do $$ declare n bigint; begin
@@ -50,6 +59,9 @@ select 'probe ok: signed-in readers see no drafts, revisions or audit log';
 
 -- 3. The administrator without MFA (aal1) sees no drafts; with MFA (aal2) sees all of them.
 begin;
+\if :closed
+grant usage on schema public to anon, authenticated;
+\endif
 set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('role','authenticated','sub',current_setting('drill.admin'),'aal','aal1')::text, true) \g /dev/null

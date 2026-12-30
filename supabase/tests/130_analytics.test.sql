@@ -291,8 +291,13 @@ select is((select count(*)::integer from private.analytics_visitor_works where d
   'per-work identifiers older than yesterday are deleted');
 select results_eq(
   $$ select views from private.analytics_daily where page_kind = 'home' and locale = 'en' order by day $$,
+  $$ values (4), (6) $$,
+  'aggregates older than 25 months wait for the owner''s switch (migration 32)');
+select private.retention_step('analytics', true);
+select results_eq(
+  $$ select views from private.analytics_daily where page_kind = 'home' and locale = 'en' order by day $$,
   $$ values (6) $$,
-  'aggregates older than 25 months are deleted; younger ones kept');
+  'then they are deleted; younger ones kept');
 select results_eq(
   $$ select host, views from private.analytics_referrers_daily where day = private.analytics_today() - 1 order by host collate "C" $$,
   $$ values ('large.example', 7), ('other', 4) $$,

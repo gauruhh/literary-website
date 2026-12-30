@@ -68,8 +68,11 @@ select tests.authenticate_as('22222222-2222-2222-2222-222222222200');
 select is((select count(*)::integer from public.terms_acceptances), 0, 'nobody sees another reader''s record');
 select columns_are('public', 'terms_acceptances', array['user_id', 'version', 'accepted_at'], 'account, version, time; nothing else');
 select tests.as_owner();
-select tests.create_user('33333333-3333-3333-3333-333333332200', 'reader-220c@example.test', 'Placeholder Reader C');
-select is((select version from public.terms_acceptances where user_id = '33333333-3333-3333-3333-333333332200'), '1.0', 'registering accepts the version in force');
+-- The registration page says which version it showed (migration 32; all cases: 320).
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at) values
+  ('33333333-3333-3333-3333-333333332200', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'reader-220c@example.test', '{"display_name":"Placeholder Reader C","age_declared":13,"terms_version":"1.0"}', now(), now(), now());
+select is((select version from public.terms_acceptances where user_id = '33333333-3333-3333-3333-333333332200'), '1.0', 'registering accepts the version in force, which was shown');
 select pg_temp.days(30);
 select tests.authenticate_as('aaaaaaaa-0000-0000-0000-000000002200', 'aal2');
 select is((select terms from public.reader_state()), null, 'the administrator is not asked');

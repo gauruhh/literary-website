@@ -3,24 +3,36 @@ import { after } from "next/server";
 import { z } from "zod";
 import { readRecoveryCopyEnv } from "@/lib/env";
 import { createSupabaseSiteClient } from "@/lib/supabase/site";
-import { sealList } from "./seal";
+import { copyName, sealList } from "./seal";
 
 /**
  * A copy of the list of deletions and choices, kept outside the database it describes (owner,
  * 2026-12-30, final corrections, section 4): if that database is destroyed, the newest copy says what
  * must not come back with an older backup. The regular job calls this every minute; only a changed
- * list is sent, or once a day. Thirty files, one a day, written over: nothing collects, and no copy is
- * older than 30 days while the job runs.
+ * list is sent, or once a day.
+ *
+ * Each copy is a new file and none is ever written over or deleted from here, so two that are on
+ * their way at the same time cannot replace each other, and the token needs no right but to add
+ * files. The place itself deletes them after 30 days: that rule is part of setting it up.
  *
  * It needs a private place outside this project (RECOVERY_COPY_URL, docs/runbooks/backup-restore.md,
  * section 5 E). Without it nothing is read or sent: "off".
  */
 export type CopyResult = "off" | "unchanged" | "sent" | "failed";
 
-const answer = z.object({
-  sha256: z.string().regex(/^[0-9a-f]{64}$/),
-  list: z.looseObject({ format: z.literal("gauruh-deletions"), made_at: z.string().min(1) }),
-});
+const answer = z
+  .object({
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    seq: z.number().int().positive(),
+    list: z.looseObject({
+      format: z.literal("gauruh-deletions"),
+      version: z.literal(3),
+      seq: z.number().int().positive(),
+      histories: z.array(z.uuid()).min(1),
+      made_at: z.string().min(1),
+    }),
+  })
+  .refine((copy) => copy.seq === copy.list.seq);
 
 export async function sendListCopy(): Promise<CopyResult> {
   const env = readRecoveryCopyEnv();
@@ -32,17 +44,17 @@ export async function sendListCopy(): Promise<CopyResult> {
   if (data === null) return "unchanged";
   const copy = answer.safeParse(data);
   if (!copy.success) return "failed";
-  const { list, sha256 } = copy.data;
-  const day = Math.floor(Date.parse(list.made_at) / 86_400_000) % 30;
+  const { list, sha256, seq } = copy.data;
   try {
-    const response = await fetch(`${env.url}/list-${String(day).padStart(2, "0")}.json`, {
+    const response = await fetch(`${env.url}/${copyName(list.histories.length, seq)}`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${env.token}`,
         apikey: env.token,
         "content-type": "application/json",
-        // Supabase Storage: write over the file of thirty days ago.
-        "x-upsert": "true",
+        // Never over an existing file: Supabase Storage, and whoever knows the usual header.
+        "x-upsert": "false",
+        "if-none-match": "*",
       },
       body: JSON.stringify(sealList(list, env.key)),
       redirect: "error",
@@ -52,7 +64,8 @@ export async function sendListCopy(): Promise<CopyResult> {
   } catch {
     return "failed";
   }
-  const noted = await site.rpc("recovery_copied", { p_sha256: sha256 });
+  // This number has arrived. The database keeps the highest, whichever answer comes last.
+  const noted = await site.rpc("recovery_copied", { p_seq: seq, p_sha256: sha256 });
   return noted.error ? "failed" : "sent";
 }
 

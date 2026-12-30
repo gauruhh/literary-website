@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# After a restore: delete again what readers had deleted since that backup, and only then open the
-# restored database (docs/runbooks/backup-restore.md, section 5 E). Safe to repeat.
+# After a restore: delete again what readers had deleted since that backup, close again what the author
+# had closed, and only then open the restored database (docs/runbooks/backup-restore.md, section 5 E).
+# Safe to repeat.
 #   reconcile-deletions.sh <opened-deletion-list-dir> <restored-db-url> [--source-lost]
 #
 # The list also puts back what else has changed since the backup: decisions, hidden comments,
-# accepted Terms, access to protected works, reply emails that were switched off.
-# --source-lost: the old database no longer exists, so its last list cannot be written any more.
-# Then the newest copy of the list is used, and what happened after it is unknown: reply emails are
-# off for everybody until each reader switches them on. Without it such a list is refused.
+# accepted Terms, withdrawn, protected and deleted works, access to protected works, reply emails.
+# --source-lost: the old database no longer exists. What happened after its newest list is unknown, so
+# reply emails are off for everybody until each reader switches them on. This is said once, here, and
+# holds for applying and for opening, whatever the list says about itself. Without it only the last
+# list of a database that still exists is accepted.
 #
-# The database must be closed (restore-db.sh leaves it closed): a database that is in use is
-# refused, so this can never run against the live site by mistake. If the list is older than the
-# restored data, damaged, or not applied in full, nothing is changed and it stays closed.
+# Everything is decided by the database itself, on the very text that is applied: the file is read
+# once. A list of another project, older than the backup, damaged, of an earlier version, or not
+# applied in full changes nothing, and the database stays closed. A database that is not closed as a
+# restored copy is refused, so this can never run against the live site by mistake.
 # Prints only how many of each kind had come back.
 set -euo pipefail
 umask 077
@@ -20,28 +23,37 @@ export PSQLRC="$here/psqlrc-quiet"
 list="$1/deletions.json"; url="$2"; lost="${3:-}"
 [[ -z "$lost" || "$lost" == --source-lost ]] || { echo "::error::Unknown option: $lost"; exit 1; }
 [[ -s "$list" ]] || { echo "::error::No deletions.json in $1"; exit 1; }
+is_lost=false; [[ -z "$lost" ]] || is_lost=true
 q() { psql "$url" -v ON_ERROR_STOP=1 -At -c "$1"; }
 
-[[ "$(q "select to_regprocedure('private.recovery_reapply(jsonb)') is not null")" == t ]] || {
-  echo "::error::This backup is from before migration 29: apply the missing migrations first (runbook, section 5 E)."; exit 1; }
-[[ "$(q "select closed_at is not null from private.site_settings")" == t ]] || {
-  echo "::error::Refused: this database is open. Only a restored, closed database is reconciled."; exit 1; }
+[[ "$(q "select to_regprocedure('private.recovery_reapply(jsonb,boolean)') is not null")" == t ]] || {
+  echo "::error::This backup is from before migration 32. Apply the missing migrations while it is closed, then: close-restored.sh close (runbook, section 5 E)."; exit 1; }
+"$here/close-restored.sh" check "$url" > /dev/null || {
+  echo "::error::Refused: this database is not closed as a restored copy. Only such a one is reconciled."; exit 1; }
 
-if ! grep -q '"final": true' "$list" && [[ -z "$lost" ]]; then
+# The text travels on standard input, never on a command line, and as base64, so nothing in it can be
+# taken for SQL. One statement: a list that cannot be applied in full changes nothing.
+data=$(base64 < "$list" | tr -d '\r\n')
+send() { printf "%s convert_from(decode('%s', 'base64'), 'utf8')::jsonb%s\n" "$1" "$data" "$2" | psql "$url" -v ON_ERROR_STOP=1 -At -q; }
+fault=$(send "select coalesce(private.list_fault(" "), '')") || fault="This is not a list of deletions."
+[[ -z "$fault" ]] || { echo "::error::$fault"; exit 1; }
+if [[ "$is_lost" == false && "$(send "select" " ->> 'final'")" != true ]]; then
   echo "::error::This is not the last list of the old database. If that one still exists, close it and write its last list (CLOSE_THE_SOURCE=1 deletion-list.sh). If it is lost, use the newest copy and say so: --source-lost"
   exit 1
 fi
-
-# One statement, so a list that cannot be applied in full changes nothing. The list travels on
-# standard input, never on a command line; its text holds no quotation mark of SQL.
-if grep -q "'" "$list"; then echo "::error::This is not a list of deletions."; exit 1; fi
-back=$( { printf "select private.recovery_reapply('"; tr -d '\r\n' < "$list"; printf "'::jsonb);\n"; } |
-  psql "$url" -v ON_ERROR_STOP=1 -At -q ) || {
-  echo "::error::The list was not applied. The database stays closed. Is it the newest list?"; exit 1; }
+back=$(send "select private.recovery_reapply(" ", $is_lost)") || {
+  echo "::error::The list was not applied. The database stays closed. Is it the newest list, and one of this project?"; exit 1; }
 echo "had come back or changed, and are put right: $back"
-echo "the list was written at: $(sed -nE 's/.*"made_at": "([^"]+)".*/\1/p' "$list")"
-[[ -z "$lost" ]] || echo "What happened after that moment is unknown; the runbook (section 5 E) says what to check by hand."
+echo "the list was written at: $(send "select" " ->> 'made_at'")"
+[[ "$is_lost" == false ]] || echo "What happened after that moment is unknown; the runbook (section 5 E) says what to check by hand."
+said() { sed -nE "s/.*\"$1\": ([0-9]+).*/\1/p" <<< "$back"; }
+if [[ "$(said policies_missing)" != 0 ]]; then
+  echo "::warning::$(said policies_missing) version(s) of the policies were published after the backup and are missing. Publish them again before the site is used (runbook, section 5 E)."
+fi
+if [[ "$(said works_older)" != 0 ]]; then
+  echo "::warning::$(said works_older) public work(s) were published again after the backup: their older text is back. Look at them in the Studio."
+fi
 [[ "$(q "select coalesce(sum(left_over), 0) from private.recovery_left()")" == 0 ]] || {
   echo "::error::Something on the list is still there. The database stays closed."; exit 1; }
-q "select private.recovery_open(${lost:+true})" > /dev/null
+q "select private.recovery_open($is_lost)" > /dev/null
 echo "nothing on the list is left; the restored database is open"

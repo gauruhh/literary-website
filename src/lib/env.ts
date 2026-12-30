@@ -164,7 +164,8 @@ export function readJobsSecret(source: EnvSource = process.env): string | null {
  * none; server only, never logged.
  * - RECOVERY_COPY_URL: a private folder that takes files by POST, in the form of Supabase Storage:
  *   https://<another project>.supabase.co/storage/v1/object/<private bucket>
- * - RECOVERY_COPY_TOKEN: what may write there, and nothing else if the provider allows it.
+ * - RECOVERY_COPY_TOKEN: what may add files there: not overwrite, read or delete. The owner reads
+ *   them with a token of their own (RECOVERY_READ_TOKEN, scripts/backup/open-list-copy.mjs).
  * - RECOVERY_COPY_KEY: 64 hex characters (`openssl rand -hex 32`). The owner keeps a second copy of it
  *   apart from the server: without it the list cannot be opened.
  */

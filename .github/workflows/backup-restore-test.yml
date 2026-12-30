@@ -162,22 +162,28 @@ jobs:
           npx -y "$SUPABASE_CLI" stop --no-backup
           mv supabase/migrations "$RUNNER_TEMP/migrations-aside"
           npx -y "$SUPABASE_CLI" start -x "$EXCLUDE"
-          RESTORE_TO_COMPARE=1 scripts/backup/restore-db.sh "$RUNNER_TEMP/restore-db" "$DB"
+          mkdir -p "$RUNNER_TEMP/copy"
+          # What breaks off leaves nothing behind.
+          mkdir -p "$RUNNER_TEMP/broken" && cp "$RUNNER_TEMP/restore-db/"*.sql "$RUNNER_TEMP/broken/"
+          echo 'select 1/0;' >> "$RUNNER_TEMP/broken/data.sql"
+          if scripts/backup/restore-db.sh "$RUNNER_TEMP/broken" "$DB" > "$RUNNER_TEMP/broken.txt" 2>&1; then
+            echo "::error::a broken backup was accepted"; exit 1; fi
+          [ "$(psql "$DB" -At -c "select count(*) from pg_tables where schemaname = 'public'")" = 0 ]
+          RESTORE_COMPARE_DIR="$RUNNER_TEMP/copy" scripts/backup/restore-db.sh "$RUNNER_TEMP/restore-db" "$DB"
           scripts/backup/restore-media.sh "$RUNNER_TEMP/restore-media"
 
       - name: Compare the restored copy with the original
         run: |
-          psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/after.txt"
-          diff -u "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt"
-          echo "all $(wc -l < "$RUNNER_TEMP/after.txt") tables identical (row counts and content hashes)"
+          # Read while restoring, before the copy was closed.
+          diff -u "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/copy/tables.txt"
+          echo "all $(wc -l < "$RUNNER_TEMP/copy/tables.txt") tables identical (row counts and content hashes)"
           # Phase 6 (A4): analytics aggregates are restored; salts and identifiers were never backed up.
           short=$(psql "$DB" -At -c "select (select count(*) from private.analytics_salts) + (select count(*) from private.analytics_visitors) + (select count(*) from private.analytics_visitor_works)")
           [ "$short" = 0 ] || { echo "::error::analytics salts or identifiers came back from a backup"; exit 1; }
           [ "$(psql "$DB" -At -c "select views from private.analytics_daily where page_kind = 'home'")" = 7 ]
           echo "analytics: aggregates restored; salts and identifiers absent from the backup"
           npx -y "$SUPABASE_CLI" db dump --remote="$DB" -f "$RUNNER_TEMP/schema-after.sql"
-          diff -u "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-after.sql"
-          echo "schema identical"
+          scripts/backup/compare-schema.sh "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-after.sql"
           after=$(psql "$DB" -At -c "select count(*) from pg_policies where schemaname = 'storage'")
           [ "$after" = "$(cat "$RUNNER_TEMP/storage-policies-before.txt")" ] || { echo "::error::storage policies: $after restored"; exit 1; }
           echo "storage policies restored: $after"
@@ -201,18 +207,24 @@ jobs:
           [ "$(q "$back")" = 3 ] || { echo "::error::the restored backup should still hold what was deleted later"; exit 1; }
           scripts/backup/open.sh list.tar.gz.age "$RUNNER_TEMP/throwaway-key.txt" "$RUNNER_TEMP/restore-list"
           refused() { if "$@" > "$RUNNER_TEMP/refused.txt" 2>&1; then echo "::error::accepted, should have been refused: $*"; exit 1; fi; }
-          # An open database is refused: the list can never run against a site in use.
-          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB"
-          # A real restore ends closed; here the comparison came first. The same statement and the same
-          # proof as in restore-db.sh, which must notice an open database.
+          # The copy has been closed since it was made. If somebody opens it by hand, the check notices, and
+          # the list is refused: it can never run against a site in use.
+          scripts/backup/close-restored.sh check "$DB"
+          q "grant usage on schema public to anon" > /dev/null
           refused scripts/backup/close-restored.sh check "$DB"
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost
           # Read into a variable first: a pipe would hide how the script itself ended.
           said=$(scripts/backup/close-restored.sh close "$DB"); grep -q "is closed" <<< "$said"
           refused psql "$DB" -v ON_ERROR_STOP=1 -c "set role anon" -c "select 1 from public.works limit 1"
           refused psql "$DB" -v ON_ERROR_STOP=1 -c "select private.recovery_open()"
           mkdir -p "$RUNNER_TEMP/bad" "$RUNNER_TEMP/too-old"
-          echo '{"format": "gauruh-deletions", "version": 2}' > "$RUNNER_TEMP/bad/deletions.json"
-          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/bad" "$DB"
+          for v in 1 2 3; do
+            echo "{\"format\": \"gauruh-deletions\", \"version\": $v}" > "$RUNNER_TEMP/bad/deletions.json"
+            refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/bad" "$DB" --source-lost
+          done
+          # A list of another project.
+          sed -E 's/"histories": \["[0-9a-f-]+"/"histories": ["00000000-0000-4000-8000-000000000000"/' "$RUNNER_TEMP/restore-list/deletions.json" > "$RUNNER_TEMP/bad/deletions.json"
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/bad" "$DB" --source-lost
           sed -E 's/"made_at": "[0-9]{4}/"made_at": "2020/' "$RUNNER_TEMP/restore-list/deletions.json" > "$RUNNER_TEMP/too-old/deletions.json"
           refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/too-old" "$DB" --source-lost
           # Written while the source was in use: only when somebody states that the source is lost.
@@ -232,6 +244,28 @@ jobs:
           said=$(scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost)
           grep -q '"account": 0' <<< "$said" && grep -q "the restored database is open" <<< "$said"
           echo "deleted after the backup: gone again; closed until then; repeatable"
+
+      # A backup from before migration 32 (independent review, finding 10): closed at every moment, no
+      # list before the missing migrations, and never its own older list.
+      - name: Older backups are brought up to date while they are closed
+        run: |
+          rm -rf supabase/migrations && mv "$RUNNER_TEMP/migrations-aside" supabase/migrations
+          for v in 20261230130000 20261230150000 20261230160000; do
+            npx -y "$SUPABASE_CLI" db reset --local --no-seed --version "$v" > /dev/null
+            rm -rf "$RUNNER_TEMP/old-list"
+            scripts/backup/deletion-list.sh "$DB" "$RUNNER_TEMP/old-list"
+            said=$(scripts/backup/close-restored.sh close "$DB"); grep -q "from before migration 32" <<< "$said"
+            npx -y "$SUPABASE_CLI" migration up --local > /dev/null
+            [ "$(psql "$DB" -At -c "select has_schema_privilege('anon', 'public', 'usage') or has_schema_privilege('authenticated', 'public', 'usage')")" = f ]
+            said=$(scripts/backup/close-restored.sh close "$DB"); grep -q "is closed" <<< "$said"
+            if [ -d "$RUNNER_TEMP/old-list" ]; then
+              if said=$(scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/old-list" "$DB" --source-lost 2>&1); then
+                echo "::error::an older list was accepted"; exit 1; fi
+              grep -q "without migration 32" <<< "$said"
+            fi
+            scripts/backup/close-restored.sh check "$DB"
+            echo "made at $v: closed, brought up to date, waiting for a list"
+          done
 
       - name: Stop Supabase
         if: always()

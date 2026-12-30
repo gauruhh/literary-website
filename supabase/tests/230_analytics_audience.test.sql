@@ -41,6 +41,8 @@ select results_eq($$ select country || ' ' || views || ' ' || visitor_days from 
 update private.analytics_countries_daily set day = (private.analytics_today() - interval '25 months')::date - 1;
 update private.analytics_devices_daily set day = (private.analytics_today() - interval '25 months')::date - 1;
 select private.analytics_purge();
+select is((select count(*)::integer from private.analytics_countries_daily), 2, 'the daily cleaning leaves old totals alone (migration 32)');
+select private.retention_step('analytics', true);
 select results_eq($$ select (select count(*)::integer from private.analytics_countries_daily), (select count(*)::integer from private.analytics_devices_daily) $$,
   $$ values (0, 0) $$, 'after 25 months they are gone');
 select tests.as_anon();

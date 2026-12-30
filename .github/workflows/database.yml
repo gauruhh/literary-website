@@ -43,6 +43,8 @@ jobs:
         run: npx -y "$SUPABASE_CLI" start
       - name: pgTAP security tests (ST-01 to ST-07, ST-13)
         run: npx -y "$SUPABASE_CLI" test db
+      - name: Two things at the same moment (two connections)
+        run: scripts/db/race-checks.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - name: Lint database functions
         run: npx -y "$SUPABASE_CLI" db lint --local --level warning --fail-on warning
       - name: Generate TypeScript types from the migrated schema
