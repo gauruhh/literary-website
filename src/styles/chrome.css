@@ -415,6 +415,19 @@
     display: inline-block;
     margin-inline: 0.5rem;
   }
+  /* Phones: six links always two and two, also in a wide or enlarged font. Balancing alone left one
+     by itself there: at 320 px everywhere, in WebKit up to 390 px (GitHub's machines, 2026-12-30). */
+  @media (max-width: 28rem) {
+    .site-footer-links:has(> :nth-child(6)) {
+      display: grid;
+      grid-template-columns: auto auto;
+      place-content: center;
+      place-items: center;
+    }
+    .site-footer-links:has(> :nth-child(6)) li {
+      margin-inline: 0.25rem;
+    }
+  }
   .site-footer-links a {
     display: inline-flex;
     align-items: center;

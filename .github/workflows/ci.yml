@@ -79,7 +79,7 @@ jobs:
       CI: "true"
       FULL_BROWSERS: "1"
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
-      # Not a real project or key: public pages make no Supabase calls in Phase 2.
+      # Not a real project or key: no database here. scripts/ci/no-database.mjs answers with errors.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci-placeholder-not-a-key
       # Contact and the author's pages elsewhere (e2e/members.spec.ts). All made up.
@@ -113,7 +113,9 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Public site tests (E2E and accessibility)
         id: e2e
-        run: npm run test:e2e
+        run: |
+          node scripts/ci/no-database.mjs &
+          npm run test:e2e
       # A failing run once produced a 270 MB report. By default only a small bundle is uploaded:
       # every failure's own details, picture and recording (5 MB, or 2 MB when storage is short).
       # The full report comes when asked for (Run workflow, tick "full_reports") and while backups
