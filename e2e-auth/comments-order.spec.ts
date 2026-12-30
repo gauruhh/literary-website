@@ -321,7 +321,8 @@ test("a signed-in reader: writing box first; their new comment, reply and edit s
   await expect(form).toHaveCount(0);
   await expect(form).toBeVisible({ timeout: 20_000 });
   await expect(early).toHaveAttribute("open", "");
-  await page.unroute("**/_next/static/**/*.js");
+  // Scripts still held back are let through first.
+  await page.unrouteAll({ behavior: "wait" });
 
   await page.goto(`/en/works/${works.reader.slug}`);
   await expect(form).toBeVisible();

@@ -22,7 +22,7 @@ const WORDS = {
     saved: "Your choice is saved.",
   },
   ne: {
-    all: "सबै स्वीकार्छु",
+    all: "सबै स्वीकार गर्नुहोस्",
     essential: "सबै अस्वीकार गर्नुहोस्",
     manage: "प्राथमिकता मिलाउनुहोस्",
     title: "कुकी प्राथमिकता",
