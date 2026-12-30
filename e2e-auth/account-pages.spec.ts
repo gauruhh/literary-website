@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { newReader } from "./readers";
 import { answer, publishableKey, quote, sql, supabaseUrl } from "./support";
 
 /**
@@ -489,6 +490,39 @@ test("the keyboard reaches the picture and the name; without script the name can
     })
     .toBe("Plain reader (fabricated)");
   await plain.close();
+});
+
+test("after signing in the keyboard goes on from the top of the page (OI-S28)", async ({
+  browser,
+  browserName,
+}) => {
+  const person = await newReader(browser, "Placeholder Keyboard", { password: PASSWORD });
+  await person.context.close();
+  // From the English page, and from the Nepali one into this reader's own language, English.
+  for (const from of ["en", "ne"]) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(`/${from}/account/sign-in?next=/${from}/account/preferences`);
+    const form = page.locator("form[data-ready]").filter({ visible: true });
+    await form.locator('input[name="email"]').fill(person.email);
+    await form.locator('input[name="password"]').focus();
+    await page.keyboard.type(PASSWORD);
+    await page.keyboard.press("Enter");
+    // The whole address: the sign-in page's own one ends the same way.
+    await expect(page).toHaveURL("/en/account/preferences", { timeout: 20_000 });
+    await expect(page.getByTestId("preferences-form").filter({ visible: true })).toBeVisible();
+    // Safari's own setting decides which elements Tab reaches; Alt+Tab there reaches all of them.
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    expect(
+      await page.evaluate(() => {
+        const now = document.activeElement;
+        return now?.closest("header") ? "header" : now?.getAttribute("href");
+      }),
+      `the first Tab after signing in from /${from}`,
+    ).toMatch(/^(header|#content)$/);
+    await context.close();
+  }
+  sql(`delete from auth.users where id = ${quote(person.id)}`);
 });
 
 test("preferences: plain words, and saving is said aloud, also when the language changes", async ({

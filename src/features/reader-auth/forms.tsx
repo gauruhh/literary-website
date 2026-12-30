@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -89,6 +90,28 @@ function isWrong(state: AccountFormState, field: AccountField): boolean {
   );
 }
 
+/**
+ * When the answer to a form is another page, the keyboard goes on from the top of it, as after any page is
+ * opened. Otherwise the browser goes on from the form, which is hidden by then and lies behind the new
+ * page: the next Tab landed in the footer (OI-S28, Chromium and Firefox).
+ */
+function useTopOfNextPage(form: RefObject<HTMLFormElement | null>, pending: boolean) {
+  const sent = useRef(false);
+  useEffect(() => {
+    sent.current = pending;
+  }, [pending]);
+  useLayoutEffect(
+    () => () => {
+      const now = document.activeElement;
+      // Somebody who has gone somewhere else meanwhile stays there.
+      if (!sent.current || (now !== document.body && !form.current?.contains(now))) return;
+      // Where Back to top puts it, too; no ring there (src/styles/interaction.css).
+      document.getElementById("top")?.focus({ preventScroll: true });
+    },
+    [form],
+  );
+}
+
 /** A form with its hidden language, message line and button; `children` are its fields. */
 function AccountForm({
   form,
@@ -115,6 +138,7 @@ function AccountForm({
 }) {
   const statusId = useId();
   useCorrection(formRef, shown, shown.message !== undefined && !shown.ok);
+  useTopOfNextPage(formRef, form.pending);
   return (
     <form
       ref={formRef}
