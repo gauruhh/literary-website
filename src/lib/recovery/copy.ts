@@ -28,7 +28,9 @@ const answer = z
       format: z.literal("gauruh-deletions"),
       version: z.literal(3),
       seq: z.number().int().positive(),
-      histories: z.array(z.uuid()).min(1),
+      // Any number PostgreSQL takes for a uuid. z.uuid() also wants a version in it, which the number
+      // that migration 32 works out for an existing database does not have.
+      histories: z.array(z.guid()).min(1),
       made_at: z.string().min(1),
     }),
   })
@@ -45,8 +47,9 @@ export async function sendListCopy(): Promise<CopyResult> {
   const copy = answer.safeParse(data);
   if (!copy.success) return "failed";
   const { list, sha256, seq } = copy.data;
+  const name = copyName(list.histories, seq);
   try {
-    const response = await fetch(`${env.url}/${copyName(list.histories.length, seq)}`, {
+    const response = await fetch(`${env.url}/${name}`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${env.token}`,
@@ -61,6 +64,13 @@ export async function sendListCopy(): Promise<CopyResult> {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return "failed";
+    // "Yes" is not enough: the place has to name the very file it has stored (Supabase Storage: Key).
+    const stored = z.object({ Key: z.string() }).safeParse(await response.json());
+    if (
+      !stored.success ||
+      !new URL(env.url).pathname.concat("/", name).endsWith(`/${stored.data.Key}`)
+    )
+      return "failed";
   } catch {
     return "failed";
   }

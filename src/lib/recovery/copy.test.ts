@@ -1,4 +1,5 @@
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -6,7 +7,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readRecoveryCopyEnv } from "@/lib/env";
-import { copyName, openList, sealList, type SealedList } from "./seal";
+import { copyName, databaseMark, openList, sealList, type SealedList } from "./seal";
 
 /* The copy outside the database, with a stand-in for the other place. Numbers and codes only. */
 vi.mock("server-only", () => ({}));
@@ -21,7 +22,11 @@ const TOKEN = "placeholder-token-placeholder";
 const LIST = {
   format: "gauruh-deletions",
   version: 3,
-  histories: ["33333333-3333-4333-8333-333333333333"],
+  // What migration 32 works out for an administrator that is already there (second review, finding A):
+  // a number PostgreSQL takes, without the version and variant of an ordinary uuid.
+  histories: ["17c6e1e0-6dc1-3f61-c75a-90267d0d1dde"],
+  began: [0],
+  confirmed: null as number | null,
   seq: 7,
   made_at: "2027-01-05T10:20:30.123456+00:00",
   final: false,
@@ -33,6 +38,12 @@ const seen: { method?: string | undefined; token?: string | undefined }[] = [];
 let status = 200;
 /** What the place answers when it is asked which files there are; otherwise the names. */
 let listing: unknown;
+/** Files it does not name, how many it names at once, and whether it knows pages at all. */
+let hidden = "none";
+let most = 1000;
+let paged = true;
+/** What it says when it has stored a file. */
+let receipt: ((name: string) => unknown) | undefined;
 let server: Server;
 let url = "";
 
@@ -43,6 +54,10 @@ beforeEach(async () => {
   seen.length = 0;
   status = 200;
   listing = undefined;
+  hidden = "none";
+  most = 1000;
+  paged = true;
+  receipt = undefined;
   server = createServer((request, response) => {
     seen.push({ method: request.method, token: request.headers.authorization });
     let body = "";
@@ -51,13 +66,22 @@ beforeEach(async () => {
       const name = request.url!.split("/").at(-1)!;
       if (request.url === "/storage/v1/object/list/lists") {
         // As Supabase Storage does it, here in no order, so the script has to look for itself.
-        const names = [...files.keys()].map((one) => ({ name: one }));
-        response.writeHead(200).end(JSON.stringify(listing ?? names));
+        const { offset, limit } = JSON.parse(body) as { offset: number; limit: number };
+        const all = Array.isArray(listing)
+          ? (listing as { name: string }[])
+          : [...files.keys()].map((one) => ({ name: one }));
+        const names = all
+          .filter(({ name: one }) => !one.includes(hidden))
+          .slice(paged ? offset : 0)
+          .slice(0, Math.min(limit, most));
+        const answer = listing && !Array.isArray(listing) ? listing : names;
+        response.writeHead(200).end(JSON.stringify(answer));
       } else if (request.method === "POST") {
         const taken = files.has(name) || request.headers["x-upsert"] !== "false";
         const code = taken ? 409 : status;
         if (code === 200) files.set(name, body);
-        response.writeHead(code).end("{}");
+        const stored = receipt ? receipt(name) : { Id: "1", Key: `lists/${name}` };
+        response.writeHead(code).end(JSON.stringify(code === 200 ? stored : {}));
       } else {
         response.writeHead(files.has(name) ? 200 : 400).end(files.get(name) ?? "{}");
       }
@@ -113,7 +137,7 @@ describe("sending the copy", () => {
     expect(await sendListCopy()).toBe("sent");
     expect(seen).toEqual([{ method: "POST", token: `Bearer ${TOKEN}` }]);
     const [[name, body]] = [...files] as [[string, string]];
-    expect(name).toMatch(/^list-0001-000000000007-[0-9a-f]{12}\.json$/);
+    expect(name).toMatch(/^list-0001-000000000007-[0-9a-f]{12}-[0-9a-f]{12}\.json$/);
     expect(body).not.toMatch(/account|1111|2222/);
     expect(openList(JSON.parse(body) as SealedList, KEY)).toEqual(LIST);
     expect(rpc).toHaveBeenLastCalledWith("recovery_copied", {
@@ -156,6 +180,26 @@ describe("sending the copy", () => {
     expect(seen).toEqual([]);
   });
 
+  // Second review, finding A: such a copy was refused here before anything was sent.
+  it("takes every number the database can have for itself, and nothing that is none", async () => {
+    for (const id of [LIST.histories[0]!, randomUUID(), "f1ff1839-527f-cd11-f95f-b55ac33164f6"]) {
+      const list = { ...LIST, histories: [id] };
+      rpc.mockResolvedValueOnce({ data: { list, seq: 7, sha256: "c".repeat(64) }, error: null });
+      expect(await sendListCopy(), id).toBe("sent");
+    }
+    const list = { ...LIST, histories: ["not-a-number"] };
+    rpc.mockResolvedValueOnce({ data: { list, seq: 7, sha256: "c".repeat(64) }, error: null });
+    expect(await sendListCopy()).toBe("failed");
+  });
+
+  it("notes a copy only when the place names that very file", async () => {
+    for (const answer of [{}, { Key: "lists/other.json" }, { Key: "" }, null]) {
+      receipt = () => answer;
+      expect(await sendListCopy()).toBe("failed");
+    }
+    expect(rpc.mock.calls.every(([name]) => name === "recovery_copy")).toBe(true);
+  });
+
   it("sends nothing when nothing changed, or before migration 31", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: null });
     expect(await sendListCopy()).toBe("unchanged");
@@ -175,9 +219,11 @@ describe("sending the copy", () => {
 });
 
 describe("scripts/backup/open-list-copy.mjs", () => {
-  const open = (key: string) => {
+  const RESTORED = [...LIST.histories, "44444444-4444-4444-8444-444444444444"];
+  const ALONE = ["--nothing-to-compare"];
+  const open = (key: string, args = ALONE) => {
     const out = join(mkdtempSync(join(tmpdir(), "gauruh-list-")), "opened");
-    const child = spawn(process.execPath, ["scripts/backup/open-list-copy.mjs", out], {
+    const child = spawn(process.execPath, ["scripts/backup/open-list-copy.mjs", out, ...args], {
       env: { ...process.env, RECOVERY_READ_TOKEN: "placeholder-reader", RECOVERY_COPY_KEY: key },
     });
     let said = "";
@@ -192,12 +238,18 @@ describe("scripts/backup/open-list-copy.mjs", () => {
   /** Puts a copy into the other place, by default under the name the site would give it. */
   const put = (list: Partial<typeof LIST> = {}, name?: string) => {
     const full = { ...LIST, ...list };
-    const file = name ?? copyName(full.histories.length, full.seq);
+    const file = name ?? copyName(full.histories, full.seq);
     files.set(file, JSON.stringify(sealList(full, KEY)));
     return file;
   };
-  const nothing = async (why: RegExp) => {
-    const { code, said, out } = await open(KEY);
+  /** The newest list from GitHub, opened: it does not depend on this place. */
+  const known = (list: Partial<typeof LIST> = {}) => {
+    const file = join(mkdtempSync(join(tmpdir(), "gauruh-known-")), "deletions.json");
+    writeFileSync(file, JSON.stringify({ ...LIST, ...list }));
+    return ["--known", file];
+  };
+  const nothing = async (why: RegExp, args = ALONE) => {
+    const { code, said, out } = await open(KEY, args);
     expect(said).toMatch(why);
     expect(code).toBe(1);
     expect(existsSync(join(out, "deletions.json"))).toBe(false);
@@ -220,10 +272,88 @@ describe("scripts/backup/open-list-copy.mjs", () => {
 
   it("prefers the database that went on after a restore to the one before it", async () => {
     put({ seq: 900 });
-    put({ seq: 12, histories: [...LIST.histories, "44444444-4444-4444-8444-444444444444"] });
+    put({ seq: 912, histories: RESTORED, began: [0, 900] });
     const { code, said } = await open(KEY);
-    expect(said).toMatch(/number 12/);
+    expect(said).toMatch(/number 912/);
     expect(code).toBe(0);
+  });
+
+  // Second review, finding B.
+  it("stops when the old database went on after the restore, until somebody says which one was in use", async () => {
+    put({ seq: 9, made_at: "2027-01-05T09:10:00+00:00" });
+    put({ seq: 4, histories: RESTORED, began: [0, 3], made_at: "2027-01-05T09:05:00+00:00" });
+    await nothing(/two databases/);
+    for (const [histories, seq] of [
+      [LIST.histories, 9],
+      [RESTORED, 4],
+    ] as const) {
+      const { code, said } = await open(KEY, [
+        ...ALONE,
+        "--database",
+        databaseMark([...histories]),
+      ]);
+      expect(said).toMatch(/What only the other database knew is not on this list/);
+      expect(said).toMatch(new RegExp(`number ${seq},`));
+      expect(code).toBe(0);
+    }
+    await nothing(/No list of this database/, [...ALONE, "--database", "0".repeat(12)]);
+  });
+
+  it("finds a second restored database however many copies of the first there are", async () => {
+    for (let seq = 11; seq <= 16; seq++) put({ seq, histories: RESTORED, began: [0, 10] });
+    put({
+      seq: 9,
+      histories: [...LIST.histories, "66666666-6666-4666-8666-666666666666"],
+      began: [0, 8],
+    });
+    await nothing(/two databases/);
+    // Also when the place names only a few at once, and that one is on the last page.
+    most = 3;
+    await nothing(/two databases/);
+  });
+
+  it("reads page after page, and stops when the place does not know pages", async () => {
+    for (let seq = 1; seq <= 7; seq++) put({ seq });
+    most = 3;
+    const { code, said } = await open(KEY);
+    expect(said).toMatch(/number 7,/);
+    expect(code).toBe(0);
+    paged = false;
+    await nothing(/again and again/);
+  });
+
+  it("notices what is missing when it is compared with the list from GitHub", async () => {
+    put({ seq: 1 });
+    put({ seq: 2 });
+    hidden = "-000000000002-";
+    // Written after copy 2 had arrived: it says so.
+    await nothing(/Copy number 2 had arrived and is not named/, known({ seq: 3, confirmed: 2 }));
+    // A later copy that is there says it as well.
+    put({ seq: 4, confirmed: 2 });
+    await nothing(/Copy number 2 had arrived and is not named/);
+    hidden = "none";
+    expect((await open(KEY, known({ seq: 3, confirmed: 2 }))).said).toMatch(/number 4,/);
+  });
+
+  it("takes the list from GitHub when that one is the newer, and never decides that alone", async () => {
+    put({ seq: 2 });
+    const { code, said, out } = await open(KEY, known({ seq: 3, confirmed: 2, silent: [] }));
+    expect(said).toMatch(/number 3,/);
+    expect(code).toBe(0);
+    expect(JSON.parse(readFileSync(join(out, "deletions.json"), "utf8"))).toMatchObject({
+      seq: 3,
+      silent: [],
+    });
+    // The database in use is another one than the one these copies come from.
+    await nothing(
+      /two databases/,
+      known({ seq: 3, histories: ["55555555-5555-4555-8555-555555555555"] }),
+    );
+    await nothing(/same number/, known({ seq: 2, silent: [] }));
+    await nothing(/not a list of deletions/, known({ version: 2 }));
+    await nothing(/Not readable/, ["--known", "nowhere.json"]);
+    await nothing(/Say what to compare with/, []);
+    await nothing(/Say what to compare with/, [...ALONE, ...known()]);
   });
 
   it("stops when two databases both went on, or one number has two contents", async () => {
@@ -248,18 +378,22 @@ describe("scripts/backup/open-list-copy.mjs", () => {
     listing = { error: "placeholder" };
     await nothing(/cannot be read/);
     // Named, but it cannot be read: this is not "there is none".
-    listing = [{ name: copyName(1, 9) }, ...[...files.keys()].map((name) => ({ name }))];
+    listing = [
+      { name: copyName(LIST.histories, 9) },
+      ...[...files.keys()].map((name) => ({ name })),
+    ];
     await nothing(/Refused: 400/);
-    listing = Array.from({ length: 20 }, (_, n) => ({ name: copyName(1, n + 1) }));
-    await nothing(/newest files first/);
     listing = undefined;
-    put({ seq: 7 }, copyName(1, 9));
+    put({ seq: 7 }, copyName(LIST.histories, 9));
+    await nothing(/do not fit/);
+    files.clear();
+    put({}, copyName(["55555555-5555-4555-8555-555555555555"], 7));
     await nothing(/do not fit/);
     files.clear();
     put({}, "list-07.json");
     await nothing(/other names/);
     files.clear();
-    files.set(copyName(1, 7), "{}");
+    files.set(copyName(LIST.histories, 7), "{}");
     await nothing(/Not a sealed list/);
   });
 

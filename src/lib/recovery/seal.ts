@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 /**
  * The list of what has to hold after a restore, sealed before it leaves the server: AES-256-GCM with
@@ -52,10 +52,14 @@ export function openList(sealed: SealedList, key: string): unknown {
   return JSON.parse(text) as unknown;
 }
 
+/** Which database wrote it: a short code of all it goes back to. The same database has always the same. */
+export const databaseMark = (histories: string[]) =>
+  createHash("sha256").update(histories.join(",")).digest("hex").slice(0, 12);
+
 /**
  * Every copy has a name of its own and is never written over: how many databases the list goes back
- * to (one more after each restore), its number, and something random, because a failed attempt may
- * have arrived after all. Sorted by name, the newest is the last.
+ * to (one more after each restore), its number, which database wrote it, and something random, because
+ * a failed attempt may have arrived after all. So the names alone show copies of two databases.
  */
-export const copyName = (histories: number, seq: number) =>
-  `list-${String(histories).padStart(4, "0")}-${String(seq).padStart(12, "0")}-${randomBytes(6).toString("hex")}.json`;
+export const copyName = (histories: string[], seq: number) =>
+  `list-${String(histories.length).padStart(4, "0")}-${String(seq).padStart(12, "0")}-${databaseMark(histories)}-${randomBytes(6).toString("hex")}.json`;

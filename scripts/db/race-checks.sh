@@ -1,14 +1,33 @@
 #!/usr/bin/env bash
 # Two things at the same moment (independent review of 2026-12-30). pgTAP has one connection only, so
-# these run with two. Made-up accounts and words, in a LOCAL database only; it cleans up after itself.
+# these run with two. Made-up accounts and words, in a LOCAL database only. It takes away its own rows and
+# no others, also when it is broken off (race-checks-test.sh proves both); what a killed run left behind goes
+# at the start of the next one. A table is never emptied: a local database may be somebody's review copy.
 #   race-checks.sh <local-db-url>
 set -euo pipefail
 url="$1"
 [[ "$url" =~ @(127\.0\.0\.1|localhost):[0-9]+/ ]] || { echo "::error::Refused: only a database on this machine."; exit 1; }
 q() { psql "$url" -v ON_ERROR_STOP=1 -At -q -c "$1"; }
 id() { echo "00000000-0000-4000-8000-33000000$1"; }
-clean() { q "delete from auth.users where email like 'race-%@example.test'; delete from public.works where id = '$(id 00b1)'; delete from private.report_events; delete from private.moderation_flags; delete from private.deletion_records where id = '$(id 00c9)'" > /dev/null; }
-trap clean EXIT
+people="'$(id 1001)', '$(id 1002)'"
+# What it does to its own rows writes lines about them, which go too. Each statement names only its own numbers.
+clean() {
+  q "create temp table mine as
+       select 'reaction' as kind, r.recovery_id as id from public.reactions r where r.work_id = '$(id 00b1)' or r.user_id in ($people)
+       union all select 'comment', c.id from public.comments c where c.work_id = '$(id 00b1)' or c.user_id in ($people)
+       union all select 'account', u from unnest(array[$people]::uuid[]) u union all select 'comment', '$(id 00c9)';
+     delete from private.report_events where about in ($people) or reporter in ($people);
+     delete from public.works where id = '$(id 00b1)';
+     delete from auth.users where id in ($people);
+     delete from public.audit_log a where a.entity_id in (select id from mine union all select '$(id 00b1)');
+     delete from private.deletion_records d using mine m where d.kind = m.kind and d.id = m.id" > /dev/null
+}
+# Anything still running would write after the cleaning.
+finish() { trap - EXIT; trap '' INT TERM; kill $(jobs -p) 2> /dev/null || true; wait || true; stop_own; clean; }
+stop_own() { q "select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'gauruh-race' and pid <> pg_backend_pid() and datname = current_database()" > /dev/null; }
+export PGAPPNAME=gauruh-race
+trap finish EXIT
+trap 'exit 130' INT TERM
 clean
 q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at)
    select ('00000000-0000-4000-8000-33000000100' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-' || n || '@example.test',
@@ -27,7 +46,7 @@ sleep 0.7
 q "begin; $(as_reader "$(id 1002)") insert into public.comment_reports (comment_id, category, serious) values ('$(id 00c1)', 'threats', true); commit" > /dev/null
 wait $one
 is "a report does not hide again what the author has just cleared" "$(q "select status from public.comments where id = '$(id 00c1)'")" approved
-q "delete from public.comment_reports; update public.comments set cleared_at = null where id = '$(id 00c1)'; delete from private.report_events" > /dev/null
+q "delete from public.comment_reports where comment_id = '$(id 00c1)'; update public.comments set cleared_at = null where id = '$(id 00c1)'; delete from private.report_events where about in ($people)" > /dev/null
 q "begin; $(as_reader "$(id 1002)") insert into public.comment_reports (comment_id, category, serious) values ('$(id 00c1)', 'threats', true); commit" > /dev/null
 is "without the author's look it does" "$(q "select status from public.comments where id = '$(id 00c1)'")" hidden
 
@@ -41,8 +60,10 @@ wait $one
 is "the second list has the next number and knows the later deletion" "$(cat "$out/b")" "$(( $(head -1 "$out/a") + 1 )) true"
 rm -r "$out"
 
-# 3. One reader, two different reactions at once.
-react() { q "begin; $(as_reader "$(id 1002)") insert into public.reactions (work_id, kind) values ('$(id 00b1)', '$1'); select pg_sleep(1); commit" > /dev/null; }
+# 3. One reader, two different reactions at once. The one that is replaced has a number nobody knows here, so
+# its line on the list of deletions goes at once: what this very transaction has written, nothing else.
+react() { q "begin; $(as_reader "$(id 1002)") insert into public.reactions (work_id, kind) values ('$(id 00b1)', '$1');
+  reset role; delete from private.deletion_records where kind = 'reaction' and xmin = pg_current_xact_id()::xid; select pg_sleep(1); commit" > /dev/null; }
 react loved & one=$!
 react beautiful & two=$!
 wait $one && wait $two

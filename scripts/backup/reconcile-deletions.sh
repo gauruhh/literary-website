@@ -5,7 +5,9 @@
 #   reconcile-deletions.sh <opened-deletion-list-dir> <restored-db-url> [--source-lost]
 #
 # The list also puts back what else has changed since the backup: decisions, hidden comments,
-# accepted Terms, withdrawn, protected and deleted works, access to protected works, reply emails.
+# accepted Terms, withdrawn, protected and deleted works, access to protected works, reply emails, and
+# announced policies that were withdrawn. It ends no retention period: those begin again only when the
+# author switches them on.
 # --source-lost: the old database no longer exists. What happened after its newest list is unknown, so
 # reply emails are off for everybody until each reader switches them on. This is said once, here, and
 # holds for applying and for opening, whatever the list says about itself. Without it only the last
@@ -61,8 +63,13 @@ echo "the list was written at: $(send "select" " ->> 'made_at'")"
 [[ "$is_lost" == false ]] || echo "What happened after that moment is unknown; the runbook (section 5 E) says what to check by hand."
 said() { sed -nE "s/.*\"$1\": ([0-9]+).*/\1/p" <<< "$back"; }
 if [[ "$(said policies_missing)" != 0 ]]; then
-  echo "::warning::$(said policies_missing) version(s) of the policies were published after the backup and are missing. Publish them again before the site is used (runbook, section 5 E)."
+  # Without it readers would see an older text, or not be asked about the one that applies.
+  echo "::error::$(q "select private.policies_fault()") The database stays closed. Then run this once more (runbook, section 5 E)."; exit 1
 fi
+if [[ "$(said policies_withdrawn)" != 0 ]]; then
+  echo "$(said policies_withdrawn) announced version(s) of the policies had been withdrawn or replaced since the backup: gone again, with their notices."
+fi
+echo "::warning::No period ends in this copy: the switch is off$(grep -q '"deleting_was_on": true' <<< "$back" && echo ' (it was on in the old database)'). Before you switch it on, look at what the backup may not know: $(said held) account(s) or request(s) are kept back (runbook, section 5 E)."
 if [[ "$(said works_older)" != 0 ]]; then
   echo "::warning::$(said works_older) public work(s) were published again after the backup: their older text is back. Look at them in the Studio."
 fi
