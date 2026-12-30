@@ -448,7 +448,7 @@ Sources read on 2026-12-30: [OAIC, Australian Privacy Principle 1](https://www.o
 - **Your permission to push**, so that GitHub runs all checks on the final work.
 - **The checks on GitHub**, among them the recovery test and Firefox and WebKit on other computers than this one.
 - **Your answer to the open browser findings** (Firefox 7, 11, 12, 13; WebKit on Windows): repair, or accept as known limits.
-- **The cover proportions** of the home page (4:3 for this review) and the text of the About page, which is still a placeholder.
+- **The cover proportions** of the home page (4:3 for this review) and the text of the About page, which is still a placeholder. (**Corrected the same evening:** 4:3 is decided, and the About page has no placeholder; see the final corrections report.)
 - E4, your reading of the Nepali and English words Claude chose.
 
 ## 18. Phase 8: ready to begin?

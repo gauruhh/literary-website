@@ -913,7 +913,7 @@ the owner. Shared behaviour (header, footer, polish) is listed once (row 61) and
 | 43 | Email verification and return | `/auth/confirm` with a validated `next` | Built in P7-6 B (AUTH-01) | — | Phone link on hosted HTTPS (AUTH-07) | — |
 | 44–46 | Password recovery, new password, invalid/expired links | Request, reset, invalid-link notice | Show/hide on the new password (AUTH-06) | Presentation (AUTH-06) | Hosted and cross-device check (AUTH-06) | — |
 | 47–53 | Account: profile and avatar, preferences, protected works, security, export, deletion | Every function (ACCT-00) | Avatar in comments (ACCT-04; never in the phone menu: NAV-01) | Sidebar and phone selector (ACCT-01); expandable deletion (ACCT-03) | Theme persistence (ACCT-05) | Ended grants (OD-10) |
-| 54 | About | Labelled placeholders, noindex, out of the sitemap | — | Final design after the text | — | About text (INFO-01) |
+| 54 | About | The owner’s signature, name and sentence (no placeholder since 2026-12-28); the Nepali sentence waits for the owner | — | Final design after the text | — | About text (INFO-01) |
 | 55–57 | Contact, Privacy, Terms | Built 2026-12-28 | Delivery settings; the owner's texts | Design | — | Texts (INFO-02–04) |
 | 58 | Footer | Option C, Back to top, spacing, logo tilt (E1) | Informational links after INFO pages (FOOT-01) | — | — | Identity and signature (FOOT-01) |
 | 59–60 | Loading, empty, missing and error states | True 404s (STATE-00) | — | State matrix (STATE-01) | Each state captured in both themes and languages | — |
