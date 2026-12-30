@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ANSWERED } from "./answered";
 import { fits, MailCapture, newReader, newWork, scan, type Person } from "./readers";
 import { answer, quote, signInWithCode, sql } from "./support";
@@ -75,13 +75,46 @@ test.afterAll(async () => {
   }).toPass({ timeout: 20_000 });
   await studio.context().close();
   await reader.context.close();
-  sql(`delete from auth.users where id = ${quote(reader.id)}`);
+  sql(`delete from auth.users where id = ${quote(reader.id)}
+    or email in (${NEW.map(quote).join(", ")})`);
   sql(`delete from public.works where id = ${quote(work.id)}`);
 });
 
+/** The registration form, filled in and not sent yet. */
+async function registration(browser: Browser, email: string) {
+  const page = await (await browser.newContext({ storageState: ANSWERED })).newPage();
+  await page.goto("/en/account/sign-up");
+  const form = page.locator("form[data-ready]");
+  await form.locator('input[name="displayName"]').fill("Placeholder New");
+  await form.locator('input[name="email"]').fill(email);
+  await form.locator('input[name="password"]').fill("Placeholder123Aa");
+  await form.locator('input[name="age"]').check();
+  return {
+    form,
+    async send() {
+      await form.locator('button[type="submit"]').click();
+      await expect(page.getByTestId("account-message").filter({ visible: true })).toHaveText(
+        /Check your email/,
+      );
+      await page.context().close();
+      // The age is a matter of its own: declared either way.
+      return sql(`select s.age_declared || ' ' || coalesce(string_agg(a.version, ','), 'none')
+        from auth.users u join public.profile_settings s on s.user_id = u.id
+        left join public.terms_acceptances a on a.user_id = u.id
+        where u.email = ${quote(email)} group by s.age_declared`);
+    },
+  };
+}
+const NEW = ["shown", "stale"].map((name) => `terms-${name}-${Date.now()}@example.com`) as [
+  string,
+  string,
+];
+/** Opened while 1.0 applied, sent when 2.0 does (independent review, finding 5). */
+let left: Awaited<ReturnType<typeof registration>>;
+
 const dialog = (page: Page) => page.getByTestId("terms-dialog");
 
-test("the first version: published from the Studio, then asked for once", async () => {
+test("the first version: published from the Studio, then asked for once", async ({ browser }) => {
   const { page } = reader;
   await page.goto("/en/terms");
   await expect(page.getByTestId("policy-status")).toContainText(/draft/i);
@@ -113,6 +146,12 @@ test("the first version: published from the Studio, then asked for once", async 
   expect(accepted()).toBe("1.0");
   await page.goto("/en/account/privacy");
   await expect(page.getByTestId("terms-history")).toContainText("Version 1.0");
+  // Whoever registers now has been shown it.
+  const shown = await registration(browser, NEW[0]);
+  await expect(shown.form.locator('input[name="terms"]')).toHaveValue("1.0");
+  expect(await shown.send()).toBe("13 1.0");
+  left = await registration(browser, NEW[1]);
+  await expect(left.form.locator('input[name="terms"]')).toHaveValue("1.0");
   // Accepting the Terms never switches analytics on.
   const cookies = await reader.context.cookies();
   expect(cookies.find(({ name }) => name === "cookie-choice")?.value).toBe("essential");
@@ -152,6 +191,8 @@ test("a significant change: 14 days of notice for readers and visitors, then the
   versions(
     `update public.policy_versions set published_at = published_at - interval '20 days', effective_at = effective_at - interval '20 days'`,
   );
+  // Nobody agrees to a text that the form did not show: this reader will be asked.
+  expect(await left.send()).toBe("13 none");
   await page.goto(`/en/works/${work.slug}`);
   await expect(dialog(page)).toContainText(SUMMARY);
   // Not accepting: the data, signing out and deleting stay possible; so does reading.

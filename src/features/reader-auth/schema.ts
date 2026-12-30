@@ -124,6 +124,13 @@ export const signUpSchema = z.object({
   // At least 13 (owner, decision 2, 2026-12-28): the reader says so. No birth date, no proof, and
   // the answer is not kept: without it there is no account.
   age: z.literal("confirmed"),
+  // The version of the Terms the form named. The database notes the agreement only if it is the one
+  // in force (migration 32); without it, or with another, the reader is asked after signing in.
+  terms: z
+    .string()
+    .regex(/^[1-9][0-9]{0,2}[.][0-9]{1,3}$/)
+    .optional()
+    .catch(undefined),
   website: honeypotSchema,
   /** Dropped, not refused, when it is not a reading page. */
   next: z.unknown().optional().transform(readingReturn),

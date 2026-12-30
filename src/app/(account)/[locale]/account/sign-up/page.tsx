@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Leave } from "@/components/system/Leave";
 import { SignUpForm } from "@/features/reader-auth/forms";
+import { policyState } from "@/features/legal/versions";
 import { emailSentLabels } from "@/features/reader-auth/labels";
 import { AuthPage } from "@/features/reader-auth/page-parts";
 import { returnAddress } from "@/features/reader-auth/return-address";
@@ -57,6 +58,7 @@ export default async function SignUpPage({
         next={next}
         labels={await emailSentLabels("signUp")}
         age={{ label: t("ageConfirm"), hint: t("ageHint") }}
+        terms={(await policyState("terms")).current?.version}
         agreement={t.rich("agreement", { terms: text("/terms"), privacy: text("/privacy") })}
       />
     </AuthPage>

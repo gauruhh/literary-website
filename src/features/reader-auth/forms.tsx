@@ -166,6 +166,7 @@ export function SignUpForm({
   labels,
   age,
   agreement,
+  terms,
 }: {
   locale: string;
   /** The reading page to return to after confirming (checked again on the server). */
@@ -175,6 +176,8 @@ export function SignUpForm({
   age: { label: string; hint: string };
   /** What creating an account agrees to, with links to both texts. */
   agreement: ReactNode;
+  /** The version of the Terms in force when the form was shown; none before the first. */
+  terms?: string | undefined;
 }) {
   const form = useFormAction<AccountFormState>(signUp, FAILED);
   const { state } = form;
@@ -235,6 +238,7 @@ export function SignUpForm({
         return false;
       }}
     >
+      {terms && <input type="hidden" name="terms" value={terms} />}
       <Field
         label={labels.displayName}
         hint={labels.displayNameHint}

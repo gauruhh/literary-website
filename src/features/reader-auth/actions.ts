@@ -71,6 +71,7 @@ export async function signUp(
     password: field(formData, "password"),
     displayName: field(formData, "displayName"),
     age: field(formData, "age"),
+    terms: field(formData, "terms"),
     website: field(formData, "website"),
     next: field(formData, "next"),
   });
@@ -83,7 +84,7 @@ export async function signUp(
     const only = input.error.issues.every((issue) => issue.path[0] === "age");
     return only ? { message: "ageMissing", fields: ["age"] } : incomplete(input.error.issues);
   }
-  const { locale, email, password, displayName, next } = input.data;
+  const { locale, email, password, displayName, next, terms } = input.data;
 
   if (await refused(email, locale)) return { ok: true, message: "checkEmail" };
   const supabase = await createSupabaseServerClient();
@@ -95,7 +96,13 @@ export async function signUp(
       // links lead to account pages only. /auth/confirm checks it again and opens it (AUTH-01).
       emailRedirectTo: destination(withReturn(`/${locale}/account?welcome=1`, next)),
       // The age as it was confirmed, not a birth date; the database adds when (migration 27).
-      data: { display_name: displayName, locale, age_declared: policyValues.minimumAge },
+      data: {
+        display_name: displayName,
+        locale,
+        age_declared: policyValues.minimumAge,
+        // What this form showed, never what happens to apply when it arrives.
+        ...(terms ? { terms_version: terms } : {}),
+      },
     },
   });
   // An existing or just-used address gets the same answer as a new one (no enumeration).

@@ -96,6 +96,22 @@ describe("signUp", () => {
     );
   });
 
+  it("says which Terms the form showed, and nothing when it is not a version", async () => {
+    const data = async (extra: Record<string, string>) => {
+      auth.signUp.mockClear();
+      await signUp({}, signUpForm(extra));
+      expect(auth.signUp).toHaveBeenCalledTimes(1);
+      const [[sent]] = auth.signUp.mock.calls as unknown as [
+        [{ options: { data: Record<string, unknown> } }],
+      ];
+      return sent.options.data;
+    };
+    expect(await data({ terms: "1.0" })).toMatchObject({ terms_version: "1.0", age_declared: 13 });
+    for (const terms of ["", "latest", "0.1", "1", "1.0 ", "<b>1.0</b>"]) {
+      expect(await data({ terms }), terms).not.toHaveProperty("terms_version");
+    }
+  });
+
   it("answers as always for a suspended address and registers nothing", async () => {
     site = { rpc: vi.fn(async () => ({ data: true })) };
     const usual = await signUp({}, signUpForm({ email: "other@example.com" }));
