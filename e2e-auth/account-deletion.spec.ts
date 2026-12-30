@@ -142,7 +142,8 @@ test("done: pressed twice, once deleted; signed out everywhere; the address is f
   await password(page).fill(PASSWORD);
   await remove(page).dblclick();
   await expect(page).toHaveURL(/\/en#account-deleted$/);
-  await expect(page.getByText("Your account has been deleted.")).toBeInViewport();
+  await expect(page.getByText("Your account has been deleted.", { exact: true })).toBeInViewport();
+  await expect(page.locator("#account-deleted-late")).toBeHidden();
   expect(exists(email)).toBe(false);
   expect(await accessTokenFromCookies(context)).toBeNull();
   await scan(page);
@@ -167,7 +168,7 @@ test("done: pressed twice, once deleted; signed out everywhere; the address is f
   );
   // The home page says it to nobody else.
   await page.goto("/en");
-  await expect(page.getByText("Your account has been deleted.")).toBeHidden();
+  await expect(page.locator("#account-deleted")).toBeHidden();
   // Registering with the address again gives a new, empty account.
   await signUp(email);
   await signIn(page, email);

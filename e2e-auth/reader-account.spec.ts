@@ -909,7 +909,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   await remove.locator('input[name="password"]').fill(reader.newPassword);
   await remove.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/en#account-deleted$/);
-  await expect(page.getByText("Your account has been deleted.")).toBeVisible();
+  await expect(page.getByText("Your account has been deleted.", { exact: true })).toBeVisible();
   expect(sql(`select count(*) from public.comments where body = ${quote(reply)}`)).toBe("1");
   sql(`delete from auth.users where id = ${quote(otherId)}`);
   // The deleted reader's comment is gone from the public page at once (cache expired).
