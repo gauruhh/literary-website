@@ -9,8 +9,8 @@ It is not legal advice, and following it does not certify anything.
 | What | Written here | Used by |
 |---|---|---|
 | Every period, limit and age the policies promise | `src/config/policy-values.ts` | Pages, the Studio, reminders, tests |
-| How long the database keeps things | `private.kept_for()` in migration 30 | The regular jobs |
-| Fixed numbers inside database rules (appeal 90 days, reopening 14 days, notice of new policies 14 days, reminders) | Migrations 22, 24, 25, 30 | The database |
+| How long the database keeps things | `private.kept_for()` in migration 31 (a later migration replaces the function as a whole) | The regular jobs |
+| Fixed numbers inside database rules (appeal 90 days, reopening 14 days, notice of new policies 14 days, reminders) | Migrations 22, 24, 25, 30, 31 | The database |
 | The texts | `src/features/legal/texts/{privacy,terms}-{en,ne}.ts` | The policy pages; the Studio stores each published version unchanged |
 | Backups on GitHub | `retention-days` in `.github/workflows/backup.yml` | GitHub |
 | Limits for uploads | `src/config/media.ts`, `src/features/support/`, `src/features/reader-auth/profile-schema.ts` | Forms and the server |
@@ -37,6 +37,7 @@ in the same commit, and the list of changes (`docs/plans/policy-corrections.md` 
 - [ ] **Readers' rights.** Download, correction, deletion, appeal: does everything new appear in the download or in its
       list of what is left out? Does deleting the account remove it?
 - [ ] **Backups.** Would a restore bring it back after it was deleted? Then it needs a line in `private.deletion_records`.
+      Would it bring back an old choice? Then `private.deletion_list()` and `recovery_reapply()` need it too.
 
 Then:
 

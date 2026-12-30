@@ -96,7 +96,7 @@ IDs are referenced by ROADMAP.md and TESTING.md.
 | SR-05 | Secure sessions: Supabase SSR cookie sessions, `Secure`, `SameSite=Lax`, short-lived access tokens, server-side verification. |
 | SR-06 | All inputs validated with schemas at the server boundary; rich content validated against an allow-listed document schema; comments plain text only. |
 | SR-07 | Upload validation: MIME sniffing by magic bytes, extension allow-list, size limits, image re-encoding (strips EXIF/GPS), PDF size/page limits. |
-| SR-08 | Comment spam protection: rate limits enforced in the database (comments and edits), validation (length, links, duplicates), honeypot, CAPTCHA (free tier, e.g. Cloudflare Turnstile, approved in principle; **activation deferred to a pre-launch decision**, owner 2026-12-12, `docs/security/turnstile-review.md`), and post-moderation with reports (owner, 2026-12-10; replaces pre-moderation). |
+| SR-08 | Comment spam protection: rate limits enforced in the database (comments and edits), validation (length, links, duplicates), honeypot, CAPTCHA (free tier, e.g. Cloudflare Turnstile, approved in principle; **not used at launch**, owner 2026-12-30, `docs/security/turnstile-review.md`), and post-moderation with reports (owner, 2026-12-10; replaces pre-moderation). |
 | SR-09 | Secrets only in environment variables; `.env*` git-ignored; service-role key never shipped to the browser or used in reader-facing code paths. |
 | SR-10 | Admin account requires MFA (TOTP); admin database writes require an `aal2` session. |
 | SR-11 | Security headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. |

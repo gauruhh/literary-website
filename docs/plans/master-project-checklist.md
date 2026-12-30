@@ -220,7 +220,7 @@ are resolved.
 | HOME-07 | Favourites hosted activation | ACTIVATION PENDING | Migration 17 unapplied | MIG-17 (section 7) | 8 B | P2 | Yes |
 | HOME-08 | Returning header | Cross-reference | — | Tracked once as HDR-01 | P7-5 E | — | — |
 | HOME-09 | Interaction polish | Cross-reference | — | Tracked once as POL-01 to POL-08 | P7-5 E | — | — |
-| HOME-10 | Final responsive acceptance, and the cover tile proportions: 16:10 kept for now, 4:3 compared with fabricated artwork (audit section 6; owner, 2026-12-26) | DECIDED AND BUILT 2026-12-26 (Claude's judgement, as the owner asked); 4:3 kept for the owner's review (owner, 2026-12-27) | 4:3 tiles, every cover whole: upright covers are larger than in 16:10, wide ones lose little | P7-8 A: the owner chooses the tile | P7-8 | P3 | Yes |
+| HOME-10 | Final responsive acceptance, and the cover tile proportions: 16:10 kept for now, 4:3 compared with fabricated artwork (audit section 6; owner, 2026-12-26) | DECIDED: 4:3 (owner, 2026-12-30, final corrections, section 10); built 2026-12-26 | 4:3 tiles, every cover whole: upright covers are larger than in 16:10, wide ones lose little | Final responsive acceptance with P7-8 B | P7-8 | P3 | Yes |
 
 ### 3.2 Catalogues and Recently published
 
@@ -468,6 +468,23 @@ Built locally; not pushed, nothing accepted, migrations 27 to 30 prepared and no
 | POL-12 | 17 | Semi-bold headings on phones and tablets in the reader's account | BUILT, for the owner's review |
 | DRIFT-01 | audit | One place for the numbers, a test that compares them, a checklist for later changes (`docs/legal/keeping-policies-true.md`) | BUILT |
 
+### 3.19 Feature freeze and final corrections (owner, 2026-12-30, evening)
+
+**Feature freeze: no unrelated features, no redesign of approved pages, no reopening of settled decisions.** Built
+locally, not pushed, nothing accepted. Migration 31 prepared, not applied (`docs/security/migration-31-review.md`).
+Report: `docs/status/2026-12-30-final-corrections-report.md`. What has to be switched on, in order:
+`docs/plans/phase-8-activation-checklist.md`.
+
+| ID | Section | Item | Status |
+|---|---|---|---|
+| UNCONF-01 | 1, E1 | Registrations nobody confirmed end after 30 days; confirmed accounts never for want of use | BUILT; migration 31 not applied; deletion off |
+| WORDS-02 | 1 to 3, 6 | The owner's Nepali words, चित्रकथा everywhere, the neutral refusal email, who can read a removed comment | BUILT, for the owner's review (E4: approved with conditions, not a legal approval) |
+| SR-08 | 1, E5 | No Turnstile at launch; when to look again: `docs/security/turnstile-review.md`, section 6 | DECIDED |
+| RECOVER-02 | 4 | Choices and decisions after a restore; the last list; the copy outside; an hourly list | BUILT; migration 31 not applied; **needs a private place outside (owner, Phase 8)** |
+| AGE-02 | 5 | The age is asked of every new account by the database and the server | BUILT; migration 31 not applied; question 15 for the professional |
+| FILES-01 | 7 | Pictures of readers and of help requests stay out of the backups; how they are asked for again | DECIDED AND DOCUMENTED (`docs/runbooks/backup-restore.md`, section 10) |
+| APPEAL-01 | 8 | The deletion page says what becomes of an open appeal | BUILT, for the owner's review |
+
 ## 4. Author Studio register (FR-06–FR-10; paused, reader work first)
 
 The existing studio is **functionally complete and accepted** (Phase 3). What remains is the
@@ -514,7 +531,7 @@ overflow at 320/390 px and owner acceptance.
 | FR-12 | Registration, login, logout, recovery | Phase 5 C1 | AUTH-01 (defect), AUTH-02–07 | Hosted C1, production email |
 | FR-13 | Profile, avatar, preferences, deletion | Phase 5 C2/C5 | ACCT-01–05, COMMENT-01–06 | — |
 | FR-14 | Five reactions | Phase 5; D4 emoji | POL-06 | Nepali labels (OI-08) |
-| FR-15 | Comments, post-moderation | Phase 5; newest-first | COMMENT-01–07 | Turnstile decision |
+| FR-15 | Comments, post-moderation | Phase 5; newest-first | COMMENT-01–07 | — (Turnstile: not at launch, 2026-12-30) |
 | FR-16 | First-party analytics | Phase 6 (inactive) | — | Production settings (F2, A8) |
 | FR-17 | Reading time | Works | CHAPTER-05, STORY-04, COL-01; calibration BL-17 | — |
 | FR-18 | Themes, OS default, persisted | Phase 5 FR-18; reader themes Batch C | ACCT-05 investigation | — |
@@ -532,7 +549,7 @@ overflow at 320/390 px and owner acceptance.
 
 **Release gates attached to NFR and SR:** NFR-01 INP and real-user vitals (Phase 8); NFR-02 the
 120 KB objective (after V1); NFR-03 listening and devices; NFR-05 SEO (8 E); NFR-10 iOS Safari
-16+ on a device; SR-08 Turnstile decision; SR-11 headers on the real domain (OI-18); SR-12 Option B
+16+ on a device; SR-08 decided (no Turnstile at launch, 2026-12-30); SR-11 headers on the real domain (OI-18); SR-12 Option B
 passed, repeat if backups change materially.
 
 ## 6. Codex independent audit: disposition of every finding
@@ -595,7 +612,7 @@ A feature is never reported as hosted and working only because its migration and
 | OD-14 | Long reading-page dates ("17 December 2026") | Optional | Short dates are accepted; change only if wanted |
 | OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | **Delegated to Claude 2026-12-26** | Built; for the owner's review with P7-8 B |
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
-| OD-16–20 | Domain; hosting; transactional email provider; Turnstile; monitoring | Phase 8 E | Costs approved separately |
+| OD-16–20 | Domain; hosting; transactional email provider; monitoring; a private place for the list of deletions (RECOVER-02). Turnstile: **decided 2026-12-30, not at launch** | Phase 8 E | Costs approved separately |
 | OD-21 | Launch and its costs | Phase 8 G | — |
 | OD-22 | Publishing the saved owner brief | **Decided 2026-12-18:** laptop only, never published | Safe local preparation approved and done (section 12) |
 
@@ -720,7 +737,7 @@ with exact bytes; INP lab measurement (theme, language, menu, manga and PDF turn
 comments, editor typing) via the Event Timing API; slow network and long content; PDF-07.
 
 **8 E Production infrastructure and SEO:** separate production project and keys; domain and
-redirects; HTTPS; production email; Turnstile decision; monitoring (free tier, approved); OI-42
+redirects; HTTPS; production email; monitoring (free tier, approved); OI-42
 caching; canonical URLs, `hreflang`, sitemap, robots, structured data, social metadata, favicon;
 published/unpublished behaviour; true 404s; no protected content in metadata; About exclusions
 until approved; `noindex` removed only at the authorised production stage.

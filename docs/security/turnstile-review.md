@@ -1,7 +1,7 @@
 # Review: Cloudflare Turnstile (Phase 5 C5, owner decision 2)
 
-Status: **deferred to pre-launch (owner, 2026-12-12); nothing activated.** An outstanding release
-decision (ROADMAP Phase 8). Turnstile is approved in principle only. It
+Status: **decided by the owner on 2026-12-30 (E5): not used at launch.** Nothing is activated, no account was made, and
+it no longer blocks the launch. When to look again: section 6. Until then Turnstile stays approved in principle only. It
 needs the owner's decision before any account, key or code is added (no new external account,
 paid service or unnecessary dependency without approval). Prepared 2026-12-10 from Cloudflare's
 and Supabase's current documentation (sources at the end).
@@ -69,12 +69,30 @@ already, because every comment needs a confirmed account.
 4. Not on comments: every comment already requires a confirmed account and passes the database
    limits.
 
-Owner decisions needed:
+Owner decisions needed if it is ever activated (the first one is answered: not at launch):
 1. activate now, at pre-launch, or not at all;
 2. the scope: the Phase 5 plan's decision 2 names sign-up **and the comment form**; this review
    recommends sign-up (and reset if needed) without comments. If comments are kept in scope, the
    comment action would verify the token on the server (`siteverify`, a secret stored as an
    environment variable on the server only); that is the only case needing our own secret.
+
+## 6. When additional verification may become necessary (owner, 2026-12-30, E5)
+
+What protects the site stays as it is: confirmed addresses, the age question, the limits in the database and at the
+login service, the hidden field, the limit for guests' help requests, one answer for every address, and reports. Look at
+these numbers monthly after the launch, and after anything strange:
+
+| Sign | Where to see it | Look again when |
+|---|---|---|
+| Registrations that nobody confirms | Supabase → Authentication → Users; `unconfirmed` in `private.retention_due()` | More than 20 in a day, or more than half of a month's registrations |
+| Confirmation emails that bounce, or complaints | The email provider's dashboard | Bounces above 4 %, or any complaint about unwanted emails |
+| The limits of the login service are reached | Supabase → Logs → Auth, answers 429 | On two days in a week |
+| Comments by accounts less than a day old | Studio → Moderation, signs of unusual activity | More than 5 a week that you remove as spam |
+| Help requests by guests that are never confirmed | `support_unconfirmed` in `private.retention_due()` | More than 20 in a day |
+
+The numbers are a starting point chosen by Claude, not a measured limit. **First** lower the limits of the login service
+in Supabase; that costs nothing and shares no data. Only if that is not enough decide about Turnstile, for the
+registration form first. It would add Cloudflare to the policy, and a privacy question for the professional review.
 
 ## Sources
 

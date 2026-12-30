@@ -72,7 +72,7 @@
     "lang": "In {lang}",
     "langNe": "Nepali",
     "langEn": "English",
-    "comingSoon": "Reading pages open in a later phase.",
+    "comingSoon": "Reading pages open later.",
     "number": "No.",
     "protected": "Protected",
     "images": "{count, plural, one {# image} other {# images}}",

@@ -146,3 +146,7 @@ file, then `git log` on the current branch. Update it at every commit that finis
    (`docs/status/2026-12-29-consolidated-review.md`), normal heading weight everywhere, open help requests pointed out after
    30, 60 and 90 days, the script exception recorded and made smaller. Report: `docs/status/2026-12-29-second-round-report.md`.
    Next: the owner's artistic review and decisions. Nothing is accepted, and Phase 8 has not begun.
+9. **20 decisions and the consistency audit (owner, 2026-12-30)**, built and tested locally, not pushed: master checklist 3.18.
+10. **Feature freeze and final corrections (owner, 2026-12-30, evening)**, built and tested locally, not pushed: master
+    checklist 3.19, report `docs/status/2026-12-30-final-corrections-report.md`. Next: the owner's review. Nothing is
+    accepted, and Phase 8 has not begun.

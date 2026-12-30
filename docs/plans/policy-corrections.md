@@ -290,6 +290,144 @@ what the site already does.
 | English | You can stop using Gauruh at any time and delete your account under **Account → Privacy**. | You can stop using Gauruh at any time and delete your account under **Account → Privacy**. An account is not deleted because it has not been used. |
 | Nepali | जुनसुकै बेला Gauruh प्रयोग गर्न छोड्न र **खाता → गोपनीयता** बाट खाता हटाउन सक्नुहुन्छ। | जुनसुकै बेला Gauruh प्रयोग गर्न छोड्न र **खाता → गोपनीयता** बाट खाता मेटाउन सक्नुहुन्छ। धेरै समय प्रयोग नगरेकै कारणले खाता मेटाइँदैन। |
 
+# Third round: the owner's final corrections (30 December 2026, evening)
+
+The owner approved the direction of both languages **with conditions** (E4): not a legal approval and not the final
+artistic acceptance. The sentences below differ from the text the owner read on 30 December. Everything else is unchanged.
+
+## Privacy Policy
+
+**1. Section “1. Reading and cookies”.** Your word for the theme (final corrections, section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | भाषा तथा रङको छनोट | भाषा तथा थिमको छनोट |
+
+**2. Section “1. Reading and cookies”.** The name of the button in the footer (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | **कुकी प्राथमिकता** | **कुकी प्राथमिकताहरू** |
+
+**3. Section “2. Your reader account”.** Your word for preferences (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | यसलाई प्राथमिकताबाट बन्द गर्न | यसलाई प्राथमिकताहरूबाट बन्द गर्न |
+
+**4. Section “2. Your reader account”.** The age is asked of every new account (section 5).
+
+| | Before | Now |
+|---|---|---|
+| English | When you register, you confirm this, and the site records the confirmation with its date and time. It does not ask for your date of birth and does not check your age in any other way. Accounts made before this record existed have none. | When you register, you confirm this, and the site records the confirmation with its date and time. An account made without the registration form must confirm it before it can comment, react, open protected works, change its name or picture, or use Contact and the social links. The site does not ask for your date of birth and does not check your age in any other way. Accounts made before this record existed have none and are not asked for it. |
+| Nepali | वेबसाइटले पुष्टि गरेको मिति र समय अभिलेखमा राख्छ। जन्ममिति सोधिँदैन र उमेर अरू कुनै तरिकाले जाँचिँदैन। यो अभिलेख सुरु हुनुअघि खोलिएका खातामा यस्तो पुष्टि हुँदैन। | वेबसाइटले पुष्टि गरेको मिति र समय अभिलेखमा राख्छ। खाता खोल्ने फाराम प्रयोग नगरी बनेको खाताले टिप्पणी गर्न, प्रतिक्रिया दिन, सुरक्षित रचना खोल्न, नाम वा तस्बिर बदल्न र सम्पर्क फाराम वा सामाजिक सञ्जालका लिङ्क प्रयोग गर्नुअघि यो पुष्टि गर्नुपर्छ। जन्ममिति सोधिँदैन र उमेर अरू कुनै तरिकाले जाँचिँदैन। यो अभिलेख सुरु हुनुअघि खोलिएका खातामा यस्तो पुष्टि हुँदैन र त्यसका लागि सोधिँदैन पनि। |
+
+**5. Section “5. Service providers”.** Encrypted backup copies (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | - गोप्य सङ्केतमा राखिएका जगेडा प्रतिलिपिको भण्डारण | - इन्क्रिप्ट गरिएका जगेडा प्रतिलिपिहरूको भण्डारण |
+
+**6. Section “6. Keeping and deleting”.** Your words for preferences and notifications (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | प्रोफाइल तस्बिर, प्राथमिकता, टिप्पणी, जवाफ, प्रतिक्रिया, सूचना, स्वीकार | प्रोफाइल तस्बिर, प्राथमिकताहरू, टिप्पणी, जवाफ, प्रतिक्रिया, सूचनाहरू, स्वीकार |
+
+**7. Section “6. Keeping and deleting”.** Registrations nobody confirmed (section 1, E1).
+
+| | Before | Now |
+|---|---|---|
+| English | An account is not deleted because it has not been used, and no reminders about that are sent. The following periods apply to separate records. | An account with a confirmed email address is not deleted because it has not been used, and no reminders about that are sent. The following periods apply to separate records.<br><br>- Registrations whose email address is never confirmed — 30 days, or slightly longer if a new confirmation link was sent shortly before. |
+| Nepali | धेरै समय प्रयोग नगरेकै कारणले खाता मेटाइँदैन र त्यसबारे सम्झाउने इमेल पनि पठाइँदैन। अन्य अभिलेख राखिने अवधि यसप्रकार छन्। | इमेल ठेगाना पुष्टि भएको खाता धेरै समय प्रयोग नगरेकै कारणले मेटाइँदैन र त्यसबारे सम्झाउने इमेल पनि पठाइँदैन। अन्य अभिलेख राखिने अवधि यसप्रकार छन्।<br><br>- इमेल ठेगाना कहिल्यै पुष्टि नगरिएका खाता — ३० दिन। त्यसको केही समयअघि मात्र पुष्टि गर्ने नयाँ लिङ्क पठाइएको भए अलि बढी। |
+
+**8. Section “6. Keeping and deleting”.** Your word for notifications (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | - तपाईंको खाताका सूचना — ९० दिन। | - तपाईंको खाताका सूचनाहरू — ९० दिन। |
+
+**9. Section “6. Keeping and deleting”.** Who can read a removed comment (section 6, your sentences).
+
+| | Before | Now |
+|---|---|---|
+| English | Only I can see them. If I removed your comment, its words are in your own download as well. | Removed comments are kept privately for moderation purposes. The original writer may also access their own retained comments through their personal data download. |
+| Nepali | ती शब्द म मात्र देख्न सक्छु। मैले तपाईंको टिप्पणी हटाएको भए त्यसका शब्द तपाईंको आफ्नै डाउनलोडमा पनि हुन्छन्। | हटाइएका टिप्पणी सामग्री नियमनका लागि निजी रूपमा राखिन्छन्। टिप्पणी लेख्ने पाठकले पनि राखिएका आफ्ना टिप्पणी आफ्नो व्यक्तिगत विवरणको डाउनलोडमा हेर्न सक्नुहुन्छ। |
+
+**10. Section “6. Keeping and deleting”.** An appeal goes with the account (section 8).
+
+| | Before | Now |
+|---|---|---|
+| English | Decisions about an account — while the account exists. After it is deleted, only a record without a name, address or text, for up to 90 days. | Decisions about an account, and appeals — while the account exists. After it is deleted, only a record of the kind of case, without a name, address or text, for up to 90 days. |
+| Nepali | - खातासम्बन्धी निर्णय — खाता रहुन्जेल। खाता मेटाएपछि नाम, ठेगाना र लेखेका कुरा नभएको अभिलेख मात्र बढीमा ९० दिन। | - खातासम्बन्धी निर्णय र पुनरवलोकन अनुरोध — खाता रहुन्जेल। खाता मेटाएपछि घटनाको प्रकार मात्र भएको, नाम, ठेगाना र लेखेका कुरा नभएको अभिलेख बढीमा ९० दिन। |
+
+**11. Section “6. Keeping and deleting”.** The copies of the list, kept apart (section 4).
+
+| | Before | Now |
+|---|---|---|
+| English | It contains no name, address or text. | It contains no name, address or text.<br>- Encrypted copies of that list, kept apart from the website so that a restored website can be put right — up to 30 days. Under internal numbers and codes only, they also say who switched reply emails off, which Terms were accepted, what was decided about accounts, which comments are hidden and who has access to protected works. |
+| Nepali | यसमा नाम, ठेगाना वा लेखेका कुरा हुँदैनन्। | यसमा नाम, ठेगाना वा लेखेका कुरा हुँदैनन्।<br>- त्यस सूचीका इन्क्रिप्ट गरिएका प्रतिलिपि, जुन वेबसाइट फिर्ता ल्याउनुपर्दा विवरण मिलाउन वेबसाइटबाट अलग राखिन्छन् — बढीमा ३० दिन। जवाफसम्बन्धी इमेल कसले बन्द गर्‍यो, कुन सर्तहरू स्वीकार गरिए, खाताबारे के निर्णय भयो, कुन टिप्पणी लुकाइएका छन् र सुरक्षित रचनामा कसको पहुँच छ भन्ने पनि तिनमा आन्तरिक नम्बर र कोडका रूपमा मात्र हुन्छ। |
+
+**12. Section “6. Keeping and deleting”.** Encrypted backup copies (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | मेरा आफ्नै गोप्य सङ्केतमा राखिएका प्रतिलिपिमा बढीमा ९० दिन। | मेरा आफ्नै इन्क्रिप्ट गरिएका जगेडा प्रतिलिपिहरूमा बढीमा ९० दिन। |
+
+**13. Section “6. Keeping and deleting”.** What a restore can and cannot do, and pictures (sections 4 and 7).
+
+| | Before | Now |
+|---|---|---|
+| English | If a backup has to be restored, I use the list of deletions to delete those items again before the site opens. | Profile pictures and pictures in help requests are not part of these backups. If a backup has to be restored, I use the newest list of deletions to delete those items again before the site opens. If the website was destroyed, something deleted shortly before may be missing from that list, so tell me through Help & Support if anything you deleted appears again. After such a restore, no reply emails are sent until you switch them on again. |
+| Nepali | जगेडा प्रतिलिपि फेरि प्रयोग गर्नुपरेमा वेबसाइट खोल्नुअघि मेटाइएका कुराको सूचीअनुसार ती कुरा फेरि मेटाउँछु। | प्रोफाइल तस्बिर र सहायताका अनुरोधका तस्बिर यी जगेडा प्रतिलिपिहरूमा हुँदैनन्। जगेडा प्रतिलिपि फेरि प्रयोग गर्नुपरेमा वेबसाइट खोल्नुअघि मेटाइएका कुराको सबैभन्दा नयाँ सूचीअनुसार ती कुरा फेरि मेटाउँछु। वेबसाइट पूरै नष्ट भएको अवस्थामा त्यसको केही समयअघि मात्र मेटाइएको कुरा त्यो सूचीमा नहुन सक्छ, त्यसैले तपाईंले मेटाएको कुरा फेरि देखिएमा सहायता केन्द्रमा जानकारी दिनुहोस्। यसरी फिर्ता ल्याएपछि तपाईंले फेरि चालु नगरेसम्म जवाफसम्बन्धी इमेल पठाइँदैन। |
+
+**14. Section “7. Your choices”.** Your word for preferences (section 2).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | प्राथमिकता छान्न र **खाता → गोपनीयता** | प्राथमिकताहरू छान्न र **खाता → गोपनीयता** |
+
+## Terms of Use
+
+**1. Section “1. Reading and using an account”.** The age is confirmed before use (section 5).
+
+| | Before | Now |
+|---|---|---|
+| English | You must be at least 13 to register, or older if local rules require it. | You must be at least 13 to register, or older if local rules require it. You confirm this before you use an account. |
+| Nepali | खाता खोल्न कम्तीमा १३ वर्ष पुगेको हुनुपर्छ। स्थानीय नियमले बढी उमेर तोकेमा सोही लागू हुन्छ। | खाता खोल्न कम्तीमा १३ वर्ष पुगेको हुनुपर्छ। स्थानीय नियमले बढी उमेर तोकेमा सोही लागू हुन्छ। खाता प्रयोग गर्नुअघि तपाईं यो कुरा पुष्टि गर्नुहुन्छ। |
+
+**2. Section “4. Protected works”.** चित्रकथा (section 1, E3).
+
+| | Before | Now |
+|---|---|---|
+| English | unchanged | unchanged |
+| Nepali | माङ्गाका चित्र | चित्रकथाका चित्र |
+
+**3. Section “6. Safety”.** Leaving before an appeal is decided (section 8).
+
+| | Before | Now |
+|---|---|---|
+| English | I may open an appeal again when there is a good reason. | I may open an appeal again when there is a good reason. If you delete your account before an appeal is decided, the appeal is deleted with it. You can still ask for a review through **Help & Support** afterwards. |
+| Nepali | उचित कारण भए म पुनरवलोकन अनुरोध फेरि खोल्न सक्छु। | उचित कारण भए म पुनरवलोकन अनुरोध फेरि खोल्न सक्छु। निर्णय हुनुअघि खाता मेटाउनुभयो भने पुनरवलोकन अनुरोध पनि खातासँगै मेटिन्छ। त्यसपछि पनि **सहायता केन्द्र** मार्फत पुनरवलोकन माग्न सक्नुहुन्छ। |
+
+**4. Section “7. Availability”.** Only confirmed accounts are kept without use (section 1, E1).
+
+| | Before | Now |
+|---|---|---|
+| English | An account is not deleted because it has not been used. | An account with a confirmed email address is not deleted because it has not been used. |
+| Nepali | धेरै समय प्रयोग नगरेकै कारणले खाता मेटाइँदैन। | इमेल ठेगाना पुष्टि भएको खाता धेरै समय प्रयोग नगरेकै कारणले मेटाइँदैन। |
+
+Interface and emails: the owner's words थिम, प्राथमिकताहरू, सूचनाहरू, उजुरी गर्नुहोस् and चित्रकथा are used everywhere; the
+refusal of a registration has the owner's neutral text in both languages and no longer says why.
+
 ## Nepali words for deleting and removing
 
 The owner's words (decision 1): *delete for good* is मेटाउनु, *remove* is हटाउनु, *hide* is लुकाउनु. The heading of
@@ -337,3 +475,12 @@ of the Terms now say मेटाउनु instead of हटाउनु.
 20. Whether the Terms need a sentence on liability. They have none today, and Claude added none.
 21. How often readers must be asked again about statistics. The site keeps the answer for 12 months; the British
     authority recommends six.
+22. Whether an email address that nobody confirmed may be kept for 30 days, and whether its owner must be told before
+    the registration is deleted. (The site sends nothing: the address may belong to somebody else.)
+23. Whether the sealed list kept apart for a restore (internal numbers with decisions, hidden comments, switched-off
+    emails, accepted Terms and access) may be kept for 30 days as a safety measure, and whether the place that stores it
+    must be named.
+24. Whether an appeal may be deleted with the account of the reader who leaves, or whether some laws ask for the
+    complaint to be kept or answered all the same.
+25. Whether switching reply emails off for everybody after a lost database, and telling readers so in their account, is
+    enough, or whether some laws ask for a message about the loss itself (a notification of a data breach).

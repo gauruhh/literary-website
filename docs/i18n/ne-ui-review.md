@@ -93,7 +93,7 @@
 | 48 | `Work.lang` | In {lang} | {lang}मा |  |
 | 49 | `Work.langNe` | Nepali | नेपाली |  |
 | 50 | `Work.langEn` | English | अङ्ग्रेजी |  |
-| 51 | `Work.comingSoon` | Reading pages open in a later phase. | पठन पृष्ठ पछिल्लो चरणमा खुल्नेछन्। |  |
+| 51 | `Work.comingSoon` | Reading pages open later. | पठन पृष्ठ पछि खुल्नेछन्। |  |
 | 52 | `Work.number` | No. | क्र.सं. |  |
 | 53 | `Work.protected` | Protected | सुरक्षित |  |
 | 54 | `Work.images` | {count, plural, one {# image} other {# images}} | {count, plural, other {# चित्र}} |  |

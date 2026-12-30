@@ -1,6 +1,6 @@
 # Regular jobs: emails that are due, and retention
 
-Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 30, a hosting
+Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 31, a hosting
 place and an email provider, all of which wait for the owner (Phase 8).
 
 ## What it does
@@ -12,7 +12,9 @@ One address, `POST /api/jobs`, called every minute by a scheduler. Each call:
    arrived);
 3. counts what the retention periods would delete, and **deletes nothing** until the owner switches it on (below);
 4. deletes stored pictures whose request is gone;
-5. sends the emails that are due (replies five minutes after the first one, decisions, policies, help requests).
+5. sends the emails that are due (replies five minutes after the first one, decisions, policies, help requests);
+6. sends the sealed list of deletions and choices to its place outside, if one is set up and something changed
+   (`docs/runbooks/backup-restore.md`, section 5 E).
 
 Two calls at the same time do each thing once. The answer holds numbers only: no names, addresses or texts.
 Without the right secret the address answers 404, like a page that does not exist.
@@ -43,6 +45,7 @@ If a value is missing, the site keeps working: help requests say that they canno
 | What | Kept | Counted from |
 |---|---|---|
 | Security records (audit log) | 90 days | the entry |
+| Registrations whose address was never confirmed (migration 31) | 30 days | registering; a day longer if a new link was just sent |
 | Words of a comment the author hid or removed | 90 days | hiding or removing; longer while a restriction it led to is running or its appeal is open |
 | Automatic flags | 90 days | the flag; not while the case is open |
 | Daily totals of the statistics | 25 months | the day |
@@ -65,9 +68,11 @@ The reminders are counted when the page is opened, so they need no scheduler; no
 days high priority, 21 days urgent. They count from the arrival (or the last reopening), also when messages went back
 and forth. A law may set an earlier date; the reminders never replace it.
 
-Decisions and appeals stay while the account exists. Accounts are never deleted because nobody used them (decision 20).
+Decisions and appeals stay while the account exists. A **confirmed** account is never deleted because nobody used
+it (decision 20). A registration whose email address was never confirmed ends after 30 days (owner, 2026-12-30, E1): only
+accounts without a confirmed address, without any sign-in and without a role.
 
-The numbers live in `private.kept_for()` (migration 30) and in `src/config/policy-values.ts`; a test compares both with
+The numbers live in `private.kept_for()` (migration 31, before that 30) and in `src/config/policy-values.ts`; a test compares both with
 the policies in both languages (`docs/legal/keeping-policies-true.md`).
 
 ## Addresses that may not register again (decisions 14 and 19)

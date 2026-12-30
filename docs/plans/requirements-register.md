@@ -2,7 +2,8 @@
 
 One place for every requirement and owner decision, what became of it and what it still needs. Made on 2026-12-30 from
 the requirements, the plans, the owner's recorded decisions and the code; it replaces no text of the owner. The latest
-decision wins. Exact quotations of the policies, evidence and gaps: `docs/status/2026-12-30-consistency-audit.md`.
+decision wins. Exact quotations of the policies, evidence and gaps: `docs/status/2026-12-30-consistency-audit.md`; the
+final corrections of the same evening (E1 to E5, F3 to F8): `docs/status/2026-12-30-final-corrections-report.md`.
 When something changes: `docs/legal/keeping-policies-true.md`.
 
 What the words mean: **VERIFIED** works and was tested. **IMPLEMENTED BUT NOT ACTIVATED** is built and tested on the
@@ -11,12 +12,12 @@ provider or a setting outside the site. Nothing here is an acceptance by the own
 
 | Status | How many |
 |---|---|
-| VERIFIED | 37 |
-| IMPLEMENTED BUT NOT ACTIVATED | 38 |
+| VERIFIED | 39 |
+| IMPLEMENTED BUT NOT ACTIVATED | 45 |
 | PARTIALLY IMPLEMENTED | 4 |
 | POLICY CORRECTION REQUIRED | 0 |
 | IMPLEMENTATION CORRECTION REQUIRED | 0 |
-| EXTERNAL CONFIGURATION REQUIRED | 7 |
+| EXTERNAL CONFIGURATION REQUIRED | 8 |
 | PROFESSIONAL LEGAL REVIEW REQUIRED | 1 |
 | GENUINE OWNER DECISION REQUIRED | 0 |
 
@@ -107,10 +108,20 @@ provider or a setting outside the site. Nothing here is an acceptance by the own
 | SR-04, 07, 14 | Phase 3 | Files | Private storage; content checked; imported HTML shut into a sandbox | — | — | VERIFIED | Hosted check open (OI-40) |
 | SR-05, 10 | Phases 2, 3 | Sessions; second factor | Checked on the server; the administrator needs a second factor | — | — | VERIFIED | Cookies marked “secure” on the real address: check in Phase 8 |
 | SR-06 | All phases | Checked input | Every form is checked on the server and in the database | — | — | VERIFIED | — |
-| SR-08 | Phase 5 | Protection against spam | Limits, copies, hidden field | — | — | VERIFIED | Turnstile: owner decision E5 |
+| SR-08 | Phase 5 | Protection against spam | Limits, copies, hidden field | — | — | VERIFIED | No Turnstile at launch (E5) |
 | SR-09, 11 | Phase 1 | Secrets; security headers | No secret in the browser or in the code | — | — | VERIFIED | HSTS works on the real address only |
 | SR-12 | Phases 2, 6 | Backup and recovery | Rehearsed on 13 December; changed since (decision 13) | 30 / 90 days | GitHub run; one rehearsal with hosted data | PARTIALLY IMPLEMENTED | Repeat the hosted rehearsal before launch, as decided on 13 December |
 | SR-13 | Phase 2 | Record of the administrator’s actions | Publishing, deleting, moderating | 90 days | Deletion switched on | VERIFIED | — |
+| E1 | Final 1 · E1 | Registrations nobody confirmed | End after 30 days, only without a confirmed address, a sign-in or a role; confirmed accounts are never deleted for want of use | 30 days | Migration 31; deletion switched on | IMPLEMENTED BUT NOT ACTIVATED | Question 22 |
+| E3 | Final 1, 2 · E3 | Nepali words | चित्रकथा, थिम, प्राथमिकताहरू, सूचनाहरू, उजुरी गर्नुहोस् everywhere; Manga in English | — | — | VERIFIED | — |
+| E5 | Final 1 · E5 | No Turnstile at launch | The site’s own limits stay; the signs for looking again are written down | — | — | VERIFIED | — |
+| F3 | Final 3 | Email about a refused registration | The owner’s neutral words in both languages; no word about a suspension; once a day at most | — | Migration 28; email provider; secret key | IMPLEMENTED BUT NOT ACTIVATED | — |
+| F4a | Final 4 | Choices and decisions after a restore | Deletions, decisions, hidden comments, emails switched off, accepted Terms and ended access are put right; a lost reason is named as lost; nothing opens before it was checked | — | Migration 29, 31 | IMPLEMENTED BUT NOT ACTIVATED | What happened after the newest list stays unknown |
+| F4b | Final 4 | The list outside the database | Sent sealed by the regular job when it changed; hourly on GitHub as a free second way | 30 days | A private place outside (your decision); Migration 31 | EXTERNAL CONFIGURATION REQUIRED | Until then: the nightly list, up to a day |
+| F5 | Final 5 | Age asked of every new account | An account made around the registration page takes part in nothing until it gives the declaration; earlier accounts are not asked; no birth date | While the account exists | Migration 31 | IMPLEMENTED BUT NOT ACTIVATED | Question 15 |
+| F6 | Final 6 | Who can read a removed comment | The administrator, for moderation, and its writer through the download | 90 days, longer while a case is open | Migration 30 | IMPLEMENTED BUT NOT ACTIVATED | — |
+| F7 | Final 7 | Pictures of readers and of help requests | In no backup, on purpose; a letter instead of a lost picture; the numbers of open requests to ask again | — | Migration 31 | IMPLEMENTED BUT NOT ACTIVATED | A picture that was the only evidence can be lost |
+| F8 | Final 8 | Leaving while an appeal is open | The deletion page says first what goes, what stays and what is possible afterwards; leaving is never prevented | Record without a name: 90 days | Migration 24 | IMPLEMENTED BUT NOT ACTIVATED | Question 24 |
 
 ## Decisions that replaced earlier ones
 
@@ -128,6 +139,10 @@ provider or a setting outside the site. Nothing here is an acceptance by the own
 | Providers named in the policy | Groups in the policy, names in the owner’s list | 30 December |
 | Backups end after 30 and 90 days | The newest copy that works stays beyond that | 30 December |
 | A compact footer everywhere | Only between chapters of manga | 25 and 28 December |
+| Unconfirmed registrations stay for ever | They end after 30 days (E1) | 30 December, evening |
+| The email about a refused registration names the suspension | Neutral words only | 30 December, evening |
+| Emails and decisions made after a backup are lost with it | Put right from the list; unknown choices mean no emails | 30 December, evening |
+| Cover proportions open | 4:3 | 30 December, evening |
 | Contact hidden from guests | Visible to all; used by signed-in readers | 28 December |
 
 ## The migrations and what depends on them
@@ -148,6 +163,7 @@ provider or a setting outside the site. Nothing here is an acceptance by the own
 | 28 addresses kept back | Decisions 14, 19; off without its key | 27 |
 | 29 recovery | Decisions 5, 13 | 28 |
 | 30 periods | Decisions 4, 6, 8, 9, 10, 15 | 29 |
+| 31 final corrections | Unconfirmed registrations, the age of every new account, recovery of choices and decisions | 30 |
 
 Numbers that several places use have one source: `src/config/policy-values.ts`, compared with the database, the
 messages and both languages of the policies by `tests/unit/policy-values.test.ts`.

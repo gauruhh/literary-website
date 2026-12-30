@@ -250,38 +250,88 @@ never names, hashes, definitions or data. No caches; permissions `contents: read
 `actions: read`. Limit: pg_dump's snapshot is consistent within each dump file, and the
 before/after fingerprints confirm the data did not change between them.
 
-### E. Before a restored copy opens: what readers deleted stays deleted (owner, 2026-12-30, decision 13)
+### E. Before a restored copy opens: what readers deleted and chose still holds (owner, 2026-12-30)
 
-A backup still holds what readers deleted after it was made. So `restore-db.sh` leaves the restored database
-**closed**: the site and every reader are refused until the newest list of deletions has been applied.
+A backup still holds what readers deleted after it was made, and does not know what they chose, or what was decided,
+since then. So `restore-db.sh` leaves the restored database **closed**: every visitor, reader and administrator is
+refused until the newest list has been applied **and checked**. A second list, not the backup, knows what changed: the
+kinds, random numbers, times and codes of deletions, decisions, hidden comments, reply emails switched off, accepted
+Terms and access to protected works. No name, address or text.
 
-1. Take the **newest** list there is, not the one from the day of the backup:
-   - the old project still answers: `scripts/backup/deletion-list.sh "<old project's URL>" list`;
-   - otherwise the newest `deletion-list-…` artifact (or the one on the external drive), opened with
-     `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`.
-2. The backup is older than migration 29: apply the missing migrations to the restored project first, then
-   `select private.recovery_close();` in its SQL Editor.
-3. Run it. It says how many accounts, comments, reactions and requests had come back, deletes them again, checks that
-   nothing on the list is left, ends every sign-in, drops emails that were waiting in the backup, and opens the
-   database:
-   ```bash
-   scripts/backup/reconcile-deletions.sh list "<new project's session-pooler URL>"
-   ```
-4. It refuses, and the database stays closed, if the database is in use, if the list is older than the restored data or
-   damaged, or if anything on the list is still there. Running it twice does no harm.
-5. Set the key for the marks again (`docs/runbooks/regular-jobs.md`, "Addresses that may not register again"); without
+**Never use a "restore" button of the platform on the live project, and never load a backup by hand.** Both would open
+an old state at once. If it has happened, or if migration 29 is not in the backup: apply the missing migrations, then
+`select private.recovery_close();` in the SQL Editor before anything else.
+
+**First: does the old database still answer?**
+
+| | It answers (a move, a damaged table) | It is lost |
+|---|---|---|
+| The list | Close it and write its **last** list: `CLOSE_THE_SOURCE=1 scripts/backup/deletion-list.sh "<old URL>" list`. Nobody can use the old database afterwards | The newest copy, from any of the three places below |
+| What is known | Everything until that moment | Everything until that copy was made |
+| Reply emails | Exactly as each reader chose | **Off for everybody**; a notice tells those who had them on how to switch them on again |
+| The command | `scripts/backup/reconcile-deletions.sh list "<new URL>"` | the same, with `--source-lost` at the end |
+
+**Where the newest list is**, from the newest to the oldest:
+
+1. The site's own sealed copy outside the project (below): normally a minute old.
+   `RECOVERY_COPY_URL=… RECOVERY_COPY_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list`
+2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
+3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
+   `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`
+
+**Then:**
+
+1. Pictures of readers and of help requests are in no backup (section 10). If their files are gone, run
+   `select private.recovery_files_lost();` now, while the database is closed: the site then shows the first letter
+   instead of a picture, and the answer lists the numbers of open help requests whose senders you may ask to send the
+   picture again.
+2. Run the command. It says how much had come back or changed and puts it right, ends every sign-in, drops emails that
+   were waiting in the backup, checks that nothing on the list is left, and only then opens the database.
+3. It refuses, and the database stays closed, if the database is in use, if the list is damaged or older than the
+   restored data, if it is not the last list and `--source-lost` was not said, or if anything on it is still there.
+   Running it twice does no harm.
+4. Set the key for the marks again (`docs/runbooks/regular-jobs.md`, "Addresses that may not register again"); without
    the same key they cannot be recognised.
-6. Readers' profile pictures and the pictures of help requests are in **no** backup (only the works' own files are). In a
-   new project their files are missing: `update public.profiles set avatar_path = null where avatar_path is not null;`
-   shows the letter instead until a reader uploads a picture again.
-7. Only now point the site at the new project.
+5. Only now point the site at the new project.
 
-**What this cannot do.** If the old project is lost completely, deletions since the newest list (at most a day) are not
-known. Decisions, opt-outs and accepted policies made after the backup are lost with it. While the database is closed,
-the sign-in service of the new project itself still answers: do not publish its address before step 7.
+**What is put right, and what is not:**
 
-Tested with fabricated readers in `backup-restore-test.yml` (every week), in `supabase/tests/290_recovery.test.sql` and,
-with a real copy of the database files, on the laptop (2026-12-30).
+| | After a restore |
+|---|---|
+| Deleted accounts, comments, reactions, requests | Deleted again |
+| Suspensions, pauses, warnings; their end or reversal | Put back with level, kind and dates. The **written reason** and the text of an appeal made after the backup are lost; the reader is told so and asked to use Help & Support |
+| Comments that were hidden | Hidden again |
+| Reply emails | The last list: as chosen. A lost database: off for everybody until each reader switches them on |
+| Language and theme in the account | As in the backup. They decide nothing about privacy |
+| The answer about statistics | Kept in the reader's browser, never in the database; not affected |
+| Accepted Terms | Only acceptances that are really on the list are put back, with their real time. Whoever is missing is asked again |
+| Age confirmations | As in the backup. An account made after the backup does not exist any more and registers again |
+| Access to protected works | Ended access and withdrawn keys end again. **New** access given since the backup is not made up: unlock again |
+| New comments, reactions, accounts, help requests since the backup | Lost. No list can bring them back |
+
+**The one gap that is left.** If the database is destroyed, what was deleted or chosen after the newest list is unknown:
+about a minute with the site's own copy, about an hour with the hourly workflow (GitHub may run late or leave one out),
+**up to a day with the nightly list alone, which is all that exists today.** Nothing makes it zero. After such a
+restore say so on the site and ask readers to tell you when something they deleted appears again.
+
+**The site's own copy: the one thing that needs a place outside.** Built and tested, off until these three settings
+exist in the hosting place: `RECOVERY_COPY_URL`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It needs a
+private folder **that does not disappear together with the project**: another Supabase project, or any storage with the
+same two calls (write a file, read a file). A Supabase free plan allows two active projects, and a
+recovery needs one of them too, so this is a decision about a place and perhaps a cost, for you (Phase 8). The regular job sends the list when it changed,
+at least once a day, sealed with AES-256-GCM; the place sees only sealed files. Thirty files are written over in turn,
+so none is older than 30 days. **Keep the key apart from the server and from that place** (password manager): without it
+the copies cannot be opened. The Studio's backup panel warns when no copy has arrived for 26 hours.
+
+**The hourly workflow needs nothing new:** set the repository variable `DELETION_LIST_HOURLY` to `on` after migration 29
+is applied. It is off until you do.
+
+While the database is closed, the sign-in service of the new project itself still answers: do not publish its address
+before the last step.
+
+Tested with fabricated readers in `backup-restore-test.yml` (every week, once pushed), in
+`supabase/tests/290_recovery.test.sql` and `310_final_corrections.test.sql`, and on the laptop with real copies of the
+database files, for both columns of the first table (2026-12-30).
 
 ### Three different checks: do not confuse them
 | Check | What it uses | What it proves | Status |
@@ -362,6 +412,7 @@ ehearsal` (`Test-Path` `False`), the restore project and the saved temporary cre
   again. The administrator's MFA factor is restored.
 - **Data loss windows (RPO).**
   - Database: up to a day (nightly at 02:15 Nepal time).
+  - What readers deleted and chose: section 5 E (a minute, an hour or a day, depending on what is switched on).
   - Media originals: up to a week (weekly). After uploading valuable originals, run Backup
     manually with originals the same day.
   - Retention: database backups 30 days, media 15 days. The owner's monthly local copies
@@ -379,3 +430,28 @@ ehearsal` (`Test-Path` `False`), the restore project and the saved temporary cre
   - before launch, if the schema or backup scripts change materially;
   - then yearly;
   - after any change to the backup format, the key or the hosting platform.
+
+## 10. Pictures of readers and of help requests (owner, 2026-12-30, final corrections, section 7)
+
+**They are in no backup, on purpose.** Only the works' own files (originals) are backed up. Looked at again:
+
+| | Profile pictures | Pictures in help requests |
+|---|---|---|
+| What they are | 256 × 256, one for each reader | Up to three with a message: often screenshots of private pages |
+| Worth after a loss | Small. The site shows the first letter; the reader uploads one again | Only while the request is open. The **words** of the request are in the database backup |
+| Risk of keeping copies | A deleted face stays in copies for up to 90 days | Private screenshots of other people's pages in more places, for longer than the reader was promised |
+| Cost | Small | Grows with use; the free backup space (500 MB, limit 400) is needed for the works |
+
+**So:** profile pictures fall back to the letter. For help requests the words are recovered, and the sender of an
+**open** request is asked to send the picture again: `private.recovery_files_lost()` lists their numbers
+(section 5 E, step 1). Pictures of closed requests are not replaced. The Privacy Policy says that both kinds are not
+part of the backups.
+
+**What may be lost:** a picture that was the only evidence in an open safety or copyright case. When such a case matters,
+save the picture from the Studio to your own encrypted drive on the day it arrives, note the request's number in your
+monthly list, and delete the picture when the request ends. That is a decision for one case, not a second store of everybody's
+pictures.
+
+**When to look again:** when open safety or copyright cases are frequent, or a professional asks for evidence to be kept.
+Then a private second place with encryption, the same deletion periods and its own cost would be needed; it is not
+prepared, because nothing today asks for it.
