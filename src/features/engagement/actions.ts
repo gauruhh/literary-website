@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
+import { recordDeletion } from "@/lib/recovery/notes";
 import { refusal, type Refusal } from "@/lib/supabase/refused";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ReactionCounts, ReactionKind } from "./kinds";
@@ -29,7 +30,8 @@ export type ReactionState = {
   counts: ReactionCounts | null;
 };
 export type ReactionResult =
-  | { ok: true; kinds: ReactionKind[]; counts: ReactionCounts | null }
+  /** late: taken back, but not yet known to be in the recovery system (RECOVER-03). */
+  | { ok: true; kinds: ReactionKind[]; counts: ReactionCounts | null; late?: true }
   | { ok: false; error: "signIn" | "rateLimited" | "failed" | Refusal };
 
 async function signedInReader() {
@@ -80,9 +82,12 @@ export async function setReaction(input: unknown): Promise<ReactionResult> {
     session.supabase.from("reactions").delete().eq("work_id", workId).eq("user_id", session.userId);
 
   let kinds: ReactionKind[] = [];
+  let late = false;
   if (kind === null) {
     const { error } = await own();
     if (error) return { ok: false, error: "failed" };
+    // Another one instead of it (below) deletes nothing in the reader's eyes: the regular job notes that.
+    late = (await recordDeletion()) === "late";
   } else {
     // The new one first: if it is refused, the reader's earlier reaction is still there.
     const { error } = await session.supabase.from("reactions").insert({ work_id: workId, kind });
@@ -105,5 +110,6 @@ export async function setReaction(input: unknown): Promise<ReactionResult> {
     kinds = keep ? [keep] : [];
   }
   updateTag(cacheTags.engagement(workId));
-  return { ok: true, kinds, counts: await totals(session, workId) };
+  const counts = await totals(session, workId);
+  return { ok: true, kinds, counts, ...(late ? { late } : {}) };
 }

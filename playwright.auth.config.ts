@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { ANSWERED } from "./e2e-auth/answered";
+import { PLACE_PORT, placeEnv } from "./e2e-auth/recovery-place";
 
 /**
  * Signed-in admin flows against the LOCAL Supabase stack (CI only: .github/workflows/
@@ -18,7 +19,7 @@ import { ANSWERED } from "./e2e-auth/answered";
  * publishing.spec.ts (published works), as a separate, separately reported step.
  */
 const READER_JOURNEYS =
-  /(account-(pages|deletion)|age-declaration|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|community|engagement|help-requests|members|covers|protected-(journeys|works)|search|analytics|zy-terms)\.spec\.ts$/;
+  /(account-(pages|deletion)|age-declaration|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|community|engagement|help-requests|members|covers|recovery-notes|protected-(journeys|works)|search|analytics|zy-terms)\.spec\.ts$/;
 /** The original failing steps of open Firefox findings 7 and 13: they fail while Firefox crashes. */
 const FIREFOX_DIAGNOSTICS = /firefox-diagnostics\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);
@@ -54,14 +55,24 @@ export default defineConfig({
       testMatch: [READER_JOURNEYS, FIREFOX_DIAGNOSTICS],
     },
   ],
-  webServer: {
-    // In CI the server's own output goes to a file for the Phase 6 log review (ST-16): it is
-    // searched for the accuracy run's simulated addresses and user agent afterwards.
-    command: process.env.E2E_SERVER_LOG
-      ? `npm run start -- -p ${PORT} >> ${process.env.E2E_SERVER_LOG} 2>&1`
-      : `npm run start -- -p ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/admin/login`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // The private place for the copies of deletions, played on this computer (RECOVER-03).
+      command: "node e2e-auth/recovery-place-server.mjs",
+      url: `http://127.0.0.1:${PLACE_PORT + 1}/up`,
+      reuseExistingServer: false,
+      env: { PLACE_PORT: String(PLACE_PORT) },
+    },
+    {
+      // In CI the server's own output goes to a file for the Phase 6 log review (ST-16): it is
+      // searched for the accuracy run's simulated addresses and user agent afterwards.
+      command: process.env.E2E_SERVER_LOG
+        ? `npm run start -- -p ${PORT} >> ${process.env.E2E_SERVER_LOG} 2>&1`
+        : `npm run start -- -p ${PORT}`,
+      url: `http://127.0.0.1:${PORT}/admin/login`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: placeEnv,
+    },
+  ],
 });

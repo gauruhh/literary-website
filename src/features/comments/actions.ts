@@ -6,6 +6,7 @@ import { cacheTags } from "@/lib/cache-tags";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
 import { mailSoon } from "@/lib/mail/soon";
+import { recordDeletion } from "@/lib/recovery/notes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { initialOf } from "@/features/reader-auth/initial";
 import type { CommentError } from "./text";
@@ -31,7 +32,9 @@ export type MyComments = {
   /** Beside the reader's own writing field: the letter of their name, and whether to ask for a picture. */
   me: { initial: string | null; hasPicture: boolean };
 };
-export type CommentResult = { ok: true; id?: string } | { ok: false; error: CommentError };
+/** late: deleted, but not yet known to be in the recovery system (RECOVER-03). */
+export type CommentResult =
+  { ok: true; id?: string; late?: true } | { ok: false; error: CommentError };
 
 async function signedInReader() {
   const supabase = await createSupabaseServerClient();
@@ -146,7 +149,8 @@ export async function deleteComment(input: unknown): Promise<CommentResult> {
   if (error) return { ok: false, error: commentError(error.code) };
   if (data.length !== 1) return { ok: false, error: "notAllowed" };
   updateTag(cacheTags.engagement(workId));
-  return { ok: true };
+  // It is deleted. What follows only decides what may truthfully be said about the recovery system.
+  return (await recordDeletion()) === "late" ? { ok: true, late: true } : { ok: true };
 }
 
 export async function reportComment(input: unknown): Promise<CommentResult> {

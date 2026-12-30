@@ -6,6 +6,8 @@ const deliverMail = vi.fn(async () => ({ sent: 1, later: 0, failed: 0 }));
 vi.mock("@/lib/mail/deliver", () => ({ deliverMail }));
 const sendListCopy = vi.fn(async () => "off");
 vi.mock("@/lib/recovery/copy", () => ({ sendListCopy }));
+const sendNote = vi.fn(async () => "recorded");
+vi.mock("@/lib/recovery/notes", () => ({ sendNote }));
 const clearFiles = vi.fn(async () => 0);
 vi.mock("@/features/support/files", () => ({ clearFiles }));
 const rpc = vi.fn(async () => ({ data: { told: 0 }, error: null as object | null }));
@@ -43,8 +45,13 @@ describe("/api/jobs", () => {
       jobs: { told: 0 },
       files: 0,
       mail: { sent: 1, later: 0, failed: 0 },
+      notes: "recorded",
       copy: "off",
     });
+    // A fault of the notes stops nothing else.
+    sendNote.mockRejectedValueOnce(new Error("placeholder"));
+    const again = await call("Bearer placeholder-secret-placeholder-secret");
+    expect(await again.json()).toMatchObject({ notes: "late", copy: "off" });
   });
 
   it("sends nothing when the database cannot be reached", async () => {

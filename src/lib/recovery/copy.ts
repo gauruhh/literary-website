@@ -1,22 +1,22 @@
 import "server-only";
-import { after } from "next/server";
 import { z } from "zod";
 import { readRecoveryCopyEnv } from "@/lib/env";
 import { createSupabaseSiteClient } from "@/lib/supabase/site";
+import { store } from "./place";
 import { copyName, isWholeList, sealList, type WholeList } from "./seal";
 
 /**
  * A copy of the list of deletions and choices, kept outside the database it describes (owner,
  * 2026-12-30, final corrections, section 4): if that database is destroyed, the newest copy says what
  * must not come back with an older backup. The regular job calls this every minute; only a changed
- * list is sent, or once a day.
+ * list is sent, or once a day. What a reader deletes in between is in a note (notes.ts).
  *
  * Each copy is a new file and none is ever written over or deleted from here, so two that are on
- * their way at the same time cannot replace each other, and the token needs no right but to add
- * files. The place itself deletes them after 30 days: that rule is part of setting it up.
+ * their way at the same time cannot replace each other, and the key needs no right but to add
+ * files. The place itself deletes them within 30 days: that rule is part of setting it up.
  *
- * It needs a private place outside this project (RECOVERY_COPY_URL, docs/runbooks/backup-restore.md,
- * section 5 E). Without it nothing is read or sent: "off".
+ * It needs a private place outside this project (place.ts; docs/runbooks/backup-restore.md, section
+ * 5 E). Without it nothing is read or sent: "off".
  */
 export type CopyResult = "off" | "unchanged" | "sent" | "failed";
 
@@ -29,10 +29,6 @@ const answer = z
   })
   .refine((copy) => copy.seq === copy.list.seq);
 
-/** Where the place has stored a file, in its own words: bucket, folders and name (Supabase Storage: Key). */
-const storedAs = (url: string, name: string) =>
-  `${decodeURIComponent(/\/object\/(.+)$/.exec(new URL(url).pathname)?.[1] ?? "")}/${name}`;
-
 export async function sendListCopy(): Promise<CopyResult> {
   const env = readRecoveryCopyEnv();
   const site = env ? createSupabaseSiteClient() : null;
@@ -44,38 +40,9 @@ export async function sendListCopy(): Promise<CopyResult> {
   const copy = answer.safeParse(data);
   if (!copy.success) return "failed";
   const { list, sha256, seq } = copy.data;
-  const name = copyName(list.histories, seq);
-  try {
-    const response = await fetch(`${env.url}/${name}`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${env.token}`,
-        apikey: env.token,
-        "content-type": "application/json",
-        // Never over an existing file: Supabase Storage, and whoever knows the usual header.
-        "x-upsert": "false",
-        "if-none-match": "*",
-      },
-      body: JSON.stringify(sealList(list, env.key)),
-      redirect: "error",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) return "failed";
-    // "Yes" is not enough: the place has to name the very file it has stored, with bucket and folders.
-    const stored = z.object({ Key: z.string() }).safeParse(await response.json());
-    if (!stored.success || stored.data.Key !== storedAs(env.url, name)) return "failed";
-  } catch {
-    return "failed";
-  }
+  const sealed = JSON.stringify(sealList(list, env.key));
+  if (!(await store(env, copyName(list.histories, seq), sealed, 10_000))) return "failed";
   // This number has arrived. The database keeps the highest, whichever answer comes last.
   const noted = await site.rpc("recovery_copied", { p_seq: seq, p_sha256: sha256 });
   return noted.error ? "failed" : "sent";
-}
-
-/** Right after an account was deleted, once the answer is on its way; the regular job repeats it. */
-export function copySoon() {
-  if (!readRecoveryCopyEnv()) return;
-  after(async () => {
-    await sendListCopy().catch(() => null);
-  });
 }

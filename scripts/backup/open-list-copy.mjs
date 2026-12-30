@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// The newest list of deletions that is outside the database (runbook, section 5 E): asks the place which
-// copies there are, opens the newest ones, compares them with a list from somewhere else, and writes
-// deletions.json for reconcile-deletions.sh. Reads only; prints no content.
-//   RECOVERY_COPY_URL=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node open-list-copy.mjs <empty-output-dir>
+// The newest list of deletions that is outside the database, with every deletion that was noted after it
+// (runbook, section 5 E): asks the place which files there are, opens the newest lists and the notes they do
+// not know, compares them with a list from somewhere else, and writes deletions.json for
+// reconcile-deletions.sh. Reads only; prints no content.
+//   RECOVERY_COPY_URL=https://api.backblazeb2.com RECOVERY_READ_TOKEN_ID=… RECOVERY_READ_TOKEN=…
+//   RECOVERY_COPY_KEY=… node open-list-copy.mjs <empty-output-dir>
 //       --known <deletions.json>   the newest list from GitHub (open.sh), which does not depend on this
 //                                  place: it says which database is in use and which copies must be here
 //       --nothing-to-compare       there is no such list. Then nobody can say whether the place named
@@ -11,13 +13,18 @@
 //                                  Refused when there is nothing to decide: it never chooses an older list
 //       [--expired <code>:<number>]  a copy that had arrived, of a database that another one has followed, and
 //                                  that you know to be deleted by the 30-day rule. Never for a database in use
-// RECOVERY_READ_TOKEN may list and read the files: the owner's, kept apart from the server, whose own token
-// can only add files. Every answer that is not clear stops: a copy that could not be read, one that has to be
-// there and is not, a name that does not fit its content, two different lists under one number, or two
-// databases that both went on after the same backup. The time decides nothing: each may know something the
-// other does not. Then nothing is written, and the restored database stays closed.
+//       [--missing-notes <code>:<how many>]  only after it stopped because notes are missing, and you accept
+//                                  that what they say can come back
+// RECOVERY_READ_TOKEN (Backblaze: keyID and applicationKey) may list and read the files: the owner's, kept apart
+// from the server, whose own key can only add files. Every answer that is not clear stops: a file that could
+// not be read, one that has to be there and is not, a name that does not fit its content, two different lists
+// under one number, or two databases that both went on after the same backup. The time decides nothing: each
+// may know something the other does not. Then nothing is written, and the restored database stays closed.
 // It opens the newest copies of each database, not every copy: about the older ones it says nothing.
 // A list has to be whole, with the sum the database wrote into it (src/lib/recovery/seal.ts).
+// Notes: a list says up to which number it knows the deletions. Every note with a higher one is opened, and
+// their numbers have to follow each other without a gap. The last ones of all could be missing without
+// anybody noticing: only the lost database knew them. The times it prints say how close the two are.
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -29,10 +36,17 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
-import { databaseMark, isWholeList, openList } from "../../src/lib/recovery/seal.ts";
+import {
+  databaseMark,
+  isWholeList,
+  isWholeNote,
+  listSum,
+  open as unseal,
+} from "../../src/lib/recovery/seal.ts";
 
 const {
   RECOVERY_COPY_URL: place,
+  RECOVERY_READ_TOKEN_ID: tokenId,
   RECOVERY_READ_TOKEN: token,
   RECOVERY_COPY_KEY: key,
 } = process.env;
@@ -49,6 +63,7 @@ const read = () => {
         "nothing-to-compare": { type: "boolean" },
         database: { type: "string" },
         expired: { type: "string", multiple: true },
+        "missing-notes": { type: "string", multiple: true },
       },
     });
   } catch (error) {
@@ -57,105 +72,130 @@ const read = () => {
 };
 const { values: said, positionals } = read();
 const [out] = positionals;
-if (!place || !token || !/^[0-9a-f]{64}$/.test(key ?? "") || !out)
-  stop("Settings or folder missing (RECOVERY_COPY_URL, RECOVERY_READ_TOKEN, RECOVERY_COPY_KEY).");
+if (!place || !tokenId || !token || !/^[0-9a-f]{64}$/.test(key ?? "") || !out)
+  stop(
+    "Settings or folder missing (RECOVERY_COPY_URL, RECOVERY_READ_TOKEN_ID, RECOVERY_READ_TOKEN, RECOVERY_COPY_KEY).",
+  );
 if ((said.known === undefined) === !said["nothing-to-compare"])
   stop("Say what to compare with: --known <deletions.json>, or --nothing-to-compare.");
 const url = place.replace(/\/+$/, "");
 mkdirSync(out, { recursive: true });
 if (readdirSync(out).length > 0) stop(`Not empty: ${out}`);
 
-const ask = async (address, options = {}) => {
+const ask = async (address, authorization) => {
   const response = await fetch(address, {
-    ...options,
-    headers: {
-      authorization: `Bearer ${token}`,
-      apikey: token,
-      "content-type": "application/json",
-      "cache-control": "no-cache",
-    },
+    headers: { authorization },
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
   }).catch((error) => stop(`Not reachable: ${error.name}`));
   // Also "not found": the place has just said that the file is there, so this is no empty place.
   if (!response.ok) stop(`Refused: ${response.status}. Which copy is the newest is not known.`);
-  return response.json().catch(() => stop("The place gave an answer that cannot be read."));
+  return response.text().catch(() => stop("The place gave an answer that cannot be read."));
+};
+const asJson = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return stop("The place gave an answer that cannot be read.");
+  }
 };
 
-// Supabase Storage: …/object/<bucket>[/folder] holds the files, …/object/list/<bucket> names them.
-const found = /^(.*\/object)\/([^/]+)(?:\/(.+))?$/.exec(url);
-if (!found) stop("RECOVERY_COPY_URL has another form than …/object/<bucket>.");
-const [, base, bucket, folder = ""] = found;
-// Every name, page after page, until the place has no more: it may give fewer at once than it was asked for.
-const names = new Set();
-for (let answered = 0, more = true; more;) {
-  const page = await ask(`${base}/list/${bucket}`, {
-    method: "POST",
-    body: JSON.stringify({
-      prefix: folder,
-      search: "list-",
-      limit: 1000,
-      offset: answered,
-      sortBy: { column: "name", order: "desc" },
-    }),
-  });
-  if (!Array.isArray(page) || page.some((one) => typeof one?.name !== "string"))
+const signedIn = asJson(
+  await ask(
+    `${url}/b2api/v4/b2_authorize_account`,
+    `Basic ${Buffer.from(`${tokenId}:${token}`).toString("base64")}`,
+  ),
+);
+const { apiUrl, downloadUrl, allowed } = signedIn?.apiInfo?.storageApi ?? {};
+const pass = signedIn?.authorizationToken;
+if (!apiUrl || !downloadUrl || !pass || allowed?.buckets?.length !== 1)
+  stop("This key does not belong to exactly one bucket, or the place gave another answer.");
+
+// Every version of every file, page after page. A rule of the place hides a file after a day: that is a newer
+// version called "hide", and what lies under it can still be read by its own number.
+const NAME = /^(list|note)-(\d{4})-(\d{12})-([0-9a-f]{12})-[0-9a-f]{12}\.json$/;
+const stored = [];
+const met = new Set();
+for (let from = ""; ;) {
+  const page = asJson(
+    await ask(
+      `${apiUrl}/b2api/v4/b2_list_file_versions?bucketId=${encodeURIComponent(allowed.buckets[0].id)}&maxFileCount=1000${from}`,
+      pass,
+    ),
+  );
+  if (
+    !Array.isArray(page?.files) ||
+    page.files.some((one) => typeof one?.fileName !== "string" || typeof one.fileId !== "string")
+  )
     stop("The place gave an answer that cannot be read.");
-  const before = names.size;
-  for (const { name } of page) names.add(name);
-  if (page.length > 0 && names.size === before)
+  const before = met.size;
+  for (const { fileName, fileId, action, contentSha1 } of page.files) {
+    if (met.has(fileId)) continue;
+    met.add(fileId);
+    if (action === "hide") continue;
+    if (action !== "upload") stop(`Something else than a file is in this place: ${action}`);
+    const parts = NAME.exec(fileName);
+    if (!parts) stop("There are files with other names in this place.");
+    const [, kind, histories, seq, database] = parts;
+    stored.push({ name: fileName, id: fileId, sha1: contentSha1, kind, histories, seq, database });
+  }
+  if (page.nextFileName === null) break;
+  if (typeof page.nextFileName !== "string" || typeof page.nextFileId !== "string")
+    stop("The place gave an answer that cannot be read.");
+  if (met.size === before)
     stop("The place names the same files again and again. Whether there are more is not known.");
-  answered += page.length;
-  more = page.length > 0;
+  from = `&startFileName=${encodeURIComponent(page.nextFileName)}&startFileId=${encodeURIComponent(page.nextFileId)}`;
 }
-const NAME = /^list-(\d{4})-(\d{12})-([0-9a-f]{12})-[0-9a-f]{12}\.json$/;
-const copies = [...names].filter((name) => name.startsWith("list-")).sort();
-if (copies.length === 0) stop("No copy found, or this token may not list the files.");
-if (copies.some((name) => !NAME.test(name)))
-  stop("There are files with other names in this place.");
+const byNumber = (a, b) => Number(a.seq) - Number(b.seq);
+const copies = stored.filter(({ kind }) => kind === "list").sort(byNumber);
+const notes = stored.filter(({ kind }) => kind === "note").sort(byNumber);
+if (copies.length === 0 && (notes.length === 0 || said.known === undefined))
+  stop("No copy found, or this key may not list the files.");
 
 const mark = (list) => databaseMark(list.histories);
-const open = async (name) => {
-  const copy = await ask(`${url}/${name}`);
-  const [, histories, seq, database] = NAME.exec(name);
-  if (copy?.format !== "gauruh-sealed-list" || copy.version !== 2)
-    stop(`Not a sealed list: ${name}`);
+const load = async ({ name, id, sha1, kind, histories, seq, database }) => {
+  const text = await ask(
+    `${downloadUrl}/b2api/v4/b2_download_file_by_id?fileId=${encodeURIComponent(id)}`,
+    pass,
+  );
+  if (createHash("sha1").update(text).digest("hex") !== sha1)
+    stop(`Not what was stored there: ${name}`);
+  const copy = asJson(text);
+  if (copy?.format !== `gauruh-sealed-${kind}` || copy.version !== (kind === "list" ? 2 : 1))
+    stop(`Not a sealed ${kind}: ${name}`);
   if (copy.seq !== Number(seq) || typeof copy.made_at !== "string")
     stop(`The name and the content do not fit: ${name}`);
-  let list;
+  let content;
   try {
-    list = openList(copy, key);
+    content = unseal(copy, key);
   } catch {
     stop("The copy cannot be opened: another key, or it was changed.");
   }
-  if (!isWholeList(list) || list.seq !== copy.seq || list.made_at !== copy.made_at)
-    stop(`Not a whole list of deletions of this version: ${name}`);
-  if (list.histories.length !== Number(histories) || mark(list) !== database)
+  if (
+    !(kind === "list" ? isWholeList : isWholeNote)(content) ||
+    content.seq !== copy.seq ||
+    content.made_at !== copy.made_at
+  )
+    stop(`Not a whole ${kind === "list" ? "list" : "note"} of deletions of this version: ${name}`);
+  if (content.histories.length !== Number(histories) || mark(content) !== database)
     stop(`The name and the content do not fit: ${name}`);
-  return list;
+  return content;
 };
 
 // The newest list of each database: every file that has its highest number has to say the same.
 const newestOf = new Map();
-for (const database of new Set(copies.map((name) => NAME.exec(name)[3]))) {
-  const own = copies.filter((name) => NAME.exec(name)[3] === database);
-  const last = NAME.exec(own.at(-1))[2];
-  const [list, ...others] = await Promise.all(
-    own.filter((name) => NAME.exec(name)[2] === last).map((name) => open(name)),
-  );
+for (const database of new Set(copies.map((one) => one.database))) {
+  const own = copies.filter((one) => one.database === database);
+  const last = own.at(-1).seq;
+  const [list, ...others] = await Promise.all(own.filter((one) => one.seq === last).map(load));
   if (others.some((other) => !isDeepStrictEqual(other, list)))
     stop("Two different lists have the same number. Stop and look.");
   newestOf.set(database, list);
 }
 // Whose copies that had arrived have to be here.
 const needed = [...newestOf.values()];
-const has = (list, seq) => {
-  const number = String(seq).padStart(12, "0");
-  return copies.some((name) => {
-    const [, , one, database] = NAME.exec(name);
-    return database === mark(list) && one === number;
-  });
-};
+const has = (list, seq) =>
+  copies.some((one) => one.database === mark(list) && Number(one.seq) === seq);
 if (said.known !== undefined) {
   let known;
   try {
@@ -218,14 +258,80 @@ if (last.length > 1) {
     `There is nothing to decide: database ${mark(newest)} followed all others, and its newest list is number ${newest.seq}. Run this without --database.`,
   );
 }
+
+// What was deleted after that list. From its own database, from those it goes back to, and from one that was
+// restored from it and lost before it had written a list. The notes of another one that went on are left out
+// only after somebody has said which database was in use.
+const startsWith = (long, short) => isDeepStrictEqual(long.slice(0, short.length), short);
+const added = new Map();
+let latest = "";
+for (const database of new Set(notes.map((one) => one.database))) {
+  const own = newestOf.get(database);
+  const listed = own?.numbered ?? 0;
+  const opened = [];
+  // A few at a time: after a long trouble with the lists there may be many.
+  const open = notes.filter((one) => one.database === database && Number(one.seq) > listed);
+  for (let at = 0; at < open.length; at += 8)
+    opened.push(...(await Promise.all(open.slice(at, at + 8).map(load))));
+  if (opened.length === 0) continue;
+  const { histories } = opened[0];
+  if (!startsWith(newest.histories, histories) && !startsWith(histories, newest.histories)) {
+    if (said.database === undefined)
+      stop(
+        `There are notes of another database, ${database}, that went on. Stop and look which one was in use (runbook, section 5 E).`,
+      );
+    console.log(
+      `Left out: ${opened.length} note(s) of database ${database}, which was not in use.`,
+    );
+    continue;
+  }
+  // An earlier database whose lists have ended after their 30 days: the later ones took over what it knew, so
+  // only what is still here is counted.
+  const earlier = !own && histories.length < newest.histories.length;
+  const known = earlier ? opened[0].records[0][0] - 1 : listed;
+  if (!own && !earlier)
+    console.log(
+      `Database ${database} has notes and no list: it was lost right after it had opened. Only its deletions are known.`,
+    );
+  const numbers = new Set();
+  for (const note of opened) {
+    if (Date.parse(note.made_at) > (Date.parse(latest) || 0)) latest = note.made_at;
+    for (const [number, kind, id, at] of note.records) {
+      if (number <= known) continue;
+      numbers.add(number);
+      added.set(`${kind} ${id}`, [kind, id, at]);
+    }
+  }
+  const missing = Math.max(...numbers) - known - numbers.size;
+  if (missing > 0) {
+    if (!said["missing-notes"]?.includes(`${database}:${missing}`))
+      stop(
+        `${missing} deletion(s) of database ${database} are on no list and in no note, although later ones are. The place is not complete. If you accept that they can come back: --missing-notes ${database}:${missing}`,
+      );
+    console.log(
+      `Accepted: ${missing} deletion(s) of database ${database} are not known and can come back.`,
+    );
+  }
+}
+for (const [kind, id] of newest.records) added.delete(`${kind} ${id}`);
+if (added.size > 0) {
+  newest = { ...newest, records: [...newest.records, ...added.values()] };
+  newest.sum = listSum(newest);
+  if (!isWholeList(newest)) stop("The list with the notes would not be whole.");
+}
 const text = `${JSON.stringify(newest)}\n`;
 writeFileSync(join(out, "deletions.json"), text, { mode: 0o600 });
 console.log(
   `The newest list is number ${newest.seq}, from ${newest.made_at}, of database ${mark(newest)}. Written: deletions.json (sha256 ${createHash("sha256").update(text).digest("hex")})`,
 );
+console.log(
+  added.size > 0
+    ? `Added from notes: ${added.size} deletion(s) that this list did not know yet, the last note from ${latest}.`
+    : "No note says more than this list.",
+);
 // The words of the policies lie beside the list from GitHub; a restore may need them (reconcile-deletions.sh).
 const words = said.known === undefined ? "" : join(dirname(said.known), "policies.json");
 if (existsSync(words)) copyFileSync(words, join(out, "policies.json"));
 console.log(
-  `Opened and compared: the newest copies of ${newestOf.size} database(s), of ${copies.length} file(s). The older ones were not opened.`,
+  `Opened and compared: the newest copies of ${newestOf.size} database(s), of ${copies.length} list(s) and ${notes.length} note(s). The older ones were not opened.`,
 );

@@ -7,6 +7,7 @@ import { APPEAL_MAX } from "@/features/decisions/limits";
 import { SESSION_EXPIRED, studioClient } from "@/lib/auth/studio";
 import { cacheTags } from "@/lib/cache-tags";
 import { emailNote, mailSoon } from "@/lib/mail/soon";
+import { recordSoon } from "@/lib/recovery/notes";
 import { plainText } from "@/lib/text/plain";
 
 /*
@@ -77,6 +78,7 @@ export async function judgeComment(
   else if (error) return { error: problem(error.code) };
   if (!work) return { error: "This comment no longer exists." };
   updateTag(cacheTags.engagement(work));
+  if (verdict === "remove") recordSoon();
   refresh();
   return { done: JUDGED[verdict] };
 }

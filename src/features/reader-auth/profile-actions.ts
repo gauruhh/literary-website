@@ -7,7 +7,7 @@ import { makeAvatar } from "@/lib/media/image";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { cacheTags } from "@/lib/cache-tags";
 import { hasSupabaseEnv } from "@/lib/env";
-import { copySoon } from "@/lib/recovery/copy";
+import { recordDeletion } from "@/lib/recovery/notes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readerState } from "./account-data";
 import {
@@ -256,11 +256,12 @@ export async function deleteAccount(
     if (!isRefusal(gone)) return { message: "deleteUnknown" };
   }
   for (const workId of works) updateTag(cacheTags.engagement(workId));
-  copySoon();
+  // The account is gone. This only decides what may truthfully be said about the recovery system.
+  const late = (await recordDeletion()) === "late";
 
   // The sessions are already gone with the account; this clears the cookies in this browser.
   await supabase.auth.signOut({ scope: "local" });
-  redirect(`/${locale}#account-deleted`);
+  redirect(`/${locale}#account-deleted${late ? "-late" : ""}`);
 }
 
 /** Auth answered and said no, which is not the same as no answer or a fault of its own. */

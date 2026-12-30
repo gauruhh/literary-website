@@ -70,6 +70,7 @@ export async function Engagement({
     removeConfirm: t("removeConfirm"),
     removeConfirmText: t("removeConfirmText"),
     removed: t("removed"),
+    removedLate: t("removedLate"),
     report: t("report"),
     reportReason: t("reportReason"),
     reportCategories: REPORT_KEYS.map((key) => [key, t(`category.${key}`)]),

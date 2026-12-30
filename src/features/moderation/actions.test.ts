@@ -5,6 +5,8 @@ const updateTag = vi.fn();
 vi.mock("next/cache", () => ({ updateTag, refresh: () => undefined }));
 const mailSoon = vi.fn();
 vi.mock("@/lib/mail/soon", () => ({ mailSoon, emailNote: () => "an email follows" }));
+const recordSoon = vi.fn();
+vi.mock("@/lib/recovery/notes", () => ({ recordSoon }));
 const rpc = vi.fn<(name: string, args: object) => Promise<{ data?: unknown; error: unknown }>>();
 const old: unknown[][] = [];
 const from = (table: string) => {

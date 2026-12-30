@@ -1,42 +1,53 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 /**
- * The list of what has to hold after a restore, sealed before it leaves the server: AES-256-GCM with
- * a key only the server and the owner have. `scripts/backup/open-list-copy.mjs` opens it.
- * The number and the time are readable without the key, and cannot be changed without breaking the seal.
+ * What has to hold after a restore, sealed before it leaves the server: AES-256-GCM with a key only
+ * the server and the owner have. `scripts/backup/open-list-copy.mjs` opens it. Two kinds: the list of
+ * everything, and a small note about the newest deletions. The kind, the number and the time are
+ * readable without the key, and cannot be changed without breaking the seal.
  */
-export type SealedList = {
-  format: "gauruh-sealed-list";
-  version: 2;
-  /** The list's number: a higher one never knows less (migration 32). */
+export type Sealed = {
+  format: "gauruh-sealed-list" | "gauruh-sealed-note";
+  version: 1 | 2;
+  /** A list: its number; a higher one never knows less (migration 32). A note: its last deletion's. */
   seq: number;
   made_at: string;
   iv: string;
   tag: string;
   data: string;
 };
-export type List = { seq: number; made_at: string };
+export type SealedList = Sealed & { format: "gauruh-sealed-list" };
+type Numbered = { seq: number; made_at: string };
 
-const outside = (list: List) => Buffer.from(`2|${list.seq}|${list.made_at}`);
+const outside = ({ format, version, seq, made_at }: Omit<Sealed, "iv" | "tag" | "data">) =>
+  Buffer.from(
+    format === "gauruh-sealed-list" ? `2|${seq}|${made_at}` : `note|${version}|${seq}|${made_at}`,
+  );
 
-export function sealList(list: List, key: string): SealedList {
+function seal<Format extends Sealed["format"]>(
+  format: Format,
+  version: 1 | 2,
+  content: Numbered,
+  key: string,
+): Sealed & { format: Format } {
+  const head = { format, version, seq: content.seq, made_at: content.made_at };
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", Buffer.from(key, "hex"), iv);
-  cipher.setAAD(outside(list));
-  const data = Buffer.concat([cipher.update(JSON.stringify(list), "utf8"), cipher.final()]);
+  cipher.setAAD(outside(head));
+  const data = Buffer.concat([cipher.update(JSON.stringify(content), "utf8"), cipher.final()]);
   return {
-    format: "gauruh-sealed-list",
-    version: 2,
-    seq: list.seq,
-    made_at: list.made_at,
+    ...head,
     iv: iv.toString("base64"),
     tag: cipher.getAuthTag().toString("base64"),
     data: data.toString("base64"),
   };
 }
+export const sealList = (list: List, key: string): SealedList =>
+  seal("gauruh-sealed-list", 2, list, key);
+export const sealNote = (note: Note, key: string) => seal("gauruh-sealed-note", 1, note, key);
 
 /** Throws when anything was changed or the key is another one. */
-export function openList(sealed: SealedList, key: string): unknown {
+export function open(sealed: Sealed, key: string): unknown {
   const decipher = createDecipheriv(
     "aes-256-gcm",
     Buffer.from(key, "hex"),
@@ -52,6 +63,15 @@ export function openList(sealed: SealedList, key: string): unknown {
   return JSON.parse(text) as unknown;
 }
 
+export type List = Numbered;
+/** Its deletions: number, kind, internal number of the thing, time. Nothing else is ever in it. */
+export type Note = Numbered & {
+  format: "gauruh-note";
+  version: 1;
+  histories: string[];
+  records: [number, string, string, string][];
+};
+
 /** Which database wrote it: a short code of all it goes back to. The same database has always the same. */
 export const databaseMark = (histories: string[]) =>
   createHash("sha256").update(histories.join(",")).digest("hex").slice(0, 12);
@@ -61,8 +81,12 @@ export const databaseMark = (histories: string[]) =>
  * to (one more after each restore), its number, which database wrote it, and something random, because
  * a failed attempt may have arrived after all. So the names alone show copies of two databases.
  */
-export const copyName = (histories: string[], seq: number) =>
-  `list-${String(histories.length).padStart(4, "0")}-${String(seq).padStart(12, "0")}-${databaseMark(histories)}-${randomBytes(6).toString("hex")}.json`;
+const nameOf = (kind: "list" | "note") => (histories: string[], seq: number) =>
+  `${kind}-${String(histories.length).padStart(4, "0")}-${String(seq).padStart(12, "0")}-${databaseMark(histories)}-${randomBytes(6).toString("hex")}.json`;
+
+export const copyName = nameOf("list");
+/** The same for a note, with the number of its last deletion. */
+export const noteName = nameOf("note");
 
 /** Every part of a list and how many fields its entries have; 0: the entry is a number itself (list_fault, migration 32). */
 const PARTS = {
@@ -103,7 +127,46 @@ export const listSum = (list: object) =>
 const NUMBER = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 
-export type WholeList = List & { histories: string[]; began: number[]; confirmed: number | null };
+const areHistories = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  // Any number PostgreSQL takes for a uuid: the one that migration 32 works out has no version in it.
+  value.every((one) => typeof one === "string" && NUMBER.test(one));
+const isTime = (value: unknown) => typeof value === "string" && !Number.isNaN(Date.parse(value));
+
+/** A whole note: every deletion with its number, one after the other, the last one as it says itself. */
+export function isWholeNote(value: unknown): value is Note {
+  if (typeof value !== "object" || value === null) return false;
+  const { format, version, histories, made_at, seq, records } = value as Record<string, unknown>;
+  return (
+    format === "gauruh-note" &&
+    version === 1 &&
+    areHistories(histories) &&
+    isTime(made_at) &&
+    Array.isArray(records) &&
+    records.length > 0 &&
+    records.every(
+      (one: unknown, at) =>
+        Array.isArray(one) &&
+        one.length === 4 &&
+        isCount(one[0]) &&
+        Number(one[0]) > (at === 0 ? 0 : Number((records as unknown[][])[at - 1]?.[0])) &&
+        ["account", "comment", "reaction", "request"].includes(one[1] as string) &&
+        NUMBER.test(String(one[2])) &&
+        isTime(one[3]),
+    ) &&
+    (records as unknown[][]).at(-1)?.[0] === seq
+  );
+}
+
+export type WholeList = List & {
+  histories: string[];
+  began: number[];
+  confirmed: number | null;
+  /** The highest number of a deletion that is on it (migration 33). */
+  numbered?: number;
+  records: [string, string, string][];
+};
 
 /**
  * A whole list of this version, every part of it there and exactly as the database wrote it. Asked
@@ -119,14 +182,11 @@ export function isWholeList(value: unknown): value is WholeList {
     list["version"] === 3 &&
     isCount(list["seq"]) &&
     Number(list["seq"]) > 0 &&
-    typeof list["made_at"] === "string" &&
-    !Number.isNaN(Date.parse(list["made_at"])) &&
+    isTime(list["made_at"]) &&
+    (list["numbered"] === undefined || isCount(list["numbered"])) &&
     typeof list["final"] === "boolean" &&
     typeof list["deleting"] === "boolean" &&
-    Array.isArray(histories) &&
-    histories.length > 0 &&
-    // Any number PostgreSQL takes for a uuid: the one that migration 32 works out has no version in it.
-    histories.every((one) => typeof one === "string" && NUMBER.test(one)) &&
+    areHistories(histories) &&
     Array.isArray(began) &&
     began.length === histories.length &&
     began.every(isCount) &&

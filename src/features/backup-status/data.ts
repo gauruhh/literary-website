@@ -11,6 +11,9 @@ const schema = z.object({
   deleting: z.boolean(),
   // Since migration 31.
   list: z.string().nullable().default(null),
+  // Since migration 33.
+  checked: z.string().nullable().optional(),
+  waiting: z.string().nullable().default(null),
 });
 
 /** "missing": the database does not have it yet (migration 29); null: it could not be read. */

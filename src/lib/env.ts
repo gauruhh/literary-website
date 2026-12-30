@@ -160,18 +160,21 @@ export function readJobsSecret(source: EnvSource = process.env): string | null {
 }
 
 /**
- * The copy of the list of deletions outside the database (src/lib/recovery/copy.ts). All three or
- * none; server only, never logged.
- * - RECOVERY_COPY_URL: a private folder that takes files by POST, in the form of Supabase Storage:
- *   https://<another project>.supabase.co/storage/v1/object/<private bucket>
- * - RECOVERY_COPY_TOKEN: what may add files there: not overwrite, read or delete. The owner reads
- *   them with a token of their own (RECOVERY_READ_TOKEN, scripts/backup/open-list-copy.mjs).
- * - RECOVERY_COPY_KEY: 64 hex characters (`openssl rand -hex 32`). The owner keeps a second copy of it
- *   apart from the server: without it the list cannot be opened.
+ * The copies outside the database: the list of deletions and a note about each new one
+ * (src/lib/recovery/). All four or none; server only, never logged.
+ * - RECOVERY_COPY_URL: Backblaze B2's own address, https://api.backblazeb2.com.
+ * - RECOVERY_COPY_TOKEN_ID and RECOVERY_COPY_TOKEN: the "keyID" and "applicationKey" of a key that may
+ *   add files to one bucket: not overwrite, read, list or delete. The owner reads them with a key
+ *   of their own (RECOVERY_READ_TOKEN_ID and RECOVERY_READ_TOKEN, scripts/backup/open-list-copy.mjs).
+ * - RECOVERY_COPY_KEY: 64 hex characters (`openssl rand -hex 32`) that seal every file. The owner keeps
+ *   a second copy of it apart from the server: without it nothing can be opened.
  */
-export function readRecoveryCopyEnv(source: EnvSource = process.env) {
+export type RecoveryCopyEnv = { url: string; tokenId: string; token: string; key: string };
+
+export function readRecoveryCopyEnv(source: EnvSource = process.env): RecoveryCopyEnv | null {
   const result = recoveryCopySchema.safeParse({
     url: source.RECOVERY_COPY_URL,
+    tokenId: source.RECOVERY_COPY_TOKEN_ID,
     token: source.RECOVERY_COPY_TOKEN,
     key: source.RECOVERY_COPY_KEY,
   });
@@ -202,12 +205,15 @@ const httpsOrThisComputer = z.url({ protocol: /^https?$/ }).refine((value) => {
 });
 const recoveryCopySchema = z.object({
   url: httpsOrThisComputer.transform((value) => value.replace(/\/+$/, "")),
+  // The keyID ends at the colon of the sign-in header.
+  tokenId: z
+    .string()
+    .trim()
+    .regex(/^[\x21-\x39\x3b-\x7e]{10,100}$/),
   token: z
     .string()
     .trim()
-    .min(20)
-    .max(4096)
-    .regex(/^[\x21-\x7e]+$/),
+    .regex(/^[\x21-\x7e]{20,200}$/),
   key: secret,
 });
 const contactEnvSchema = z.object({

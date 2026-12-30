@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
-const copySoon = vi.fn();
-vi.mock("@/lib/recovery/copy", () => ({ copySoon }));
+const recordDeletion = vi.fn(async () => "recorded");
+vi.mock("@/lib/recovery/notes", () => ({ recordDeletion }));
 const steps: string[] = [];
 vi.mock("next/cache", () => ({
   refresh: vi.fn(),
@@ -110,6 +110,28 @@ describe("deleteAccount", () => {
     expect(steps.at(-1)).toBe("sign out local");
     // The address comes from the session, never from the form.
     expect(signInWithPassword.mock.calls[0]![0].email).toBe("reader@example.org");
+  });
+
+  // RECOVER-03: asked only after the account is gone, and only the words depend on the answer.
+  it("says when it is not recorded in the recovery system yet, and nothing where there is none", async () => {
+    for (const [answer, to] of [
+      ["recorded", "to /en#account-deleted"],
+      ["off", "to /en#account-deleted"],
+      ["late", "to /en#account-deleted-late"],
+    ] as const) {
+      steps.length = 0;
+      recordDeletion.mockImplementationOnce(async () => {
+        steps.push("record");
+        return answer;
+      });
+      await expect(press()).rejects.toThrow(new RegExp(`${to}$`));
+      expect(steps.indexOf("record")).toBeGreaterThan(steps.indexOf("delete_own_account"));
+      expect(steps.at(-1)).toBe("sign out local");
+    }
+    recordDeletion.mockClear();
+    world.account = { status: 500 };
+    expect(await press()).toEqual({ message: "deletePartly" });
+    expect(recordDeletion).not.toHaveBeenCalled();
   });
 
   it("a wrong password, too many tries and a fault each say so, and remove nothing", async () => {

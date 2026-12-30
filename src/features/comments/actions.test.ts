@@ -12,6 +12,8 @@ const updateTag = vi.fn();
 vi.mock("next/cache", () => ({ updateTag: (tag: string) => updateTag(tag) }));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
 vi.mock("@/lib/mail/soon", () => ({ mailSoon: () => undefined }));
+const recordDeletion = vi.fn(async () => "recorded");
+vi.mock("@/lib/recovery/notes", () => ({ recordDeletion }));
 
 const READER = "44444444-4444-4444-8444-444444444444";
 let signedIn = true;
@@ -157,7 +159,21 @@ describe("editing and deleting are limited to the reader's own comment", () => {
     expect(await deleteComment({ workId, commentId })).toEqual({ ok: true });
     expect(calls).toContainEqual(["eq", "user_id", READER]);
     result = { data: [], error: null };
+    recordDeletion.mockClear();
     expect(await deleteComment({ workId, commentId })).toEqual({ ok: false, error: "notAllowed" });
+    result = { data: null, error: { code: "57014" } };
+    expect(await deleteComment({ workId, commentId })).toEqual({ ok: false, error: "failed" });
+    // "Not recorded yet" may only be said about something that is deleted.
+    expect(recordDeletion).not.toHaveBeenCalled();
+  });
+
+  it("a deletion that is not recorded in the recovery system yet is done, and says so", async () => {
+    result = { data: [{ id: commentId }], error: null };
+    recordDeletion.mockResolvedValueOnce("late");
+    expect(await deleteComment({ workId, commentId })).toEqual({ ok: true, late: true });
+    expect(updateTag).toHaveBeenCalledTimes(1);
+    recordDeletion.mockResolvedValueOnce("off");
+    expect(await deleteComment({ workId, commentId })).toEqual({ ok: true });
   });
 
   it("signed out: sign in first", async () => {

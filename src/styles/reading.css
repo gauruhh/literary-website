@@ -835,7 +835,7 @@
   .reaction-error:empty {
     padding: 0;
   }
-  /* Offline, or connected again: a calm note, not a fault. */
+  /* Offline, connected again, or not yet recorded: a calm note, not a fault. */
   .reaction-error[data-kind] {
     color: var(--ink);
   }

@@ -3,7 +3,7 @@
 # (tests/db/copy-chain.test.ts). It changes settings and the list of deletions, so it runs only in a database
 # that is marked as a throwaway one and has nothing of anybody else in it (throwaway.sh).
 #   copy-chain.sh before <local-db-url>   at migration 31: puts the made-up people there
-#   copy-chain.sh run <local-db-url>      after migration 32
+#   copy-chain.sh run <local-db-url>      after the newest migration
 set -euo pipefail
 step="$1"; url="$2"
 "$(dirname "$0")/throwaway.sh" check "$url"

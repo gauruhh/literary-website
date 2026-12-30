@@ -48,6 +48,9 @@ export default function HomePage() {
         <p id="account-deleted" tabIndex={-1} className="access-notice account-deleted">
           {account("accountDeleted")}
         </p>
+        <p id="account-deleted-late" tabIndex={-1} className="access-notice account-deleted">
+          {account("accountDeletedLate")}
+        </p>
         <p className="card-kicker">{t("kicker")}</p>
         <h1 id="masthead" className="home-hero-title">
           <span lang="en">{siteConfig.name}</span>

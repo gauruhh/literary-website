@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { SESSION_EXPIRED, studioClient } from "@/lib/auth/studio";
 import { emailNote, mailSoon } from "@/lib/mail/soon";
+import { recordSoon } from "@/lib/recovery/notes";
 import { plainText } from "@/lib/text/plain";
 import { CATEGORY_KEYS, type Priority, type Status } from "./categories";
 import { MESSAGE_MAX } from "./limits";
@@ -111,5 +112,6 @@ export async function deleteRequest(
   if (!id.success) return { error: UNREADABLE };
   const { error } = await supabase.rpc("support_delete", { p_id: id.data });
   if (error) return { error: "It was not deleted. Load the page again." };
+  recordSoon();
   redirect("/admin/support");
 }

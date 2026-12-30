@@ -122,7 +122,7 @@ export function ReaderEngagement({
       <p
         role="status"
         className="reaction-error"
-        data-kind={connection ?? undefined}
+        data-kind={connection ?? (reaction.late && !reaction.error ? "late" : undefined)}
         data-testid="reaction-error"
       >
         {connection ? (
@@ -134,6 +134,8 @@ export function ReaderEngagement({
           </>
         ) : peopleFailed ? (
           labels.listFailed
+        ) : reaction.late ? (
+          labels.comments.removedLate
         ) : null}
       </p>
       {reaction.signedIn ? (

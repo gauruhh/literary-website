@@ -58,6 +58,8 @@ export type CommentLabels = {
   removeConfirm: string;
   removeConfirmText: string;
   removed: string;
+  /** Deleted, and not yet recorded in the recovery system. */
+  removedLate: string;
   posted: string;
   report: string;
   reportReason: string;
@@ -218,8 +220,8 @@ export function CommentThread({
     if (!agreed) return;
     run(
       () => deleteComment({ workId, commentId }),
-      () => {
-        setNotice(labels.removed);
+      (result) => {
+        setNotice(result.late ? labels.removedLate : labels.removed);
         statusRef.current?.focus();
       },
       commentId,

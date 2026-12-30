@@ -11,6 +11,7 @@ const good: BackupState = {
   deleting: false,
   list: null,
   copying: false,
+  waiting: null,
 };
 
 describe("backup warnings", () => {
@@ -47,6 +48,21 @@ describe("backup warnings", () => {
     expect(backupWarnings({ ...copying, list: before(25) }, NOW)).toEqual([]);
     expect(backupWarnings({ ...copying, list: before(27) }, NOW)[0]).toMatch(/list of deletions/);
     expect(backupWarnings(copying, NOW)).toHaveLength(1);
+  });
+
+  it("watch the notes and the list by the minute since migration 33", () => {
+    const minutes = (count: number) => before(count / 60);
+    const copying = { ...good, copying: true, list: days(2), checked: minutes(59) };
+    expect(backupWarnings({ ...copying, waiting: minutes(14) }, NOW)).toEqual([]);
+    expect(backupWarnings({ ...copying, waiting: minutes(16) }, NOW)).toEqual([
+      expect.stringMatching(/still not recorded outside/),
+    ]);
+    for (const checked of [minutes(61), null]) {
+      expect(backupWarnings({ ...copying, checked }, NOW)).toEqual([
+        expect.stringMatching(/not been up to date for more than an hour/),
+      ]);
+    }
+    expect(backupWarnings({ ...good, waiting: days(2), checked: null }, NOW)).toEqual([]);
   });
 
   it("say that the regular job stands still", () => {

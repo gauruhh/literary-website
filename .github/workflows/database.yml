@@ -7,6 +7,10 @@ on:
     paths:
       - "supabase/**"
       - "scripts/db/**"
+      - "scripts/backup/open-list-copy.mjs"
+      - "src/lib/recovery/**"
+      - "tests/db/**"
+      - "tests/support/b2.ts"
       - "src/lib/supabase/database.types.ts"
       - ".github/workflows/database.yml"
   push:
@@ -14,6 +18,10 @@ on:
     paths:
       - "supabase/**"
       - "scripts/db/**"
+      - "scripts/backup/open-list-copy.mjs"
+      - "src/lib/recovery/**"
+      - "tests/db/**"
+      - "tests/support/b2.ts"
       - "src/lib/supabase/database.types.ts"
       - ".github/workflows/database.yml"
   workflow_dispatch:

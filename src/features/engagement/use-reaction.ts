@@ -29,6 +29,8 @@ export function useReaction({
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const [wish, setWish] = useState<{ kind: ReactionKind | null } | null>(null);
   const [error, setError] = useState<ReactionError | null>(null);
+  /** Taken back, and not yet recorded in the recovery system. */
+  const [late, setLate] = useState(false);
   const latest = useRef<{ kind: ReactionKind | null } | null>(null);
   const sending = useRef(false);
   // The newest answer. A press can come after it has arrived and before the page is drawn again;
@@ -76,6 +78,7 @@ export function useReaction({
           counts: result.counts ?? replaceIn(now?.counts ?? counts, now?.kinds ?? [], result.kinds),
         });
         if (latest.current !== asked) continue;
+        setLate(result.late ?? false);
       } else if (result.error === "signIn") {
         settle({ signedIn: false, kinds: [], counts: known.current?.counts ?? counts });
         onSignedOut();
@@ -99,6 +102,7 @@ export function useReaction({
   function choose(kind: ReactionKind) {
     if (!known.current?.signedIn) return;
     setError(null);
+    setLate(false);
     if (!guard()) return;
     // The latest wish, also when two presses come before the page is drawn again.
     const now = latest.current ? latest.current.kind : (known.current.kinds[0] ?? null);
@@ -114,6 +118,7 @@ export function useReaction({
     active,
     counts: shown,
     error,
+    late,
     choose,
   };
 }

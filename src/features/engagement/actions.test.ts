@@ -16,6 +16,8 @@ vi.mock("next/cache", () => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
+const recordDeletion = vi.fn(async () => "recorded");
+vi.mock("@/lib/recovery/notes", () => ({ recordDeletion }));
 vi.mock("@/lib/supabase/public", () => ({ createSupabasePublicClient: () => null }));
 
 const READER = "44444444-4444-4444-8444-444444444444";
@@ -141,6 +143,22 @@ describe.each([
     });
     expect(rows).toHaveLength(1);
     expect(new Set(updateTag.mock.calls.flat())).toEqual(new Set([`engagement:${workId}`]));
+  });
+
+  it("taken back but not recorded in the recovery system yet: done, and says so", async () => {
+    add("loved");
+    recordDeletion.mockResolvedValueOnce("late");
+    expect(await setReaction({ workId, kind: null })).toEqual({
+      ok: true,
+      kinds: [],
+      counts: emptyCounts(),
+      late: true,
+    });
+    recordDeletion.mockClear();
+    expect(await setReaction({ workId, kind: "loved" })).not.toHaveProperty("late");
+    refuse = { on: "delete", code: "57014" };
+    expect(await setReaction({ workId, kind: null })).toEqual({ ok: false, error: "failed" });
+    expect(recordDeletion).not.toHaveBeenCalled();
   });
 
   it("the same reaction again holds, and touches no other work or reader", async () => {
