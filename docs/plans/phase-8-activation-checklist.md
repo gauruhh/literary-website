@@ -6,7 +6,8 @@ step names what must come before it. The policies stay **drafts without a date**
 
 Before everything: Phase 7 is accepted, the branch is pushed with permission, GitHub's checks are read, and somebody
 other than Claude has looked at the security of migrations 17 to 32. (17 to 31 were reviewed independently on 2026-12-30: ten
-findings, corrected by migration 32. **The corrections themselves still need that second look.**)
+findings, corrected by migration 32; a second look the same day found five more, corrected in the same migration. **This second
+version has not been looked at by anybody else.**)
 
 ## 1. Migrations 17 to 32
 
@@ -50,7 +51,7 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 - [ ] `select * from private.retention_due();` looks right to the owner. Look at `unconfirmed` especially: the first run
       also ends old unconfirmed registrations of the development time.
 - [ ] A successful Backup on the same day.
-- [ ] `update private.site_settings set retention_enabled = true;`
+- [ ] `update private.site_settings set retention_enabled = true;` A restore switches it off again (`backup-restore.md`, section 5 E).
 - [ ] Until this is done, **section 6 of the Privacy Policy is not true yet.** So it comes before step 9.
 
 ## 6. Addresses of permanently suspended accounts
@@ -89,8 +90,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 
 ## 10. Real devices and the last look
 
-- [ ] **Firefox, blocks the launch:** an unchanged Firefox 162 from Mozilla crashed as well on 2026-12-30, with the accessibility
-      scanner and a simulated theme (OI-S27). Looking at pages by hand is not enough to close this.
+- [ ] **Firefox, blocks the launch:** the cause is known (Mozilla bug 2090055, corrected in Firefox 163, planned for 2027-01-08; OI-S27).
+      Left: the result of `.github/workflows/released-firefox.yml` on GitHub, the update of the test tool, and the owner's acceptance.
 - [ ] A normal Firefox and Safari on an iPhone or a Mac, with the journeys in the final report's list of open failures.
 - [ ] Listening with NVDA, TalkBack and VoiceOver.
 - [ ] The About page: signature, name, the author's own sentence and the social links. No placeholder is left there; the

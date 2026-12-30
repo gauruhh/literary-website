@@ -22,7 +22,9 @@ Until migrations 29 and 31 are applied there is no list at all on the real proje
 
 **After the independent review (2026-12-30)** the parts that exist are more reliable (migration 32): copies are never written
 over, each has a number that only goes up, an unclear answer stops a recovery, and works that were withdrawn stay closed.
-**None of this closes the gap.** It stays open until every box below is ticked.
+**None of this closes the gap.** It stays open until every box below is ticked. The second review (same day) made the reading
+stricter: the copies are compared with the list from GitHub, a missing one and two databases stop it. **What is still
+needed for the place outside:** an own record of which numbers have to be there, so that a missing note is noticed at once.
 
 ## Why the parts that exist do not close it
 

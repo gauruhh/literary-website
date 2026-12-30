@@ -89,7 +89,7 @@ reached 295 MB, 258 MB of it test output, mostly full Firefox reports of older b
 - No test, browser, check or picture taken in a run was removed. Only uploads changed.
 - `artifact-headroom.sh` now has two limits: 300 MB in total (unchanged) and **200 MB for test artifacts alone**.
   Backups stop at 400 MB (unchanged), so test output can never leave them less than 200 MB.
-- `scripts/ci/push-check.sh` reads the real storage, adds the most a push can bring (14 MB) and checks the last
+- `scripts/ci/push-check.sh` reads the real storage, adds the most a push can bring (24 MB) and checks the last
   Backup. Run it before every push.
 - Open a recording with `npx playwright show-trace <trace.zip>`.
 
@@ -267,8 +267,9 @@ rehearsal's copy was open while it was compared. No real restore was affected.)
 **Migrations 29 to 32 belong together: apply them in one go, never 29, 30 or 31 alone.** The lists that 29, 30 and 31 write are
 **refused** after migration 32, because they lack what a safe restore needs. A backup from before migration 32 is restored and closed
 like any other; `check` then says "closed, but from before migration 32". Then, **while it is closed**: apply the missing
-migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. Its author settings (retention, the
-server's key) are those of the backup: look at them before it is used.
+migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. The
+server's key is that of the backup: look at it before it is used. **Retention is always off in a restored copy** ("Before periods
+end again", below). A backup from before the site had an administrator cannot be matched to a list and is refused; use a later one.
 
 **Never use a "restore" button of the platform on the live project, and never load a backup by hand.** Both would open
 an old state at once. If it has happened, or if migration 29 is not in the backup: apply the missing migrations, then
@@ -285,10 +286,19 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 
 **Where the newest list is**, from the newest to the oldest:
 
-1. The site's own sealed copy outside the project (below): normally a minute old.
-   `RECOVERY_COPY_URL=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list`
-   (`RECOVERY_READ_TOKEN` is yours, kept apart from the server, whose own token can only add files.) If it stops, it could not
-   be sure which copy is the newest, and says why. Do not take an older one instead without deciding that knowingly.
+1. The site's own sealed copy outside the project (below): normally a minute old. **Open the newest list from GitHub first**
+   (2 or 3, into `github-list`): it was written by the running database and does not depend on that place, so it says which
+   database was in use and which copies must be there.
+   `RECOVERY_COPY_URL=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list --known github-list/deletions.json`
+   (`RECOVERY_READ_TOKEN` is yours, kept apart from the server, whose own token can only add files.) It writes the newer of the
+   two. If it stops, it could not be sure, and says why:
+   - *a copy had arrived and is not named*: the place did not name all its files. Try again; look at the place itself.
+   - *two databases both went on after a restore*: each may know a deletion that the other does not, so **the time decides
+     nothing**. Find out which one the website used (its address in the hosting settings), then say so with
+     `--database <code>` and check by hand what the other one knew.
+
+   Without any list from GitHub: `--nothing-to-compare`. Then nobody can say whether the place named everything; write that
+   down as a decision. **What it cannot notice even with one:** a copy sent after the GitHub list that the place leaves out.
 2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
 3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
    `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`
@@ -307,10 +317,16 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    descends from; clocks alone do not decide. Running it twice does no harm.
    **A last list is only the last one while the old database stays closed.** If you opened the old one again, write a new last
    list. If it was lost after that, use the newest copy and say `--source-lost`.
-   Two warnings do not stop it, and are yours to follow up before the site is used:
-   - *versions of the policies are missing*: they were published after the backup. Publish the same text with the same version again,
-     or readers cannot be asked about it.
+   **It stays closed while a version of the policies is missing** that was published after the backup, or whose text or day was
+   changed since: readers would see an older text. Put the published text back from the project's history, then run the command
+   once more. The database compares the text, and takes its times from the list; nobody is told again and no acceptance is made up:
+   `psql "<new URL>" -v en="$(cat terms-en.txt)" -v ne="$(cat terms-ne.txt)" -v sen="…" -v sne="…" <<< "select private.policy_put_back('terms', '2.0', :'sen', :'sne', :'en', :'ne');"`
+   (a seventh text, the reason, only for one published as urgent). A version that had been announced and was withdrawn since the
+   backup goes again, with its notices.
+   One warning does not stop it, and is yours to follow up before the site is used:
    - *works published again after the backup*: their older text is public. Look at them in the Studio.
+   **If the wrong list was applied**, do not try to correct that copy: it now counts as a descendant of the other database. Keep
+   the backup file untouched, restore it once more, and begin again with the right list.
 4. Set the key for the marks again (`docs/runbooks/regular-jobs.md`, "Addresses that may not register again"); without
    the same key they cannot be recognised.
 5. Only now point the site at the new project.
@@ -321,8 +337,15 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 |---|---|
 | Deleted accounts, comments, reactions (also those from before names were shown), requests (also those a period ended) | Deleted again |
 | Works, chapters and collections that were withdrawn, put in the Trash or protected | The same again. What the backup keeps closed stays closed, also if the list calls it public |
+| Works that were to appear by themselves | Drafts. The list does not say when they were due; set the time again |
+| A collection that a work was taken out of | The work is in it again. A visitor never sees one there that is not public |
 | Works deleted for good | **In the Trash, not deleted:** no manuscript is ever deleted by a restore. What readers wrote there is deleted. Decide in the Studio |
-| What a retention period had ended | Deleted before the database opens, if deletion was switched on in the backup |
+| Accounts and requests that a retention period had ended | Deleted again: they are on the list |
+| Other things a period had ended (notices, reports, evidence, email records …) | **Back until you switch the periods on again** (below). A restore makes no new decision to delete |
+| Registrations and guests' requests that were confirmed since the backup | Still unconfirmed, and kept: no period ends them. After a complete loss, what was confirmed after the list is unknown; all unconfirmed ones then have their 30 days (requests: 2 days) once more from the restore |
+| Help requests that were closed in the backup and opened again since | Open again |
+| Policies announced and withdrawn since the backup | Withdrawn again, with their notices |
+| Policies published since the backup | The copy stays closed until their text is put back |
 | Suspensions, pauses, warnings; their end or reversal | Put back with level, kind and dates. The **written reason** and the text of an appeal made after the backup are lost; the reader is told so and asked to use Help & Support |
 | Comments that were hidden | Hidden again |
 | Reply emails | The last list: as chosen. A lost database: off for everybody until each reader switches them on |
@@ -332,6 +355,16 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 | Age confirmations | As in the backup. An account made after the backup does not exist any more and registers again |
 | Access to protected works | Ended access and withdrawn keys end again. **New** access given since the backup is not made up: unlock again |
 | New comments, reactions, accounts, help requests since the backup | Lost. No list can bring them back |
+
+**Before periods end again.** The switch for retention is off in every restored copy, whatever the backup or the old database
+says; the command tells you whether it was on. A backup may call something finished or unconfirmed that was not, and a deletion
+cannot be taken back. So, after opening:
+
+1. `select * from private.retention_due();` counts what would go. `select * from private.recovery_doubts;` names what is kept back:
+   an *account* or a guest's *request* that the list shows as confirmed, or that may have been; a *case*: an account about
+   which a report or an appeal was open.
+2. Look at those cases. When one is finished: `delete from private.recovery_doubts where kind = 'case' and id = '…';`
+3. Then switch on as in `docs/runbooks/regular-jobs.md`. Do not leave it for long: until then, things stay whose period is over.
 
 **The one gap that is left.** If the database is destroyed, what was deleted or chosen after the newest list is unknown:
 about a minute with the site's own copy, about an hour with the hourly workflow (GitHub may run late or leave one out),
@@ -346,7 +379,7 @@ recovery needs one of them too, so this is a decision about a place and perhaps 
 at least once a day, sealed with AES-256-GCM; the place sees only sealed files, their numbers, times and sizes. **Every copy is a new
 file; none is ever written over**, so an older one that arrives late cannot replace a newer one (independent review,
 finding 2). **The place itself has to delete them after 30 days:** without that rule the copy may not be switched on, because the
-policy says 30 days. The server's token may only add files. **Keep the key apart from the server and from that place** (password manager): without it
+policy says 30 days. The server's token may only add files. A copy counts as arrived only when the place names the very file it has stored. **Keep the key apart from the server and from that place** (password manager): without it
 the copies cannot be opened. The Studio's backup panel warns when no copy has arrived for 26 hours.
 
 **The hourly workflow needs nothing new:** set the repository variable `DELETION_LIST_HOURLY` to `on` after migration 29

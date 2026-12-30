@@ -293,6 +293,23 @@ exact place, whether a reader can ever meet it (no crash without the scanner so 
 (signed-in pages) have the same cause. **Open, and a launch blocker** (owner, 2026-12-30). Next: the same check on GitHub with and
 without the scanner, on the pages and journeys of each finding; it needs the owner's approval for a push.
 
+**Cause established (2026-12-30, evening, laptop).** Mozilla bug 2090055, corrected in Firefox 163: Firefox writes through a null pointer in
+`Element::GetAttrAssociatedElementsForBindings` when two separate worlds of scripts read `ariaLabelledByElements` (and the like) of the same
+element. The scanner (axe 4.14) reads it, and so does Playwright's role finder since 1.65.0 (Playwright issue 43967).
+
+- **Evidence:** ten crash records of the ordinary Firefox 162.0.2, from the journeys of findings 7, 12 and 13, a keyboard journey and a public page
+  (OI-S27), all at the same instruction of that function. A tiny page without this site crashes the same way when both read it and never
+  when one does. In the 163 beta: no crash in 20 journeys and in 16 trials of the public pages (162.0.2: 2 of 8).
+- **Corrected:** the crash does **not** need the tool's simulated theme, as written above. It needs the scanner, or something else that reads the
+  same value as the tool does.
+- **Readers:** no script of this site reads these values (searched in the built files; the PDF library only sets one, in a part that is not
+  used). Without the scanner no journey crashed.
+- **Cure for the tests:** with Playwright 1.66.1 (tried outside the project) `firefox-diagnostics.spec.ts` and all of
+  `reading-navigation.spec.ts` pass in Firefox, unchanged. The update waits for the owner.
+- **Still open:** finding 11 did not happen again, so its cause is only likely the same; for the public page the second reader was not found.
+  The check on GitHub (`released-firefox.yml`, both versions) waits for a push. All findings stay open and block the launch until the
+  owner has seen that result.
+
 ## 3. Open items (not passed)
 
 - **Firefox (finding 7):** **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. The CI C2 test stays failing; the manual check in a released Firefox

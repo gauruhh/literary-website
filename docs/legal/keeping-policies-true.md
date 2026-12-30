@@ -59,5 +59,6 @@ These promises rest on the owner. The Studio reminds about the first three.
 | Contact messages: 12 months after they are closed | They lie in the owner's **mailbox** only, where the site deletes nothing. Delete them there after 12 months, or earlier when a reader asks for it. (Emails about help requests hold the number only) | Monthly |
 | A guest's request that must be deleted | Studio → the request → *Delete this request* | On request |
 | After a restore, deleted things are deleted again | `docs/runbooks/backup-restore.md`, section 5 E | After every restore |
+| After a restore, periods end again | The switch is off in a restored copy. Same section, "Before periods end again". Until it is on, things stay longer than the policy says | After every restore, soon |
 | The hosting provider's own access logs | Set to 90 days at most in its dashboard, or note the real period in the policy | At launch; when the provider changes |
 | The list of providers is current | The owner's private list | Yearly, and with every change |

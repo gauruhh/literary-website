@@ -108,7 +108,8 @@ Look first, always, in the SQL Editor:
 select * from private.retention_due();
 ```
 
-Switch on only after a successful Backup, and only when these numbers look right. **This deletes for good.**
+Switch on only after a successful Backup, and only when these numbers look right. **This deletes for good.** After a restore the switch is
+off: first read "Before periods end again" in `docs/runbooks/backup-restore.md`, section 5 E.
 
 ```sql
 update private.site_settings set retention_enabled = true;

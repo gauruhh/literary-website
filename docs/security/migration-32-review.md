@@ -1,12 +1,14 @@
 # Migration 32 security review: corrections after the independent review
 
 **Date:** 2026-12-30 · **Phase:** 7, P7-8 B · **Status:** prepared and reviewed; **not applied** to any hosted project.
-This is my own review of my own corrections. The reviewer who found the ten faults has not seen them yet.
+This is my own review of my own corrections. The independent reviewer has seen the first version (`8b5805e`, SHA-256 `f2456d0d…90cd`)
+and found five more points, A to E. This is the second version; **the reviewer has not seen it yet.** No project ever had either.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `f2456d0d53a104df45d0554d3251d94287381bb89236836d0695de4fb96190cd`
-Tests: `supabase/tests/320_review_corrections.test.sql` (85), and 130, 220, 230, 290, 310 adapted to the changed rules;
-`scripts/db/race-checks.sh` (two connections). Migrations 17 to 31 are unchanged, so their checksums still hold.
+SHA-256 `c8b0701959846c2035bc161f590cdfc46d00aaea61b8bba7a7cf78b8881656c0`
+Tests: `supabase/tests/320_review_corrections.test.sql` (142), and 130, 220, 230, 290, 310 adapted to the changed rules;
+`scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
+database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
 
 ## What it changes
@@ -21,6 +23,10 @@ Tests: `supabase/tests/320_review_corrections.test.sql` (85), and 130, 220, 230,
 | 8 | A trigger records every deleted help request, whoever or whatever deletes it |
 | 9 | `analytics_purge()` no longer deletes daily totals; only `retention_step('analytics')` does, behind the switch |
 | 10 | A copy closed by migration 29 or 30 is marked as a restored copy; closing again always writes down what it is |
+| Second review, B | A list says at which number each database it goes back to began (`began`) and which copy is known to have arrived (`confirmed`). A backup made after two databases had parted is refused; so is another list with the number of the one applied (`applied_sum`) |
+| Second review, C | Policies are compared both ways, with their times, kind and the sum of both texts. Withdrawn or replaced since the backup: gone again, with the notices. Missing: the copy does not open until `policy_put_back()` has the very same text. One that applied in the backup and is different on the list: refused |
+| Second review, D | Applying a list ends no period, and the switch is off in every restored copy. `private.recovery_doubts` keeps back what the backup calls unconfirmed or finished and the list does not |
+| Second review, questions 3 and 6 | Nobody had access before: nobody gets it; opening twice does nothing. A backup from before this migration, closed without a note: the three roles of every project, because who had it is not known. A work that was to appear by itself is a draft |
 | Remarks | Opening gives the schema back to exactly those who had it; a report reads the comment only after it holds the lock |
 
 **Existing rows.** Each existing reaction gets its number, worked out from its work, reader, kind and time, so that the
@@ -34,14 +40,16 @@ administrator's random number. Nothing else changes; no list is made up.
 | Visitors and readers | Nothing. A reader cannot choose `recovery_id` (tested) |
 | The administrator in the Studio | Nothing |
 | The site's server, with its key | `recovery_copied(number, sha256)` in place of `recovery_copied(sha256)` |
-| The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_sum()`, `next_list()` |
+| The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_sum()`, `next_list()`, `policy_put_back()`, `policies_fault()`, `policy_line()`, `policy_sum()`, `in_doubt()`; the table `recovery_doubts` |
 
 ## What was looked at
 
 | Check | Verdict |
 |---|---|
 | New information about readers | One random number for each reaction. It says nothing new about anybody and is not shown or exported. It is on the list only after the reaction was taken back, like the other numbers |
-| What the longer list reveals | States and random numbers of works, chapters and collections, and versions of the policies. No title, address or text (tested) |
+| What the longer list reveals | States and random numbers of works, chapters and collections; versions and sums of the policies, which are public; random numbers of accounts and requests that are unconfirmed or open. No title, address or text (tested) |
+| Is a deletion possible that was not before? | One: while a restored copy is closed, its owner can take out a policy version that applies. Needed for one that was withdrawn on the source and whose day has come meanwhile. In an open database it stays forbidden (tested) |
+| Does anything confirm somebody? | No. A list keeps an account or request from being deleted; it confirms nothing and gives no access (tested) |
 | Can a list open something? | No. It only closes, hides, deletes or ends; what the backup keeps closed stays closed (tested) |
 | Can a restore delete a manuscript? | No. A work deleted since the backup is put in the Trash (tested) |
 | A forged list | Whoever can run it is already the database's owner. The sum inside a list finds mistakes, not a forger. The site's copies are sealed; the lists on GitHub are sealed for the owner's key, but not signed |
@@ -53,7 +61,12 @@ administrator's random number. Nothing else changes; no list is made up.
 - **R1. RECOVER-03 stays open:** what was deleted after the newest surviving list is unknown after a complete loss.
 - **R2.** If a last list was written, the old database **opened again** and then used further, that list still calls itself the last.
   The database cannot know. The runbook says so; with `--source-lost` reply emails are off in any case.
-- **R3.** Two restores of the same backup that both go on are noticed among the newest copies only (the reader stops).
+- **R3.** Two databases that both went on are noticed by the names of all copies, and by the backup's own number. Which one was in
+  use, a person has to say; what only the other one knew is not on the list.
 - **R4.** "Closed" is proven for the database's API. The sign-in service and the file storage of a restored project still answer.
 - **R5.** A work published again after the backup is public with its older text; the script says how many.
-- **R6.** Policy versions published after the backup are missing and have to be published again; the script says how many.
+- **R6.** A place that leaves out a copy sent after the newest GitHub list (up to a day today) is not noticed. Part of RECOVER-03.
+- **R7.** After a complete loss, unconfirmed registrations have their 30 days (guests' requests: 2 days) once more, counted from the
+  restore. In that rare case they stay longer than the policy says; the other choice would delete people who had confirmed.
+- **R8.** Until the author switches periods on again after a restore, things stay whose period is over.
+- **R9.** Something that happened in the last minutes before a complete loss, such as a request opened again, is not on the list.
