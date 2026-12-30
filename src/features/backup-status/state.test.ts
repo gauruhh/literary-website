@@ -9,6 +9,8 @@ const good: BackupState = {
   copies: [{ id: "a", made: days(30) }],
   jobs: before(1),
   deleting: false,
+  list: null,
+  copying: false,
 };
 
 describe("backup warnings", () => {
@@ -38,6 +40,13 @@ describe("backup warnings", () => {
     ];
     expect(copies.map(({ id }) => copyIsOver(copies, id, NOW))).toEqual([false, false, true]);
     expect(backupWarnings({ ...good, copies }, NOW)[0]).toMatch(/^One of your own copies is older/);
+  });
+
+  it("watch the copy outside the database only once it is set up", () => {
+    const copying = { ...good, copying: true };
+    expect(backupWarnings({ ...copying, list: before(25) }, NOW)).toEqual([]);
+    expect(backupWarnings({ ...copying, list: before(27) }, NOW)[0]).toMatch(/list of deletions/);
+    expect(backupWarnings(copying, NOW)).toHaveLength(1);
   });
 
   it("say that the regular job stands still", () => {

@@ -56,7 +56,7 @@ create function pg_temp.left() returns text language sql as $$
     (select count(*) from private.moderation_evidence), (select count(*) from private.moderation_archive), (select count(*) from private.outbox)); $$;
 
 -- ── Off: only counted ─────────────────────────────────────────────────────────────────────
-select results_eq($$ select name, rows from private.retention_due() $$, $$ values ('security', 1), ('sign_ins', 0), ('support', 1),
+select results_eq($$ select name, rows from private.retention_due() $$, $$ values ('security', 1), ('sign_ins', 0), ('unconfirmed', 0), ('support', 1),
   ('support_unconfirmed', 1), ('notices', 1), ('reports', 1), ('evidence', 1), ('flags', 0), ('archive', 1), ('email', 1),
   ('analytics', 0), ('barred', 0), ('deletions', 0) $$, 'what would go');
 select is(public.run_jobs() ->> 'deleting', 'false', 'off when the migration is applied');

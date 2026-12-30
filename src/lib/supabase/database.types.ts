@@ -275,14 +275,14 @@ isOneToOne: false
                   ]
                 },"profile_settings": {
                   Row: {
-                    "age_declared": number | null,"age_declared_at": string | null,"preferred_locale": string,"preferred_theme": string,"reply_emails": boolean,"updated_at": string,"user_id": string
+                    "age_declared": number | null,"age_declared_at": string | null,"age_due": boolean,"preferred_locale": string,"preferred_theme": string,"reply_emails": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "age_declared"?: number | null,"age_declared_at"?: string | null,"preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id": string
+                    "age_declared"?: number | null,"age_declared_at"?: string | null,"age_due"?: boolean,"preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "age_declared"?: number | null,"age_declared_at"?: string | null,"preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "age_declared"?: number | null,"age_declared_at"?: string | null,"age_due"?: boolean,"preferred_locale"?: string,"preferred_theme"?: string,"reply_emails"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -664,6 +664,9 @@ isOneToOne: false
 "decide_account":
 { Args: { "p_category": string,"p_level": number,"p_reason": string,"p_user_id": string }; Returns: string
                            },
+"declare_age":
+{ Args: { "p_age": number }; Returns: undefined
+                           },
 "delete_own_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -825,11 +828,17 @@ isOneToOne: false
                            },
 "reader_state":
 { Args: Record<PropertyKey, never>; Returns: {
-              "restriction": number,"terms": string,"unread": number
+              "age": boolean,"restriction": number,"terms": string,"unread": number
             }[]
                            },
 "record_visit":
 { Args: { "p_collection_id"?: string,"p_country"?: string,"p_device"?: string,"p_event": string,"p_locale": string,"p_page_kind": string,"p_prehash": string,"p_referrer_host"?: string,"p_work_id"?: string }; Returns: undefined
+                           },
+"recovery_copied":
+{ Args: { "p_sha256": string }; Returns: undefined
+                           },
+"recovery_copy":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "redeem_work_key":
 { Args: { "p_key": string,"p_work_id": string }; Returns: string

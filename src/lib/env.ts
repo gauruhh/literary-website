@@ -160,6 +160,24 @@ export function readJobsSecret(source: EnvSource = process.env): string | null {
 }
 
 /**
+ * The copy of the list of deletions outside the database (src/lib/recovery/copy.ts). All three or
+ * none; server only, never logged.
+ * - RECOVERY_COPY_URL: a private folder that takes files by POST, in the form of Supabase Storage:
+ *   https://<another project>.supabase.co/storage/v1/object/<private bucket>
+ * - RECOVERY_COPY_TOKEN: what may write there, and nothing else if the provider allows it.
+ * - RECOVERY_COPY_KEY: 64 hex characters (`openssl rand -hex 32`). The owner keeps a second copy of it
+ *   apart from the server: without it the list cannot be opened.
+ */
+export function readRecoveryCopyEnv(source: EnvSource = process.env) {
+  const result = recoveryCopySchema.safeParse({
+    url: source.RECOVERY_COPY_URL,
+    token: source.RECOVERY_COPY_TOKEN,
+    key: source.RECOVERY_COPY_KEY,
+  });
+  return result.success ? result.data : null;
+}
+
+/**
  * The contact page's delivery (server only). None of these values is NEXT_PUBLIC_, so none can
  * reach a client bundle, and nothing prints them.
  * - CONTACT_API_URL and CONTACT_API_KEY: the email provider's sending address and key. The
@@ -176,12 +194,23 @@ const oneLine = z
   .min(1)
   .max(320)
   .regex(/^[^\r\n]+$/);
+const httpsOrThisComputer = z.url({ protocol: /^https?$/ }).refine((value) => {
+  const url = URL.parse(value);
+  // Plain http only to this computer: the local stand-ins used by the tests.
+  return url?.protocol === "https:" || url?.hostname === "127.0.0.1";
+});
+const recoveryCopySchema = z.object({
+  url: httpsOrThisComputer.transform((value) => value.replace(/\/+$/, "")),
+  token: z
+    .string()
+    .trim()
+    .min(20)
+    .max(4096)
+    .regex(/^[\x21-\x7e]+$/),
+  key: secret,
+});
 const contactEnvSchema = z.object({
-  apiUrl: z.url({ protocol: /^https?$/ }).refine((value) => {
-    const url = URL.parse(value);
-    // Plain http only to this computer: the local mail capture used by the tests.
-    return url?.protocol === "https:" || url?.hostname === "127.0.0.1";
-  }),
+  apiUrl: httpsOrThisComputer,
   apiKey: oneLine,
   from: oneLine.regex(/@/),
   to: z.email(),

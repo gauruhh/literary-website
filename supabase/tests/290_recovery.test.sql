@@ -75,10 +75,14 @@ select tests.as_owner();
 select throws_ok($$ select private.recovery_open() $$, '55000', null, 'it does not open before the list was applied');
 select throws_ok($$ select private.recovery_reapply('{}') $$, '22023', null, 'something else is refused');
 select throws_ok($$ select private.recovery_reapply(jsonb_set((select l from list), '{made_at}', '"2020-01-01T00:00:00Z"')) $$, '22023', null, 'and an older list');
-select throws_ok($$ select private.recovery_open() $$, '55000', null, 'still closed');
+select throws_ok($$ select private.recovery_open(true) $$, '55000', null, 'still closed');
+select throws_ok($$ select private.deletion_list() $$, '55000', null, 'and it gives no list of its own, which would lack what is missing');
 
 -- ── 3. The list is applied ────────────────────────────────────────────────────────────────
-select is(private.recovery_reapply((select l from list)), '{"account": 1, "comment": 1, "reaction": 1, "request": 1}', 'what was back');
+create function pg_temp.back() returns jsonb language sql as $$
+  select jsonb_object_agg(k, v) from jsonb_each(private.recovery_reapply((select l from list))) x(k, v)
+  where k in ('account', 'comment', 'reaction', 'request'); $$;
+select is(pg_temp.back(), '{"account": 1, "comment": 1, "reaction": 1, "request": 1}', 'what was back');
 create function pg_temp.state() returns text language sql as $$
   select concat_ws(' ', (select count(*) from auth.users where id = pg_temp.id('1001')), (select count(*) from public.profiles where id = pg_temp.id('1001')),
     (select string_agg(right(id::text, 2), ',' order by id) from public.comments where work_id = pg_temp.id('b1')),
@@ -93,7 +97,7 @@ select is((select expires_at from private.barred_emails), (select (l #>> '{barre
 -- Twice does no harm; and an account that was suspended from the start through a mark stays suspended.
 insert into private.barred_accounts (user_id, mark) select pg_temp.id('1003'), b.mark from private.barred_emails b;
 select private.recovery_close();
-select is(private.recovery_reapply((select l from list)), '{"account": 0, "comment": 0, "reaction": 0, "request": 0}', 'a second time finds nothing');
+select is(pg_temp.back(), '{"account": 0, "comment": 0, "reaction": 0, "request": 0}', 'a second time finds nothing');
 select is(pg_temp.state(), '0 0 d1 e4 GAU-2020-29001:closed:- 1', 'and changes nothing');
 select is((select count(*)::integer from private.barred_accounts), 1, 'the suspended account still hangs on its mark');
 delete from private.barred_accounts;
@@ -101,9 +105,10 @@ delete from private.barred_accounts;
 -- ── 4. Opening ────────────────────────────────────────────────────────────────────────────
 -- Something came back in between: it stays closed.
 select tests.create_user(pg_temp.id('1001'), 'reader-290-1@example.test', 'Placeholder');
-select throws_ok($$ select private.recovery_open() $$, '55000', null, 'not while a deleted account is there');
+select throws_ok($$ select private.recovery_open(true) $$, '55000', null, 'not while a deleted account is there');
 select private.recovery_reapply((select l from list));
-select lives_ok($$ select private.recovery_open() $$, 'then it opens');
+select throws_ok($$ select private.recovery_open() $$, '55000', null, 'the old database was still in use when this list was written');
+select lives_ok($$ select private.recovery_open(true) $$, 'it is lost: then this one opens');
 select tests.as_anon();
 select lives_ok($$ select count(*) from public.works $$, 'visitors read again');
 select tests.as_owner();

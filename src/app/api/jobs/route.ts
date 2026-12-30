@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readJobsSecret } from "@/lib/env";
 import { deliverMail } from "@/lib/mail/deliver";
+import { sendListCopy } from "@/lib/recovery/copy";
 import { clearFiles } from "@/features/support/files";
 import { createSupabaseSiteClient } from "@/lib/supabase/site";
 
@@ -27,5 +28,6 @@ export async function POST(request: Request): Promise<Response> {
   if (error) return Response.json({ jobs: null }, { status: 503, headers });
   const files = await clearFiles(site);
   const mail = await deliverMail({ seconds: 25 });
-  return Response.json({ jobs, files, mail }, { headers });
+  const copy = await sendListCopy();
+  return Response.json({ jobs, files, mail, copy }, { headers });
 }

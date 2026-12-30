@@ -22,8 +22,6 @@ from (values (1, '{"display_name":"Placeholder","age_declared":13}'::jsonb), (2,
 select results_eq($$ select s.age_declared::integer, s.age_declared_at is not null from public.profile_settings s
   where s.user_id in (select pg_temp.id('200' || n) from generate_series(1, 4) n) order by s.user_id $$,
   $$ values (13, true), (null, false), (null, false), (null, false) $$, 'only a declaration that was really made is kept');
-select is((select count(*)::integer from public.profile_settings where user_id = pg_temp.id('1001') and age_declared is null), 1,
-  'an account without one gets none');
 select tests.authenticate_as(pg_temp.id('2001'));
 select is((select age_declared::integer from public.profile_settings), 13, 'its reader sees it');
 select throws_ok($$ update public.profile_settings set age_declared_at = now() $$, '42501', null, 'and cannot change it');

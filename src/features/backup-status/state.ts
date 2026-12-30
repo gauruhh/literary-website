@@ -11,12 +11,17 @@ export type BackupState = {
   jobs: string | null;
   /** Whether records are deleted when their period is over. */
   deleting: boolean;
+  /** The last copy of the list of deletions outside this database, and whether one is set up. */
+  list: string | null;
+  copying: boolean;
 };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** The backup runs every night; the scheduler may be some hours late. */
 export const AUTOMATIC_LATE_HOURS = 36;
+/** The list is copied at every change and at least once a day. */
+export const LIST_LATE_HOURS = 26;
 /** The job runs every minute (docs/runbooks/regular-jobs.md). */
 export const JOB_LATE_HOURS = 24;
 
@@ -27,7 +32,10 @@ export const copyIsOver = (copies: BackupState["copies"], id: string, now: numbe
 };
 
 /** What is wrong, in sentences for the author; empty: everything is as it should be. */
-export function backupWarnings({ automatic, copies, jobs }: BackupState, now: number): string[] {
+export function backupWarnings(
+  { automatic, copies, jobs, list, copying }: BackupState,
+  now: number,
+): string[] {
   const age = (when: string) => now - Date.parse(when);
   const old = copies.filter(({ id }) => copyIsOver(copies, id, now)).length;
   const newest = copies[0];
@@ -50,5 +58,8 @@ export function backupWarnings({ automatic, copies, jobs }: BackupState, now: nu
       : age(jobs) > JOB_LATE_HOURS * HOUR
         ? `The site’s regular job last ran on ${studioDateTime(jobs)}. Look at its scheduler.`
         : null,
+    copying && (list === null || age(list) > LIST_LATE_HOURS * HOUR)
+      ? "The list of deletions has not reached its copy outside the database for more than a day. Look at its settings (runbook, section 5 E)."
+      : null,
   ].filter((line) => line !== null);
 }

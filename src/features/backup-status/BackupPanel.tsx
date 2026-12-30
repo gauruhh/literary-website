@@ -5,7 +5,7 @@ import { copyIsOver, type BackupState } from "./state";
 
 /** Whether the backups and the regular job work, and the author's own copies. */
 export function BackupPanel({ state, now }: { state: BackupState; now: number }) {
-  const { automatic, copies, jobs, deleting } = state;
+  const { automatic, copies, jobs, deleting, list, copying } = state;
   return (
     <>
       <dl className="studio-facts" data-testid="backup-facts">
@@ -13,6 +13,10 @@ export function BackupPanel({ state, now }: { state: BackupState; now: number })
         <dd>{automatic ? studioDateTime(automatic) : "None yet"}</dd>
         <dt>Last run of the regular job</dt>
         <dd>{jobs ? studioDateTime(jobs) : "None yet"}</dd>
+        <dt>List of deletions, copied outside the database</dt>
+        <dd>
+          {copying ? (list ? studioDateTime(list) : "None yet") : "Only with the nightly backup"}
+        </dd>
         <dt>Deletion after the published periods</dt>
         <dd>{deleting ? "On" : "Off: records are counted, nothing is deleted"}</dd>
       </dl>

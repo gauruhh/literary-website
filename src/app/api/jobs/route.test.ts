@@ -4,6 +4,8 @@ const secret = vi.fn<() => string | null>();
 vi.mock("@/lib/env", () => ({ readJobsSecret: secret }));
 const deliverMail = vi.fn(async () => ({ sent: 1, later: 0, failed: 0 }));
 vi.mock("@/lib/mail/deliver", () => ({ deliverMail }));
+const sendListCopy = vi.fn(async () => "off");
+vi.mock("@/lib/recovery/copy", () => ({ sendListCopy }));
 const clearFiles = vi.fn(async () => 0);
 vi.mock("@/features/support/files", () => ({ clearFiles }));
 const rpc = vi.fn(async () => ({ data: { told: 0 }, error: null as object | null }));
@@ -41,6 +43,7 @@ describe("/api/jobs", () => {
       jobs: { told: 0 },
       files: 0,
       mail: { sent: 1, later: 0, failed: 0 },
+      copy: "off",
     });
   });
 

@@ -24,7 +24,8 @@ begin
                           updated_at, email_confirmed_at)
   values (
     p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
-    case when p_name is null then '{}'::jsonb else jsonb_build_object('display_name', p_name) end,
+    -- As the site's registration page sends it: the age has been declared.
+    jsonb_strip_nulls(jsonb_build_object('display_name', p_name, 'age_declared', 13)),
     now(), now(), case when p_confirmed then now() end
   );
   return p_id;
