@@ -78,8 +78,10 @@ test("suspended for good, then deleted: registering again answers as always and 
   sql(`delete from auth.users where email = ${quote(other)}`);
   expect(accounts()).toBe("0");
   // Only the owner of the mailbox is told, once a day at most.
-  const letter = await mail.next(reader.email, /register at Gauruh/);
-  expect(letter.text).toContain("no new account was created");
+  const letter = await mail.next(reader.email, /^Your registration request at Gauruh$/);
+  // The owner's neutral words (2026-12-30): neither the reason nor that an account ever existed.
+  expect(letter.text).toContain("We couldn’t complete your registration request.");
+  expect(letter.text + letter.html).not.toMatch(/suspend|permanent|already|exist/i);
   expect(letter.text).toContain("/en/help");
   await register(page, reader.email);
   await page.waitForTimeout(1500);

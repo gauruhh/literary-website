@@ -81,11 +81,18 @@
   .studio-notice {
     display: grid;
     gap: 0.5rem;
+    padding: 0.75rem 1rem;
     border: 1px solid var(--rule-strong);
     border-inline-start: 3px solid var(--signature);
     border-radius: var(--radius);
     background: var(--surface);
     font-size: var(--fs-ui-sm);
+  }
+  .studio-notice .studio-link {
+    justify-self: start;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
   /* ── Navigation: one button on narrow screens, a column on wide ones ─────────────────── */
