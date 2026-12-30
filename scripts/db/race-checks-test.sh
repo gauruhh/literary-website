@@ -18,11 +18,13 @@ gone() {
      delete from private.deletion_records where id in ('$(id 1001)', '$(id 1002)', '$(id 00c1)', '$(id 00c2)') or id in (select id from mine);
      delete from public.audit_log where entity_id in ('$(id 00b1)', '$(id 00c1)', '$(id 1001)', '$(id 1002)')" > /dev/null
 }
-# Every row of every table. Only the number of the last list may go up: the checks write two lists.
+# Every row of every table. The checks write two lists. So the number of the last list may go up, and with migration
+# 33 a deletion gets its number and the list that knows it first; that these two never change again is looked at apart.
 state() {
   q "select table_schema || '.' || table_name from information_schema.tables where table_type = 'BASE TABLE' and table_schema in ('public', 'private', 'auth') order by 1" | tr -d '\r' |
   while read -r t; do
-    row="t::text"; [[ "$t" == private.site_settings ]] && row="(to_jsonb(t) - 'list_seq')::text"
+    row="t::text"; [[ "$t" == private.site_settings ]] && row="(to_jsonb(t) - 'list_seq' - 'numbered')::text"
+    [[ "$t" == private.deletion_records ]] && row="(to_jsonb(t) - 'number' - 'first_list')::text"
     echo "$t $(q "select count(*) || ' ' || coalesce(md5(string_agg($row, '|' order by $row)), '-') from $t t")"
   done
 }
@@ -72,7 +74,12 @@ q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data
    insert into private.report_events (about, reporter) values ('$(id 1001)', '$(id 1002)');
    insert into private.moderation_flags (user_id, kind) values ('$(id 1001)', 'many_reports');
    insert into private.deletion_records (kind, id) values ('comment', '$(id 00c2)')" > /dev/null
-same() { if diff <(echo "$before") <(state); then echo "ok: $1: every other row is there, and nothing else"; else echo "::error::$1: rows were lost, changed or left behind"; exit 1; fi; }
+numbers() { q "select concat_ws(' ', to_jsonb(d) ->> 'number', to_jsonb(d) ->> 'first_list') from private.deletion_records d where d.id = '$(id 00c2)'"; }
+same() {
+  # Its number and its first list: given once, by the first run, and then for good.
+  local now; now=$(numbers); kept=${kept:-$now}
+  [[ "$now" == "$kept" ]] || { echo "::error::$1: the number of somebody else's deletion was changed"; exit 1; }
+  if diff <(echo "$before") <(state); then echo "ok: $1: every other row is there, and nothing else"; else echo "::error::$1: rows were lost, changed or left behind"; exit 1; fi; }
 before=$(state)
 for t in public.comment_reports private.report_events private.moderation_flags private.deletion_records public.reactions; do
   grep -qE "^$t [1-9]" <<< "$before" || { echo "::error::no row of somebody else in $t: this proves nothing"; exit 1; }
