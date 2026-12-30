@@ -1,8 +1,8 @@
 name: Ordinary Firefox
 
 # Investigation (owner, 2026-12-30): the Firefox that Mozilla publishes, not the test tool's own build, on
-# the pages and journeys where the test Firefox crashed (docs/security/phase-5-review.md, findings 7, 12
-# and 13; checklist OI-S27), with and without the accessibility scanner and the simulated theme. It
+# the pages and journeys where the test Firefox crashed (docs/security/phase-5-review.md, findings 7, 11,
+# 12 and 13; checklist OI-S27), with and without the accessibility scanner and the simulated theme. It
 # replaces no other test: the Firefox jobs of CI and Admin auth stay as they are, and stay red while
 # they crash. A crash here fails this job too.
 # LOCAL Supabase stack on the runner, made-up readers and works; no secrets, no hosted project.
@@ -34,7 +34,7 @@ jobs:
   firefox:
     name: Firefox ${{ matrix.version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150 # 21 journeys, 5 attempts each
+    timeout-minutes: 180 # 25 journeys, 5 attempts each
     strategy:
       fail-fast: false # each version says something of its own
       matrix:
@@ -181,8 +181,9 @@ jobs:
       - name: What happened, attempt by attempt
         if: success() || failure()
         run: |
+          { echo "Commit $(git rev-parse HEAD), Playwright $(node -p "require('@playwright/test/package.json').version"), axe $(node -p "require('axe-core/package.json').version"), Firefox $FIREFOX_VERSION (build $FIREFOX_BUILD)."; echo; } > about.md
           code=0; node scripts/ci/released-firefox-summary.mjs test-results-released-firefox/attempts.jsonl "$ATTEMPTS" > summary.md || code=$?
-          cat summary.md; cat summary.md >> "$GITHUB_STEP_SUMMARY"; exit "$code"
+          cat about.md summary.md | tee tested.md; cat tested.md >> "$GITHUB_STEP_SUMMARY"; exit "$code"
       - name: Runner memory and out-of-memory kills
         if: success() || failure()
         run: |
@@ -196,7 +197,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_NEW_MB: "5"
         run: |
-          mkdir records; cp test-results-released-firefox/attempts.jsonl summary.md "$RUNNER_TEMP/crash-records.txt" records/ || true
+          mkdir records; cp test-results-released-firefox/attempts.jsonl tested.md "$RUNNER_TEMP/crash-records.txt" records/ || true
           left=5000000
           for f in $(ls -S -r "$RUNNER_TEMP"/crash-records/* 2> /dev/null); do
             size=$(stat -c %s "$f"); [ "$size" -lt "$left" ] || continue

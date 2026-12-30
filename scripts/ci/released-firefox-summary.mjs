@@ -27,7 +27,7 @@ for (const [key, list] of groups) {
     `| ${journey} | ${way} | ${count(list, "ok")} | ${count(list, "crash")} | ${count(list, "fault")} | ${where.join("; ")} |`,
   );
 }
-const complete = groups.size === 21 && [...groups.values()].every((l) => l.length === Number(each));
+const complete = groups.size === 25 && [...groups.values()].every((l) => l.length === Number(each));
 console.log(
   `\n${rows.length} attempts, ${count(rows, "crash")} crashes, ${count(rows, "fault")} other faults. ${complete ? "Complete." : "NOT COMPLETE: this says nothing about what is missing."}`,
 );

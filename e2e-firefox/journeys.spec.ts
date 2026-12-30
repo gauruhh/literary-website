@@ -13,12 +13,13 @@ import {
 } from "@playwright/test";
 import { ANSWERED } from "../e2e-auth/answered";
 import { newReader } from "../e2e-auth/readers";
-import { quote, sql } from "../e2e-auth/support";
+import { answer, env, quote, sql } from "../e2e-auth/support";
+import { totp } from "../tests/support/totp";
 
 /**
  * INVESTIGATION (owner, 2026-12-30): does an ORDINARY Firefox, as Mozilla publishes it, crash on this
  * site, and can a reader meet that? The pages and steps are those where the test Firefox crashed
- * (docs/security/phase-5-review.md, findings 7, 12 and 13; checklist OI-S27: the help page), without
+ * (docs/security/phase-5-review.md, findings 7, 11, 12 and 13; checklist OI-S27: the help page), without
  * the reload that the other suites use as a workaround.
  *
  * Every journey is made in four ways, so that the result says what is needed for a crash:
@@ -114,34 +115,42 @@ async function repeat(
   const bad: string[] = [];
   for (let n = 1; n <= ATTEMPTS; n++) {
     await test.step(`attempt ${n}`, async () => {
-      // A Firefox of its own: after a crash the whole program ends, not only the page.
-      const browser = await firefox.launch();
-      const { page } = await begin(browser);
+      // Counted from before the start: a Firefox that dies while starting, or before the first page, is a
+      // failed attempt like any other and gets its line in the notes.
       const before = crashRecords();
-      const attempt = new Attempt(page, way);
+      let browser: Browser | undefined;
+      let attempt: Attempt | undefined;
+      let step = "start the browser";
       let result = "ok";
       let why = "";
       try {
+        // A Firefox of its own: after a crash the whole program ends, not only the page.
+        browser = await firefox.launch();
+        step = "prepare the session and its page";
+        const { page } = await begin(browser);
+        attempt = new Attempt(page, way);
         await steps(attempt);
       } catch (error) {
         const said = stripVTControlCharacters(String(error));
         why = said.replace(/\s+/g, " ").slice(0, 400);
         result = "fault";
       }
-      const version = browser.version();
+      const version = browser?.version() ?? "did not start";
+      const scans = attempt?.scans ?? 0;
+      step = attempt?.step ?? step;
       // Firefox writes the record a moment after the process has died.
       await new Promise((done) => setTimeout(done, 1500));
       const crashes = crashRecords() - before;
       // Also when every step went well: then another process of Firefox died, which counts as well.
       if (crashes > 0) result = "crash";
       if (result !== "ok") {
-        bad.push(`attempt ${n}: ${result} (${crashes} record) at "${attempt.step}": ${why}`);
+        bad.push(`attempt ${n}: ${result} (${crashes} record) at "${step}": ${why}`);
       }
-      await browser.close().catch(() => undefined);
+      await browser?.close().catch(() => undefined);
       mkdirSync(RESULTS, { recursive: true });
       appendFileSync(
         `${RESULTS}/attempts.jsonl`,
-        `${JSON.stringify({ journey, way: way.name, n, version, result, crashes, scans: attempt.scans, step: attempt.step, why })}\n`,
+        `${JSON.stringify({ journey, way: way.name, n, version, result, crashes, scans, step, why })}\n`,
       );
     });
   }
@@ -177,9 +186,8 @@ const preferencesForm = (page: Page) =>
 
 /**
  * Moves the focus with the keyboard alone until it is where it should be: Tab while that is ahead, Shift+Tab
- * when it lies behind. After signing in, Firefox goes on from the place in the page left behind, so the first
- * Tab lands in the footer (checklist OI-S28). A reader may go round through the browser's own bar as well; the
- * test tool would lose the page there.
+ * when it lies behind. A reader may go round through the browser's own bar as well; the test tool would lose
+ * the page there. Where the first Tab after signing in lands: e2e-auth/account-pages.spec.ts (OI-S28).
  */
 async function tabTo(page: Page, target: Locator) {
   for (let n = 0; n < 120; n++) {
@@ -352,7 +360,7 @@ for (const way of WAYS) {
           await tabTo(page, form.locator('input[name="password"]'));
           await page.keyboard.type(KEYBOARD_PASSWORD);
           await page.keyboard.press("Enter");
-          await expect(page).toHaveURL(/\/en\/account\/preferences$/);
+          await expect(page).toHaveURL("/en/account/preferences"); // the whole address
           for (const there of ["ne", "en"]) {
             const preferences = preferencesForm(page);
             await expect(preferences).toBeVisible();
@@ -367,6 +375,71 @@ for (const way of WAYS) {
             await page.keyboard.press("Enter");
             await expect(page).toHaveURL(new RegExp(`/${there}/account/preferences\\?saved=1$`));
           }
+          await attempt.look();
+        },
+      );
+    });
+
+    test("the author: sign in with the keyboard, set up the code, sign out, sign in with a code (finding 11)", async ({
+      playwright,
+    }) => {
+      const author = { email: env("E2E_ADMIN_EMAIL"), password: env("E2E_ADMIN_PASSWORD") };
+      await repeat(
+        playwright.firefox,
+        "finding 11",
+        way,
+        async (browser) => {
+          // No second factor yet, so that every attempt sets one up.
+          sql(
+            `delete from auth.mfa_factors where user_id = (select id from auth.users where email = ${quote(author.email)})`,
+          );
+          const context = await browser.newContext({ storageState: ANSWERED });
+          return { context, page: await context.newPage() };
+        },
+        async (attempt) => {
+          const { page } = attempt;
+          const form = page.locator("form[data-ready]").filter({ visible: true });
+          const signIn = async (time: string) => {
+            attempt.at(`open the author's sign-in (${time})`);
+            await page.goto("/admin/login");
+            await expect(form).toBeVisible();
+            await attempt.look();
+            attempt.at(`the author signs in with the keyboard (${time})`);
+            await tabTo(page, form.locator('input[name="email"]'));
+            await page.keyboard.type(author.email);
+            await tabTo(page, form.locator('input[name="password"]'));
+            await page.keyboard.type(author.password);
+            await page.keyboard.press("Enter");
+            await expect(page).toHaveURL(/\/admin\/mfa$/);
+          };
+          const code = async (digits: string) => {
+            await tabTo(page, form.locator('input[name="code"]'));
+            await page.keyboard.type(digits);
+            await page.keyboard.press("Enter");
+            await expect(page).toHaveURL(/\/admin$/);
+          };
+          await signIn("first");
+          const setUp = page.getByRole("button", { name: "Set up authenticator" });
+          await expect(setUp).toBeEnabled();
+          await attempt.look();
+          attempt.at("set up the code");
+          await tabTo(page, setUp);
+          await page.keyboard.press("Enter");
+          const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
+          await attempt.look();
+          attempt.at("the first code");
+          await code(totp(secret));
+          await attempt.look();
+          attempt.at("sign out");
+          await page.getByRole("button", { name: "Sign out", exact: true }).click();
+          await answer(page);
+          await expect(page).toHaveURL(/\/admin\/login$/);
+          await signIn("again");
+          await expect(form).toBeVisible();
+          await attempt.look();
+          attempt.at("a later code");
+          // Every code counts once; the next one is accepted a little early, as with a phone's clock.
+          await code(totp(secret, Date.now() + 30_000));
           await attempt.look();
         },
       );
