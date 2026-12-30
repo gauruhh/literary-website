@@ -1,7 +1,7 @@
 # RECOVER-03: a deleted comment can come back after a complete loss
 
-**Status: OPEN, blocks the launch** (owner, 2026-12-30). A proposal for the owner's review; nothing here is built,
-bought or switched on, and no real backup was touched.
+**Status: OPEN, blocks the launch** (owner, 2026-12-30). The final recommendation of 2026-12-31, for the owner's decision; nothing
+here is built, bought or switched on, and no real backup was touched.
 
 ## What is wrong
 
@@ -23,7 +23,8 @@ Until migrations 29 and 31 are applied there is no list at all on the real proje
 **After the independent review (2026-12-30)** the parts that exist are more reliable (migration 32): copies are never written
 over, each has a number that only goes up, an unclear answer stops a recovery, and works that were withdrawn stay closed.
 **None of this closes the gap.** It stays open until every box below is ticked. The second review (same day) made the reading
-stricter: the copies are compared with the list from GitHub, a missing one and two databases stop it. **What is still
+stricter: the copies are compared with the list from GitHub, a missing one and two databases stop it. The third review (2026-12-31)
+made a restore repeatable and refuses an incomplete list. **What is still
 needed for the place outside:** an own record of which numbers have to be there, so that a missing note is noticed at once.
 
 ## Why the parts that exist do not close it
@@ -52,44 +53,61 @@ needed for the place outside:** an own record of which numbers have to be there,
    clocks would then leave it out.
 4. **The Studio warns** when a deletion has not been copied for 15 minutes, or no list has arrived for an hour (now: 26
    hours).
-5. **Old notes end**, like the lists, by a rule of the place outside, not by a right of the website. **After how long has to
-   be worked out before building:** a note may only end when a later list that surely contains it is kept, and no backup
-   from before it can still be restored. The owner's own copies are kept for 90 days, so 30 days for notes is not
-   enough by itself.
+5. **Old notes end**, like the lists, within 30 days, by a rule of the place outside, not by a right of the website (below).
 
 **What is left then:** only a deletion that was answered with the second sentence, and only if the database is lost
 before the next successful try. No design makes the loss of both places at the same time harmless, so the runbook keeps
 its advice to tell readers after such a restore. *Nothing here should be described as a guarantee.*
 
-## The independent private storage
+## The independent private storage: recommendation
 
-| It must | Because |
-|---|---|
-| belong to another provider and another account than the database and GitHub | one lost or locked account may not take both |
-| be private, with a key that can only **add** files, not read or delete them | a stolen server key could otherwise delete the evidence |
-| delete files itself after 30 days | nothing collects, and the policy's 30 days hold |
-| let the owner read with a second key, kept apart from the server | recovery must work when the server is lost |
-| lie in a known region | the Privacy Policy and question 13 for the professional |
+**Backblaze B2, a new account in the region "EU Central" (Amsterdam). Expected cost: 0 USD a month.** Checked on the
+providers' own pages on 2026-12-31:
 
-It needs almost no room: a note is under 1 KB, a list some KB.
+| It must | Backblaze B2 | Cloudflare R2 |
+|---|---|---|
+| belong to another provider and account than the database and GitHub, because one lost account may not take both | Yes | Yes |
+| have a key that can only **add** files, so that a stolen server key cannot read or destroy them | **Yes:** a "Write Only" key for one bucket. It can upload and hide, not read, list or delete | **No:** every key that writes can also read; R2 has to be bought before a key can be made |
+| delete files itself within the policy's 30 days | Yes, by a rule, applied once a day | Yes |
+| let the owner read with a second key kept apart | Yes | Yes |
+| lie in a known region | Yes, chosen for the whole account when it is opened and **never changeable** | Yes |
+| cost | First 10 GB always free, then 6.95 USD per TB a month; uploads free; no minimum | First 10 GB free, then 0.0185 USD per GB a month |
 
-| Choice | Cost | For | Against |
-|---|---|---|---|
-| **A. Object storage at another provider** (Backblaze B2 or Cloudflare R2) — **recommended** | Both have a free tier of 10 GB, far more than needed; a new account, and possibly a payment card | Truly independent | A small part of the code must sign its requests in another way (no new package). Whether a key can be limited to adding, and the 30-day rule, still have to be **checked at the provider** before choosing |
-| B. A second Supabase project | Free plan, if a project is still available | Works with the code as it is | Same provider: a locked account or a failure there takes both. A recovery also needs a free project |
-| C. Point-in-Time Recovery of Supabase | About 100 USD a month for 7 days, plus the Pro plan | At most about two minutes of **everything** are lost, not only deletions | The highest price; the same provider. Deleting the project deletes its backups too. It makes A less urgent, it does not replace it |
-| D. Only the hourly list on GitHub | None | Built | Leaves an hour or more. A bridge, **not enough to close this issue** |
+- **Room needed:** a note is under 1 KB. Even a list of 100 KB written anew every minute for 30 days is about 4 GB.
+- **The rule that ends old files:** hide **1** day after upload, delete **27** days after hiding. A file then ends between 28 and
+  30 days, and somebody with the stolen key who hides everything brings the end forward by one day only: hidden files can still be
+  read with the owner's key.
+- **A payment card:** whether one is asked for when the account is opened is not stated on those pages. If the account offers a spending cap, it is set to 0.
+- **Not enough by themselves:** a second Supabase project (the same provider as the database); Supabase's Point-in-Time Recovery
+  (100 USD a month for 7 days, on top of the Pro plan from 25 USD: up to two minutes are lost, and deleting the project deletes its
+  backups too); only the hourly list on GitHub (an hour or more, and the same account as the backups).
 
-Prices as published by the providers on 2026-12-30:
-[Supabase](https://supabase.com/docs/guides/platform/backups),
-[Backblaze](https://www.backblaze.com/cloud-storage/pricing),
-[Cloudflare](https://developers.cloudflare.com/r2/pricing/).
+Sources: [B2 keys](https://www.backblaze.com/docs/cloud-storage-application-key-capabilities),
+[B2 rules](https://www.backblaze.com/docs/en/cloud-storage-lifecycle-rules), [B2 regions](https://www.backblaze.com/docs/cloud-storage-data-regions),
+[B2 prices](https://www.backblaze.com/cloud-storage/pricing), [R2 keys](https://developers.cloudflare.com/r2/api/tokens/),
+[R2 prices](https://developers.cloudflare.com/r2/pricing/), [Supabase backups](https://supabase.com/docs/guides/platform/backups).
+
+**How long a note has to live.** Every later list contains every deletion of at least the last 90 days, so a note is needed only until a
+list written after it has arrived in **both** places. 30 days are far more than that. The Studio's warning (point 4) says when lists stop;
+if that lasted for 28 days, the notes would begin to end.
+
+## What the owner sets up (about ten steps, nothing of it done)
+
+1. Open a Backblaze account, **region EU Central**, two-factor sign-in on, a spending cap of 0 if offered.
+2. Make one **private** bucket. Nothing else is ever put there.
+3. Lifecycle rule for the whole bucket: hide after 1 day, delete 27 days after hiding.
+4. Key 1, "Write Only", for this bucket: into the hosting's secret settings (`RECOVERY_COPY_*`), nowhere else.
+5. Key 2, "Read Only", for this bucket: into the owner's password store and one other place, never on the server.
+6. Add the provider to the private list of providers, and to question 13 for the professional review (a company from the USA with
+   storage in the Netherlands; it sees only sealed files).
 
 ## Work and order
 
-1. **Owner:** choose A, B or C. Nothing is bought or opened before that.
-2. **Claude, after approval:** a prepared migration (marks "not yet copied"), the notes, the way of signing, the second
-   sentence, the Studio's warnings, `reconcile-deletions.sh` for list and notes together. Text-reading pages get no script.
+1. **Owner:** approves this recommendation and the second sentence for the reader (point 2 above). Nothing is opened before that.
+2. **Claude, after approval:** a prepared migration (marks "not yet copied"), the notes, the way to this provider (three requests:
+   sign in, ask for an upload address, upload; it answers with the name, bucket and sum of the stored file, which are compared; no
+   new package), the second sentence, the Studio's warnings, `reconcile-deletions.sh` for list and notes together, and the reading
+   of hidden files. Text-reading pages get no script.
 3. **Tests with fabricated data**, on the laptop and in `backup-restore-test.yml`:
    - deleted and noted, then the database is destroyed at once: the comment does not come back;
    - the place outside is unreachable: the comment is deleted, the second sentence is shown, the job catches up;

@@ -306,7 +306,10 @@ element. The scanner (axe 4.14) reads it, and so does Playwright's role finder s
   used). Without the scanner no journey crashed.
 - **Cure for the tests:** with Playwright 1.66.1 (tried outside the project) `firefox-diagnostics.spec.ts` and all of
   `reading-navigation.spec.ts` pass in Firefox, unchanged. The update waits for the owner.
-- **Still open:** finding 11 did not happen again, so its cause is only likely the same; for the public page the second reader was not found.
+- **Finding 11 reproduced (2026-12-31):** the author's sign-in, code and sign-out, by keyboard, in 162.0.2: a crash in both ways with the
+  scanner, none in 8 attempts without it; none in 8 attempts in the 163 beta. The same cause.
+- **Playwright 1.66.1** is in the project since 2026-12-31 (owner's approval of 2026-12-30). No test was changed for it.
+- **Still open:** for the public page the second reader was not found.
   The check on GitHub (`released-firefox.yml`, both versions) waits for a push. All findings stay open and block the launch until the
   owner has seen that result.
 

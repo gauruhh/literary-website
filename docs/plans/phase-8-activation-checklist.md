@@ -6,8 +6,8 @@ step names what must come before it. The policies stay **drafts without a date**
 
 Before everything: Phase 7 is accepted, the branch is pushed with permission, GitHub's checks are read, and somebody
 other than Claude has looked at the security of migrations 17 to 32. (17 to 31 were reviewed independently on 2026-12-30: ten
-findings, corrected by migration 32; a second look the same day found five more, corrected in the same migration. **This second
-version has not been looked at by anybody else.**)
+findings, corrected by migration 32; a second look the same day found five more, a third one six more, all corrected in the same
+migration. **This last version has not been looked at by anybody else.**)
 
 ## 1. Migrations 17 to 32
 
@@ -72,8 +72,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 
 - [ ] The nightly Backup points at the production project and also seals the list of deletions.
 - [ ] `DELETION_LIST_HOURLY` = `on` (free, needs nothing new).
-- [ ] **Owner's decision:** a private place outside for the site's own copy (`RECOVERY_COPY_*`,
-      `docs/runbooks/backup-restore.md`, section 5 E). Without it up to an hour, or a day, of deletions is not known after
+- [ ] **Owner's decision:** a private place outside for the site's own copy (`RECOVERY_COPY_*`; recommendation and setup:
+      `docs/plans/recovery-gap-solution.md`). Without it up to an hour, or a day, of deletions is not known after
       a total loss. The place has to: be private; let the server's token only **add** files; let another token of yours name and
       read them; **delete each file itself after 30 days** (nothing on the site does, and the policy says 30 days).
 - [ ] **Blocks the launch (RECOVER-03, owner, 2026-12-30):** a comment deleted after the last surviving list comes back
@@ -91,7 +91,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 ## 10. Real devices and the last look
 
 - [ ] **Firefox, blocks the launch:** the cause is known (Mozilla bug 2090055, corrected in Firefox 163, planned for 2027-01-08; OI-S27).
-      Left: the result of `.github/workflows/released-firefox.yml` on GitHub, the update of the test tool, and the owner's acceptance.
+      The test tool is updated. Left: the result of `.github/workflows/released-firefox.yml` on GitHub, 163.0 in place of the beta when it
+      is out, and the owner's acceptance.
 - [ ] A normal Firefox and Safari on an iPhone or a Mac, with the journeys in the final report's list of open failures.
 - [ ] Listening with NVDA, TalkBack and VoiceOver.
 - [ ] The About page: signature, name, the author's own sentence and the social links. No placeholder is left there; the
