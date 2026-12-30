@@ -91,7 +91,7 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 ## 10. Real devices and the last look
 
 - [ ] **Firefox, blocks the launch:** the cause is known (Mozilla bug 2090055, corrected in Firefox 163, planned for 2027-01-08; OI-S27).
-      The test tool is updated. Left: the result of `.github/workflows/released-firefox.yml` on GitHub, 163.0 in place of the beta when it
+      The test tool is updated and GitHub has shown it (2026-12-31). Left: 163.0 in place of the beta when it
       is out, and the owner's acceptance.
 - [ ] A normal Firefox and Safari on an iPhone or a Mac, with the journeys in the final report's list of open failures.
 - [ ] Listening with NVDA, TalkBack and VoiceOver.

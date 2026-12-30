@@ -309,8 +309,10 @@ element. The scanner (axe 4.14) reads it, and so does Playwright's role finder s
 - **Finding 11 reproduced (2026-12-31):** the author's sign-in, code and sign-out, by keyboard, in 162.0.2: a crash in both ways with the
   scanner, none in 8 attempts without it; none in 8 attempts in the 163 beta. The same cause.
 - **Playwright 1.66.1** is in the project since 2026-12-31 (owner's approval of 2026-12-30). No test was changed for it.
+- **On GitHub (2026-12-31, run 52765297985):** 162.0.2 without the scanner 0 crashes in 60 journeys, with it 50 in 60, the tiny page 5 in 5; 163.0b7 0 in 125.
+  Admin auth 52765297522 passes in Firefox, the original steps of findings 7 and 13 and the scan of finding 12 included.
 - **Still open:** for the public page the second reader was not found.
-  The check on GitHub (`released-firefox.yml`, both versions) waits for a push. All findings stay open and block the launch until the
+  All findings stay open and block the launch until the
   owner has seen that result.
 
 ## 3. Open items (not passed)
