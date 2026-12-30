@@ -433,7 +433,8 @@ describe("a note about a deletion (RECOVER-03)", () => {
   });
 });
 
-describe("scripts/backup/open-list-copy.mjs", () => {
+// Each test starts the script several times as a process of its own: on a busy computer more than 5 seconds.
+describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
   const RESTORED = [...LIST.histories, "44444444-4444-4444-8444-444444444444"];
   const ALONE = ["--nothing-to-compare"];
   const open = (key: string, args = ALONE) => {
