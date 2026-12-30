@@ -69,6 +69,11 @@ reasons: `docs/plans/policy-corrections.md`, third round.
 
 ## 3. Backups and recovery
 
+> **Correction, later the same evening:** this section says that a restored database stays closed until the list was
+> applied. With the version of this report `restore-db.sh` did **not** close it: it looked for the closing function under
+> its old signature. The rehearsal here closed the database by another way and did not notice. No real restore was
+> affected. Corrected and now proven by the script itself: `docs/status/2026-12-30-github-test-report.md`, section 3.
+
 **What a restore puts right.** A copy from last night does not know what happened today. Before the website opens again, a list is applied to it. It contains numbers, kinds and times, and no name, address or text.
 
 | What happened after the copy | After the restore |
