@@ -19,6 +19,10 @@
 --      Second review (30 December 2026): the policies are compared both ways and a copy without one of
 --      them stays closed; no period ends during a restore or by itself after it; every list says where
 --      each database it goes back to began, and which copy outside is known to have arrived.
+--      Third review (30 December 2026): what is kept back after one restore is kept back after the next; a
+--      help request keeps the day of its final closure; nobody gets the use of the schema by a guess; the
+--      switch for periods is off in every restored copy, whichever step was forgotten; the summaries and
+--      reasons of the policies are compared like their texts.
 --
 -- EXISTING ROWS: every reaction gets its number (nothing else about it changes). Nothing is deleted.
 --
@@ -226,22 +230,40 @@ alter table private.site_settings
   add column applied_sum text,
   -- The policy versions of that list: the copy opens only when it has exactly these.
   add column expected_policies jsonb,
-  -- Who had the use of the schema before it was closed. Empty: nobody. Null: not known,
-  -- closed before this migration; then it is given back to the three that every project has.
-  add column closed_usage text[];
+  -- Who had the use of the schema "public" before it was closed. Empty: nobody, and that was looked up.
+  -- Null while it is closed: not known; then it does not open until somebody says it (recovery_usage).
+  add column closed_usage text[],
+  -- Nobody had it when this migration came, and nobody had written down who did before.
+  add column usage_unknown boolean not null default false;
 -- The same for the running database and for its older backups, once they are brought up to here.
 update private.site_settings set histories = array[md5('gauruh-history/' || (
     select r.user_id::text from public.user_roles r where r.role = 'admin' order by r.granted_at, r.user_id limit 1))::uuid]
 where exists (select 1 from public.user_roles r where r.role = 'admin');
--- A copy that was closed before this migration: closed as a restored one, and no earlier list counts.
-update private.site_settings set closed_as = coalesce(closed_as, 'restored'), reconciled_at = null, list_final = null
+-- A copy that was closed before this migration: closed as a restored one, and no earlier list counts. No
+-- period ends in it. The old database, closed for a move, keeps its switch.
+update private.site_settings set closed_as = coalesce(closed_as, 'restored'), reconciled_at = null, list_final = null,
+  retention_enabled = retention_enabled and closed_as is not distinct from 'source'
 where closed_at is not null;
+-- What scripts/backup/close-restored.sh saw before it closed an older backup.
+do $$ begin
+  if to_regclass('private.closed_usage_note') is not null then
+    update private.site_settings set closed_usage = (select n.roles from private.closed_usage_note n);
+    drop table private.closed_usage_note;
+  end if;
+end $$;
+update private.site_settings set usage_unknown = true
+where closed_usage is null and not exists (
+  select 1 from pg_catalog.pg_namespace n, pg_catalog.aclexplode(coalesce(n.nspacl, pg_catalog.acldefault('n', n.nspowner))) a
+  where n.nspname = 'public' and a.privilege_type = 'USAGE'
+    and (a.grantee = 0 or a.grantee in ('anon'::regrole, 'authenticated'::regrole)));
 
 -- What a period must not end after a restore, because the backup does not know what happened since:
 --   account  registered, not confirmed in the backup   request  the same for a guest's help request
 --   case     an account whose records are needed: something about it was open in the old database
 -- until: empty when the list shows that the old state is wrong; otherwise the period once more, from the
 -- restore. An account or request that is confirmed after all no longer needs its line. Numbers only.
+-- Every list takes them along, so the next restore keeps them, too. Whoever has settled one deletes its
+-- line (runbook, section 5 E); the next list then says so by leaving it out.
 create table private.recovery_doubts (
   kind text not null check (kind in ('account', 'request', 'case')),
   id uuid not null,
@@ -361,10 +383,10 @@ begin
 end;
 $$;
 
--- The texts of a version, as a number: two versions with the same name are not always the same.
-create function private.policy_sum(p_text_en text, p_text_ne text)
+-- All words of a version that readers see, as a number: two versions with the same name are not always the same.
+create function private.policy_sum(p_text_en text, p_text_ne text, p_summary_en text, p_summary_ne text, p_urgent_reason text)
 returns text language sql immutable set search_path = ''
-as $$ select encode(extensions.digest(jsonb_build_array(p_text_en, p_text_ne)::text, 'sha256'), 'hex'); $$;
+as $$ select encode(extensions.digest(jsonb_build_array(p_text_en, p_text_ne, p_summary_en, p_summary_ne, p_urgent_reason)::text, 'sha256'), 'hex'); $$;
 -- The times in one form, whatever the time zone of whoever asks: two lines are the same or they are not.
 create function private.policy_line(v public.policy_versions)
 returns jsonb
@@ -373,7 +395,8 @@ stable
 set search_path = ''
 as $$
   select jsonb_build_array(v.policy, v.version, to_char(v.effective_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
-    to_char(v.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), v.change, private.policy_sum(v.text_en, v.text_ne));
+    to_char(v.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), v.change,
+    private.policy_sum(v.text_en, v.text_ne, v.summary_en, v.summary_ne, v.urgent_reason));
 $$;
 -- As in migration 22. While a restored copy is closed, a version that was withdrawn since the backup goes
 -- again, also when its day has come meanwhile: in the old database it never applied.
@@ -423,18 +446,22 @@ begin
                from public.profile_settings p where not p.reply_emails),
     'terms', (select coalesce(jsonb_agg(jsonb_build_array(a.user_id, a.version, a.accepted_at) order by a.accepted_at, a.user_id), '[]'::jsonb)
               from public.terms_acceptances a),
-    -- Which versions are published, from when, and the sum of their texts, which are public.
+    -- Which versions are published, from when, and the sum of their words, which are public.
     'policies', (select coalesce(jsonb_agg(private.policy_line(v) order by v.effective_at, v.policy), '[]'::jsonb) from public.policy_versions v),
     -- Whether periods end here. Only told after a restore: it is always off there.
     'deleting', s.retention_enabled,
-    -- Registered and not confirmed, a guest's request likewise; and what is open, so that no period ends
-    -- it in a copy that does not know. Numbers only.
+    -- Registered and not confirmed, a guest's request likewise. Numbers only, here and in the next three.
     'waiting', (select coalesce(jsonb_agg(jsonb_build_array(x.kind, x.id) order by x.kind, x.id), '[]'::jsonb) from (
         select 'account' as kind, u.id from auth.users u where u.email_confirmed_at is null and u.last_sign_in_at is null
         union all select 'request', r.id from private.support_requests r where r.confirmed_at is null and r.guest_email is not null) x),
-    'open', (select coalesce(jsonb_agg(jsonb_build_array(x.kind, x.id) order by x.kind, x.id), '[]'::jsonb) from (
-        select 'request' as kind, r.id from private.support_requests r where private.support_status(r) <> 'closed'
-        union all select 'case', p.id from public.profiles p where private.case_open(p.id)) x),
+    -- What is kept back since an earlier restore: without it the next copy would take 'waiting' at its word.
+    'held', (select coalesce(jsonb_agg(jsonb_build_array(d.kind, d.id, d.until) order by d.kind, d.id), '[]'::jsonb)
+             from private.recovery_doubts d where d.until is null or d.until > now()),
+    -- Help requests: how far, and the days the 14 days and the 12 months are counted from.
+    'requests', (select coalesce(jsonb_agg(jsonb_build_array(r.id, r.status, r.resolved_at, r.closed_at) order by r.id), '[]'::jsonb)
+                 from private.support_requests r),
+    -- Accounts about which something is open, so that no period ends its records in a copy that does not know.
+    'cases', (select coalesce(jsonb_agg(p.id order by p.id), '[]'::jsonb) from public.profiles p where private.case_open(p.id)),
     -- Without the reason, which is a text about a person.
     'decisions', (select coalesce(jsonb_agg(jsonb_build_array(d.id, d.user_id, d.level, d.category, d.made_at, d.ends_at,
                                                               d.over_at, d.over_how, d.told_at) order by d.made_at, d.id), '[]'::jsonb)
@@ -544,11 +571,29 @@ begin
       applied_seq = case when s.closed_as = 'restored' then s.applied_seq end,
       applied_sum = case when s.closed_as = 'restored' then s.applied_sum end, expected_policies = null,
       copy_sha256 = null, copied_at = null, copy_seq = null,
-      -- Nobody has it in a copy that is only now closed as one: a backup from before this migration, closed
-      -- without a note. Who had it is then unknown, not nobody.
-      closed_usage = coalesce(s.closed_usage, nullif(v_usage, '{}'));
+      -- Closed before: what was written down then. Open until now: what is there, also nobody. Only if the
+      -- rights had gone before anybody looked (usage_unknown), "nobody" says nothing.
+      closed_usage = coalesce(s.closed_usage, case when s.closed_at is null and not s.usage_unknown then v_usage else nullif(v_usage, '{}') end);
   elsif s.closed_at is null then
     update private.site_settings set closed_as = 'source', closed_at = now(), jobs_ran_at = null, closed_usage = v_usage;
+  end if;
+end;
+$$;
+
+-- Who may use the schema "public" once this database is open, said by somebody who has looked it up
+-- (runbook, section 5 E). Only while it is closed and nobody knows.
+create function private.recovery_usage(p_roles text[])
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if p_roles is null or array_position(p_roles, null) is not null or not p_roles <@ array['public', 'anon', 'authenticated'] then
+    raise exception 'Only public, anon and authenticated; an empty list means nobody.' using errcode = '22023';
+  end if;
+  update private.site_settings set closed_usage = p_roles, usage_unknown = false where closed_at is not null and closed_usage is null;
+  if not found then
+    raise exception 'This database is open, or it is known who had it.' using errcode = '55000';
   end if;
 end;
 $$;
@@ -582,13 +627,14 @@ begin
   elsif jsonb_typeof(p_list -> 'final') is distinct from 'boolean' or jsonb_typeof(p_list -> 'seq') is distinct from 'number'
     or (p_list ->> 'made_at')::timestamptz is null or jsonb_typeof(p_list -> 'histories') is distinct from 'array'
     or jsonb_typeof(p_list -> 'began') is distinct from 'array' or jsonb_typeof(p_list -> 'deleting') is distinct from 'boolean'
-    or jsonb_array_length(p_list -> 'began') <> jsonb_array_length(p_list -> 'histories') then
+    or jsonb_array_length(p_list -> 'began') <> jsonb_array_length(p_list -> 'histories')
+    or coalesce(jsonb_typeof(p_list -> 'confirmed'), 'none') not in ('number', 'null') then
     return 'This list is not complete.';
   end if;
   -- How many fields each entry has; 0: it is a number itself.
   for v_part in select * from (values ('records', 3), ('barred', 2), ('silent', 0), ('terms', 3), ('policies', 6), ('decisions', 9),
       ('hidden', 2), ('keys', 3), ('grants', 3), ('works', 5), ('chapters', 3), ('collections', 2),
-      ('waiting', 2), ('open', 2)) x(name, fields) loop
+      ('waiting', 2), ('held', 3), ('requests', 4), ('cases', 0)) x(name, fields) loop
     if jsonb_typeof(p_list -> v_part.name) is distinct from 'array' then
       return 'This list is not complete.';
     elsif exists (select 1 from jsonb_array_elements(p_list -> v_part.name) e
@@ -605,7 +651,12 @@ begin
                or x ->> 3 is null or x ->> 3 <> all (enum_range(null::public.access_level)::text[])
                or jsonb_typeof(x -> 2) <> 'boolean' or jsonb_typeof(x -> 4) <> 'number')
     or exists (select 1 from jsonb_array_elements(p_list -> 'chapters') x
-               where x ->> 1 <> all (enum_range(null::public.publish_state)::text[]) or jsonb_typeof(x -> 2) <> 'boolean') then
+               where x ->> 1 <> all (enum_range(null::public.publish_state)::text[]) or jsonb_typeof(x -> 2) <> 'boolean')
+    or exists (select 1 from jsonb_array_elements(p_list -> 'waiting') x where x ->> 0 not in ('account', 'request'))
+    or exists (select 1 from jsonb_array_elements(p_list -> 'held') x where x ->> 0 not in ('account', 'request', 'case'))
+    or exists (select 1 from jsonb_array_elements(p_list -> 'requests') x
+               where x ->> 1 not in ('submitted', 'review', 'waiting', 'resolved', 'closed')
+                 or (x ->> 1 in ('resolved', 'closed')) <> (x ->> 2 is not null) or (x ->> 1 = 'closed') <> (x ->> 3 is not null)) then
     return 'This list is damaged.';
   end if;
   return null;
@@ -853,10 +904,27 @@ begin
 
   -- No period ends here: that would be a new decision, on what the backup knows, which may be out of date.
   -- What the list knows better is put right or kept out of every later run.
-  update private.support_requests r set status = 'review', closed_at = null, resolved_at = null
-  where private.support_closed_at(r) is not null and (p_list -> 'open') @> jsonb_build_array(jsonb_build_array('request', r.id));
-  get diagnostics v_count = row_count;
+  -- Help requests stand as they stood last, with the very days: the 12 months run from the final closure, not
+  -- from an earlier one that the backup knows.
+  select count(*) into v_count from private.support_requests r join jsonb_array_elements(p_list -> 'requests') x on (x ->> 0)::uuid = r.id
+  where private.support_closed_at(r) is not null
+    and (x ->> 1 in ('submitted', 'review', 'waiting') or x ->> 1 = 'resolved' and (x ->> 2)::timestamptz > now() - interval '14 days');
   v_back := v_back || jsonb_build_object('requests_reopened', v_count);
+  update private.support_requests r
+  set status = x ->> 1, resolved_at = (x ->> 2)::timestamptz, closed_at = (x ->> 3)::timestamptz,
+      hidden_at = case when x ->> 1 in ('resolved', 'closed') then r.hidden_at end
+  from jsonb_array_elements(p_list -> 'requests') x
+  where r.id = (x ->> 0)::uuid
+    and (r.status, r.resolved_at, r.closed_at) is distinct from (x ->> 1, (x ->> 2)::timestamptz, (x ->> 3)::timestamptz);
+  get diagnostics v_count = row_count;
+  v_back := v_back || jsonb_build_object('requests_corrected', v_count);
+  -- Kept back since an earlier restore: as on the list, which is newer than the backup. What the backup has
+  -- and the list has not was settled there.
+  delete from private.recovery_doubts;
+  insert into private.recovery_doubts (kind, id, until)
+  select x ->> 0, (x ->> 1)::uuid, (x ->> 2)::timestamptz from jsonb_array_elements(p_list -> 'held') x
+  where case x ->> 0 when 'request' then exists (select 1 from private.support_requests r where r.id = (x ->> 1)::uuid)
+                     else exists (select 1 from auth.users u where u.id = (x ->> 1)::uuid) end;
   insert into private.recovery_doubts as d (kind, id, until)
   select x.kind, x.id, case when (p_list -> 'waiting') @> jsonb_build_array(jsonb_build_array(x.kind, x.id)) then now() + x.again end
   from (select 'account' as kind, u.id, private.kept_for('unconfirmed') as again from auth.users u
@@ -865,18 +933,19 @@ begin
           where r.confirmed_at is null and r.guest_email is not null) x
   -- Still waiting on the last list of a database that still exists: known, and the period simply goes on.
   where not v_exact or not (p_list -> 'waiting') @> jsonb_build_array(jsonb_build_array(x.kind, x.id))
-  on conflict (kind, id) do update set until = excluded.until;
+  -- The longer one counts, and one without an end before all others.
+  on conflict (kind, id) do update set until = case when d.until is not null and excluded.until is not null then greatest(d.until, excluded.until) end;
   insert into private.recovery_doubts (kind, id)
-  select 'case', p.id from public.profiles p
-  where (p_list -> 'open') @> jsonb_build_array(jsonb_build_array('case', p.id)) and not private.case_open(p.id)
+  select 'case', p.id from public.profiles p where (p_list -> 'cases') ? p.id::text and not private.case_open(p.id)
   on conflict (kind, id) do nothing;
-  select count(*) into v_count from private.recovery_doubts;
+  select count(*) into v_count from private.recovery_doubts d where d.until is null or d.until > now();
   v_back := v_back || jsonb_build_object('held', v_count, 'deleting_was_on', p_list -> 'deleting');
 
   if exists (select 1 from private.recovery_left() x where x.left_over > 0) then
     raise exception 'Something on the list is still there.' using errcode = '55000';
   end if;
-  update private.site_settings set reconciled_at = now(), list_final = v_exact, applied_seq = (p_list ->> 'seq')::bigint,
+  -- Whichever step was left out before: no period ends in this copy.
+  update private.site_settings set retention_enabled = false, reconciled_at = now(), list_final = v_exact, applied_seq = (p_list ->> 'seq')::bigint,
     applied_sum = p_list ->> 'sum', expected_policies = p_list -> 'policies',
     began = array(select b::bigint from jsonb_array_elements_text(p_list -> 'began') with ordinality x(b, n) order by n),
     histories = array(select h::uuid from jsonb_array_elements_text(p_list -> 'histories') with ordinality x(h, n) order by n);
@@ -884,40 +953,52 @@ begin
 end;
 $$;
 
--- What is not as on the list about the policies, or null. A copy without a version that readers were told
--- about, or with another text under its name, does not open.
+-- What is not as on the list about the policies, or null: missing, with other words, or one too many. Such a
+-- copy does not open.
 create function private.policies_fault()
 returns text
 language sql
 stable
 set search_path = ''
 as $$
-  select 'The policies are not as on the list. Put back first (private.policy_put_back): ' || string_agg((x ->> 0) || ' ' || (x ->> 1), ', ' order by x ->> 0, x ->> 1) || '.'
-  from private.site_settings s, jsonb_array_elements(s.expected_policies) x
-  where not exists (select 1 from public.policy_versions v where private.policy_line(v) = x);
+  select 'The policies are not as on the list. ' || concat_ws(' ', 'Put back first (private.policies_put_back): ' || o.missing || '.',
+    'Not on the list: ' || o.extra || '. Apply the list once more.')
+  from (select
+      (select string_agg((x ->> 0) || ' ' || (x ->> 1), ', ' order by x ->> 0, x ->> 1) from jsonb_array_elements(s.expected_policies) x
+       where not exists (select 1 from public.policy_versions v where private.policy_line(v) = x)) as missing,
+      (select string_agg(v.policy || ' ' || v.version, ', ' order by v.policy, v.version) from public.policy_versions v
+       where s.expected_policies is not null and private.policy_line(v) not in (select x from jsonb_array_elements(s.expected_policies) x)) as extra
+    from private.site_settings s) o
+  where o.missing is not null or o.extra is not null;
 $$;
--- Puts such a version back, in a closed copy after its list was applied: the same texts with the times and
--- the kind of change from the list. Nobody is told again and no acceptance is written down.
-create function private.policy_put_back(
-  p_policy text, p_version text, p_summary_en text, p_summary_ne text, p_text_en text, p_text_ne text, p_urgent_reason text default null
-)
-returns void
+-- Puts missing versions back, in a closed copy after its list was applied: the words from policies.json
+-- (scripts/backup/deletion-list.sh writes it beside every list), or from a file of the same form, and the
+-- times and the kind of change from the list. Only words that are exactly those that were published. Says
+-- how many. Nobody is told again and no acceptance is written down.
+create function private.policies_put_back(p_versions jsonb)
+returns integer
 language plpgsql
 set search_path = ''
 as $$
 declare
   s private.site_settings;
-  x jsonb;
+  v_count integer;
 begin
   select * into s from private.site_settings for update;
-  select e into x from jsonb_array_elements(s.expected_policies) e where e ->> 0 = p_policy and e ->> 1 = p_version;
-  if s.closed_as is distinct from 'restored' or x is null then
-    raise exception 'Not a version on the list of a closed copy.' using errcode = '22023';
-  elsif x ->> 5 is distinct from private.policy_sum(p_text_en, p_text_ne) then
-    raise exception 'These are not the texts that were published under this version.' using errcode = '22023';
+  if s.closed_as is distinct from 'restored' or s.expected_policies is null then
+    raise exception 'Only in a closed copy to which the list was applied.' using errcode = '55000';
+  elsif jsonb_typeof(p_versions) is distinct from 'array' then
+    raise exception 'Not a list of versions.' using errcode = '22023';
   end if;
   insert into public.policy_versions (policy, version, change, urgent_reason, summary_en, summary_ne, text_en, text_ne, published_at, effective_at)
-  values (p_policy, p_version, x ->> 4, p_urgent_reason, p_summary_en, p_summary_ne, p_text_en, p_text_ne, (x ->> 3)::timestamptz, (x ->> 2)::timestamptz);
+  select distinct on (x ->> 0, x ->> 1) x ->> 0, x ->> 1, x ->> 4, v ->> 'urgent_reason', v ->> 'summary_en', v ->> 'summary_ne', v ->> 'text_en', v ->> 'text_ne',
+    (x ->> 3)::timestamptz, (x ->> 2)::timestamptz
+  from jsonb_array_elements(s.expected_policies) x join jsonb_array_elements(p_versions) v
+    on v ->> 'policy' = x ->> 0 and v ->> 'version' = x ->> 1
+      and private.policy_sum(v ->> 'text_en', v ->> 'text_ne', v ->> 'summary_en', v ->> 'summary_ne', v ->> 'urgent_reason') = x ->> 5
+  where not exists (select 1 from public.policy_versions o where o.policy = x ->> 0 and o.version = x ->> 1);
+  get diagnostics v_count = row_count;
+  return v_count;
 end;
 $$;
 
@@ -952,16 +1033,22 @@ begin
   if exists (select 1 from private.recovery_left() x where x.left_over > 0) then
     raise exception 'Something on the list is still there. The database stays closed.' using errcode = '55000';
   end if;
+  -- Looked at now, not when the list was applied, and nobody can add one until this is done.
+  lock table public.policy_versions in share row exclusive mode;
   v_fault := private.policies_fault();
   if v_fault is not null then
     raise exception '%', v_fault using errcode = '55000';
   end if;
+  if s.closed_usage is null then
+    raise exception 'It is not known who could use the schema "public" before this database was closed. Look it up and say it: select private.recovery_usage(array[...]);'
+      using errcode = '55000';
+  end if;
   -- Exactly who had it before; also nobody.
-  foreach v_role in array coalesce(s.closed_usage, array['public', 'anon', 'authenticated']) loop
+  foreach v_role in array s.closed_usage loop
     execute 'grant usage on schema public to ' || case when v_role = 'public' then 'public' else quote_ident(v_role) end;
   end loop;
   if s.closed_as = 'restored' then
-    update private.site_settings set histories = s.histories || gen_random_uuid(),
+    update private.site_settings set retention_enabled = false, histories = s.histories || gen_random_uuid(),
       began = s.began || greatest(s.list_seq, s.applied_seq),
       list_seq = greatest(s.list_seq, s.applied_seq), applied_seq = null, applied_sum = null, expected_policies = null, list_final = null;
   end if;
@@ -971,8 +1058,8 @@ $$;
 
 -- ── 7. Who may call what ──────────────────────────────────────────────────────────────────
 revoke all on function private.next_list(boolean), private.list_sum(jsonb), private.list_fault(jsonb), private.recovery_copied(bigint, text),
-  private.recovery_reapply(jsonb, boolean), private.in_doubt(text, uuid), private.policy_sum(text, text), private.policy_line(public.policy_versions),
-  private.policies_fault(), private.policy_put_back(text, text, text, text, text, text, text)
+  private.recovery_reapply(jsonb, boolean), private.in_doubt(text, uuid), private.policy_sum(text, text, text, text, text), private.policy_line(public.policy_versions),
+  private.policies_fault(), private.policies_put_back(jsonb), private.recovery_usage(text[])
 from public, anon, authenticated, service_role;
 grant execute on function private.recovery_copied(bigint, text) to anon;
 revoke all on function public.recovery_copied(bigint, text) from public, anon, authenticated;

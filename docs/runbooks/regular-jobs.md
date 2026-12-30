@@ -54,7 +54,7 @@ If a value is missing, the site keeps working: help requests say that they canno
 | Daily totals of the statistics | 25 months | the day |
 | Marks of addresses that may not register again | 12 months | deletion of the account |
 | The list of deletions | 90 days | the deletion; longer while an older backup of your own is recorded, or while none is recorded |
-| Help requests with messages and pictures | 12 months | the final closure: 14 days after they were resolved, or the later closure if they were reopened |
+| Help requests with messages and pictures | 12 months | the final closure: 14 days after they were resolved, or the later closure if they were reopened. A restored copy takes the very days from the list |
 | Guests' requests that were never confirmed | 2 days | sending |
 | Notices in the account | 90 days | the notice; a running restriction and an open appeal stay visible |
 | Resolved reports; kept words of reported comments | 90 days | resolving; the words not while a case about the account is open |

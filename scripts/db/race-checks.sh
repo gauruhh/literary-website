@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Two things at the same moment (independent review of 2026-12-30). pgTAP has one connection only, so
-# these run with two. Made-up accounts and words, in a LOCAL database only. It takes away its own rows and
-# no others, also when it is broken off (race-checks-test.sh proves both); what a killed run left behind goes
-# at the start of the next one. A table is never emptied: a local database may be somebody's review copy.
+# these run with two. Made-up accounts and words, only in a database that is marked as a throwaway one and has
+# nothing of anybody else in it (throwaway.sh); otherwise it refuses before it writes anything, because what
+# it does moves more than its own rows: every report prunes older report events, every list takes a number.
+# It takes away its own rows, also when it is broken off (race-checks-test.sh proves it); what a killed run
+# left behind goes at the start of the next one.
 #   race-checks.sh <local-db-url>
 set -euo pipefail
 url="$1"
-[[ "$url" =~ @(127\.0\.0\.1|localhost):[0-9]+/ ]] || { echo "::error::Refused: only a database on this machine."; exit 1; }
+"$(dirname "$0")/throwaway.sh" check "$url"
 q() { psql "$url" -v ON_ERROR_STOP=1 -At -q -c "$1"; }
 id() { echo "00000000-0000-4000-8000-33000000$1"; }
 people="'$(id 1001)', '$(id 1002)'"

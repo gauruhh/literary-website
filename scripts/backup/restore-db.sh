@@ -23,6 +23,9 @@
 # transaction: switch those defaults off, create the objects with exactly the dumped GRANTs,
 # and let the dump's own ALTER DEFAULT PRIVILEGES (at the end of schema.sql) set the final
 # defaults. The restore tests check that the restored privileges equal the source's.
+# The same for the schema "public" itself: a new project lets anon and authenticated use it, which
+# would hide that the source did not. PUBLIC has PostgreSQL's own default there, because pg_dump
+# writes only what differs from it.
 set -euo pipefail
 dir="$1"; url="$2"
 
@@ -78,6 +81,8 @@ psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
   --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role' \
   --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role' \
   --command 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role' \
+  --command 'REVOKE ALL ON SCHEMA public FROM anon, authenticated' \
+  --command 'GRANT USAGE ON SCHEMA public TO PUBLIC' \
   --file "$dir/schema.sql" \
   --command 'SET session_replication_role = replica' \
   --file "$dir/data.sql" --command 'SET session_replication_role = origin' "${policies[@]}" "${reading[@]}" \

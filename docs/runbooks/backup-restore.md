@@ -256,7 +256,9 @@ A backup still holds what readers deleted after it was made, and does not know w
 since then. So `restore-db.sh` leaves the restored database **closed**: every visitor, reader and administrator is
 refused until the newest list has been applied **and checked**. A second list, not the backup, knows what changed: the
 kinds, random numbers, states, times and codes of deletions, decisions, hidden comments, reply emails switched off,
-accepted Terms, which works are public, and access to protected works. No name, title, address or text.
+accepted Terms, which works are public, access to protected works, and how far help requests were, with the days their periods
+are counted from. No name, title, address or text. Beside every list from GitHub lies `policies.json`: the published versions of the
+policies, word for word, which are public anyway.
 
 The closing is part of the same transaction as the restore, **in every mode and for every backup**, however old. What has
 to be compared with the source is read inside that transaction, before the closing, so a copy is never there and open:
@@ -269,7 +271,16 @@ rehearsal's copy was open while it was compared. No real restore was affected.)
 like any other; `check` then says "closed, but from before migration 32". Then, **while it is closed**: apply the missing
 migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. The
 server's key is that of the backup: look at it before it is used. **Retention is always off in a restored copy** ("Before periods
-end again", below). A backup from before the site had an administrator cannot be matched to a list and is refused; use a later one.
+end again", below), also if a step was forgotten: the migration, the list and the opening each switch it off.
+
+**Who could use the database before it was closed** is written down by the closing itself and given back exactly when it opens, also if
+that was nobody. If the rights were already gone when the backup was made (a backup of a *closed* database from before migration 32),
+the scripts stop with "nobody wrote down who could use the schema". Nothing is guessed. Look it up in `schema.sql` of an older opened
+backup (`grep 'ON SCHEMA "public"' db/schema.sql`), then say it once:
+`psql "<new URL>" -c "select private.recovery_usage(array['public', 'anon', 'authenticated']);"`. Those three are what the project has today
+(looked up on 2026-12-31).
+
+ A backup from before the site had an administrator cannot be matched to a list and is refused; use a later one.
 
 **Never use a "restore" button of the platform on the live project, and never load a backup by hand.** Both would open
 an old state at once. If it has happened, or if migration 29 is not in the backup: apply the missing migrations, then
@@ -295,7 +306,14 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    - *a copy had arrived and is not named*: the place did not name all its files. Try again; look at the place itself.
    - *two databases both went on after a restore*: each may know a deletion that the other does not, so **the time decides
      nothing**. Find out which one the website used (its address in the hosting settings), then say so with
-     `--database <code>` and check by hand what the other one knew.
+     `--database <code>` and check by hand what the other one knew. Only then: when one database clearly followed the others,
+     `--database` is refused, because it could only choose an older list.
+   - *a copy had arrived and is not named*, of a database that a later one has **followed**: after 30 days that is normal and does not
+     stop it. If that list is younger, look in the place why the copy is gone; if it was the 30-day rule, say so with the
+     `--expired <code>:<number>` that the message names. It never works for the database in use.
+   - *not a whole list*: something is missing or was changed. Take the newest list from GitHub (2 or 3) instead.
+
+   It opens the newest copies of each database and says so. About older copies it says nothing.
 
    Without any list from GitHub: `--nothing-to-compare`. Then nobody can say whether the place named everything; write that
    down as a decision. **What it cannot notice even with one:** a copy sent after the GitHub list that the place leaves out.
@@ -317,12 +335,15 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    descends from; clocks alone do not decide. Running it twice does no harm.
    **A last list is only the last one while the old database stays closed.** If you opened the old one again, write a new last
    list. If it was lost after that, use the newest copy and say `--source-lost`.
-   **It stays closed while a version of the policies is missing** that was published after the backup, or whose text or day was
-   changed since: readers would see an older text. Put the published text back from the project's history, then run the command
-   once more. The database compares the text, and takes its times from the list; nobody is told again and no acceptance is made up:
-   `psql "<new URL>" -v en="$(cat terms-en.txt)" -v ne="$(cat terms-ne.txt)" -v sen="…" -v sne="…" <<< "select private.policy_put_back('terms', '2.0', :'sen', :'sne', :'en', :'ne');"`
-   (a seventh text, the reason, only for one published as urgent). A version that had been announced and was withdrawn since the
-   backup goes again, with its notices.
+   **It stays closed while a version of the policies is missing** that was published after the backup, or while any word, day, summary
+   or urgent reason is not the published one, or one is there that is not on the list. With `policies.json` beside `deletions.json` the
+   command puts missing ones back by itself, letter for letter; `open-list-copy.mjs` copies the file from the folder of the GitHub
+   list. Nobody is told again and no acceptance is made up. If a version is newer than the newest GitHub list, its words are in no
+   file yet: write a `policies.json` of the same form (`policy`, `version`, `summary_en`, `summary_ne`, `text_en`, `text_ne`, `urgent_reason`
+   or `null`) from the texts in the project's history at the commit that was on the site, and the summaries readers were shown. In JSON
+   every line ending is written out, so nothing is lost on the way. The database compares it with the sum on the list; until it fits,
+   the copy stays closed. **To never need this: start the Backup workflow by hand right after publishing a version.**
+   A version that had been announced and was withdrawn since the backup goes again, with its notices.
    One warning does not stop it, and is yours to follow up before the site is used:
    - *works published again after the backup*: their older text is public. Look at them in the Studio.
    **If the wrong list was applied**, do not try to correct that copy: it now counts as a descendant of the other database. Keep
@@ -343,9 +364,9 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 | Accounts and requests that a retention period had ended | Deleted again: they are on the list |
 | Other things a period had ended (notices, reports, evidence, email records …) | **Back until you switch the periods on again** (below). A restore makes no new decision to delete |
 | Registrations and guests' requests that were confirmed since the backup | Still unconfirmed, and kept: no period ends them. After a complete loss, what was confirmed after the list is unknown; all unconfirmed ones then have their 30 days (requests: 2 days) once more from the restore |
-| Help requests that were closed in the backup and opened again since | Open again |
+| Help requests | As they stood last: opened again, resolved or closed, with the very days. The 12 months run from the **final** closure, also if the backup knows an earlier one |
 | Policies announced and withdrawn since the backup | Withdrawn again, with their notices |
-| Policies published since the backup | The copy stays closed until their text is put back |
+| Policies published since the backup | Put back from `policies.json`, word for word; without it the copy stays closed |
 | Suspensions, pauses, warnings; their end or reversal | Put back with level, kind and dates. The **written reason** and the text of an appeal made after the backup are lost; the reader is told so and asked to use Help & Support |
 | Comments that were hidden | Hidden again |
 | Reply emails | The last list: as chosen. A lost database: off for everybody until each reader switches them on |
@@ -363,7 +384,11 @@ cannot be taken back. So, after opening:
 1. `select * from private.retention_due();` counts what would go. `select * from private.recovery_doubts;` names what is kept back:
    an *account* or a guest's *request* that the list shows as confirmed, or that may have been; a *case*: an account about
    which a report or an appeal was open.
-2. Look at those cases. When one is finished: `delete from private.recovery_doubts where kind = 'case' and id = '…';`
+2. Look at each one that has no `until`. A *case* is settled when nothing about that account is open any more; an *account* or a
+   *request* when its owner has confirmed it (then its line goes by itself), or when you have decided that it may go. Then:
+   `delete from private.recovery_doubts where kind = '…' and id = '…';` Lines with an `until` end by themselves on that day.
+   **What is kept back goes with every later list**, so another restore, also of an older backup, keeps it, too. A line you
+   have deleted is missing on the next list, and no older backup brings it back.
 3. Then switch on as in `docs/runbooks/regular-jobs.md`. Do not leave it for long: until then, things stay whose period is over.
 
 **The one gap that is left.** If the database is destroyed, what was deleted or chosen after the newest list is unknown:
@@ -390,7 +415,7 @@ database's own API: do not publish the new address before the last step.
 
 Tested with fabricated readers in `backup-restore-test.yml` (every week, once pushed), in
 `supabase/tests/290_recovery.test.sql`, `310_final_corrections.test.sql` and `320_review_corrections.test.sql`, and on the laptop with real copies of the
-database files, for both columns of the first table (2026-12-30).
+database files, for both columns of the first table, also two and three restores one after the other (2026-12-30).
 
 ### Three different checks: do not confuse them
 | Check | What it uses | What it proves | Status |

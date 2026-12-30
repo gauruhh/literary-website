@@ -44,6 +44,8 @@ Then:
 1. A change that matters to readers is a **significant** change: at least 14 days' notice, for the Terms the question to
    accept them again. Studio → Policies shows both choices when a version is published.
 2. A published version is never edited, only followed by a new one.
+   Right after publishing one, start the Backup workflow by hand: then its exact words are kept outside the database, too
+   (`docs/runbooks/backup-restore.md`, section 5 E).
 3. A sentence the professional review has approved is not rewritten without asking again.
 4. Both languages say the same. Nepali is not a summary: same rights, exceptions, numbers and buttons.
 

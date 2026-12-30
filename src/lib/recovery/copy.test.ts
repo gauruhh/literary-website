@@ -7,7 +7,15 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readRecoveryCopyEnv } from "@/lib/env";
-import { copyName, databaseMark, openList, sealList, type SealedList } from "./seal";
+import {
+  copyName,
+  databaseMark,
+  isWholeList,
+  listSum,
+  openList,
+  sealList,
+  type SealedList,
+} from "./seal";
 
 /* The copy outside the database, with a stand-in for the other place. Numbers and codes only. */
 vi.mock("server-only", () => ({}));
@@ -19,7 +27,9 @@ const { sendListCopy } = await import("./copy");
 
 const KEY = "ab".repeat(32);
 const TOKEN = "placeholder-token-placeholder";
-const LIST = {
+/** With its sum, as the database writes it. */
+const whole = <T extends object>(list: T) => ({ ...list, sum: listSum(list) });
+const LIST = whole({
   format: "gauruh-deletions",
   version: 3,
   // What migration 32 works out for an administrator that is already there (second review, finding A):
@@ -32,7 +42,22 @@ const LIST = {
   final: false,
   records: [["account", "11111111-1111-4111-8111-111111111111", "2027-01-05T10:20:00+00:00"]],
   silent: ["22222222-2222-4222-8222-222222222222"],
-};
+  deleting: false,
+  barred: [],
+  terms: [],
+  policies: [],
+  waiting: [],
+  held: [["account", "33333333-3333-4333-8333-333333333333", null]],
+  requests: [["77777777-7777-4777-8777-777777777777", "review", null, null]],
+  cases: [],
+  decisions: [],
+  hidden: [],
+  keys: [],
+  grants: [],
+  works: [],
+  chapters: [],
+  collections: [],
+});
 const files = new Map<string, string>();
 const seen: { method?: string | undefined; token?: string | undefined }[] = [];
 let status = 200;
@@ -114,6 +139,18 @@ describe("the settings", () => {
   });
 });
 
+describe("a whole list", () => {
+  // What migration 32 really wrote for a database of made-up people (tests/db/copy-chain.test.ts does the
+  // same with a live one): the sum is worked out here as PostgreSQL does it.
+  it("has the sum the database gave it", () => {
+    const text = readFileSync("src/lib/recovery/list.fixture.json", "utf8");
+    const list = JSON.parse(text) as Record<string, unknown>;
+    expect(list["sum"]).toBe(listSum(list));
+    expect(isWholeList(list)).toBe(true);
+    expect(isWholeList({ ...list, held: [] })).toBe(false);
+  });
+});
+
 describe("a sealed list", () => {
   it("opens with its key only, and only unchanged", () => {
     const sealed = sealList(LIST, KEY);
@@ -147,7 +184,7 @@ describe("sending the copy", () => {
   });
 
   it("never writes over a copy: two at once are two files, each noted with its own number", async () => {
-    const later = { ...LIST, seq: 8, made_at: "2027-01-05T10:21:00+00:00" };
+    const later = whole({ ...LIST, seq: 8, made_at: "2027-01-05T10:21:00+00:00" });
     let given = 0;
     rpc.mockImplementation(async (name) => {
       if (name !== "recovery_copy") return { error: null };
@@ -170,7 +207,7 @@ describe("sending the copy", () => {
 
   it("sends nothing of another version, or whose number does not fit", async () => {
     for (const data of [
-      { list: { ...LIST, version: 2 }, seq: 7, sha256: "c".repeat(64) },
+      { list: whole({ ...LIST, version: 2 }), seq: 7, sha256: "c".repeat(64) },
       { list: LIST, seq: 8, sha256: "c".repeat(64) },
       { list: LIST, seq: 7 },
     ]) {
@@ -183,20 +220,67 @@ describe("sending the copy", () => {
   // Second review, finding A: such a copy was refused here before anything was sent.
   it("takes every number the database can have for itself, and nothing that is none", async () => {
     for (const id of [LIST.histories[0]!, randomUUID(), "f1ff1839-527f-cd11-f95f-b55ac33164f6"]) {
-      const list = { ...LIST, histories: [id] };
+      const list = whole({ ...LIST, histories: [id] });
       rpc.mockResolvedValueOnce({ data: { list, seq: 7, sha256: "c".repeat(64) }, error: null });
       expect(await sendListCopy(), id).toBe("sent");
     }
-    const list = { ...LIST, histories: ["not-a-number"] };
+    const list = whole({ ...LIST, histories: ["not-a-number"] });
     rpc.mockResolvedValueOnce({ data: { list, seq: 7, sha256: "c".repeat(64) }, error: null });
     expect(await sendListCopy()).toBe("failed");
   });
 
   it("notes a copy only when the place names that very file", async () => {
-    for (const answer of [{}, { Key: "lists/other.json" }, { Key: "" }, null]) {
-      receipt = () => answer;
+    for (const answer of [
+      () => ({}),
+      () => ({ Key: "lists/other.json" }),
+      () => ({ Key: "" }),
+      () => null,
+      // Third review, R4: the name alone, or in another bucket.
+      (name: string) => ({ Key: name }),
+      (name: string) => ({ Key: `other/lists/${name}` }),
+      (name: string) => ({ Key: `other/${name}` }),
+    ]) {
+      receipt = answer;
       expect(await sendListCopy()).toBe("failed");
     }
+    expect(rpc.mock.calls.every(([name]) => name === "recovery_copy")).toBe(true);
+  });
+
+  it("asks for the whole way to the file, also in a folder", async () => {
+    vi.stubEnv("RECOVERY_COPY_URL", `${url}/a/b`);
+    for (const [answer, result] of [
+      [(name: string) => ({ Key: `lists/${name}` }), "failed"],
+      [(name: string) => ({ Key: `b/${name}` }), "failed"],
+      [(name: string) => ({ Key: `lists/a/b/${name}` }), "sent"],
+    ] as const) {
+      receipt = answer;
+      expect(await sendListCopy()).toBe(result);
+    }
+  });
+
+  // Third review, R4: such a list was sent, and noted as arrived.
+  it("sends no list that lacks something or was changed on the way", async () => {
+    const parts = Object.keys(LIST).filter((name) => Array.isArray(LIST[name as "records"]));
+    expect(parts).toHaveLength(18);
+    const without = (name: string) =>
+      Object.fromEntries(Object.entries(LIST).filter(([one]) => one !== name));
+    for (const list of [
+      // Also with a sum of its own that fits.
+      ...Object.keys(LIST).map((name) => (name === "sum" ? without(name) : whole(without(name)))),
+      whole({ ...LIST, records: [["account", "1"]] }),
+      whole({ ...LIST, seq: "7" }),
+      whole({ ...LIST, seq: 7.5 }),
+      whole({ ...LIST, confirmed: 7 }),
+      whole({ ...LIST, began: [] }),
+      whole({ ...LIST, made_at: "yesterday" }),
+      // Cut short on the way: every part is there, one entry is not.
+      { ...LIST, records: [] },
+      { ...LIST, sum: "0".repeat(64) },
+    ]) {
+      rpc.mockResolvedValueOnce({ data: { list, seq: 7, sha256: "c".repeat(64) }, error: null });
+      expect(await sendListCopy(), JSON.stringify(list)).toBe("failed");
+    }
+    expect(seen).toEqual([]);
     expect(rpc.mock.calls.every(([name]) => name === "recovery_copy")).toBe(true);
   });
 
@@ -237,7 +321,7 @@ describe("scripts/backup/open-list-copy.mjs", () => {
 
   /** Puts a copy into the other place, by default under the name the site would give it. */
   const put = (list: Partial<typeof LIST> = {}, name?: string) => {
-    const full = { ...LIST, ...list };
+    const full = whole({ ...LIST, ...list });
     const file = name ?? copyName(full.histories, full.seq);
     files.set(file, JSON.stringify(sealList(full, KEY)));
     return file;
@@ -245,7 +329,7 @@ describe("scripts/backup/open-list-copy.mjs", () => {
   /** The newest list from GitHub, opened: it does not depend on this place. */
   const known = (list: Partial<typeof LIST> = {}) => {
     const file = join(mkdtempSync(join(tmpdir(), "gauruh-known-")), "deletions.json");
-    writeFileSync(file, JSON.stringify({ ...LIST, ...list }));
+    writeFileSync(file, JSON.stringify(whole({ ...LIST, ...list })));
     return ["--known", file];
   };
   const nothing = async (why: RegExp, args = ALONE) => {
@@ -296,7 +380,69 @@ describe("scripts/backup/open-list-copy.mjs", () => {
       expect(said).toMatch(new RegExp(`number ${seq},`));
       expect(code).toBe(0);
     }
-    await nothing(/No list of this database/, [...ALONE, "--database", "0".repeat(12)]);
+    await nothing(/None of these databases/, [...ALONE, "--database", "0".repeat(12)]);
+  });
+
+  // Third review, R5: this silently chose number 7 although number 8 was there and nothing was in doubt.
+  it("does not let anybody choose an older list when there is nothing to decide", async () => {
+    put({ seq: 7 });
+    put({ seq: 8, histories: RESTORED, began: [0, 7] });
+    for (const histories of [LIST.histories, RESTORED]) {
+      await nothing(/nothing to decide.* number 8\./, [
+        ...ALONE,
+        "--database",
+        databaseMark(histories),
+      ]);
+    }
+    // Two went on after the second: the first one is no choice either.
+    const third = (id: string) => [...RESTORED, `${id.repeat(8)}-1111-4111-8111-111111111111`];
+    put({ seq: 12, histories: third("a"), began: [0, 7, 9] });
+    put({ seq: 14, histories: third("b"), began: [0, 7, 9] });
+    await nothing(/None of these databases/, [
+      ...ALONE,
+      "--database",
+      databaseMark(LIST.histories),
+    ]);
+    expect((await open(KEY, [...ALONE, "--database", databaseMark(third("a"))])).said).toMatch(
+      /Chosen by hand.*number 12,/s,
+    );
+  });
+
+  it("is not stopped by a copy of an earlier database that was deleted after its 30 days", async () => {
+    const day = 86_400_000;
+    const ago = (days: number) => new Date(Date.now() - days * day).toISOString();
+    put({ seq: 20, histories: RESTORED, began: [0, 7], made_at: ago(0) });
+    const old = put({ seq: 7, confirmed: 6, made_at: ago(31) });
+    const { code, said } = await open(KEY);
+    expect(said).toMatch(/older than 30 days.*number 20,.*older ones were not opened/s);
+    expect(code).toBe(0);
+    // Not that old: somebody has to know why it is gone.
+    files.delete(old);
+    put({ seq: 7, confirmed: 6, made_at: ago(20) });
+    await nothing(/Copy number 6 had arrived and is not named.*--expired/s);
+    const copy = `${databaseMark(LIST.histories)}:6`;
+    await nothing(/not named/, [...ALONE, "--expired", copy.replace(":6", ":5")]);
+    expect((await open(KEY, [...ALONE, "--expired", copy])).said).toMatch(/number 20,/);
+    // The one in use: whatever its age and whatever is said.
+    files.clear();
+    put({ seq: 7, confirmed: 6, made_at: ago(31) });
+    await nothing(/not named/, [...ALONE, "--expired", copy]);
+  });
+
+  it("opens no list that is not whole", async () => {
+    files.set(
+      copyName(LIST.histories, 7),
+      JSON.stringify(sealList({ ...LIST, records: [] } as typeof LIST, KEY)),
+    );
+    await nothing(/Not a whole list/);
+  });
+
+  it("takes along the words of the policies that lie beside the list from GitHub", async () => {
+    put({ seq: 8 });
+    const args = known();
+    writeFileSync(join(args[1]!, "..", "policies.json"), "[]");
+    const { out } = await open(KEY, args);
+    expect(readFileSync(join(out, "policies.json"), "utf8")).toBe("[]");
   });
 
   it("finds a second restored database however many copies of the first there are", async () => {
@@ -350,7 +496,7 @@ describe("scripts/backup/open-list-copy.mjs", () => {
       known({ seq: 3, histories: ["55555555-5555-4555-8555-555555555555"] }),
     );
     await nothing(/same number/, known({ seq: 2, silent: [] }));
-    await nothing(/not a list of deletions/, known({ version: 2 }));
+    await nothing(/not a whole list of deletions/, known({ version: 2 }));
     await nothing(/Not readable/, ["--known", "nowhere.json"]);
     await nothing(/Say what to compare with/, []);
     await nothing(/Say what to compare with/, [...ALONE, ...known()]);

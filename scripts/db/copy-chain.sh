@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
 # A database with people in it is brought up to migration 32, and its list of deletions goes the whole way
-# (tests/db/copy-chain.test.ts). It changes settings, so it runs only in a database that has nobody in it
-# but its own made-up people: being on this machine does not make a database a throwaway one.
+# (tests/db/copy-chain.test.ts). It changes settings and the list of deletions, so it runs only in a database
+# that is marked as a throwaway one and has nothing of anybody else in it (throwaway.sh).
 #   copy-chain.sh before <local-db-url>   at migration 31: puts the made-up people there
 #   copy-chain.sh run <local-db-url>      after migration 32
 set -euo pipefail
 step="$1"; url="$2"
-[[ "$url" =~ @(127\.0\.0\.1|localhost):[0-9]+/ ]] || { echo "::error::Refused: only a database on this machine."; exit 1; }
+"$(dirname "$0")/throwaway.sh" check "$url"
 q() { psql "$url" -v ON_ERROR_STOP=1 -At -q -c "$1" | tr -d '\r'; }
-own="'11111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111112'"
-others=$(q "select (select count(*) from auth.users where id not in ($own)) + (select count(*) from public.works where slug <> 'placeholder-chain')")
-[[ "$others" == 0 ]] || { echo "::error::Refused: there are other people or works in this database."; exit 1; }
 case "$step" in
 before)
   q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at)

@@ -1,22 +1,65 @@
 #!/usr/bin/env bash
-# race-checks.sh takes away its own rows and nobody else's: when it succeeds, when it is told to stop in
-# the middle, and after it was killed. (Second independent review, 30 December 2026, finding E.)
-# Made-up rows of another reader stand in every table it touches; all tables are compared before and after.
-#   race-checks-test.sh <local-db-url>
+# race-checks.sh and copy-chain.sh refuse a database that is not theirs, before they write anything (third
+# independent review, 30 December 2026, R6). And race-checks.sh takes away its own rows and nobody else's: when
+# it succeeds, when it is told to stop in the middle, and after it was killed (second review, finding E).
+# Made-up rows of another reader stand in every table it touches; all tables are compared before and after,
+# and once more with what was there before this test began.
+#   race-checks-test.sh <local-db-url>       a throwaway database (throwaway.sh mark)
 set -euo pipefail
 url="$1"; here="$(cd "$(dirname "$0")" && pwd)"
-[[ "$url" =~ @(127\.0\.0\.1|localhost):[0-9]+/ ]] || { echo "::error::Refused: only a database on this machine."; exit 1; }
+"$here/throwaway.sh" check "$url"
 q() { psql "$url" -v ON_ERROR_STOP=1 -At -q -c "$1"; }
 id() { echo "00000000-0000-4000-8000-34000000$1"; }
 # Its own rows, by their numbers.
 gone() {
-  q "delete from private.report_events where about = '$(id 1001)'; delete from public.works where id = '$(id 00b1)';
+  q "create temp table mine as select r.recovery_id as id from public.reactions r where r.user_id in ('$(id 1001)', '$(id 1002)');
+     delete from private.report_events where about = '$(id 1001)'; delete from public.works where id = '$(id 00b1)';
      delete from auth.users where id in ('$(id 1001)', '$(id 1002)');
-     delete from private.deletion_records where id in ('$(id 1001)', '$(id 1002)', '$(id 00c1)', '$(id 00c2)');
+     delete from private.deletion_records where id in ('$(id 1001)', '$(id 1002)', '$(id 00c1)', '$(id 00c2)') or id in (select id from mine);
      delete from public.audit_log where entity_id in ('$(id 00b1)', '$(id 00c1)', '$(id 1001)', '$(id 1002)')" > /dev/null
+}
+# Every row of every table. Only the number of the last list may go up: the checks write two lists.
+state() {
+  q "select table_schema || '.' || table_name from information_schema.tables where table_type = 'BASE TABLE' and table_schema in ('public', 'private', 'auth') order by 1" | tr -d '\r' |
+  while read -r t; do
+    row="t::text"; [[ "$t" == private.site_settings ]] && row="(to_jsonb(t) - 'list_seq')::text"
+    echo "$t $(q "select count(*) || ' ' || coalesce(md5(string_agg($row, '|' order by $row)), '-') from $t t")"
+  done
 }
 trap gone EXIT
 gone
+empty=$(state)
+
+# Refused: something of a stranger is there, or the mark is not. Then nothing at all may change.
+stranger="99999999-9999-4999-8999-99999999999"
+strangers_gone() {
+  q "delete from auth.users where id::text like '$stranger%'; delete from private.deletion_records where id::text like '$stranger%';
+     delete from public.audit_log where entity_id::text like '$stranger%'" > /dev/null; }
+trap 'strangers_gone; gone' EXIT
+refused() {
+  local all; all=$(q "select list_seq from private.site_settings"; state)
+  for script in "race-checks.sh $url" "copy-chain.sh before $url" "copy-chain.sh run $url"; do
+    # shellcheck disable=SC2086
+    if said=$("$here/"$script 2>&1); then echo "::error::$1: ${script%% *} was not refused"; exit 1; fi
+    [[ "$said" == *"::error::Refused: $2"* ]] || { echo "::error::$1: another reason: $said"; exit 1; }
+  done
+  [[ "$all" == "$(q "select list_seq from private.site_settings"; state)" ]] || { echo "::error::$1: something was changed"; exit 1; }
+  echo "ok: refused, and nothing was changed: $1"
+}
+q "insert into private.deletion_records (kind, id) values ('comment', '${stranger}3')" > /dev/null
+refused "a deletion record without an account or a work" "there is something of somebody else in this database (deletion records)"
+strangers_gone
+q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+   select ('$stranger' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger-' || n || '@example.test', '{\"display_name\":\"Placeholder\",\"age_declared\":13}', now(), now() from generate_series(1, 2) n;
+   insert into private.report_events (about, reporter, created_at) values ('${stranger}1', '${stranger}2', now() - interval '5 days')" > /dev/null
+refused "an old report event, which the next report would prune" "there is something of somebody else in this database (accounts, report events)"
+if "$here/throwaway.sh" mark "$url" > /dev/null; then echo "::error::a database with people in it was marked"; exit 1; fi
+strangers_gone
+q "drop schema gauruh_throwaway" > /dev/null
+refused "an empty database that nobody has marked" "this database is not marked as a throwaway one"
+"$here/throwaway.sh" mark "$url"
+[[ "$empty" == "$(state)" ]] || { echo "::error::the refusals left something behind"; exit 1; }
+
 # The first reader's address looks like those of the checks, on purpose.
 q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at, email_confirmed_at)
    select ('00000000-0000-4000-8000-34000000100' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-guard-' || n || '@example.test',
@@ -29,14 +72,6 @@ q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data
    insert into private.report_events (about, reporter) values ('$(id 1001)', '$(id 1002)');
    insert into private.moderation_flags (user_id, kind) values ('$(id 1001)', 'many_reports');
    insert into private.deletion_records (kind, id) values ('comment', '$(id 00c2)')" > /dev/null
-# Every row of every table. Only the number of the last list may go up: the checks write two lists.
-state() {
-  q "select table_schema || '.' || table_name from information_schema.tables where table_type = 'BASE TABLE' and table_schema in ('public', 'private', 'auth') order by 1" | tr -d '\r' |
-  while read -r t; do
-    row="t::text"; [[ "$t" == private.site_settings ]] && row="(to_jsonb(t) - 'list_seq')::text"
-    echo "$t $(q "select count(*) || ' ' || coalesce(md5(string_agg($row, '|' order by $row)), '-') from $t t")"
-  done
-}
 same() { if diff <(echo "$before") <(state); then echo "ok: $1: every other row is there, and nothing else"; else echo "::error::$1: rows were lost, changed or left behind"; exit 1; fi; }
 before=$(state)
 for t in public.comment_reports private.report_events private.moderation_flags private.deletion_records public.reactions; do
@@ -55,3 +90,6 @@ begun; kill -KILL $run; wait $run 2> /dev/null || true
 sleep 3
 "$here/race-checks.sh" "$url" > /dev/null
 same "killed, and run once more"
+gone
+[[ "$empty" == "$(state)" ]] || { echo "::error::this test left something of its own behind"; exit 1; }
+echo "ok: every table is as it was before this test began"

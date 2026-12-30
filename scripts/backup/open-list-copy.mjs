@@ -7,16 +7,29 @@
 //                                  place: it says which database is in use and which copies must be here
 //       --nothing-to-compare       there is no such list. Then nobody can say whether the place named
 //                                  all its files, and that is a decision, not a default
-//       [--database <code>]        only after it stopped at two databases, and you know which one was in use
+//       [--database <code>]        only after it stopped at two databases, and you know which one was in use.
+//                                  Refused when there is nothing to decide: it never chooses an older list
+//       [--expired <code>:<number>]  a copy that had arrived, of a database that another one has followed, and
+//                                  that you know to be deleted by the 30-day rule. Never for a database in use
 // RECOVERY_READ_TOKEN may list and read the files: the owner's, kept apart from the server, whose own token
 // can only add files. Every answer that is not clear stops: a copy that could not be read, one that has to be
 // there and is not, a name that does not fit its content, two different lists under one number, or two
 // databases that both went on after the same backup. The time decides nothing: each may know something the
 // other does not. Then nothing is written, and the restored database stays closed.
-import { createDecipheriv, createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// It opens the newest copies of each database, not every copy: about the older ones it says nothing.
+// A list has to be whole, with the sum the database wrote into it (src/lib/recovery/seal.ts).
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
+import { databaseMark, isWholeList, openList } from "../../src/lib/recovery/seal.ts";
 
 const {
   RECOVERY_COPY_URL: place,
@@ -35,6 +48,7 @@ const read = () => {
         known: { type: "string" },
         "nothing-to-compare": { type: "boolean" },
         database: { type: "string" },
+        expired: { type: "string", multiple: true },
       },
     });
   } catch (error) {
@@ -100,17 +114,7 @@ if (copies.length === 0) stop("No copy found, or this token may not list the fil
 if (copies.some((name) => !NAME.test(name)))
   stop("There are files with other names in this place.");
 
-const mark = (list) =>
-  createHash("sha256").update(list.histories.join(",")).digest("hex").slice(0, 12);
-const isList = (list) =>
-  list?.format === "gauruh-deletions" &&
-  list.version === 3 &&
-  Number.isSafeInteger(list.seq) &&
-  Array.isArray(list.histories) &&
-  Array.isArray(list.began) &&
-  list.began.length === list.histories.length &&
-  (list.confirmed === null || Number.isSafeInteger(list.confirmed));
-const from = (value) => Buffer.from(String(value), "base64");
+const mark = (list) => databaseMark(list.histories);
 const open = async (name) => {
   const copy = await ask(`${url}/${name}`);
   const [, histories, seq, database] = NAME.exec(name);
@@ -120,18 +124,12 @@ const open = async (name) => {
     stop(`The name and the content do not fit: ${name}`);
   let list;
   try {
-    const decipher = createDecipheriv("aes-256-gcm", Buffer.from(key, "hex"), from(copy.iv), {
-      authTagLength: 16,
-    });
-    decipher.setAAD(Buffer.from(`2|${copy.seq}|${copy.made_at}`));
-    decipher.setAuthTag(from(copy.tag));
-    const text = Buffer.concat([decipher.update(from(copy.data)), decipher.final()]);
-    list = JSON.parse(text.toString("utf8"));
+    list = openList(copy, key);
   } catch {
     stop("The copy cannot be opened: another key, or it was changed.");
   }
-  if (!isList(list) || list.seq !== copy.seq || list.made_at !== copy.made_at)
-    stop("Not a list of deletions of this version.");
+  if (!isWholeList(list) || list.seq !== copy.seq || list.made_at !== copy.made_at)
+    stop(`Not a whole list of deletions of this version: ${name}`);
   if (list.histories.length !== Number(histories) || mark(list) !== database)
     stop(`The name and the content do not fit: ${name}`);
   return list;
@@ -149,6 +147,8 @@ for (const database of new Set(copies.map((name) => NAME.exec(name)[3]))) {
     stop("Two different lists have the same number. Stop and look.");
   newestOf.set(database, list);
 }
+// Whose copies that had arrived have to be here.
+const needed = [...newestOf.values()];
 const has = (list, seq) => {
   const number = String(seq).padStart(12, "0");
   return copies.some((name) => {
@@ -163,43 +163,69 @@ if (said.known !== undefined) {
   } catch {
     stop(`Not readable: ${said.known}`);
   }
-  if (!isList(known)) stop("The list to compare with is not a list of deletions of this version.");
+  if (!isWholeList(known))
+    stop("The list to compare with is not a whole list of deletions of this version.");
   const same = newestOf.get(mark(known));
   if (same?.seq === known.seq && !isDeepStrictEqual(same, known))
     stop("Two different lists have the same number. Stop and look.");
   if (!same || known.seq > same.seq) newestOf.set(mark(known), known);
-  // Known to have arrived, so it has to be here; otherwise the place did not name everything.
-  if (known.confirmed !== null && !has(known, known.confirmed))
-    stop(`Copy number ${known.confirmed} had arrived and is not named. The place is not complete.`);
+  needed.push(known);
 }
-for (const list of newestOf.values())
-  if (list.confirmed !== null && !has(list, list.confirmed))
-    stop(`Copy number ${list.confirmed} had arrived and is not named. The place is not complete.`);
 
-// One line of databases, each restored from the one before, and none of them used after the next began.
-const line = [...newestOf.values()].sort((a, b) => a.histories.length - b.histories.length);
-const parted = line.some((list, i) => {
-  const next = line[i + 1];
-  return (
-    next !== undefined &&
-    (!isDeepStrictEqual(next.histories.slice(0, list.histories.length), list.histories) ||
-      next.histories.length === list.histories.length ||
-      list.seq > next.began[list.histories.length])
-  );
-});
-let newest = line.at(-1);
-if (said.database !== undefined) {
-  newest = newestOf.get(said.database) ?? stop(`No list of this database: ${said.database}`);
-  if (parted) console.log("Chosen by hand. What only the other database knew is not on this list.");
-} else if (parted) {
-  for (const list of line)
+// One database follows another when it was restored from it and the other wrote no list after that. What the
+// followed one knew is in the next one's list, too. More than one that nobody follows: both went on.
+const lists = [...newestOf.values()];
+const follows = (next, list) =>
+  next.histories.length > list.histories.length &&
+  isDeepStrictEqual(next.histories.slice(0, list.histories.length), list.histories) &&
+  list.seq <= next.began[list.histories.length];
+const last = lists.filter((list) => !lists.some((next) => follows(next, list)));
+
+// Known to have arrived, so it has to be here; otherwise the place did not name everything. The place deletes
+// a copy after 30 days. A database in use sends one every day, so its newest is never that old; for one that
+// another has followed it is normal, and decides nothing: the later list is taken in any case.
+const DAY = 86_400_000;
+const expired = new Set(said.expired);
+for (const list of needed) {
+  if (list.confirmed === null || has(list, list.confirmed)) continue;
+  const copy = `${mark(list)}:${list.confirmed}`;
+  const followed = lists.some((next) => follows(next, list));
+  if (followed && Date.now() - Date.parse(list.made_at) > 30 * DAY)
+    console.log(
+      `Copy ${copy} is not there any more: older than 30 days, and a later database followed.`,
+    );
+  else if (followed && expired.has(copy))
+    console.log(`Copy ${copy} is not there; you said that it was deleted after its 30 days.`);
+  else
+    stop(
+      `Copy number ${list.confirmed} had arrived and is not named. The place is not complete.${followed ? ` A later database followed this one. If you know that the copy was deleted after its 30 days: --expired ${copy}` : ""}`,
+    );
+}
+
+let [newest] = last;
+if (last.length > 1) {
+  for (const list of last)
     console.error(`database ${mark(list)}: newest list number ${list.seq}, from ${list.made_at}`);
+  if (said.database === undefined)
+    stop(
+      "The newest copies come from two databases that both went on after a restore. Stop and look which one was in use (runbook, section 5 E).",
+    );
+  newest = last.find((list) => mark(list) === said.database);
+  if (!newest) stop(`None of these databases: ${said.database}`);
+  console.log("Chosen by hand. What only the other database knew is not on this list.");
+} else if (said.database !== undefined) {
   stop(
-    "The newest copies come from two databases that both went on after a restore. Stop and look which one was in use (runbook, section 5 E).",
+    `There is nothing to decide: database ${mark(newest)} followed all others, and its newest list is number ${newest.seq}. Run this without --database.`,
   );
 }
 const text = `${JSON.stringify(newest)}\n`;
 writeFileSync(join(out, "deletions.json"), text, { mode: 0o600 });
 console.log(
   `The newest list is number ${newest.seq}, from ${newest.made_at}, of database ${mark(newest)}. Written: deletions.json (sha256 ${createHash("sha256").update(text).digest("hex")})`,
+);
+// The words of the policies lie beside the list from GitHub; a restore may need them (reconcile-deletions.sh).
+const words = said.known === undefined ? "" : join(dirname(said.known), "policies.json");
+if (existsSync(words)) copyFileSync(words, join(out, "policies.json"));
+console.log(
+  `Opened and compared: the newest copies of ${newestOf.size} database(s), of ${copies.length} file(s). The older ones were not opened.`,
 );

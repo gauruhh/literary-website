@@ -103,6 +103,9 @@ jobs:
           put "originals/$html.html" text/html "$RUNNER_TEMP/m.html"
           row "$tree" page_tree page_tree "'$html'" "'$work'" "derived/$tree.json" application/json "$RUNNER_TEMP/t.json"
           put "derived/$tree.json" application/json "$RUNNER_TEMP/t.json"
+          # Not what a new project has by itself: the opened copy has to be like its source, not like the
+          # project it was restored into (third independent review, R2). Compared at the end.
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "revoke usage on schema public from public"
           psql "$DB" -v ON_ERROR_STOP=1 -q -f scripts/backup/fingerprint.sql > "$RUNNER_TEMP/before.txt"
           wc -l "$RUNNER_TEMP/before.txt"
 

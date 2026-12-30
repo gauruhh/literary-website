@@ -286,6 +286,12 @@ select private.recovery_close();
 select results_eq($$ select closed_as, reconciled_at from private.site_settings $$, $$ values ('restored', null::timestamptz) $$, 'closing it again says as what, and asks for a list');
 select pg_temp.as_backup();
 select is((select left(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', l)), 4) from list), 'done', 'then the list is applied');
+-- Third review, R2. Nobody wrote down who could use the schema: said, not guessed.
+select matches(pg_temp.code('select private.recovery_open()'), '^55000 It is not known who could use', 'who may come in is not guessed');
+select ok(not has_schema_privilege('anon', 'public', 'usage') and (select closed_at is not null from private.site_settings), 'it stays closed');
+select matches(pg_temp.code($$select private.recovery_usage(array['service_role'])$$), '^22023', 'only the three it is about');
+select private.recovery_usage(array['public', 'anon', 'authenticated']);
+select matches(pg_temp.code($$select private.recovery_usage('{}')$$), '^55000', 'said once');
 select private.recovery_open();
 -- A backup that was made while the old database was closed, or after a list had been applied.
 select private.recovery_close('source');
@@ -311,9 +317,18 @@ select private.recovery_open();
 select ok(not has_schema_privilege('anon', 'public', 'usage') and not has_schema_privilege('authenticated', 'public', 'usage'), 'nobody had it before: nobody gets it');
 select private.recovery_open();
 select ok(not has_schema_privilege('anon', 'public', 'usage') and not has_schema_privilege('authenticated', 'public', 'usage'), 'also not by opening twice');
--- A backup from before migration 32 is closed without a note of who had it: not known is not nobody.
+-- Third review, R2: the same in a restored copy, closed twice.
+select private.recovery_close();
+select private.recovery_close();
+select is((select closed_usage from private.site_settings), '{}', 'nobody, and that was looked up');
+select pg_temp.as_backup();
+select lives_ok($$ select private.recovery_reapply(l), private.recovery_open() from list $$, 'it opens');
+select ok(not has_schema_privilege('anon', 'public', 'usage') and not has_schema_privilege('authenticated', 'public', 'usage'), 'nobody had it before: nobody gets it in the copy');
+-- A backup from before migration 32 whose rights were gone when that migration came: not known is not nobody.
+update private.site_settings set usage_unknown = true;
 select private.recovery_close();
 select is((select closed_usage from private.site_settings), null, 'who had it is not known');
+update private.site_settings set usage_unknown = false;
 update private.site_settings set closed_at = null, closed_as = null, closed_usage = null;
 grant usage on schema public to public, anon, authenticated;
 
@@ -396,19 +411,26 @@ select pg_temp.as_backup();
 select private.recovery_close();
 update told set r = (select private.recovery_reapply(l) from list);
 select results_eq($$ select r ->> 'policies_withdrawn', r ->> 'policies_missing', r ->> 'terms_added' from told $$, $$ values ('1', '2', '1') $$, 'the old text goes, two are missing, and an acceptance comes only from the list');
-select is(pg_temp.code('select private.recovery_open()'), '55000 The policies are not as on the list. Put back first (private.policy_put_back): terms 2.0, terms 2.1.', 'it stays closed and says which');
-create function pg_temp.put(v text, p_text text) returns text language sql as $$
-  select pg_temp.code(format('select private.policy_put_back(%L, %L, %L, %L, %L, %L)', 'terms', v, 'Placeholder', 'Placeholder', pg_temp.words(p_text), pg_temp.words(p_text || ' ne'))); $$;
-select is(pg_temp.put('2.0', '2.0'), '22023 These are not the texts that were published under this version.', 'the older text is not taken for it');
-select is(pg_temp.put('2.5', '2.5'), '22023 Not a version on the list of a closed copy.', 'nor an invented version');
+select is(pg_temp.code('select private.recovery_open()'), '55000 The policies are not as on the list. Put back first (private.policies_put_back): terms 2.0, terms 2.1.', 'it stays closed and says which');
+create function pg_temp.put(v text, p_text text, p_summary text default 'Placeholder') returns text language sql as $$
+  select pg_temp.code(format('select 1 / private.policies_put_back(%L::jsonb)', jsonb_build_array(jsonb_build_object('policy', 'terms', 'version', v,
+    'summary_en', p_summary, 'summary_ne', 'Placeholder', 'text_en', pg_temp.words(p_text), 'text_ne', pg_temp.words(p_text || ' ne'), 'urgent_reason', null)))); $$;
+select matches(pg_temp.put('2.0', '2.0'), '^22012', 'the older text is not taken for it');
+select matches(pg_temp.put('2.5', '2.5'), '^22012', 'nor an invented version');
+select matches(pg_temp.put('2.0', 'second text', 'Placeholder other'), '^22012', 'nor the right text with another summary');
+select matches(pg_temp.code('select private.policies_put_back(null)'), '^22023', 'nor nothing at all');
 select is(pg_temp.put('2.0', 'second text'), 'done', 'the right one is');
+select matches(pg_temp.put('2.0', 'second text'), '^22012', 'once');
 select matches(pg_temp.code('select private.recovery_open()'), '^55000 .* terms 2.1\.$', 'one is still missing');
 select is(pg_temp.put('2.1', '2.1'), 'done', 'the last one');
+-- One that somebody has added while the copy was being repaired.
+select pg_temp.policy('3.0', 'significant', interval '40 days');
+select is(pg_temp.code('select private.recovery_open()'), '55000 The policies are not as on the list. Not on the list: terms 3.0. Apply the list once more.', 'one too many is noticed as well');
 select is((select private.recovery_reapply(l) ->> 'policies_missing' from list), '0', 'the list again: nothing is missing');
 select lives_ok($$ select private.recovery_open() $$, 'now it opens');
 select is((select jsonb_agg(private.policy_line(v) order by v.effective_at) from public.policy_versions v), (select l -> 'policies' from list), 'exactly as in the old database, with its times');
 select is((select count(*)::integer from public.notifications where detail ->> 'version' in ('2.0', '2.1')) + (select count(*)::integer from private.outbox where kind = 'policy'), 0, 'nobody is told twice');
-select is(pg_temp.put('2.1', '2.1'), '22023 Not a version on the list of a closed copy.', 'never in an open database');
+select matches(pg_temp.put('2.1', '2.1'), '^55000', 'never in an open database');
 -- The same moment in another time zone is the same.
 set local timezone = 'Asia/Kathmandu';
 select pg_temp.as_backup();
@@ -483,6 +505,103 @@ select is((select private.recovery_reapply(l) ->> 'deleting_was_on' from list), 
 select is((select retention_enabled from private.site_settings), false, 'and leaves it off for the author to decide');
 select private.recovery_open();
 
+-- ── Third review (30 December 2026) ──────────────────────────────────────────────────────
+-- R1. A second restore, of a backup without and with what the first one had kept back.
+select pg_temp.doubtful();
+delete from private.recovery_doubts;
+update auth.users set email_confirmed_at = now() where id = pg_temp.id('3001');
+update private.support_requests set confirmed_at = now() where id = pg_temp.id('94');
+select private.recovery_close('source');
+update list set l = private.deletion_list();
+select private.recovery_open();
+select is(pg_temp.after_restore(false), 'accounts 1 guests 1 requests 1 flags 2 held 2 reopened 0', 'kept back after the first restore: 3001 and one request');
+create temp table first_holds as select * from private.recovery_doubts;
+select private.recovery_close('source');
+update list set l = private.deletion_list();
+select private.recovery_open();
+select is((select jsonb_array_length(l -> 'held') from list), 2, 'the next list takes them along');
+create function pg_temp.second(p_with_hold boolean, p_lost boolean) returns text language plpgsql as $$
+begin
+  perform pg_temp.as_backup(); perform pg_temp.doubtful(); delete from private.recovery_doubts;
+  if p_with_hold then insert into private.recovery_doubts select * from first_holds; end if;
+  perform private.recovery_close(); perform private.recovery_reapply(l, p_lost) from list; perform private.recovery_open(p_lost);
+  update private.recovery_doubts set until = now() - interval '1 minute' where until is not null;
+  return concat_ws(' ', pg_temp.ended(), (select count(*) from private.recovery_doubts d where d.until is null));
+end; $$;
+select is(pg_temp.second(false, false), 'accounts 1 guests 1 requests 1 flags 2 2', 'the last list, a backup from before the first restore');
+select is(pg_temp.second(true, false), 'accounts 1 guests 1 requests 1 flags 2 2', 'the last list, a backup from after it');
+select is(pg_temp.second(false, true), 'accounts 1 guests 1 requests 1 flags 2 2', 'a lost database: also after 30 days');
+select is(pg_temp.second(true, true), 'accounts 1 guests 1 requests 1 flags 2 2', 'and with the later backup');
+-- A period that has begun again goes on in the next copy; it does not end earlier.
+update private.recovery_doubts set until = now() + interval '20 days' where kind = 'account';
+select private.recovery_close('source');
+update list set l = private.deletion_list();
+select private.recovery_open();
+select pg_temp.as_backup();
+delete from private.recovery_doubts;
+select private.recovery_close();
+select private.recovery_reapply(l) from list;
+select is((select until from private.recovery_doubts where id = pg_temp.id('3001')), now() + interval '20 days', 'the rest of the period, not none');
+select private.recovery_reapply(l, true) from list;
+select is((select until from private.recovery_doubts where id = pg_temp.id('3001')), now() + private.kept_for('unconfirmed'), 'a lost database: the longer of the two');
+select private.recovery_open(true);
+-- Settled: gone from the next list, so an older backup does not bring it back. One whose time is over does not count.
+delete from private.recovery_doubts where kind = 'account';
+update private.recovery_doubts set until = now() - interval '1 minute';
+select private.recovery_close('source');
+update list set l = private.deletion_list();
+select private.recovery_open();
+select is((select l -> 'held' from list), '[]', 'settled or over: not on the list');
+select is(pg_temp.second(true, false), 'accounts 2 guests 2 requests 1 flags 2 0', 'and not kept back again');
+
+-- R3. The 12 months of a help request run from its final closure, also if the backup knows an earlier one:
+-- closed again by the author, closed by itself after 14 days, closed with its account, closed for the first time.
+create function pg_temp.closed_requests() returns void language sql as $$
+  delete from private.support_requests;
+  insert into private.support_requests (id, ref, user_id, locale, category, priority, status, words, created_at, confirmed_at, closed_at, resolved_at)
+  select pg_temp.id('8' || n), 'GAU-2020-3208' || n, pg_temp.id('100' || case n when 3 then 4 else 1 end), 'en', 'other', 'normal',
+    case n when 2 then 'resolved' when 4 then 'review' else 'closed' end, '\x00', now() - interval '13 months', now(),
+    case when n not in (2, 4) then now() - interval '350 days' end, case when n <> 4 then now() - interval '350 days' end
+  from generate_series(1, 5) n; $$;
+create function pg_temp.ends() returns text language sql as $$
+  select string_agg(coalesce(((private.support_closed_at(r) - now()) / 1)::text, 'open'), ' ' order by r.id) from private.support_requests r; $$;
+select pg_temp.closed_requests();
+update private.support_requests set status = 'review', closed_at = null, resolved_at = null where id <> pg_temp.id('84');
+update private.support_requests set status = 'closed', closed_at = now() - interval '1 day', resolved_at = now() - interval '2 days' where id in (pg_temp.id('81'), pg_temp.id('84'));
+update private.support_requests set status = 'resolved', resolved_at = now() - interval '15 days' where id = pg_temp.id('82');
+create temp table before_delete as select * from public.profiles where id = pg_temp.id('1004');
+delete from auth.users where id = pg_temp.id('1004');
+select is(pg_temp.ends(), '-1 days -1 days 00:00:00 -1 days open', 'the final closures');
+select private.recovery_close('source');
+update list set l = private.deletion_list();
+select private.recovery_open();
+select tests.create_user(pg_temp.id('1004'), 'reader-320-4@example.test', 'Placeholder Reader 4');
+select pg_temp.closed_requests();
+delete from private.deletion_records;
+select is(pg_temp.ends(), '-350 days -336 days -350 days open -350 days', 'the backup knows earlier ones');
+select pg_temp.as_backup();
+select private.recovery_close();
+update told set r = (select private.recovery_reapply(l) from list);
+select private.recovery_open();
+select is(pg_temp.ends(), '-1 days -1 days 00:00:00 -1 days open', 'as in the old database, to the very moment');
+select is((select r ->> 'requests_reopened' || ' ' || (r ->> 'requests_corrected') from told), '1 5', 'and it says so');
+select is((select user_id from private.support_requests where id = pg_temp.id('83')), null, 'without the account that is gone');
+
+-- R2. Whichever step was left out: no period ends in a restored copy, before or after it opens.
+select pg_temp.as_backup();
+select private.recovery_close();
+update private.site_settings set retention_enabled = true;
+select private.recovery_reapply(l) from list;
+select is((select retention_enabled from private.site_settings), false, 'off with the list');
+update private.site_settings set retention_enabled = true;
+select private.recovery_open();
+select is((select retention_enabled from private.site_settings), false, 'and once more when it opens');
+update private.site_settings set retention_enabled = true;
+select private.recovery_close('source');
+select private.recovery_open();
+select is((select retention_enabled from private.site_settings), true, 'the old database that opens again keeps its own');
+update private.site_settings set retention_enabled = false;
+
 -- Question 6: what was to appear by itself, and a deleted work with several chapters.
 update public.works set status = 'published', deleted_at = null, access_level = 'public' where slug like 'placeholder-320-%';
 insert into public.work_sections (id, work_id, position, slug, status, title, published_doc, published_at)
@@ -510,7 +629,8 @@ select tests.as_owner();
 select tests.authenticate_as(pg_temp.id('a'), 'aal2');
 select throws_ok($$ select private.next_list(false) $$, '42501', null, 'none of it through the API');
 select throws_ok($$ select private.recovery_reapply('{}', true) $$, '42501', null, 'nor this');
-select throws_ok($$ select private.policy_put_back('terms', '1.0', 'a', 'a', 'a', 'a') $$, '42501', null, 'nor a policy');
+select throws_ok($$ select private.policies_put_back('[]') $$, '42501', null, 'nor a policy');
+select throws_ok($$ select private.recovery_usage('{}') $$, '42501', null, 'nor who may come in');
 select throws_ok($$ select * from private.recovery_doubts $$, '42501', null, 'nor who is in doubt');
 select tests.as_owner();
 select * from finish();

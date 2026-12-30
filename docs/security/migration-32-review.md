@@ -2,11 +2,12 @@
 
 **Date:** 2026-12-30 · **Phase:** 7, P7-8 B · **Status:** prepared and reviewed; **not applied** to any hosted project.
 This is my own review of my own corrections. The independent reviewer has seen the first version (`8b5805e`, SHA-256 `f2456d0d…90cd`)
-and found five more points, A to E. This is the second version; **the reviewer has not seen it yet.** No project ever had either.
+and the second (`61f4373`, `c8b07019…56c0`), and found more in both. This is the third version, after the third review (R1 to R6);
+**the reviewer has not seen it.** No project ever had any of them.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `c8b0701959846c2035bc161f590cdfc46d00aaea61b8bba7a7cf78b8881656c0`
-Tests: `supabase/tests/320_review_corrections.test.sql` (142), and 130, 220, 230, 290, 310 adapted to the changed rules;
+SHA-256 `ba66c4dae057a4c4328b2771f5229459e91506c8831b999c05e99f7cf7da5abe`
+Tests: `supabase/tests/320_review_corrections.test.sql` (172), and 130, 220, 230, 290, 310 adapted to the changed rules;
 `scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
 database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
@@ -24,9 +25,13 @@ database through the website's own code and back). Migrations 17 to 31 are uncha
 | 9 | `analytics_purge()` no longer deletes daily totals; only `retention_step('analytics')` does, behind the switch |
 | 10 | A copy closed by migration 29 or 30 is marked as a restored copy; closing again always writes down what it is |
 | Second review, B | A list says at which number each database it goes back to began (`began`) and which copy is known to have arrived (`confirmed`). A backup made after two databases had parted is refused; so is another list with the number of the one applied (`applied_sum`) |
-| Second review, C | Policies are compared both ways, with their times, kind and the sum of both texts. Withdrawn or replaced since the backup: gone again, with the notices. Missing: the copy does not open until `policy_put_back()` has the very same text. One that applied in the backup and is different on the list: refused |
+| Second review, C | Policies are compared both ways, with their times, kind and the sum of both texts. Withdrawn or replaced since the backup: gone again, with the notices. Missing: the copy does not open until `policies_put_back()` has the very same words. One that applied in the backup and is different on the list: refused |
 | Second review, D | Applying a list ends no period, and the switch is off in every restored copy. `private.recovery_doubts` keeps back what the backup calls unconfirmed or finished and the list does not |
-| Second review, questions 3 and 6 | Nobody had access before: nobody gets it; opening twice does nothing. A backup from before this migration, closed without a note: the three roles of every project, because who had it is not known. A work that was to appear by itself is a draft |
+| Second review, questions 3 and 6 | Nobody had access before: nobody gets it; opening twice does nothing. (The second version still guessed for older backups; see the third review, R2.) A work that was to appear by itself is a draft |
+| Third review, R1 | The list has `held`: what is kept back since an earlier restore. A copy takes it over; the longer period counts, and one without an end before all others. What is missing on the newer list was settled there |
+| Third review, R2 | Who could use the schema: `closed_usage` is what was looked up, also "nobody"; null is "not known", and then the copy does not open until `recovery_usage()` says it. An older backup brings a note that `close-restored.sh` wrote. The switch for periods is off after the migration (closed restored copies only), after the list and after the opening |
+| Third review, R3 | The list has `requests`: state, day of resolving, day of closing. A copy takes them over exactly; `cases` names accounts about which something is open |
+| Third review, policies | The sum covers texts, summaries and the urgent reason. A version too many keeps the copy closed as well; the table is locked while that is looked at |
 | Remarks | Opening gives the schema back to exactly those who had it; a report reads the comment only after it holds the lock |
 
 **Existing rows.** Each existing reaction gets its number, worked out from its work, reader, kind and time, so that the
@@ -40,14 +45,14 @@ administrator's random number. Nothing else changes; no list is made up.
 | Visitors and readers | Nothing. A reader cannot choose `recovery_id` (tested) |
 | The administrator in the Studio | Nothing |
 | The site's server, with its key | `recovery_copied(number, sha256)` in place of `recovery_copied(sha256)` |
-| The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_sum()`, `next_list()`, `policy_put_back()`, `policies_fault()`, `policy_line()`, `policy_sum()`, `in_doubt()`; the table `recovery_doubts` |
+| The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_sum()`, `next_list()`, `policies_put_back()`, `recovery_usage()`, `policies_fault()`, `policy_line()`, `policy_sum()`, `in_doubt()`; the table `recovery_doubts` |
 
 ## What was looked at
 
 | Check | Verdict |
 |---|---|
 | New information about readers | One random number for each reaction. It says nothing new about anybody and is not shown or exported. It is on the list only after the reaction was taken back, like the other numbers |
-| What the longer list reveals | States and random numbers of works, chapters and collections; versions and sums of the policies, which are public; random numbers of accounts and requests that are unconfirmed or open. No title, address or text (tested) |
+| What the longer list reveals | States and random numbers of works, chapters and collections; versions and sums of the policies, which are public; random numbers of accounts that are unconfirmed, kept back or have something open; of every help request its random number, state and two days. No subject, title, address or text (tested) |
 | Is a deletion possible that was not before? | One: while a restored copy is closed, its owner can take out a policy version that applies. Needed for one that was withdrawn on the source and whose day has come meanwhile. In an open database it stays forbidden (tested) |
 | Does anything confirm somebody? | No. A list keeps an account or request from being deleted; it confirms nothing and gives no access (tested) |
 | Can a list open something? | No. It only closes, hides, deletes or ends; what the backup keeps closed stays closed (tested) |

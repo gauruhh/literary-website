@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { readRecoveryCopyEnv } from "@/lib/env";
 import { createSupabaseSiteClient } from "@/lib/supabase/site";
-import { copyName, sealList } from "./seal";
+import { copyName, isWholeList, sealList, type WholeList } from "./seal";
 
 /**
  * A copy of the list of deletions and choices, kept outside the database it describes (owner,
@@ -24,17 +24,14 @@ const answer = z
   .object({
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     seq: z.number().int().positive(),
-    list: z.looseObject({
-      format: z.literal("gauruh-deletions"),
-      version: z.literal(3),
-      seq: z.number().int().positive(),
-      // Any number PostgreSQL takes for a uuid. z.uuid() also wants a version in it, which the number
-      // that migration 32 works out for an existing database does not have.
-      histories: z.array(z.guid()).min(1),
-      made_at: z.string().min(1),
-    }),
+    // Not only the head of it: a list without one of its parts is not sent and never noted as arrived.
+    list: z.custom<WholeList>(isWholeList),
   })
   .refine((copy) => copy.seq === copy.list.seq);
+
+/** Where the place has stored a file, in its own words: bucket, folders and name (Supabase Storage: Key). */
+const storedAs = (url: string, name: string) =>
+  `${decodeURIComponent(/\/object\/(.+)$/.exec(new URL(url).pathname)?.[1] ?? "")}/${name}`;
 
 export async function sendListCopy(): Promise<CopyResult> {
   const env = readRecoveryCopyEnv();
@@ -64,13 +61,9 @@ export async function sendListCopy(): Promise<CopyResult> {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return "failed";
-    // "Yes" is not enough: the place has to name the very file it has stored (Supabase Storage: Key).
+    // "Yes" is not enough: the place has to name the very file it has stored, with bucket and folders.
     const stored = z.object({ Key: z.string() }).safeParse(await response.json());
-    if (
-      !stored.success ||
-      !new URL(env.url).pathname.concat("/", name).endsWith(`/${stored.data.Key}`)
-    )
-      return "failed";
+    if (!stored.success || stored.data.Key !== storedAs(env.url, name)) return "failed";
   } catch {
     return "failed";
   }

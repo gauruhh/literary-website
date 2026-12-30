@@ -142,7 +142,7 @@ select throws_ok($$ select private.recovery_reapply((select l - 'silent' from li
 select is((select private.recovery_reapply(l) from list), '{"account": 0, "comment": 0, "reaction": 0, "request": 0, "decisions_changed": 1,
   "decisions_added": 1, "comments_hidden": 1, "terms_added": 1, "keys_withdrawn": 0, "grants_ended": 1, "emails_corrected": 2, "works_gone": 0,
   "works_withdrawn": 0, "works_protected": 0, "works_older": 0, "chapters_withdrawn": 0, "collections_withdrawn": 0, "policies_missing": 0,
-  "policies_withdrawn": 0, "requests_reopened": 0, "held": 0, "deleting_was_on": false}', 'what had changed');
+  "policies_withdrawn": 0, "requests_reopened": 0, "requests_corrected": 0, "held": 0, "deleting_was_on": false}', 'what had changed');
 select is(pg_temp.state(), '1:5:reversed:true 2:4:runs:false | c1:approved c2:hidden c3:approved | 12456 | 1:1.0 2:1.0 | 1 | 3:true',
   'as it stood last; only the new reason is lost, and no acceptance is made up for a version this database does not know');
 select is(private.restriction(pg_temp.id('1002')), 4::smallint, 'the later suspension holds');
