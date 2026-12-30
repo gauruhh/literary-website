@@ -74,7 +74,7 @@ jobs:
     needs: checks
     # 45, not 30: run 47246303912 hit 30 minutes while a slow Ubuntu mirror served the browser
     # system packages, before any test ran (owner-approved 2026-12-04).
-    timeout-minutes: 45
+    timeout-minutes: 90 # 904 tests (2026-12-30); 672 took 41 minutes
     env:
       CI: "true"
       FULL_BROWSERS: "1"

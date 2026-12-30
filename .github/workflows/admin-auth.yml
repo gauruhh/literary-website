@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     # 45, not 35 (2026-12-27): run 51954575154 was cut off after 239 passed tests of 337, no failure
     # shown. The suite needs about 30 minutes, and a slow package mirror took 5 more that day.
-    timeout-minutes: 45
+    timeout-minutes: 90 # 432 tests in Chromium and WebKit (2026-12-30); 364 took 35 minutes
     strategy:
       fail-fast: false
       matrix:
