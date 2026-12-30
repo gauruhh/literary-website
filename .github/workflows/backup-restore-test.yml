@@ -225,12 +225,23 @@ jobs:
           # A list of another project.
           sed -E 's/"histories": \["[0-9a-f-]+"/"histories": ["00000000-0000-4000-8000-000000000000"/' "$RUNNER_TEMP/restore-list/deletions.json" > "$RUNNER_TEMP/bad/deletions.json"
           refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/bad" "$DB" --source-lost
-          sed -E 's/"made_at": "[0-9]{4}/"made_at": "2020/' "$RUNNER_TEMP/restore-list/deletions.json" > "$RUNNER_TEMP/too-old/deletions.json"
+          grep -q "not as it was written" "$RUNNER_TEMP/refused.txt"
+          # The same with the sum worked out again, so that each is refused for its own reason.
+          whole() { printf "select l || jsonb_build_object('sum', private.list_sum(l)) from (select \$list\$%s\$list\$::jsonb l) x" "$(cat)" | psql "$DB" -v ON_ERROR_STOP=1 -At; }
+          whole < "$RUNNER_TEMP/bad/deletions.json" > "$RUNNER_TEMP/other.json" && mv "$RUNNER_TEMP/other.json" "$RUNNER_TEMP/bad/deletions.json"
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/bad" "$DB" --source-lost
+          grep -q "belongs to another database" "$RUNNER_TEMP/refused.txt"
+          sed -E 's/"made_at": "[0-9]{4}/"made_at": "2020/' "$RUNNER_TEMP/restore-list/deletions.json" | whole > "$RUNNER_TEMP/too-old/deletions.json"
           refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/too-old" "$DB" --source-lost
+          grep -q "older than the restored data" "$RUNNER_TEMP/refused.txt"
           # Written while the source was in use: only when somebody states that the source is lost.
           refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB"
           [ "$(q "$back")" = 3 ] && [ "$(q "select closed_at is not null from private.site_settings")" = t ]
-          scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost
+          # Broken off after it was applied and before it opened: still closed, and the next run finds nothing left.
+          printf "select private.recovery_reapply(\$list\$%s\$list\$::jsonb, true)" "$(cat "$RUNNER_TEMP/restore-list/deletions.json")" | psql "$DB" -v ON_ERROR_STOP=1 -At > /dev/null
+          scripts/backup/close-restored.sh check "$DB"
+          said=$(scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost)
+          grep -q '"account": 0' <<< "$said" && grep -q "the restored database is open" <<< "$said"
           [ "$(q "select count(*) from public.profile_settings where reply_emails")" = 0 ] || { echo "::error::reply emails would go out again"; exit 1; }
           [ "$(q "$back")" = 0 ] || { echo "::error::something deleted is still there"; exit 1; }
           [ "$(q "select count(*) from public.comments where id = '00000000-0000-4000-8000-0000000000c3'")" = 1 ]
@@ -239,10 +250,10 @@ jobs:
           npx -y "$SUPABASE_CLI" db dump --remote="$DB" -f "$RUNNER_TEMP/schema-opened.sql"
           # The same lines, each as often; taking a right away and giving it back changes only their order.
           diff -u <(sort "$RUNNER_TEMP/schema-before.sql") <(sort "$RUNNER_TEMP/schema-opened.sql")
-          # A second time changes nothing.
+          # From here on it is a database of its own: the old one's lists do not fit it any more.
           q "select private.recovery_close()" > /dev/null
-          said=$(scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost)
-          grep -q '"account": 0' <<< "$said" && grep -q "the restored database is open" <<< "$said"
+          refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost
+          grep -q "belongs to another database" "$RUNNER_TEMP/refused.txt"
           echo "deleted after the backup: gone again; closed until then; repeatable"
 
       # A backup from before migration 32 (independent review, finding 10): closed at every moment, no

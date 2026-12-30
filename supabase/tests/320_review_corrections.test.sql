@@ -43,8 +43,10 @@ delete from private.deletion_records;
 select private.recovery_close('source');
 create temp table list as select private.deletion_list() as l;
 select private.recovery_open();
+-- Changed, and its sum worked out again: what is refused then is refused for its own reason.
+create function pg_temp.whole(l jsonb) returns jsonb language sql as $$ select l || jsonb_build_object('sum', private.list_sum(l)); $$;
 create function pg_temp.with_list(p_change jsonb, p_lost boolean default false) returns text language sql as $$
-  select pg_temp.code(format('select private.recovery_reapply(%L::jsonb, %L)', (select l || p_change from list), p_lost)); $$;
+  select pg_temp.code(format('select private.recovery_reapply(%L::jsonb, %L)', (select pg_temp.whole(l || p_change) from list), p_lost)); $$;
 select pg_temp.as_backup();
 select private.recovery_close();
 select is(pg_temp.with_list(jsonb_build_object('histories', jsonb_build_array(gen_random_uuid()))), '22023 This list belongs to another database than the backup.', 'another project''s');
@@ -62,6 +64,11 @@ select is(pg_temp.with_list(p), '22023 ' || m, 'damaged: ' || left(p::text, 60))
   ('{"works": [["00000000-0000-4000-8000-3200000000b1", "published", false, "open", 1]]}', 'This list is damaged.'),
   ('{"chapters": [["00000000-0000-4000-8000-3200000000b1", "published", "no"]]}', 'This list is damaged.')) v(p, m);
 select matches(pg_temp.with_list('{"works": [["not a number", "published", false, "public", 1]]}'), '^22P02', 'nor something that is no number');
+-- The right shape, number and origin, but one entry is gone, or one was added.
+select is(private.list_fault(l || jsonb_build_object('silent', jsonb_build_array(gen_random_uuid()))), 'This list is not as it was written: something was changed or is missing.', 'an entry more') from list;
+select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', jsonb_set(l, '{works}', (l -> 'works') - 0))), '22023 This list is not as it was written: something was changed or is missing.', 'an entry less: that work would not be known') from list;
+select is(private.list_fault(l - 'sum'), 'This list is not as it was written: something was changed or is missing.', 'without its sum') from list;
+select is(private.list_fault(l), null, 'as it was written') from list;
 select is((select reconciled_at from private.site_settings), null, 'none of them counts as applied');
 select matches(pg_temp.code('select private.recovery_open(true)'), '^55000', 'and it stays closed');
 select is(pg_temp.with_list('{}'), 'done', 'the right one is accepted');
@@ -74,7 +81,7 @@ select ok((select pg_temp.with_list('{}') like '55000%'), 'and never on a databa
 -- The old database still runs somewhere and writes lists of its own.
 create temp table old_db as select l || jsonb_build_object('seq', 500) as l from list;
 select private.recovery_close();
-select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb, true)', (select l from old_db))), '22023 This list belongs to another database than the backup.', 'they do not fit a backup of the new one');
+select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb, true)', (select pg_temp.whole(l) from old_db))), '22023 This list belongs to another database than the backup.', 'they do not fit a backup of the new one');
 update private.site_settings set closed_at = null, closed_as = null; grant usage on schema public to public, anon, authenticated;
 
 -- ── Finding 4: what is public ─────────────────────────────────────────────────────────────
@@ -104,6 +111,7 @@ update public.collections set status = 'draft' where id = pg_temp.id('61');
 select private.recovery_close('source');
 update list set l = private.deletion_list();
 update list set l = jsonb_set(l, '{works}', (select jsonb_agg(x) from jsonb_array_elements(l -> 'works') x where x ->> 0 <> pg_temp.id('b3')::text));
+update list set l = pg_temp.whole(l);
 select private.recovery_open();
 select ok((select l::text !~* 'placeholder|example' from list), 'the list has no title, name or text');
 select pg_temp.works_backup();
@@ -167,11 +175,11 @@ begin
   delete from public.notifications; delete from private.outbox;
   insert into private.outbox (kind, user_id) values ('support_reply', pg_temp.id('1001'));
   perform private.recovery_close();
-  v := pg_temp.code(format('select private.recovery_reapply(%L::jsonb, %L)', (select l || jsonb_build_object('final', p_final) from list), p_lost));
+  v := pg_temp.code(format('select private.recovery_reapply(%L::jsonb, %L)', (select pg_temp.whole(l || jsonb_build_object('final', p_final)) from list), p_lost));
   if v = 'done' then
     -- The same once more, as somebody would after a doubt; and another email from the time before.
     insert into private.outbox (kind, user_id) values ('support_reply', pg_temp.id('1001'));
-    perform private.recovery_reapply((select l || jsonb_build_object('final', p_final) from list), p_lost);
+    perform private.recovery_reapply((select pg_temp.whole(l || jsonb_build_object('final', p_final)) from list), p_lost);
     v := (select count(*) from public.profile_settings where reply_emails) || ' on, ' || (select count(*) from private.outbox where done_at is null) || ' waiting, '
       || (select count(*) from public.notifications where kind = 'emails_off') || ' told, the other way round: ' || left(pg_temp.code(format('select private.recovery_open(%L)', not p_lost)), 5);
     perform private.recovery_open(p_lost);

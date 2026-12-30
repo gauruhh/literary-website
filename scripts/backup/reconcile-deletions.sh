@@ -41,8 +41,21 @@ if [[ "$is_lost" == false && "$(send "select" " ->> 'final'")" != true ]]; then
   echo "::error::This is not the last list of the old database. If that one still exists, close it and write its last list (CLOSE_THE_SOURCE=1 deletion-list.sh). If it is lost, use the newest copy and say so: --source-lost"
   exit 1
 fi
-back=$(send "select private.recovery_reapply(" ", $is_lost)") || {
-  echo "::error::The list was not applied. The database stays closed. Is it the newest list, and one of this project?"; exit 1; }
+# psqlrc-quiet hides what PostgreSQL says about an error, because that may quote data. The refusals of
+# recovery_reapply() itself never do, and the reason is needed here.
+back=$({ printf "select private.recovery_reapply(convert_from(decode('%s', 'base64'), 'utf8')::jsonb, %s);
+" "$data" "$is_lost"
+  cat <<'SQL'
+\if :ERROR
+select :'LAST_ERROR_SQLSTATE' in ('22023', '55000') as known \gset
+\if :known
+\echo :LAST_ERROR_MESSAGE
+\endif
+\endif
+SQL
+} | psql "$url" -At -q) || back=""
+[[ "$back" == {* ]] || {
+  echo "::error::The list was not applied. The database stays closed. ${back:-The reason is hidden here, because it could quote data.}"; exit 1; }
 echo "had come back or changed, and are put right: $back"
 echo "the list was written at: $(send "select" " ->> 'made_at'")"
 [[ "$is_lost" == false ]] || echo "What happened after that moment is unknown; the runbook (section 5 E) says what to check by hand."

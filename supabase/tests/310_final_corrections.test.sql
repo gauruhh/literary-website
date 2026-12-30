@@ -155,6 +155,7 @@ select lives_ok($$ select private.recovery_open() $$, 'and it opens');
 select pg_temp.backup();
 select private.recovery_close();
 update list set l = jsonb_set(l, '{final}', 'false');
+update list set l = l || jsonb_build_object('sum', private.list_sum(l));
 select is((select private.recovery_reapply(l, true) ->> 'emails_off' from list), '4', 'reply emails: a notice for those who had them on');
 select is((select count(*)::integer from public.profile_settings where reply_emails), 0, 'off for everybody');
 select results_eq($$ select right(user_id::text, 1), kind from public.notifications order by 1 $$, $$ values ('1', 'emails_off'), ('2', 'emails_off'), ('4', 'emails_off'), ('6', 'emails_off') $$,
@@ -168,6 +169,7 @@ select tests.as_owner();
 -- A key that was changed or withdrawn after the backup.
 select pg_temp.backup();
 update list set l = jsonb_set(l, '{keys}', jsonb_build_array(jsonb_build_array(pg_temp.id('b2'), 4, true)));
+update list set l = l || jsonb_build_object('sum', private.list_sum(l));
 select private.recovery_close();
 select private.recovery_reapply(l, true) from list;
 select is((select key_version || ':' || (key_hash is null) from private.work_access_keys), '4:true', 'the old key opens nothing any more');

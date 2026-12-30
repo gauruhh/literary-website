@@ -372,8 +372,9 @@ begin
     return null;
   end if;
   update private.site_settings set list_seq = s.list_seq + 1;
+  v_list := v_list || jsonb_build_object('made_at', v_at, 'seq', s.list_seq + 1);
   return jsonb_build_object('sha256', encode(v_sha256, 'hex'), 'seq', s.list_seq + 1,
-    'list', v_list || jsonb_build_object('made_at', v_at, 'seq', s.list_seq + 1));
+    'list', v_list || jsonb_build_object('sum', private.list_sum(v_list)));
 end;
 $$;
 create or replace function private.deletion_list()
@@ -457,6 +458,12 @@ begin
 end;
 $$;
 
+-- A list with entries missing still looks like one. This says that it is whole, as it was written; who
+-- wrote it is what the seal around it says (src/lib/recovery/seal.ts, scripts/backup/seal.sh).
+create function private.list_sum(p_list jsonb)
+returns text language sql immutable set search_path = ''
+as $$ select encode(extensions.digest((p_list - 'sum')::text, 'sha256'), 'hex'); $$;
+
 -- What is wrong with a list, or null. Anything that is not exactly a list of this version is refused
 -- before something is changed.
 create function private.list_fault(p_list jsonb)
@@ -475,6 +482,8 @@ begin
       'migrations there and write its list again. It cannot be used as it is (runbook, section 5 E).';
   elsif p_list ->> 'version' is distinct from '3' then
     return 'This list has a version that this database does not know.';
+  elsif p_list ->> 'sum' is distinct from private.list_sum(p_list) then
+    return 'This list is not as it was written: something was changed or is missing.';
   elsif jsonb_typeof(p_list -> 'final') is distinct from 'boolean' or jsonb_typeof(p_list -> 'seq') is distinct from 'number'
     or (p_list ->> 'made_at')::timestamptz is null or jsonb_typeof(p_list -> 'histories') is distinct from 'array' then
     return 'This list is not complete.';
@@ -768,7 +777,7 @@ end;
 $$;
 
 -- ── 7. Who may call what ──────────────────────────────────────────────────────────────────
-revoke all on function private.next_list(boolean), private.list_fault(jsonb), private.recovery_copied(bigint, text),
+revoke all on function private.next_list(boolean), private.list_sum(jsonb), private.list_fault(jsonb), private.recovery_copied(bigint, text),
   private.recovery_reapply(jsonb, boolean)
 from public, anon, authenticated, service_role;
 grant execute on function private.recovery_copied(bigint, text) to anon;

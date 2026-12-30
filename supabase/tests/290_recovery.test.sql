@@ -76,7 +76,7 @@ select throws_ok($$ select public.support_counts() $$, '42501', null, 'and not t
 select tests.as_owner();
 select throws_ok($$ select private.recovery_open() $$, '55000', null, 'it does not open before the list was applied');
 select throws_ok($$ select private.recovery_reapply('{}') $$, '22023', null, 'something else is refused');
-select throws_ok($$ select private.recovery_reapply(jsonb_set((select l from list), '{made_at}', '"2020-01-01T00:00:00Z"')) $$, '22023', null, 'and an older list');
+select throws_ok($$ select private.recovery_reapply((select x || jsonb_build_object('sum', private.list_sum(x)) from (select jsonb_set(l, '{made_at}', '"2020-01-01T00:00:00Z"') x from list) y)) $$, '22023', null, 'and an older list');
 select throws_ok($$ select private.recovery_reapply((select l from list)) $$, '55000', null, 'the old database was still in use when it was written: somebody has to say that it is lost');
 select throws_ok($$ select private.recovery_open(true) $$, '55000', null, 'still closed');
 select throws_ok($$ select private.deletion_list() $$, '55000', null, 'and it gives no list of its own, which would lack what is missing');
