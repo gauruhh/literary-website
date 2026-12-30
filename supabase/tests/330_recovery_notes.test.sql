@@ -1,0 +1,117 @@
+-- Migration 20261231120000 (RECOVER-03): a deletion is known outside before the reader is told. Made-up
+-- accounts, works and texts only.
+begin;
+select no_plan();
+create function pg_temp.id(p text) returns uuid language sql immutable as $$
+  select ('00000000-0000-4000-8000-33000000' || lpad(p, 4, '0'))::uuid; $$;
+select tests.create_user(pg_temp.id('a'), 'admin-330@example.test', 'Placeholder Admin');
+select tests.make_admin(pg_temp.id('a'));
+select tests.create_user(pg_temp.id('100' || n), 'reader-330-' || n || '@example.test', 'Placeholder Reader ' || n) from generate_series(1, 3) n;
+select tests.create_work(pg_temp.id('b1'), 'placeholder-330');
+select private.set_server_key(repeat('ef', 32));
+delete from private.deletion_records;
+update private.site_settings set numbered = 0;
+create function pg_temp.key(p boolean) returns void language sql as $$
+  select set_config('request.headers', case when p then json_build_object('x-site-key', repeat('ef', 32))::text else '{}' end, true); $$;
+create function pg_temp.numbers(p_note jsonb) returns text language sql as $$
+  select string_agg((r ->> 0) || ' ' || (r ->> 1) || ' ' || right(r ->> 2, 2), ', ' order by n) from jsonb_array_elements(p_note #> '{note,records}') with ordinality x(r, n); $$;
+create function pg_temp.waiting() returns text language sql as $$
+  select string_agg(d.number::text, ' ' order by d.number) from private.open_deletions() d; $$;
+
+-- ── Who may ask ───────────────────────────────────────────────────────────────────────────
+select pg_temp.key(false);
+select tests.as_anon();
+select throws_ok($$ select public.recovery_note() $$, '42501', null, 'not without the server''s key');
+select throws_ok($$ select public.recovery_noted(array[1]) $$, '42501', null, 'nor the note about it');
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select throws_ok($$ select public.recovery_note() $$, '42501', null, 'not in a browser, not even the author''s');
+select throws_ok($$ select private.number_deletions() $$, '42501', null, 'the parts neither');
+select tests.as_anon();
+select pg_temp.key(true);
+select is(public.recovery_note(), null, 'the site''s server: nothing deleted, nothing to say');
+select tests.as_owner();
+
+-- ── A note ────────────────────────────────────────────────────────────────────────────────
+insert into public.comments (id, work_id, user_id, body)
+  select pg_temp.id('c' || n), pg_temp.id('b1'), pg_temp.id('100' || n), 'Placeholder comment ' || n from generate_series(1, 3) n;
+delete from public.comments where id = pg_temp.id('c1');
+select tests.as_anon();
+create temp table one as select public.recovery_note() as c;
+select tests.as_owner();
+select is(pg_temp.numbers(c), '1 comment c1', 'the deletion, with its number') from one;
+select is(c -> 'more', 'false'::jsonb, 'all of them') from one;
+select is(c #> '{note,seq}', '1'::jsonb, 'up to which number') from one;
+select is(c #> '{note,histories}', (select to_jsonb(histories) from private.site_settings), 'of this database') from one;
+select ok(c::text !~* 'placeholder|example', 'no name, address or text') from one;
+
+-- The first note did not arrive. The next one makes up for it.
+delete from public.comments where id = pg_temp.id('c2');
+create temp table two as select private.recovery_note() as c;
+select is(pg_temp.numbers(c), '1 comment c1, 2 comment c2', 'a later note also holds what is still open') from two;
+select private.recovery_noted(array[2, 2, 77]);
+select is(pg_temp.waiting(), '1', 'only what has arrived is done, and a number that does not exist is nothing');
+select private.recovery_noted(array[1]);
+select is(private.recovery_note(), null, 'both have arrived: nothing to say');
+select throws_ok(format('select private.recovery_noted(%s)', x), '22023', null, 'refused: ' || x)
+  from unnest(array['null', 'array[]::bigint[]', 'array[1, null]', 'array(select generate_series(1, 201))']) x;
+
+-- ── With the list ─────────────────────────────────────────────────────────────────────────
+delete from public.comments where id = pg_temp.id('c3');
+create temp table l1 as select private.recovery_copy() as c;
+select is(c #> '{list,numbered}', '3'::jsonb, 'the list says up to which number it knows them') from l1;
+select is(c #>> '{list,sum}', private.list_sum(c -> 'list'), 'and that is part of its sum') from l1;
+select is(private.list_fault(c -> 'list'), null, 'migration 32 takes it') from l1;
+select is(pg_temp.waiting(), '3', 'on a list that is on its way: still open');
+insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('c9'));
+create temp table l2 as select private.recovery_copy() as c;
+select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from l1;
+select is(pg_temp.waiting(), '4', 'the first list has arrived: only what came after it is open');
+select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from l2;
+select is(private.recovery_note(), null, 'the second one, too: no note is needed');
+-- A list for GitHub is no copy that has arrived here.
+insert into private.deletion_records (kind, id) values ('reaction', pg_temp.id('71'));
+select private.deletion_list();
+select is(pg_temp.waiting(), '5', 'the list for GitHub closes nothing');
+
+-- ── Many at once ──────────────────────────────────────────────────────────────────────────
+insert into private.deletion_records (kind, id, deleted_at)
+  select 'comment', gen_random_uuid(), now() - n * interval '1 minute' from generate_series(1, 250) n;
+create temp table many as select private.recovery_note() as c;
+select is(jsonb_array_length(c #> '{note,records}'), 200, 'at most 200 in one') from many;
+select is(c -> 'more', 'true'::jsonb, 'and it says that there are more') from many;
+select private.recovery_noted(array(select (r ->> 0)::bigint from many, jsonb_array_elements(c #> '{note,records}') r));
+select is((select jsonb_array_length(c #> '{note,records}') || ' ' || (c ->> 'more') from (select private.recovery_note() c) x), '51 false', 'the next one has the rest');
+select is((select count(*) || ' ' || min(number) || ' ' || max(number) from private.deletion_records), '255 1 255', 'without a gap');
+
+-- ── The Studio ────────────────────────────────────────────────────────────────────────────
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select ok(public.backup_state() ->> 'waiting' is not null, 'since when something is open');
+select ok(public.backup_state() ->> 'checked' is not null, 'and when the copy was last known to be right');
+select tests.as_owner();
+update private.site_settings set copy_checked_at = null;
+create temp table l3 as select private.recovery_copy() as c;
+select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from l3;
+update private.site_settings set copy_checked_at = null;
+select is(private.recovery_copy(), null, 'nothing has changed');
+select isnt((select copy_checked_at from private.site_settings), null, 'that counts as looked at');
+select tests.authenticate_as(pg_temp.id('a'), 'aal2');
+select is(public.backup_state() -> 'waiting', 'null'::jsonb, 'nothing is open');
+select tests.as_owner();
+
+-- ── A restored copy ───────────────────────────────────────────────────────────────────────
+-- Whose list knew nothing of the last deletion: the note says it, and it is applied like the rest.
+insert into public.comments (id, work_id, user_id, body) values (pg_temp.id('d1'), pg_temp.id('b1'), pg_temp.id('1001'), 'Placeholder comment');
+create temp table late as select private.deletion_list() as l;
+update late set l = jsonb_set(l, '{records}', (l -> 'records') || jsonb_build_array(jsonb_build_array('comment', pg_temp.id('d1'), now())));
+update late set l = l || jsonb_build_object('sum', private.list_sum(l));
+update private.site_settings set list_seq = 0;
+select private.recovery_close();
+select throws_ok($$ select private.recovery_note() $$, '55000', null, 'no notes from a closed database');
+select is(private.recovery_reapply(l, true) -> 'comment', '1'::jsonb, 'the comment had come back') from late;
+select ok(not exists (select 1 from public.comments where id = pg_temp.id('d1')), 'and is gone');
+select private.recovery_open(true);
+select is((select numbered from private.site_settings), 0::bigint, 'the new database counts anew');
+select is((select count(*) from private.open_deletions()), (select count(*) from private.deletion_records), 'and nothing of it is known outside yet');
+select is(private.recovery_note() #> '{note,records,0,0}', '1'::jsonb, 'its first note begins with number 1');
+select * from finish();
+rollback;

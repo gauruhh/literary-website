@@ -840,6 +840,12 @@ isOneToOne: false
 "recovery_copy":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"recovery_note":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"recovery_noted":
+{ Args: { "p_numbers": number[] }; Returns: undefined
+                           },
 "redeem_work_key":
 { Args: { "p_key": string,"p_work_id": string }; Returns: string
                            },

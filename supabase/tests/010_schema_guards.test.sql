@@ -57,6 +57,8 @@ select is_empty(
        and p.proname <> 'refuse_registration'
        -- Refused without the site server's own key (migration 31).
        and p.proname not in ('recovery_copy', 'recovery_copied')
+       -- The same (migration 33).
+       and p.proname not in ('recovery_note', 'recovery_noted')
        and not exists (select 1 from pg_depend d
                        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
   'anon cannot execute any function in public, except the allow-listed ones'
