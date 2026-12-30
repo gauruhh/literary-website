@@ -481,6 +481,7 @@ Report: `docs/status/2026-12-30-final-corrections-report.md`. What has to be swi
 | WORDS-02 | 1 to 3, 6 | The owner's Nepali words, चित्रकथा everywhere, the neutral refusal email, who can read a removed comment | BUILT, for the owner's review (E4: approved with conditions, not a legal approval) |
 | SR-08 | 1, E5 | No Turnstile at launch; when to look again: `docs/security/turnstile-review.md`, section 6 | DECIDED |
 | RECOVER-02 | 4 | Choices and decisions after a restore; the last list; the copy outside; an hourly list | BUILT; migration 31 not applied; **needs a private place outside (owner, Phase 8)** |
+| RECOVER-03 | 4 | **LAUNCH-BLOCKING:** what a reader deleted after the last surviving list comes back after a complete loss | **OPEN** (owner, 2026-12-30). Proposal, nothing built or bought: `docs/plans/recovery-gap-solution.md`. Needs an independent private storage chosen by the owner |
 | AGE-02 | 5 | The age is asked of every new account by the database and the server | BUILT; migration 31 not applied; question 15 for the professional |
 | FILES-01 | 7 | Pictures of readers and of help requests stay out of the backups; how they are asked for again | DECIDED AND DOCUMENTED (`docs/runbooks/backup-restore.md`, section 10) |
 | APPEAL-01 | 8 | The deletion page says what becomes of an open appeal | BUILT, for the owner's review |

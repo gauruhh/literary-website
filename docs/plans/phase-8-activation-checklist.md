@@ -71,6 +71,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 - [ ] **Owner's decision:** a private place outside for the site's own copy (`RECOVERY_COPY_*`,
       `docs/runbooks/backup-restore.md`, section 5 E). Without it up to an hour, or a day, of deletions is not known after
       a total loss.
+- [ ] **Blocks the launch (RECOVER-03, owner, 2026-12-30):** a comment deleted after the last surviving list comes back
+      after a complete loss. Every box at the end of `docs/plans/recovery-gap-solution.md` is ticked.
 - [ ] The rehearsal with a hosted, separate project repeated, now with the list; also once without the old database.
 - [ ] `email_mark_key`, `RECOVERY_COPY_KEY` and the backup key are kept in two places apart from the server.
 
