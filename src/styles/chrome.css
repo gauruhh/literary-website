@@ -422,9 +422,11 @@
       display: grid;
       grid-template-columns: auto auto;
       place-content: center;
-      place-items: center;
+      place-items: stretch center;
     }
+    /* A label on two lines makes its neighbour as high, so both stay on one line. */
     .site-footer-links:has(> :nth-child(6)) li {
+      display: grid;
       margin-inline: 0.25rem;
     }
   }
