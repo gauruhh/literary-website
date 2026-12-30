@@ -206,7 +206,8 @@ jobs:
           # A real restore ends closed; here the comparison came first. The same statement and the same
           # proof as in restore-db.sh, which must notice an open database.
           refused scripts/backup/close-restored.sh check "$DB"
-          scripts/backup/close-restored.sh close "$DB" | grep -q "is closed"
+          # Read into a variable first: a pipe would hide how the script itself ended.
+          said=$(scripts/backup/close-restored.sh close "$DB"); grep -q "is closed" <<< "$said"
           refused psql "$DB" -v ON_ERROR_STOP=1 -c "set role anon" -c "select 1 from public.works limit 1"
           refused psql "$DB" -v ON_ERROR_STOP=1 -c "select private.recovery_open()"
           mkdir -p "$RUNNER_TEMP/bad" "$RUNNER_TEMP/too-old"
@@ -228,7 +229,8 @@ jobs:
           diff -u <(sort "$RUNNER_TEMP/schema-before.sql") <(sort "$RUNNER_TEMP/schema-opened.sql")
           # A second time changes nothing.
           q "select private.recovery_close()" > /dev/null
-          scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost | grep -q '"account": 0'
+          said=$(scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost)
+          grep -q '"account": 0' <<< "$said" && grep -q "the restored database is open" <<< "$said"
           echo "deleted after the backup: gone again; closed until then; repeatable"
 
       - name: Stop Supabase

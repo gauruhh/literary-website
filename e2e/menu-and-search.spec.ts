@@ -331,6 +331,9 @@ test.describe("phone menu (NAV-02)", () => {
     const page = await context.newPage();
     await page.goto("/en");
     await expect(toggle(page)).toHaveAttribute("data-ready", "");
+    // The list behind the menu has arrived: its waiting picture appears after a short delay, which
+    // counts as an animation although nothing moves (GitHub, 2026-12-30).
+    await expect(page.locator(".catalogue-loading")).toHaveCount(0);
     await tapToggle(page);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await expectCovering(page);
