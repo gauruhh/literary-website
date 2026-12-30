@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Before a push (docs/runbooks/backup-restore.md, section 3): is there room for the test artifacts
 # this push will bring, and is the last Backup recent enough? Reads only; needs `gh` signed in.
-#   scripts/ci/push-check.sh [expected growth in MB, default 14]
-# 14 MB is the most one push uploads by default when everything fails: Admin auth 5 + Firefox 2,
-# public site tests 5, design review 2. Exit code 1 when a condition is not met.
+#   scripts/ci/push-check.sh [expected growth in MB, default 24]
+# 24 MB is the most one push uploads by default when everything fails: Admin auth 5 + Firefox 2,
+# public site tests 5, design review 2, ordinary Firefox 2 x 5. Exit code 1 when a condition is not met.
 set -uo pipefail
-grow=$((${1:-14} * 1048576))
+grow=$((${1:-24} * 1048576))
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || exit 1
 rows=$(gh api --paginate "repos/$repo/actions/artifacts?per_page=100" \
   --jq '.artifacts[] | select(.expired | not) | "\(.size_in_bytes) \(.name)"') || exit 1

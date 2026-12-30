@@ -26,10 +26,9 @@ export type Person = {
 export async function newReader(
   browser: Browser,
   name = "Placeholder Reader",
-  { age = true } = {},
+  { age = true, password = `Placeholder${run % 1000}Aa` } = {},
 ): Promise<Person> {
   const email = `e2e-people-${test.info().project.name}-${run}-${(people += 1)}@example.com`;
-  const password = `Placeholder${run % 1000}Aa`;
   const auth = (path: string, body: object) =>
     fetch(`${supabaseUrl()}/auth/v1/${path}`, {
       method: "POST",

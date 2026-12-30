@@ -1,0 +1,214 @@
+name: Ordinary Firefox
+
+# Investigation (owner, 2026-12-30): the Firefox that Mozilla publishes, not the test tool's own build, on
+# the pages and journeys where the test Firefox crashed (docs/security/phase-5-review.md, findings 7, 12
+# and 13; checklist OI-S27), with and without the accessibility scanner and the simulated theme. It
+# replaces no other test: the Firefox jobs of CI and Admin auth stay as they are, and stay red while
+# they crash. A crash here fails this job too.
+# LOCAL Supabase stack on the runner, made-up readers and works; no secrets, no hosted project.
+#
+# Only when this investigation itself changes, or by hand (possible once it is on the default branch).
+on:
+  pull_request:
+    paths:
+      - "e2e-firefox/**"
+      - "playwright.released-firefox.config.ts"
+      - "scripts/ci/firefox-crash-records.mjs"
+      - "scripts/ci/released-firefox-summary.mjs"
+      - ".github/workflows/released-firefox.yml"
+  workflow_dispatch:
+    inputs:
+      attempts:
+        description: "How often each journey is made in each way"
+        default: "5"
+
+permissions:
+  contents: read
+  actions: read # storage headroom: read the size of existing artifacts
+
+concurrency:
+  group: released-firefox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firefox:
+    name: Firefox ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150 # 21 journeys, 5 attempts each
+    strategy:
+      fail-fast: false # each version says something of its own
+      matrix:
+        # Mozilla's files, each by its own published sum. Their signature was checked on 2026-12-30 as well.
+        include:
+          # What readers have today. It crashes when the scanner and the test tool both read a page
+          # (Mozilla bug 2090055), so this row is RED until Mozilla's fix is out: never expected, never hidden.
+          - version: 162.0.2
+            build: "20261218144139"
+            source: https://hg.mozilla.org/releases/mozilla-release
+            sha256: 3d49013a713e8b3d17782bfc691fc1990f8a29b95c6548b6916b9c7a15106a31
+          # The beta with the fix. Replace it by 163.0 when that is out (planned for 2027-01-08).
+          - version: 163.0b7
+            build: "20261221090540"
+            source: https://hg.mozilla.org/releases/mozilla-beta
+            sha256: 482268b1e3d928759a74f6e67cbacd01b6b5668af04b58bee7697b059ebafb97
+    env:
+      CI: "true"
+      ATTEMPTS: ${{ inputs.attempts || '5' }}
+      FIREFOX_VERSION: ${{ matrix.version }}
+      FIREFOX_SHA256: ${{ matrix.sha256 }}
+      FIREFOX_BUILD: "${{ matrix.build }}"
+      FIREFOX_SOURCE: ${{ matrix.source }}
+      MOZILLA_KEY: 14F26682D0916CDD81E37B6D61B7B526D98F0353
+      SUPABASE_CLI: supabase@3.5.0
+      E2E_PORT: "3200"
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3200
+      # Contact sends to a capture inside the test run, and the pages elsewhere are never opened
+      # (e2e-auth/members.spec.ts). All made up.
+      CONTACT_API_URL: http://127.0.0.1:54999/emails
+      CONTACT_API_KEY: ci-placeholder-not-a-key
+      CONTACT_FROM: "Gauruh Test <site@example.org>"
+      CONTACT_TO: author@example.org
+      # What only the site's server may do; the database learns the first one below. Made up.
+      SITE_SERVER_KEY: abababababababababababababababababababababababababababababababab
+      JOBS_SECRET: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+      SOCIAL_FACEBOOK_URL: https://www.facebook.com/share/1PlaceHolder/
+      SOCIAL_X_URL: https://x.com/placeholder_x
+      SOCIAL_WHATSAPP_URL: https://www.whatsapp.com/channel/0000PlaceholderChannel
+      SOCIAL_INSTAGRAM_URL: https://www.instagram.com/placeholder.ig/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Start local Supabase and apply migrations
+        run: npx -y "$SUPABASE_CLI" start
+
+      - name: Export local stack settings
+        run: |
+          npx -y "$SUPABASE_CLI" status -o env > "$RUNNER_TEMP/supabase.env"
+          get() { grep -E "^$1=" "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+          api="$(get API_URL)"; key="$(get PUBLISHABLE_KEY)"; db="$(get DB_URL)"
+          if [ -z "$api" ] || [ -z "$key" ] || [ -z "$db" ]; then
+            echo "::error::Could not read API_URL, PUBLISHABLE_KEY and DB_URL from supabase status"
+            cut -d= -f1 "$RUNNER_TEMP/supabase.env"
+            exit 1
+          fi
+          case "$key" in sb_publishable_*) ;; *) echo "::error::Expected a publishable key"; exit 1 ;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key"
+            echo "E2E_DB_URL=$db"
+          } >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/supabase.env"
+
+      - name: Create test users (public sign-up API, then confirm and grant as postgres)
+        run: |
+          admin_pw="Aa1$(openssl rand -hex 12)"; reader_pw="Aa1$(openssl rand -hex 12)"
+          echo "::add-mask::$admin_pw"; echo "::add-mask::$reader_pw"
+          signup() {
+            curl -sS -f -o /dev/null -X POST "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/signup" \
+              -H "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+              --data "{\"email\":\"$1\",\"password\":\"$2\",\"data\":{\"display_name\":\"$3\",\"age_declared\":13}}"
+          }
+          signup e2e-admin@example.com "$admin_pw" "Test Admin"
+          signup e2e-reader@example.com "$reader_pw" "Test Reader"
+          psql "$E2E_DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          update auth.users set email_confirmed_at = now()
+            where email in ('e2e-admin@example.com', 'e2e-reader@example.com');
+          insert into public.user_roles (user_id, role)
+            select id, 'admin' from auth.users where email = 'e2e-admin@example.com';
+          SQL
+          psql "$E2E_DB_URL" -v ON_ERROR_STOP=1 -qc "select private.set_server_key('$SITE_SERVER_KEY')"
+          {
+            echo "E2E_ADMIN_EMAIL=e2e-admin@example.com"
+            echo "E2E_ADMIN_PASSWORD=$admin_pw"
+            echo "E2E_READER_EMAIL=e2e-reader@example.com"
+            echo "E2E_READER_PASSWORD=$reader_pw"
+          } >> "$GITHUB_ENV"
+
+      # Phase 6 analytics: a throwaway HMAC key for this run only (never reused, masked), and
+      # the test-only address header the analytics journey uses to simulate distinct visitors.
+      - name: Analytics test settings
+        run: |
+          key="$(openssl rand -hex 32)"; echo "::add-mask::$key"
+          {
+            echo "ANALYTICS_HASH_KEY=$key"
+            echo "ANALYTICS_CLIENT_IP_HEADER=x-test-client-ip"
+            echo "ANALYTICS_COUNTRY_HEADER=x-test-country"
+          } >> "$GITHUB_ENV"
+
+      - run: npm run build
+      # What Firefox needs from the system; the browser itself comes from Mozilla.
+      - name: System libraries
+        run: npx playwright install-deps firefox
+      - name: The ordinary Firefox, from Mozilla, checked three ways
+        run: |
+          place="https://archive.mozilla.org/pub/firefox/releases/$FIREFOX_VERSION"
+          name="linux-x86_64/en-US/firefox-$FIREFOX_VERSION.tar.xz"
+          mkdir "$RUNNER_TEMP/mozilla" && cd "$RUNNER_TEMP/mozilla"
+          for f in KEY SHA256SUMS SHA256SUMS.asc; do curl -sSf --retry 3 -O "$place/$f"; done
+          curl -sSf --retry 3 -o firefox.tar.xz "$place/$name"
+          # 1. The sum written down in this file. 2. The sum Mozilla publishes. 3. Mozilla's signature on it.
+          echo "$FIREFOX_SHA256  firefox.tar.xz" | sha256sum --check
+          grep -qx "$FIREFOX_SHA256  $name" SHA256SUMS
+          export GNUPGHOME="$PWD/keys"; mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --quiet --import KEY
+          gpg --batch --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2> /dev/null | grep -E "^\[GNUPG:\] VALIDSIG .* $MOZILLA_KEY$" > /dev/null
+          echo "signed by Mozilla Software Releases ($MOZILLA_KEY)"
+          tar -xJf firefox.tar.xz
+          # As it was published: this version and build, and no changes by a distributor.
+          grep -E "^(Vendor|Name|Version|BuildID|SourceRepository)=" firefox/application.ini
+          grep -qx "Version=${FIREFOX_VERSION%b*}" firefox/application.ini # a beta names itself 163.0
+          grep -qx "BuildID=$FIREFOX_BUILD" firefox/application.ini
+          grep -qx "SourceRepository=$FIREFOX_SOURCE" firefox/application.ini
+          # Mozilla's own file says so; a distributor's says something else or brings more files.
+          grep -qx "id=mozilla-official" firefox/distribution/distribution.ini
+          [ "$(find firefox/distribution -type f | wc -l)" = 1 ] || { echo "::error::changed by a distributor"; exit 1; }
+          firefox/firefox --version
+          echo "RELEASED_FIREFOX=$PWD/firefox/firefox" >> "$GITHUB_ENV"
+      # The watcher copies Firefox's own crash records out; their number decides what counts as a crash.
+      - name: The journeys, with and without the scanner, with the simulated theme and the site's own button
+        run: |
+          export CRASH_RECORDS="$RUNNER_TEMP/crash-records"
+          node scripts/ci/firefox-crash-records.mjs "$CRASH_RECORDS" > "$RUNNER_TEMP/crash-records.txt" 2>&1 & watcher=$!
+          code=0; npx playwright test -c playwright.released-firefox.config.ts || code=$?
+          sleep 2; kill "$watcher" || true; wait "$watcher" || true
+          cat "$RUNNER_TEMP/crash-records.txt"
+          exit "$code"
+      - name: What happened, attempt by attempt
+        if: success() || failure()
+        run: |
+          code=0; node scripts/ci/released-firefox-summary.mjs test-results-released-firefox/attempts.jsonl "$ATTEMPTS" > summary.md || code=$?
+          cat summary.md; cat summary.md >> "$GITHUB_STEP_SUMMARY"; exit "$code"
+      - name: Runner memory and out-of-memory kills
+        if: success() || failure()
+        run: |
+          free -m
+          sudo dmesg -T | grep -iE "out of memory|oom-kill|killed process" | tail -20 || echo "no out-of-memory kills"
+      # The notes, and the first crash records up to 5 MB: they hold made-up readers of this run only.
+      - name: Collect the notes and crash records
+        id: records
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NEW_MB: "5"
+        run: |
+          mkdir records; cp test-results-released-firefox/attempts.jsonl summary.md "$RUNNER_TEMP/crash-records.txt" records/ || true
+          left=5000000
+          for f in $(ls -S -r "$RUNNER_TEMP"/crash-records/* 2> /dev/null); do
+            size=$(stat -c %s "$f"); [ "$size" -lt "$left" ] || continue
+            gzip -c "$f" > "records/$(basename "$f").gz"; left=$((left - size))
+          done
+          bash scripts/ci/artifact-headroom.sh records
+      - uses: actions/upload-artifact@v7
+        if: (success() || failure()) && steps.records.outputs.upload == 'true'
+        with:
+          name: released-firefox-${{ matrix.version }}
+          path: records
+          retention-days: 3
+      - name: Stop Supabase
+        if: always()
+        run: npx -y "$SUPABASE_CLI" stop --no-backup
