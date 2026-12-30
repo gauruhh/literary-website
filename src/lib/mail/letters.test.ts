@@ -168,14 +168,24 @@ describe("any letter", () => {
 });
 
 describe("a refused registration", () => {
-  it("tells the owner of the mailbox why, and how to have it looked at", async () => {
+  it("says neither whether an account exists nor why, and where to ask", async () => {
     for (const locale of ["en", "ne"] as const) {
       const letter = await write(mail("registration_refused", {}, { locale }));
       expect(letter!.text).toContain(`${SITE}/${locale}/help`);
       expect(letter!.html).toContain(`lang="${locale}"`);
     }
     const letter = await write(mail("registration_refused", {}));
-    expect(letter!.text).toContain("no new account was created");
-    expect(letter!.text).toContain("Help & Support");
+    // The owner's exact words (2026-12-30).
+    for (const words of [
+      "We couldn’t complete your registration request.",
+      "If you believe this is a mistake, please contact Help & Support.",
+      "If you didn’t request registration, no action is needed.",
+    ]) {
+      expect(letter!.text).toContain(words);
+    }
+    for (const locale of ["en", "ne"] as const) {
+      const { subject, text } = (await write(mail("registration_refused", {}, { locale })))!;
+      expect(subject + text).not.toMatch(/suspend|permanent|already|exist|निलम्ब|स्थायी|पहिल्यै/i);
+    }
   });
 });

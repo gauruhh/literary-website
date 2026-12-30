@@ -59,6 +59,7 @@ describe("interface messages (FR-19)", () => {
     terms: (words: unknown) => words,
     privacy: (words: unknown) => words,
     policy: (words: unknown) => words,
+    help: (words: unknown) => words,
     // Policy versions, notices and help requests (2026-12-28).
     version: "2.0",
     reason: "x",

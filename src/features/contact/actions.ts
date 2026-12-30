@@ -35,6 +35,7 @@ async function deliver(formData: FormData): Promise<ContactState> {
 
   const reader = await contactReader();
   if (!reader) return { answer: "signIn", message };
+  if (reader.age) return { answer: "age", message };
 
   // A script that fills every field learns nothing: it gets the ordinary answer.
   if (field(formData, "website") !== "") return { answer: "sent" };

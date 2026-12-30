@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "@/i18n/navigation";
+import { AgeCard } from "./AgeCard";
 import { TermsCard } from "./TermsCard";
-import type { TermsOffer } from "./data";
+import type { AgeQuestion, TermsOffer } from "./data";
 
 /**
  * Pages that stay open without an answer: the policies, help, notices and appeals, the data and
@@ -14,27 +15,30 @@ import type { TermsOffer } from "./data";
 const OPEN =
   /^\/(?:terms|privacy|help)(?:\/|$)|^\/account\/(?:terms|privacy|delete|sign-|notices|notifications|support|new-password|forgot-password)/;
 
-/** The pop-up about updated Terms. Loaded only when the header learns that one is waiting. */
+/**
+ * The pop-up about the age or updated Terms, one after the other. Loaded only when the header learns
+ * that one is waiting.
+ */
 export default function TermsDialog({ locale }: { locale: string }) {
   const path = usePathname();
   const router = useRouter();
   const box = useRef<HTMLDialogElement>(null);
-  const [offer, setOffer] = useState<TermsOffer | null>(null);
-  const [done, setDone] = useState(false);
-  const show = offer !== null && !done && !OPEN.test(path);
+  const [offer, setOffer] = useState<AgeQuestion | TermsOffer | null>(null);
+  const [answers, setAnswers] = useState(0);
+  const show = offer !== null && !OPEN.test(path);
 
   useEffect(() => {
     let current = true;
     fetch(`/api/terms?locale=${locale}`, { cache: "no-store" })
       .then((response) => (response.status === 200 ? response.json() : null))
-      .then((data: TermsOffer | null) => {
+      .then((data: AgeQuestion | TermsOffer | null) => {
         if (current) setOffer(data);
       })
       .catch(() => {});
     return () => {
       current = false;
     };
-  }, [locale]);
+  }, [locale, answers]);
   useEffect(() => {
     const dialog = box.current;
     if (!show || !dialog || dialog.open) return;
@@ -48,7 +52,8 @@ export default function TermsDialog({ locale }: { locale: string }) {
     };
   }, [show]);
   const accepted = useCallback(() => {
-    setDone(true);
+    setOffer(null);
+    setAnswers((count) => count + 1);
     router.refresh();
   }, [router]);
 
@@ -63,7 +68,11 @@ export default function TermsDialog({ locale }: { locale: string }) {
       // The ways out are in it: accepting, reading, signing out, the data, deleting.
       onCancel={(event) => event.preventDefault()}
     >
-      <TermsCard offer={offer} locale={locale} onAccepted={accepted} />
+      {"age" in offer ? (
+        <AgeCard question={offer} locale={locale} onAccepted={accepted} />
+      ) : (
+        <TermsCard offer={offer} locale={locale} onAccepted={accepted} />
+      )}
     </dialog>
   ) : null;
 }

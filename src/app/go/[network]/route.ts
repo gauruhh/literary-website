@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSocialKey } from "@/config/site";
 import { destinationOf } from "@/features/elsewhere/destinations";
+import { readerState } from "@/features/reader-auth/account-data";
 import { verifiedUser } from "@/lib/auth/session";
 
 /**
@@ -29,8 +30,11 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/go/[n
   }
 
   const lang = request.nextUrl.searchParams.get("lang") === "en" ? "en" : "ne";
-  const destination = (await verifiedUser()) ? destinationOf(network) : null;
+  const user = await verifiedUser();
+  // An account that has not declared its age is asked for that first (migration 31).
+  const waits = user !== null && (await readerState(user.supabase)).age;
+  const destination = user && !waits ? destinationOf(network) : null;
   // Relative, so the browser stays on the host it used (as in /auth/confirm).
-  const Location = destination ?? `/${lang}/go/${network}`;
+  const Location = destination ?? (waits ? `/${lang}/account/terms` : `/${lang}/go/${network}`);
   return new NextResponse(null, { status: 303, headers: { ...HEADERS, Location } });
 }

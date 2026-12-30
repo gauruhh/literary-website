@@ -57,9 +57,11 @@ export async function ContactView({
               limited: t("limited"),
               unavailable: t("unavailable"),
               signIn: t("signIn"),
+              age: t("age"),
               account: t("account"),
             },
             signInLink: t("signInLink"),
+            ageLink: t("ageLink"),
             connection: { offline: connection("offline"), back: connection("back") },
           }}
         />

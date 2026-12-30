@@ -398,7 +398,13 @@
     "unread": "Unread",
     "emailNotifications": "Email notifications",
     "replyEmails": "Email me when someone replies to my comment",
-    "replyEmailsHint": "Replies within five minutes come in one email. Emails about your account’s security, decisions, policy changes and your own requests are always sent."
+    "replyEmailsHint": "Replies within five minutes come in one email. Emails about your account’s security, decisions, policy changes and your own requests are always sent.",
+    "appealTitle": "Your appeal has not been decided yet",
+    "appealGoes": "If you delete your account now, your appeal and the decision are deleted with it, and you will not get an answer.",
+    "appealStays": "For up to 90 days, only a record of the kind of case stays. It has no name, address or text.",
+    "appealBarred": "Your account is permanently suspended. For 12 months after it is deleted, its email address cannot be used to register again, unless a review ends this.",
+    "appealLater": "You can still ask for a review afterwards through <help>Help & Support</help>, without an account. Please describe the case again, because the text of your appeal will be gone.",
+    "appealWait": "If you would like an answer first, keep your account until your appeal has been decided."
   },
   "Comments": {
     "title": "Comments",
@@ -432,7 +438,7 @@
       "failed": "That did not work. Try again in a moment.",
       "suspended": "Your account is suspended. Your notifications say why, until when, and how to appeal.",
       "paused": "You cannot comment for the moment. Your notifications say why, until when, and how to appeal.",
-      "terms": "Our Terms of Use have changed. Please accept them first."
+      "terms": "Before you can comment or react, please answer the open question in your account: the updated Terms or your age."
     },
     "comment": "Comment",
     "placeholder": "Write a comment…",
@@ -494,7 +500,7 @@
     "accessEnded": "Your previous access has ended. Enter the current access key to continue reading.",
     "unlocked": "The key was accepted. Your account now has access to this work.",
     "suspended": "Your account is suspended, so works cannot be unlocked. Open Notifications in your account for the details.",
-    "terms": "Our Terms of Use have changed. Open your account and accept them first."
+    "terms": "Before you can open this work, please answer the open question in your account: the updated Terms or your age."
   },
   "Search": {
     "nav": "Search",
@@ -576,7 +582,9 @@
     "signIn": "Your sign-in has ended or could not be checked. Your message is still here. Sign in, then send it again.",
     "signInLink": "Sign in (opens in a new tab)",
     "account": "You are now signed in with another account. Check the name and email address, then send again.",
-    "another": "Write another message"
+    "another": "Write another message",
+    "age": "Before you can write to the author, please confirm your age in your account. Your message is still here.",
+    "ageLink": "Confirm your age (opens in a new tab)"
   },
   "Legal": {
     "privacyTitle": "Privacy policy",
@@ -779,10 +787,10 @@
     "supportStatusSubject": "Your request {ref}: {status}",
     "supportStatusText": "The status of your request is now “{status}”.",
     "supportReopen": "If something is still open, you can reply within 14 days; after that the request closes.",
-    "refusedSubject": "About an attempt to register at Gauruh",
-    "refusedText": "Someone, perhaps you, tried to create an account with this email address. An account with this address was permanently suspended, so no new account was created.",
-    "refusedHelp": "If you think the suspension was wrong, you can ask for a review through Help & Support. You can read public works without an account.",
-    "refusedNotYou": "If it was not you, there is nothing you need to do.",
+    "refusedSubject": "Your registration request at Gauruh",
+    "refusedText": "We couldn’t complete your registration request.",
+    "refusedHelp": "If you believe this is a mistake, please contact Help & Support.",
+    "refusedNotYou": "If you didn’t request registration, no action is needed.",
     "refusedButton": "Open Help & Support"
   },
   "Terms": {
@@ -802,12 +810,20 @@
     "failed": "That was not saved. Try again in a moment.",
     "accepted": "Thank you. You have accepted the updated Terms.",
     "nothing": "There is nothing to accept now.",
-    "waiting": "The updated Terms are waiting for you.",
+    "waiting": "You still need to accept the updated Terms.",
     "open": "Read and accept",
     "history": "Terms acceptance history",
     "historyIntro": "Which version of the Terms you accepted, and when. Only you see this; nothing else is recorded.",
     "historyRow": "Version {number}, accepted {date}",
-    "historyEmpty": "Nothing yet. The first published version appears here once you have accepted it."
+    "historyEmpty": "Nothing yet. The first published version appears here once you have accepted it.",
+    "ageTitle": "Please confirm your age",
+    "ageLead": "This account was made without the age confirmation that Gauruh asks every new reader for. Please give it once to use your account.",
+    "ageMissing": "Tick the box to confirm your age.",
+    "ageAccept": "Confirm and continue",
+    "ageOptions": "If you cannot confirm this",
+    "ageGuest": "Public works stay open to everyone. We do not ask for your date of birth.",
+    "ageWaiting": "You still need to confirm your age.",
+    "ageOpen": "Confirm your age"
   },
   "Notifications": {
     "reply": "{reader} replied to your comment on {title}",
@@ -833,7 +849,9 @@
     "toPreferences": "Email notifications",
     "failed": "That did not work. Try again in a moment.",
     "gone": "This reply is no longer available.",
-    "back": "Notifications"
+    "back": "Notifications",
+    "emailsOff": "Emails about replies are switched off",
+    "emailsOffMore": "The website was restored from a backup, and we could not be sure of your latest choice. You can switch them on again here."
   },
   "Stop": {
     "title": "Stop reply emails",

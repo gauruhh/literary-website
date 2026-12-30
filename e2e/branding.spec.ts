@@ -133,7 +133,7 @@ test("the footer: one signature in both themes, on cream in the dark one; every 
         "सहायता केन्द्र",
         "गोपनीयता नीति",
         "प्रयोगका सर्तहरू",
-        "कुकी प्राथमिकता",
+        "कुकी प्राथमिकताहरू",
       ],
     ],
   ] as const) {

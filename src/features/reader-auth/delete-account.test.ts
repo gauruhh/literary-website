@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
+const copySoon = vi.fn();
+vi.mock("@/lib/recovery/copy", () => ({ copySoon }));
 const steps: string[] = [];
 vi.mock("next/cache", () => ({
   refresh: vi.fn(),

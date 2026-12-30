@@ -4,7 +4,7 @@ import { destinationOf } from "@/features/elsewhere/destinations";
 
 vi.mock("server-only", () => ({}));
 /** Whether Supabase confirms the session for this request. */
-const session = vi.hoisted(() => ({ valid: false }));
+const session = vi.hoisted(() => ({ valid: false, age: false }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     auth: {
@@ -13,6 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
           ? { data: { user: { id: "reader", email: "reader@example.org" } }, error: null }
           : { data: { user: null }, error: new Error("no session") },
     },
+    rpc: () => ({ maybeSingle: async () => ({ data: { age: session.age } }) }),
   }),
 }));
 
@@ -43,9 +44,18 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   for (const [key, value] of Object.entries(SETTINGS)) vi.stubEnv(key, value);
   session.valid = false;
+  session.age = false;
 });
 
 describe("/go/<network>", () => {
+  it("asks an account without a declared age for that first, and says no address", async () => {
+    session.valid = true;
+    session.age = true;
+    const response = await go("x", "?lang=en");
+    expect(response.headers.get("location")).toBe("/en/account/terms");
+    expect(await response.text()).toBe("");
+  });
+
   it("sends a signed-in reader to the configured address, in an answer nobody keeps", async () => {
     session.valid = true;
     for (const [network, address] of NETWORKS) {

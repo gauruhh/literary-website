@@ -137,7 +137,7 @@ jobs:
           signup() {
             curl -sS -f -o /dev/null -X POST "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/signup" \
               -H "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" \
-              --data "{\"email\":\"$1\",\"password\":\"$2\",\"data\":{\"display_name\":\"$3\"}}"
+              --data "{\"email\":\"$1\",\"password\":\"$2\",\"data\":{\"display_name\":\"$3\",\"age_declared\":13}}"
           }
           signup e2e-admin@example.com "$admin_pw" "Test Admin"
           signup e2e-reader@example.com "$reader_pw" "Test Reader"

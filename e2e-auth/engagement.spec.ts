@@ -57,7 +57,7 @@ function user(name = "Placeholder reader") {
               'authenticated', ${quote(email)},
               extensions.crypt(${quote(PASSWORD)}, extensions.gen_salt('bf')),
               '{"provider": "email", "providers": ["email"]}',
-              ${quote(JSON.stringify({ display_name: name }))}, now(), now(), now(), '', '', '', '')
+              ${quote(JSON.stringify({ display_name: name, age_declared: 13 }))}, now(), now(), now(), '', '', '', '')
       returning id, email),
     i as (
       insert into auth.identities (id, user_id, provider_id, identity_data, provider,

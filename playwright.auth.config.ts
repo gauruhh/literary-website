@@ -18,7 +18,7 @@ import { ANSWERED } from "./e2e-auth/answered";
  * publishing.spec.ts (published works), as a separate, separately reported step.
  */
 const READER_JOURNEYS =
-  /(account-(pages|deletion)|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|community|engagement|help-requests|members|covers|protected-(journeys|works)|search|analytics|zy-terms)\.spec\.ts$/;
+  /(account-(pages|deletion)|age-declaration|reader-(account|moderation)|reading-navigation|manga-layouts|comments-order|community|engagement|help-requests|members|covers|protected-(journeys|works)|search|analytics|zy-terms)\.spec\.ts$/;
 /** The original failing steps of open Firefox findings 7 and 13: they fail while Firefox crashes. */
 const FIREFOX_DIAGNOSTICS = /firefox-diagnostics\.spec\.ts$/;
 const PORT = Number(process.env.E2E_PORT ?? 3200);

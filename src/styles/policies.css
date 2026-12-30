@@ -701,6 +701,12 @@
   .delete .focused-intro {
     font-size: 0.9375rem;
   }
+  .delete-appeal {
+    display: grid;
+    gap: 0.625rem;
+    inline-size: 100%;
+    margin-block-start: 1.25rem;
+  }
   .delete-form {
     inline-size: 100%;
     margin-block-start: 1.5rem;

@@ -26,8 +26,9 @@ export async function accountReader() {
 }
 
 /**
- * What the account has to tell its reader (migrations 21, 22 and 24): unread notices, Terms that
- * wait to be accepted, a restriction that applies now. Before those migrations: nothing.
+ * What the account has to tell its reader (migrations 21, 22, 24 and 31): unread notices, Terms that
+ * wait to be accepted, a restriction that applies now, an age that is still to be declared. Before
+ * those migrations: nothing.
  */
 export async function readerState(supabase: Reader["supabase"]) {
   const { data } = await supabase.rpc("reader_state").maybeSingle();
@@ -36,6 +37,7 @@ export async function readerState(supabase: Reader["supabase"]) {
     unread: data?.unread ?? 0,
     terms: data?.terms ?? null,
     restriction: data?.restriction ?? 0,
+    age: data?.age ?? false,
   };
 }
 

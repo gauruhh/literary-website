@@ -20,6 +20,7 @@ export type ContactLabels = {
   another: string;
   answers: Record<ContactAnswer, string>;
   signInLink: string;
+  ageLink: string;
   connection: ConnectionLabels;
 };
 
@@ -138,16 +139,20 @@ export function ContactForm({
             connection: form.connection,
           }}
         />
-        {state.answer === "signIn" && !form.pending ? (
+        {(state.answer === "signIn" || state.answer === "age") && !form.pending ? (
           // A new tab: this page keeps the words.
           <a
-            href={`/${locale}/account/sign-in?next=${encodeURIComponent(`/${locale}/contact`)}`}
+            href={
+              state.answer === "age"
+                ? `/${locale}/account/terms`
+                : `/${locale}/account/sign-in?next=${encodeURIComponent(`/${locale}/contact`)}`
+            }
             target="_blank"
             rel="noopener"
             className="text-link"
             data-testid="contact-sign-in"
           >
-            {labels.signInLink}
+            {state.answer === "age" ? labels.ageLink : labels.signInLink}
           </a>
         ) : null}
         <SubmitButton

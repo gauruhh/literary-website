@@ -25,7 +25,11 @@ async function signUp(email: string) {
   const response = await fetch(`${supabaseUrl()}/auth/v1/signup`, {
     method: "POST",
     headers: { apikey: publishableKey(), "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: PASSWORD, data: { display_name: NAME } }),
+    body: JSON.stringify({
+      email,
+      password: PASSWORD,
+      data: { display_name: NAME, age_declared: 13 },
+    }),
   });
   expect(response.ok).toBe(true);
   sql(`update auth.users set email_confirmed_at = now() where email = ${quote(email)}`);

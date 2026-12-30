@@ -20,6 +20,7 @@ const READER = "77777777-7777-4777-8777-777777777777";
 let viewer: { userId: string; isAdmin: boolean } | null;
 vi.mock("@/lib/auth/claims", () => ({ viewerFromClaims: () => viewer }));
 
+let ageDue: boolean;
 let uploadError: { message: string } | null;
 let rows: { id: string }[];
 const upload = vi.fn<(path: string, bytes: Buffer) => Promise<object>>(async () => ({
@@ -35,6 +36,7 @@ const update = vi.fn<(values: object) => object>(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     auth: { getClaims: async () => ({ data: { claims: {} } }) },
+    rpc: () => ({ maybeSingle: async () => ({ data: { age: ageDue } }) }),
     storage: { from: () => ({ upload, remove: removeFiles }) },
     from: (table: string) =>
       table === "comments"
@@ -68,6 +70,7 @@ const png = async () =>
 beforeEach(() => {
   vi.clearAllMocks();
   viewer = { userId: READER, isAdmin: false };
+  ageDue = false;
   uploadError = null;
   rows = [{ id: READER }];
 });
@@ -83,6 +86,13 @@ describe("saveProfile", () => {
     expect(upload).not.toHaveBeenCalled();
     // The comment lists that show the old name go, each once.
     expect(updateTag).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the age declaration first and writes nothing", async () => {
+    ageDue = true;
+    await expect(save("Placeholder reader", await png())).rejects.toThrow("/en/account/terms");
+    expect(upload).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("stores its own small picture without the file's details, in the reader's own folder", async () => {

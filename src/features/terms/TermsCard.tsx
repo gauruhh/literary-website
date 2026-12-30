@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 import { Logo } from "@/components/layout/Logo";
-import { signOut } from "@/features/reader-auth/actions";
 import { useFormAction } from "@/lib/react/use-form-action";
 import { acceptTerms, type TermsState } from "./actions";
 import type { TermsOffer } from "./data";
+import { WaysOut } from "./WaysOut";
 
 /**
  * The question itself (the owner's design, 2026-12-28), in the pop-up and on its own page: what
@@ -58,25 +58,7 @@ export function TermsCard({
         </p>
       </form>
       <p className="terms-guest">{words.guest}</p>
-      <section className="terms-options" aria-labelledby="terms-options">
-        <h2 id="terms-options">{words.options}</h2>
-        <form action={signOut}>
-          <input type="hidden" name="locale" value={locale} />
-          <button type="submit" className="scarlet-link">
-            {words.signOut}
-          </button>
-        </form>
-        <a
-          href={`/${locale}/account/export`}
-          download="gauruh-my-data.zip"
-          className="scarlet-link"
-        >
-          {words.download}
-        </a>
-        <a href={`/${locale}/account/delete`} className="scarlet-link">
-          {words.remove}
-        </a>
-      </section>
+      <WaysOut locale={locale} words={words} />
     </div>
   );
 }

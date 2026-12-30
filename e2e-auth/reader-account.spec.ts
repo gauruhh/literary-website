@@ -887,7 +887,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   const otherId = sql(
     `with u as (insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
                 values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
-                        'authenticated', ${quote(other)}, '{"display_name":"Placeholder other"}')
+                        'authenticated', ${quote(other)}, '{"display_name":"Placeholder other","age_declared":13}')
                 returning id)
      select id from u`,
   );

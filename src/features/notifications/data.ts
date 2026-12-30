@@ -144,6 +144,13 @@ export function describe(
           }
         : null;
     }
+    // After a restore that could not know what each reader had chosen (migration 31).
+    case "emails_off":
+      return {
+        text: t.own("emailsOff"),
+        more: t.own("emailsOffMore"),
+        href: "/account/preferences",
+      };
     default:
       return null;
   }

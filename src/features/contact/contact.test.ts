@@ -15,6 +15,7 @@ const READER = {
 /** The account Supabase confirms for the request; null: signed out, ended or unknown. */
 const session = vi.hoisted(() => ({
   user: null as { id: string; email: string; name: string } | null,
+  age: false,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
@@ -24,6 +25,7 @@ vi.mock("@/lib/supabase/server", () => ({
           ? { data: { user: session.user }, error: null }
           : { data: { user: null }, error: new Error("no session") },
     },
+    rpc: () => ({ maybeSingle: async () => ({ data: { age: session.age } }) }),
     from: () => {
       const builder = {
         select: () => builder,
@@ -112,6 +114,7 @@ describe("sending", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     session.user = READER;
+    session.age = false;
   });
   const submit = async (over: Record<string, string> = {}) => {
     const { sendMessage } = await import("./actions");
@@ -121,6 +124,12 @@ describe("sending", () => {
     }
     return sendMessage({}, data);
   };
+
+  it("asks for the age declaration first, gives the words back and sends nothing", async () => {
+    session.age = true;
+    expect(await submit()).toEqual({ answer: "age", message: "Hello" });
+    expect(post).not.toHaveBeenCalled();
+  });
 
   it("says sent only when the provider accepted it, and gives the words back otherwise", async () => {
     expect(await submit()).toEqual({ answer: "sent" });

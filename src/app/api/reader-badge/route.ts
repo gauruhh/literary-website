@@ -44,7 +44,8 @@ export async function GET() {
       initial: initialOf(profile.display_name),
       avatarUrl,
       unread: state.unread > 0,
-      terms: state.terms !== null,
+      // Either question of /account/terms: the age or updated Terms.
+      terms: state.age || state.terms !== null,
     },
     { headers: PRIVATE_HEADERS },
   );

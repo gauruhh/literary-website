@@ -238,6 +238,26 @@ test("a pause: refused comments, the notice, one appeal, its answer, and comment
   await expect(ann.page.getByTestId("appeal")).toContainText("Waiting for an answer.");
   await expect(ann.page.getByTestId("appeal-form")).toHaveCount(0);
 
+  const decided = ann.page.url();
+  // Leaving before the answer stays possible, and the page says first what becomes of the appeal.
+  for (const [locale, title] of [
+    ["ne", "तपाईंको पुनरवलोकन अनुरोधमाथि निर्णय हुन बाँकी छ"],
+    ["en", "Your appeal has not been decided yet"],
+  ] as const) {
+    await ann.page.goto(`/${locale}/account/delete`);
+    const effect = ann.page.getByTestId("delete-appeal");
+    await expect(effect.getByRole("heading")).toHaveText(title);
+    await expect(effect.getByRole("link")).toHaveAttribute("href", `/${locale}/help`);
+    await expect(
+      ann.page.locator("[data-testid=delete-account-form] [name=password]"),
+    ).toBeVisible();
+    await expect(ann.page.getByTestId("export-link")).toBeVisible();
+    await scan(ann.page);
+    await fits(ann.page);
+  }
+  // Only a permanent suspension keeps an address back, so nothing is said about one here.
+  await expect(ann.page.getByTestId("delete-appeal")).not.toContainText("12 months");
+
   await studio.goto("/admin/moderation?view=appeals");
   const appeal = studio.locator("[data-testid=answer-appeal][data-ready]");
   await scan(studio);
@@ -248,8 +268,12 @@ test("a pause: refused comments, the notice, one appeal, its answer, and comment
   await answer(studio);
   await expect(studio.getByText("No appeal is waiting.")).toBeVisible();
 
-  await ann.page.reload();
+  await ann.page.goto(decided);
   await expect(ann.page.getByTestId("appeal")).toContainText("Placeholder answer (fabricated).");
+  await ann.page.goto("/en/account/delete");
+  await expect(ann.page.getByRole("heading", { level: 1 })).toHaveText("Delete your account?");
+  await expect(ann.page.getByTestId("delete-appeal")).toHaveCount(0);
+  await ann.page.goto(decided);
   await expect(ann.page.getByTestId("decision-state")).toContainText("reversed");
   await open(ann.page);
   await write(ann.page, "Placeholder comment after the pause.");

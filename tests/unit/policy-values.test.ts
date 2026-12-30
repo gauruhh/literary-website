@@ -52,6 +52,7 @@ describe("the periods", () => {
     expect(kept).toEqual({
       security: `${values.securityDays} days`,
       sign_ins: `${values.securityDays} days`,
+      unconfirmed: `${values.registrationDays} days`,
       support: `${values.supportMonths} months`,
       support_unconfirmed: `${values.supportUnconfirmedDays} days`,
       notices: `${values.noticesDays} days`,
@@ -75,6 +76,8 @@ describe("the periods", () => {
         values.supportMonths,
         "months",
       ],
+      ["Registrations whose", "इमेल ठेगाना कहिल्यै", values.registrationDays, "days"],
+      ["Encrypted copies of that list", "त्यस सूचीका इन्क्रिप्ट", values.backupAutomaticDays, "days"],
       ["Security logs", "वेबसाइटले राख्ने सुरक्षासम्बन्धी अभिलेख", values.securityDays, "days"],
       ["Notifications in your account", "तपाईंको खाताका सूचना", values.noticesDays, "days"],
       ["Reports about comments", "टिप्पणीसम्बन्धी उजुरी", values.reportsDays, "days"],

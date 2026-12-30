@@ -7,7 +7,9 @@ import { makeAvatar } from "@/lib/media/image";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { cacheTags } from "@/lib/cache-tags";
 import { hasSupabaseEnv } from "@/lib/env";
+import { copySoon } from "@/lib/recovery/copy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { readerState } from "./account-data";
 import {
   avatarObjectPaths,
   avatarPath,
@@ -88,6 +90,8 @@ export async function saveProfile(
   const session = await readerSession();
   if (!session) redirect(signInPath(input.data.locale));
   const { supabase, viewer } = session;
+  // The database refuses it as well; here nothing is uploaded first.
+  if ((await readerState(supabase)).age) redirect(`/${input.data.locale}/account/terms`);
 
   let path: string | null = null;
   if (file) {
@@ -252,6 +256,7 @@ export async function deleteAccount(
     if (!isRefusal(gone)) return { message: "deleteUnknown" };
   }
   for (const workId of works) updateTag(cacheTags.engagement(workId));
+  copySoon();
 
   // The sessions are already gone with the account; this clears the cookies in this browser.
   await supabase.auth.signOut({ scope: "local" });

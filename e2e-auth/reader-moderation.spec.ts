@@ -42,7 +42,7 @@ test.beforeAll(() => {
                               created_at, updated_at, email_confirmed_at)
       values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
               'authenticated', ${quote(`e2e-commenter-${run}@example.com`)},
-              '{"display_name": "Placeholder commenter (fabricated)"}', now(), now(), now())
+              '{"display_name": "Placeholder commenter (fabricated)", "age_declared": 13}', now(), now(), now())
       returning id)
     select id from added`);
   ids.slug = sql(

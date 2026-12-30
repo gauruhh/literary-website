@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Leave } from "@/components/system/Leave";
 import { ContactView } from "@/features/contact/ContactView";
 import { contactReader } from "@/features/contact/reader";
 import { readContactEnv } from "@/lib/env";
@@ -12,12 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage({ params }: PageProps<"/[locale]/contact">) {
   const locale = (await params).locale === "en" ? "en" : "ne";
+  const reader = await contactReader();
+  if (reader?.age) return <Leave to={`/${locale}/account/terms`} />;
   // Only yes or no: the settings themselves never leave the server.
-  return (
-    <ContactView
-      locale={locale}
-      reader={await contactReader()}
-      available={readContactEnv() !== null}
-    />
-  );
+  return <ContactView locale={locale} reader={reader} available={readContactEnv() !== null} />;
 }

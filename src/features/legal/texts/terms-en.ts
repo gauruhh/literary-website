@@ -11,7 +11,7 @@ Welcome to Gauruh, an independent literary space run by Gaurab Subedi. These ter
 
 ## 1. Reading and accounts
 
-You can read public works without signing in. A free reader account is required to react, comment, use Contact and follow social links through Gauruh. Some works also require an access key. You can review these terms and the Privacy Policy without an account. Help & Support is also open to guests. You must be at least 13 to register, or older if local rules require it.
+You can read public works without signing in. A free reader account is required to react, comment, use Contact and follow social links through Gauruh. Some works also require an access key. You can review these terms and the Privacy Policy without an account. Help & Support is also open to guests. You must be at least 13 to register, or older if local rules require it. You confirm this before you use an account.
 
 Please read these terms before registering or posting. If you disagree, do not create an account or contribute. If you need a parent’s or guardian’s permission under the rules where you live, obtain it first. A parent or guardian may raise a concern through the help route below.
 
@@ -63,11 +63,11 @@ Do not disrupt the service, access another person’s account or collect reader 
 
 Use the report option on a comment when available. I may remove a contribution or restrict access to address a rule violation, credible safety risk or legal requirement. I will consider the context and seriousness, explain the decision where practical and review mistakes. Urgent action may come first: a comment reported for a serious reason may be hidden until I have looked at it. Only I decide about an account. Reports alone never restrict one.
 
-A minor incident may lead to a warning and removal of the comment. Repeated violations may lead to a commenting pause of 24 hours or 7 days, a 30-day account suspension or permanent suspension. These are guidelines. I may take lighter or stronger action depending on the circumstances. A suspended reader can still sign in, read public works, download their data and delete their account. During a permanent suspension, and for 12 months after such an account is deleted, its email address cannot be used to register again. If the suspension is reversed, the address can be used again. You can appeal each decision once, within 90 days of the decision or while it still applies, whichever is longer. Appeal from its notice in your account, or through **Help & Support** without signing in. I may open an appeal again when there is a good reason.
+A minor incident may lead to a warning and removal of the comment. Repeated violations may lead to a commenting pause of 24 hours or 7 days, a 30-day account suspension or permanent suspension. These are guidelines. I may take lighter or stronger action depending on the circumstances. A suspended reader can still sign in, read public works, download their data and delete their account. During a permanent suspension, and for 12 months after such an account is deleted, its email address cannot be used to register again. If the suspension is reversed, the address can be used again. You can appeal each decision once, within 90 days of the decision or while it still applies, whichever is longer. Appeal from its notice in your account, or through **Help & Support** without signing in. I may open an appeal again when there is a good reason. If you delete your account before an appeal is decided, the appeal is deleted with it. You can still ask for a review through **Help & Support** afterwards.
 
 ## 7. Availability, outside links and your rights
 
-Works may be revised or withdrawn. Maintenance or technical problems may interrupt access. Keep a copy of anything you write that you want to save. You can stop using Gauruh at any time and delete your account under **Account → Privacy**. An account is not deleted because it has not been used.
+Works may be revised or withdrawn. Maintenance or technical problems may interrupt access. Keep a copy of anything you write that you want to save. You can stop using Gauruh at any time and delete your account under **Account → Privacy**. An account with a confirmed email address is not deleted because it has not been used.
 
 External sites set their own rules and may ask you to sign in separately. I do not control their availability or content. Nothing in these terms removes rights, remedies or consumer guarantees that applicable law protects.
 

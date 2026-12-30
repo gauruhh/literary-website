@@ -27,7 +27,7 @@ export const contactSchema = z.object({
 });
 
 export type ContactAnswer =
-  "sent" | "invalid" | "failed" | "limited" | "unavailable" | "signIn" | "account";
+  "sent" | "invalid" | "failed" | "limited" | "unavailable" | "signIn" | "age" | "account";
 export type ContactState = {
   answer?: ContactAnswer;
   /** What the reader wrote, given back to their own page after a refused or failed attempt. */

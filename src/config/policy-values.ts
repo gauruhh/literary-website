@@ -17,6 +17,8 @@ export const policyValues = {
   supportMonths: 12,
   /** Days a guest may take to confirm a request before it is deleted. */
   supportUnconfirmedDays: 2,
+  /** Days a registration waits for its email address to be confirmed (migration 31). */
+  registrationDays: 30,
   securityDays: 90,
   noticesDays: 90,
   reportsDays: 90,

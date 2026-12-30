@@ -37,7 +37,7 @@ import { captureBaseline } from "./design-baseline";
  */
 
 const run = Date.now();
-const work = { slug: `e2e-manga-${run}`, title: "नमुना मङ्गा (placeholder manga)", id: "" };
+const work = { slug: `e2e-manga-${run}`, title: "नमुना चित्रकथा (placeholder manga)", id: "" };
 const chapters: Record<string, string> = {};
 const STORAGE = "test-results/e2e-auth-manga-session.json";
 const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;

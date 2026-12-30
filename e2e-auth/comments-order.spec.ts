@@ -73,7 +73,7 @@ function insertUser(email: string, name: string, password?: string) {
               'authenticated', ${quote(email)},
               ${password ? `extensions.crypt(${quote(password)}, extensions.gen_salt('bf'))` : "''"},
               '{"provider": "email", "providers": ["email"]}',
-              ${quote(JSON.stringify({ display_name: name }))}, now(), now(), now(), '', '', '', '')
+              ${quote(JSON.stringify({ display_name: name, age_declared: 13 }))}, now(), now(), now(), '', '', '', '')
       returning id, email),
     i as (
       insert into auth.identities (id, user_id, provider_id, identity_data, provider,

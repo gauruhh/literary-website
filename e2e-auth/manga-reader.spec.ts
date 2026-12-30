@@ -27,7 +27,7 @@ import { createWork, quote, signInWithCode, sql } from "./support";
 const run = Date.now();
 const work = {
   slug: `e2e-tall-${run}`,
-  title: "नमुना लामो मङ्गा (placeholder tall manga)",
+  title: "नमुना लामो चित्रकथा (placeholder tall manga)",
   id: "",
 };
 const chapters: Record<string, string> = {};

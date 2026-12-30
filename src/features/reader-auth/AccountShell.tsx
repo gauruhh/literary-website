@@ -59,7 +59,7 @@ export async function AccountShell({
   const SectionTitle = hub ? "h2" : "h1";
   return (
     <div className="account" data-hub={hub ? "" : undefined}>
-      <BadgeRefresh state={`${state.unread > 0} ${state.terms ?? ""}`} />
+      <BadgeRefresh state={`${state.unread > 0} ${state.age} ${state.terms ?? ""}`} />
       <AccountTitle className="account-title">{t("yourAccount")}</AccountTitle>
       <div className="account-side">
         <div className="account-who">
@@ -126,11 +126,11 @@ export async function AccountShell({
             {t("title")}
           </Link>
         )}
-        {state.terms ? (
+        {state.age || state.terms ? (
           <p role="status" className="access-notice" data-testid="terms-waiting">
-            {terms("waiting")}{" "}
+            {terms(state.age ? "ageWaiting" : "waiting")}{" "}
             <Link href="/account/terms" className="underline">
-              {terms("open")}
+              {terms(state.age ? "ageOpen" : "open")}
             </Link>
           </p>
         ) : null}

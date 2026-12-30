@@ -20,7 +20,14 @@ export type Person = {
 };
 
 /** A confirmed reader, already signed in (the forms themselves: reader-account.spec.ts). */
-export async function newReader(browser: Browser, name = "Placeholder Reader"): Promise<Person> {
+/**
+ * `age: false`: made straight at the login service, around the registration page and its box.
+ */
+export async function newReader(
+  browser: Browser,
+  name = "Placeholder Reader",
+  { age = true } = {},
+): Promise<Person> {
   const email = `e2e-people-${test.info().project.name}-${run}-${(people += 1)}@example.com`;
   const password = `Placeholder${run % 1000}Aa`;
   const auth = (path: string, body: object) =>
@@ -29,7 +36,11 @@ export async function newReader(browser: Browser, name = "Placeholder Reader"): 
       headers: { apikey: publishableKey(), "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-  const made = await auth("signup", { email, password, data: { display_name: name } });
+  const made = await auth("signup", {
+    email,
+    password,
+    data: { display_name: name, ...(age ? { age_declared: 13 } : {}) },
+  });
   expect(made.ok).toBe(true);
   const id = sql(
     `update auth.users set email_confirmed_at = now() where email = ${quote(email)} returning id`,

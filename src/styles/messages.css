@@ -370,6 +370,10 @@
   .terms-card > form {
     inline-size: 100%;
   }
+  .terms-card .age {
+    margin-block-end: 1rem;
+    text-align: start;
+  }
   .terms-card .button {
     inline-size: 100%;
     font-weight: 600;
