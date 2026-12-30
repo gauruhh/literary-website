@@ -100,7 +100,7 @@ Independent literary publishing platform **Gauruh**, by Gaurab Subedi (owner, 20
 11. Ask before adding a dependency; prefer the platform and existing deps. Record licence, maintenance and size for each new dep.
 
 ## Stack (verified 2026-12-02)
-Node 26 LTS · Next.js 16.4.x App Router (`proxy.ts`, not `middleware.ts`) · React 19 · TypeScript 6.0 (strict) · Tailwind 4.3 · Supabase (Postgres 17, `@supabase/ssr` 0.12) · TipTap 3 (open-source packages only) · pdfjs-dist 6.5 (used directly; react-pdf not installed) · next-intl · zod · sharp · Vitest 5 · Playwright 1.65 + axe.
+Node 26 LTS · Next.js 16.4.x App Router (`proxy.ts`, not `middleware.ts`) · React 19 · TypeScript 6.0 (strict) · Tailwind 4.3 · Supabase (Postgres 17, `@supabase/ssr` 0.12) · TipTap 3 (open-source packages only) · pdfjs-dist 6.5 (used directly; react-pdf not installed) · next-intl · zod · sharp · Vitest 5 · Playwright 1.66 + axe.
 Use Context7 for version-specific docs before using an unfamiliar API.
 
 ## Commands (after Phase 1 scaffold)

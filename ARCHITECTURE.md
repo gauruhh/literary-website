@@ -42,7 +42,7 @@
 | Validation | zod | 4.6.7 | MIT | Shared schemas for forms, actions, env and content documents. Already a transitive dependency (eslint-plugin-react-hooks). |
 | Images | sharp (server) + `next/image` with a custom loader | **0.35.6**, pinned exactly (already in the tree through Next.js) | Apache-2.0; bundled libvips binaries (`@img/sharp-libvips-*` 1.3.5) LGPL-3.0-or-later, used unmodified, server only | Direct dependency since Phase 3 M5 checkpoint 2 (owner-approved 2026-12-04): newer than every advisory fix (last: GHSA-wq5f-xc86-pv6w, librsvg, fixed in 0.35.5); 3 runtime dependencies (`semver`, `@img/colour`, `detect-libc`), no advisories; Node ≥ 20.9. Variants are generated at upload time (no paid image transformations). Server-only (ESLint fence, build check). |
 | Unit/integration tests | Vitest | 5.1.x | MIT | |
-| E2E / a11y | Playwright + @axe-core/playwright | 1.65.x | Apache-2.0 / MPL-2.0 | |
+| E2E / a11y | Playwright + @axe-core/playwright | 1.66.x | Apache-2.0 / MPL-2.0 | |
 | DB tests | pgTAP (available on Supabase) via Supabase CLI | — | PostgreSQL | Runs in **GitHub Actions**: the CI runner starts a throwaway local Supabase stack (ADR-016). |
 | Tooling | ESLint 9 flat config + eslint-config-next, Prettier | — | MIT | `next lint` was removed in v16, so ESLint runs directly. |
 | Package manager | npm 11 (bundled) | — | — | Avoids installing extra tools; lockfile committed. |
