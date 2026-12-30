@@ -51,6 +51,8 @@ test("On this page: every line leads to its section, and the current one is mark
       const fold = page.locator(".policy-fold");
       const list = wide ? page.locator(".policy-contents") : fold;
       await expect(fold).toBeVisible({ visible: !wide });
+      // The script that folds the list again after a press.
+      await expect(page.locator("[data-testid=theme-toggle][data-ready]")).toBeVisible();
       for (const n of [4, 8, 1]) {
         if (!wide) await fold.locator("summary").click();
         const link = list.locator("ol a").nth(n - 1);

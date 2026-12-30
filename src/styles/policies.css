@@ -345,13 +345,15 @@
     font-weight: 600;
     color: var(--signature-text);
   }
+  /* Blocks with room between them, not grids inside grids: WebKit 27.2 lays the whole text out again at
+     every level, and a press on a line of the contents then took half a second and more. */
   .policy-text {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
     margin-block-start: 1.5rem;
     line-height: 1.65;
     overflow-wrap: break-word;
+  }
+  .policy-text > * + * {
+    margin-block-start: 1.5rem;
   }
   .policy-text > .notice-box p {
     margin-block-start: 0.25rem;
@@ -368,20 +370,21 @@
     font-size: 1.375rem;
   }
   .policy-section {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.875rem;
     scroll-margin-block-start: 0.5rem;
+  }
+  .policy-section > * + * {
+    margin-block-start: 0.875rem;
   }
   .policy-section + .policy-section {
     padding-block-start: 1.75rem;
     border-block-start: 1px solid var(--rule);
   }
   .policy-section ul {
-    display: grid;
-    gap: 0.5rem;
     padding-inline-start: 1.25rem;
     list-style: disc;
+  }
+  .policy-section li + li {
+    margin-block-start: 0.5rem;
   }
   .policy-section ul ::marker {
     color: var(--muted);
@@ -647,9 +650,11 @@
     justify-self: start;
     font-size: var(--fs-section);
   }
-  .decision-review h3,
-  .policy-section h3 {
+  .decision-review h3 {
     margin-block-start: 0.5rem;
+  }
+  .policy-section h3 {
+    margin-block-start: 1.375rem;
   }
   .decision-review .button {
     font-weight: 600;
