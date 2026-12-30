@@ -278,6 +278,13 @@ and never (0 of 9) with `trace: "retain-on-failure"`, on the same build. A plain
 of 12. So the crash depends on how the tool drives Firefox. The sign-in tests already record a trace, so this does not
 explain their crashes, and no setting was changed. All four findings stay open.
 
+**More evidence (2026-12-30, GitHub 52687656787 and 52687656820, and the laptop).** On the public pages the crash needs the scan
+**and** the tool's simulated system theme. With the site's own theme button, one theme only, or a plain page that is not ours it
+did not happen. It happens without our stylesheet, and when the scanner runs as ordinary code of the page. Of five rules tried alone only
+`target-size` crashes. Findings 7 and 13 crash also without a simulated theme. The browser process ends with signal 11, a memory
+fault inside this Firefox build; its exact place is not known, and whether an ordinary Firefox has it is not known either. The
+four findings and OI-S27 stay open. Details: `docs/status/2026-12-30-second-github-run-report.md`, section 4.
+
 ## 3. Open items (not passed)
 
 - **Firefox (finding 7):** **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. The CI C2 test stays failing; the manual check in a released Firefox
