@@ -321,15 +321,17 @@ test("a privacy request: pointed out after 7, 14 and 21 days, more urgent each t
 }) => {
   const ref = refs[1]!;
   const studio = await (await browser.newContext({ storageState: ANSWERED })).newPage();
-  const since = (days: number) =>
+  const since = (days: number) => {
+    // Two commands: the first may open the request again, which starts its days anew.
     sql(
       `update private.support_requests set category = 'privacy', priority = 'normal', status = 'review',
          resolved_at = null, closed_at = null, reviewed_at = reviewed_at - interval '7 days'
        where ref = ${quote(ref)}`,
-    ) ||
+    );
     sql(
       `update private.support_requests set open_since = now() - interval '${days} days', last_at = now() where ref = ${quote(ref)}`,
     );
+  };
   const row = studio.getByTestId("request-row").filter({ hasText: ref });
   const review = studio.getByTestId("quiet-review");
   await signInWithCode(studio);
