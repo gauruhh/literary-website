@@ -428,6 +428,16 @@ artistic acceptance. The sentences below differ from the text the owner read on 
 Interface and emails: the owner's words थिम, प्राथमिकताहरू, सूचनाहरू, उजुरी गर्नुहोस् and चित्रकथा are used everywhere; the
 refusal of a registration has the owner's neutral text in both languages and no longer says why.
 
+# Correction of 2026-12-31 (approved by the owner the same day)
+
+**Privacy Policy, section “6. How long information is kept”.** The sealed copies of the list also hold these two since the third
+independent review. One sentence, nothing else changed:
+
+| | Added |
+|---|---|
+| English | “… which registrations have not been confirmed yet, when help requests were resolved or closed, …” |
+| Nepali | “… कुन खाता अझै पुष्टि भएका छैनन्, सहायताका अनुरोध कहिले समाधान वा बन्द भए, …” |
+
 ## Nepali words for deleting and removing
 
 The owner's words (decision 1): *delete for good* is मेटाउनु, *remove* is हटाउनु, *hide* is लुकाउनु. The heading of
