@@ -4,7 +4,7 @@
 This is my own review of my own work; an independent one is recommended before the owner applies it.
 
 `20261230160000_final_corrections.sql`
-SHA-256 `30fa34ccec8bde09c9031394cb550efa5a8e209f141be4164aa6c6fe6ad02f44`
+SHA-256 `e18e518ff90aa67d90ff20f790d3a6d5c4bafd2b4cf72290c94ea0cc0e82b012`
 Tests: `supabase/tests/310_final_corrections.test.sql`, and 000, 010, 260, 270, 290 adapted to it. In the browser:
 `e2e-auth/age-declaration.spec.ts`, `community.spec.ts`. The copy outside: `src/lib/recovery/copy.test.ts`.
 Needs migrations 1 to 30; the order is 17 to 31 between two successful Backups with originals.

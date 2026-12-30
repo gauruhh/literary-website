@@ -65,50 +65,52 @@ set search_path = ''
 as $$
 declare
   v_kept interval := private.kept_for(p_name);
+  -- The same, written into the conditions that use it; not every kind does.
+  v_since text := format('now() - %L::interval', v_kept);
   v_table text;
   v_where text;
   v_count integer := 0;
 begin
   case p_name
     when 'security' then
-      v_table := 'public.audit_log'; v_where := 't.created_at < now() - $1';
+      v_table := 'public.audit_log'; v_where := 't.created_at < ' || v_since;
     when 'sign_ins' then
       -- The login service's own records, with network addresses. It may keep them elsewhere instead.
       if to_regclass('auth.audit_log_entries') is null then
         return 0;
       end if;
-      v_table := 'auth.audit_log_entries'; v_where := 't.created_at < now() - $1';
+      v_table := 'auth.audit_log_entries'; v_where := 't.created_at < ' || v_since;
     when 'unconfirmed' then
       -- The address was never confirmed and nobody ever signed in. The time of the last link is the login
       -- service's own column. Whoever confirms while this runs has a newer row, which is left alone.
       v_table := 'auth.users';
-      v_where := 't.email_confirmed_at is null and t.last_sign_in_at is null and t.created_at < now() - $1'
+      v_where := 't.email_confirmed_at is null and t.last_sign_in_at is null and t.created_at < ' || v_since ||
         ' and coalesce((to_jsonb(t) ->> ''confirmation_sent_at'')::timestamptz, t.created_at) < now() - interval ''1 day'''
         ' and not exists (select 1 from public.user_roles r where r.user_id = t.id)';
     when 'support' then
-      v_table := 'private.support_requests'; v_where := 'private.support_closed_at(t) < now() - $1';
+      v_table := 'private.support_requests'; v_where := 'private.support_closed_at(t) < ' || v_since;
     when 'support_unconfirmed' then
       v_table := 'private.support_requests';
-      v_where := 't.confirmed_at is null and t.guest_email is not null and t.created_at < now() - $1';
+      v_where := 't.confirmed_at is null and t.guest_email is not null and t.created_at < ' || v_since;
     when 'notices' then
-      v_table := 'public.notifications'; v_where := 't.created_at < now() - $1';
+      v_table := 'public.notifications'; v_where := 't.created_at < ' || v_since;
     when 'reports' then
-      v_table := 'public.comment_reports'; v_where := 't.resolved_at < now() - $1';
+      v_table := 'public.comment_reports'; v_where := 't.resolved_at < ' || v_since;
     when 'evidence' then
       v_table := 'private.moderation_evidence';
-      v_where := 't.created_at < now() - $1 and private.restriction(t.user_id) is null'
+      v_where := 't.created_at < ' || v_since || ' and private.restriction(t.user_id) is null'
         ' and not private.case_open(t.user_id)';
     when 'flags' then
       -- From the last time it was noticed, closed or not: a flag nobody acted on is not a record.
       v_table := 'private.moderation_flags';
-      v_where := 't.last_at < now() - $1 and not private.case_open(t.user_id)';
+      v_where := 't.last_at < ' || v_since || ' and not private.case_open(t.user_id)';
     when 'archive' then
       -- 90 days and 12 months: written into the row when it is made.
       v_table := 'private.moderation_archive'; v_where := 't.expires_at <= now()';
     when 'barred' then
       v_table := 'private.barred_emails'; v_where := 't.expires_at <= now()';
     when 'email' then
-      v_table := 'private.outbox'; v_where := 't.done_at < now() - $1';
+      v_table := 'private.outbox'; v_where := 't.done_at < ' || v_since;
     when 'deletions' then
       v_table := 'private.deletion_records'; v_where := 't.deleted_at < private.deletions_needed_from()';
     when 'analytics' then
@@ -130,11 +132,10 @@ begin
   end case;
   if p_delete then
     -- At most 500 at a time, so a run stays short; the next one goes on.
-    execute format('delete from %s where ctid in (select t.ctid from %s t where %s limit 500)', v_table, v_table, v_where)
-    using v_kept;
+    execute format('delete from %s where ctid in (select t.ctid from %s t where %s limit 500)', v_table, v_table, v_where);
     get diagnostics v_count = row_count;
   else
-    execute format('select count(*)::integer from %s t where %s', v_table, v_where) into v_count using v_kept;
+    execute format('select count(*)::integer from %s t where %s', v_table, v_where) into v_count;
   end if;
   return v_count;
 end;

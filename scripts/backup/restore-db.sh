@@ -59,7 +59,7 @@ else echo "::warning::This backup has no storage-policies.sql; recreate the stor
 
 closing=()
 if [[ "${RESTORE_TO_COMPARE:-}" != 1 ]]; then
-  closing=(--command "do \$\$ begin if to_regprocedure('private.recovery_close()') is not null then perform private.recovery_close(); end if; end \$\$")
+  closing=(--command "$("$(dirname "$0")/close-restored.sh" sql)")
 fi
 
 psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
@@ -71,4 +71,4 @@ psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
   --command 'SET session_replication_role = replica' \
   --file "$dir/data.sql" --command 'SET session_replication_role = origin' "${policies[@]}" "${closing[@]}" --dbname "$url"
 if [[ "${RESTORE_TO_COMPARE:-}" == 1 ]]; then echo "restored into the target database, to compare it"
-else echo "restored into the target database. It is closed: next, reconcile-deletions.sh (runbook, section 5 E)"; fi
+else echo "restored into the target database"; "$(dirname "$0")/close-restored.sh" check "$url"; fi

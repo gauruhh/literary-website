@@ -258,9 +258,13 @@ refused until the newest list has been applied **and checked**. A second list, n
 kinds, random numbers, times and codes of deletions, decisions, hidden comments, reply emails switched off, accepted
 Terms and access to protected works. No name, address or text.
 
+`restore-db.sh` ends by proving that nobody gets in (`close-restored.sh check`) and fails if the database is open. (Until
+2026-12-30 it looked for the closing function under its old signature and would have left the database open; found before
+any use, no real restore was affected.)
+
 **Never use a "restore" button of the platform on the live project, and never load a backup by hand.** Both would open
 an old state at once. If it has happened, or if migration 29 is not in the backup: apply the missing migrations, then
-`select private.recovery_close();` in the SQL Editor before anything else.
+`select private.recovery_close();` in the SQL Editor before anything else; `close-restored.sh check` says whether it worked.
 
 **First: does the old database still answer?**
 

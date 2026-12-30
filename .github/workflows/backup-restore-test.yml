@@ -203,8 +203,10 @@ jobs:
           refused() { if "$@" > "$RUNNER_TEMP/refused.txt" 2>&1; then echo "::error::accepted, should have been refused: $*"; exit 1; fi; }
           # An open database is refused: the list can never run against a site in use.
           refused scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB"
-          # A real restore ends closed; here the comparison came first.
-          q "select private.recovery_close()" > /dev/null
+          # A real restore ends closed; here the comparison came first. The same statement and the same
+          # proof as in restore-db.sh, which must notice an open database.
+          refused scripts/backup/close-restored.sh check "$DB"
+          scripts/backup/close-restored.sh close "$DB" | grep -q "is closed"
           refused psql "$DB" -v ON_ERROR_STOP=1 -c "set role anon" -c "select 1 from public.works limit 1"
           refused psql "$DB" -v ON_ERROR_STOP=1 -c "select private.recovery_open()"
           mkdir -p "$RUNNER_TEMP/bad" "$RUNNER_TEMP/too-old"
@@ -222,7 +224,8 @@ jobs:
           [ "$(q "select count(*) from auth.users where id = '00000000-0000-4000-8000-0000000000b2'")" = 1 ]
           # Open again, with exactly the privileges of the source.
           npx -y "$SUPABASE_CLI" db dump --remote="$DB" -f "$RUNNER_TEMP/schema-opened.sql"
-          diff -u "$RUNNER_TEMP/schema-before.sql" "$RUNNER_TEMP/schema-opened.sql"
+          # The same lines, each as often; taking a right away and giving it back changes only their order.
+          diff -u <(sort "$RUNNER_TEMP/schema-before.sql") <(sort "$RUNNER_TEMP/schema-opened.sql")
           # A second time changes nothing.
           q "select private.recovery_close()" > /dev/null
           scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/restore-list" "$DB" --source-lost | grep -q '"account": 0'

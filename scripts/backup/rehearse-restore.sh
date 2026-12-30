@@ -123,7 +123,7 @@ typed=$(q "select count(*) from public.media m join storage.objects o
 [[ "$rows" == "$typed" ]] || { echo "::error::$typed of $rows restored files have their recorded type"; exit 1; }
 echo "media read back from the restored project: $rows files byte-identical to the backup, each with its recorded type"
 # The copy was open only to be compared. It ends closed: it may hold people who have left since.
-q "do \$\$ begin if to_regprocedure('private.recovery_close()') is not null then perform private.recovery_close(); end if; end \$\$" > /dev/null
+"$here/close-restored.sh" close "$TARGET_DB_URL"
 t_end=$(date +%s)
 echo "timings: fetch and open $((t_open - t0)) s; database restore $((t_db - t_open)) s; checks and media $((t_end - t_db)) s; total $((t_end - t0)) s"
 echo "rehearsal passed"
