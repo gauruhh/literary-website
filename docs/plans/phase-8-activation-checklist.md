@@ -5,14 +5,17 @@ and its policies describe functions that work on the laptop and **wait here for 
 step names what must come before it. The policies stay **drafts without a date** until step 9.
 
 Before everything: Phase 7 is accepted, the branch is pushed with permission, GitHub's checks are read, and somebody
-other than Claude has looked at the security of migrations 17 to 31.
+other than Claude has looked at the security of migrations 17 to 32. (17 to 31 were reviewed independently on 2026-12-30: ten
+findings, corrected by migration 32. **The corrections themselves still need that second look.**)
 
-## 1. Migrations 17 to 31
+## 1. Migrations 17 to 32
 
 - [ ] A successful Backup **with originals**, less than 24 hours old, and no upload since.
 - [ ] Checksums of the files compared with the reviews (`docs/security/migration-18-review.md`, `migration-19-20-review.md`,
-      `migrations-21-26-review.md`, `migrations-27-30-review.md`, `migration-31-review.md`; 17 in the P7-4 report).
-- [ ] The owner applies them one after the other, 17 to 31. None may be left out; each needs the one before it.
+      `migrations-21-26-review.md`, `migrations-27-30-review.md`, `migration-31-review.md`, `migration-32-review.md`; 17 in the P7-4 report).
+- [ ] The owner applies them one after the other, 17 to 32. None may be left out; each needs the one before it. **29 to 32 on
+      the same day, without a stop:** the lists of 29 to 31 are refused later (`backup-restore.md`, section 5 E).
+- [ ] The website of the same version goes online with them: the old one does not send the number of a copy or the shown Terms.
 - [ ] Read-only check by Claude (tables, rules, rights), then a second Backup.
 - [ ] `database.types.ts` made again from the project: no difference.
 
@@ -70,7 +73,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 - [ ] `DELETION_LIST_HOURLY` = `on` (free, needs nothing new).
 - [ ] **Owner's decision:** a private place outside for the site's own copy (`RECOVERY_COPY_*`,
       `docs/runbooks/backup-restore.md`, section 5 E). Without it up to an hour, or a day, of deletions is not known after
-      a total loss.
+      a total loss. The place has to: be private; let the server's token only **add** files; let another token of yours name and
+      read them; **delete each file itself after 30 days** (nothing on the site does, and the policy says 30 days).
 - [ ] **Blocks the launch (RECOVER-03, owner, 2026-12-30):** a comment deleted after the last surviving list comes back
       after a complete loss. Every box at the end of `docs/plans/recovery-gap-solution.md` is ticked.
 - [ ] The rehearsal with a hosted, separate project repeated, now with the list; also once without the old database.
@@ -85,6 +89,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 
 ## 10. Real devices and the last look
 
+- [ ] **Firefox, blocks the launch:** an unchanged Firefox 162 from Mozilla crashed as well on 2026-12-30, with the accessibility
+      scanner and a simulated theme (OI-S27). Looking at pages by hand is not enough to close this.
 - [ ] A normal Firefox and Safari on an iPhone or a Mac, with the journeys in the final report's list of open failures.
 - [ ] Listening with NVDA, TalkBack and VoiceOver.
 - [ ] The About page: signature, name, the author's own sentence and the social links. No placeholder is left there; the

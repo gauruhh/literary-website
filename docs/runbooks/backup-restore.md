@@ -255,12 +255,20 @@ before/after fingerprints confirm the data did not change between them.
 A backup still holds what readers deleted after it was made, and does not know what they chose, or what was decided,
 since then. So `restore-db.sh` leaves the restored database **closed**: every visitor, reader and administrator is
 refused until the newest list has been applied **and checked**. A second list, not the backup, knows what changed: the
-kinds, random numbers, times and codes of deletions, decisions, hidden comments, reply emails switched off, accepted
-Terms and access to protected works. No name, address or text.
+kinds, random numbers, states, times and codes of deletions, decisions, hidden comments, reply emails switched off,
+accepted Terms, which works are public, and access to protected works. No name, title, address or text.
 
-`restore-db.sh` ends by proving that nobody gets in (`close-restored.sh check`) and fails if the database is open. (Until
-2026-12-30 it looked for the closing function under its old signature and would have left the database open; found before
-any use, no real restore was affected.)
+The closing is part of the same transaction as the restore, **in every mode and for every backup**, however old. What has
+to be compared with the source is read inside that transaction, before the closing, so a copy is never there and open:
+not for a moment, not when a comparison fails and not when the runner disappears. `close-restored.sh check` then says what is true and
+fails (exit 1) if anybody could get in. (Independent review of 2026-12-30, findings 1 and 10. Before that, a
+rehearsal's copy was open while it was compared. No real restore was affected.)
+
+**Migrations 29 to 32 belong together: apply them in one go, never 29, 30 or 31 alone.** The lists that 29, 30 and 31 write are
+**refused** after migration 32, because they lack what a safe restore needs. A backup from before migration 32 is restored and closed
+like any other; `check` then says "closed, but from before migration 32". Then, **while it is closed**: apply the missing
+migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. Its author settings (retention, the
+server's key) are those of the backup: look at them before it is used.
 
 **Never use a "restore" button of the platform on the live project, and never load a backup by hand.** Both would open
 an old state at once. If it has happened, or if migration 29 is not in the backup: apply the missing migrations, then
@@ -278,7 +286,9 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 **Where the newest list is**, from the newest to the oldest:
 
 1. The site's own sealed copy outside the project (below): normally a minute old.
-   `RECOVERY_COPY_URL=… RECOVERY_COPY_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list`
+   `RECOVERY_COPY_URL=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list`
+   (`RECOVERY_READ_TOKEN` is yours, kept apart from the server, whose own token can only add files.) If it stops, it could not
+   be sure which copy is the newest, and says why. Do not take an older one instead without deciding that knowingly.
 2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
 3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
    `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`
@@ -291,9 +301,16 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    picture again.
 2. Run the command. It says how much had come back or changed and puts it right, ends every sign-in, drops emails that
    were waiting in the backup, checks that nothing on the list is left, and only then opens the database.
-3. It refuses, and the database stays closed, if the database is in use, if the list is damaged or older than the
-   restored data, if it is not the last list and `--source-lost` was not said, or if anything on it is still there.
-   Running it twice does no harm.
+3. It refuses, and the database stays closed, if the database is in use, if the list is damaged, of an earlier version, of
+   another project or older than the backup, if it is not the last list and `--source-lost` was not said, or if
+   anything on it is still there. Every list has a number that only goes up, and every database knows which one it
+   descends from; clocks alone do not decide. Running it twice does no harm.
+   **A last list is only the last one while the old database stays closed.** If you opened the old one again, write a new last
+   list. If it was lost after that, use the newest copy and say `--source-lost`.
+   Two warnings do not stop it, and are yours to follow up before the site is used:
+   - *versions of the policies are missing*: they were published after the backup. Publish the same text with the same version again,
+     or readers cannot be asked about it.
+   - *works published again after the backup*: their older text is public. Look at them in the Studio.
 4. Set the key for the marks again (`docs/runbooks/regular-jobs.md`, "Addresses that may not register again"); without
    the same key they cannot be recognised.
 5. Only now point the site at the new project.
@@ -302,7 +319,10 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 
 | | After a restore |
 |---|---|
-| Deleted accounts, comments, reactions, requests | Deleted again |
+| Deleted accounts, comments, reactions (also those from before names were shown), requests (also those a period ended) | Deleted again |
+| Works, chapters and collections that were withdrawn, put in the Trash or protected | The same again. What the backup keeps closed stays closed, also if the list calls it public |
+| Works deleted for good | **In the Trash, not deleted:** no manuscript is ever deleted by a restore. What readers wrote there is deleted. Decide in the Studio |
+| What a retention period had ended | Deleted before the database opens, if deletion was switched on in the backup |
 | Suspensions, pauses, warnings; their end or reversal | Put back with level, kind and dates. The **written reason** and the text of an appeal made after the backup are lost; the reader is told so and asked to use Help & Support |
 | Comments that were hidden | Hidden again |
 | Reply emails | The last list: as chosen. A lost database: off for everybody until each reader switches them on |
@@ -321,20 +341,22 @@ restore say so on the site and ask readers to tell you when something they delet
 **The site's own copy: the one thing that needs a place outside.** Built and tested, off until these three settings
 exist in the hosting place: `RECOVERY_COPY_URL`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It needs a
 private folder **that does not disappear together with the project**: another Supabase project, or any storage with the
-same two calls (write a file, read a file). A Supabase free plan allows two active projects, and a
+same three calls (add a file, name the files, read a file). A Supabase free plan allows two active projects, and a
 recovery needs one of them too, so this is a decision about a place and perhaps a cost, for you (Phase 8). The regular job sends the list when it changed,
-at least once a day, sealed with AES-256-GCM; the place sees only sealed files. Thirty files are written over in turn,
-so none is older than 30 days. **Keep the key apart from the server and from that place** (password manager): without it
+at least once a day, sealed with AES-256-GCM; the place sees only sealed files, their numbers, times and sizes. **Every copy is a new
+file; none is ever written over**, so an older one that arrives late cannot replace a newer one (independent review,
+finding 2). **The place itself has to delete them after 30 days:** without that rule the copy may not be switched on, because the
+policy says 30 days. The server's token may only add files. **Keep the key apart from the server and from that place** (password manager): without it
 the copies cannot be opened. The Studio's backup panel warns when no copy has arrived for 26 hours.
 
 **The hourly workflow needs nothing new:** set the repository variable `DELETION_LIST_HOURLY` to `on` after migration 29
 is applied. It is off until you do.
 
-While the database is closed, the sign-in service of the new project itself still answers: do not publish its address
-before the last step.
+While the database is closed, the sign-in service and the file storage of the new project still answer. "Closed" is only proven for the
+database's own API: do not publish the new address before the last step.
 
 Tested with fabricated readers in `backup-restore-test.yml` (every week, once pushed), in
-`supabase/tests/290_recovery.test.sql` and `310_final_corrections.test.sql`, and on the laptop with real copies of the
+`supabase/tests/290_recovery.test.sql`, `310_final_corrections.test.sql` and `320_review_corrections.test.sql`, and on the laptop with real copies of the
 database files, for both columns of the first table (2026-12-30).
 
 ### Three different checks: do not confuse them

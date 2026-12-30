@@ -282,8 +282,16 @@ explain their crashes, and no setting was changed. All four findings stay open.
 **and** the tool's simulated system theme. With the site's own theme button, one theme only, or a plain page that is not ours it
 did not happen. It happens without our stylesheet, and when the scanner runs as ordinary code of the page. Of five rules tried alone only
 `target-size` crashes. Findings 7 and 13 crash also without a simulated theme. The browser process ends with signal 11, a memory
-fault inside this Firefox build; its exact place is not known, and whether an ordinary Firefox has it is not known either. The
+fault inside this Firefox build; its exact place is not known. The
 four findings and OI-S27 stay open. Details: `docs/status/2026-12-30-second-github-run-report.md`, section 4.
+
+**An ordinary Firefox crashes too (2026-12-30, laptop).** Firefox 162.0.2 as Mozilla publishes it, driven by the same test tool,
+without a window: the public pages, a scan in the light and one in the dark simulated theme after each new page. A
+page process crashed in 2 of 5 and 2 of 6 tries, and Firefox itself wrote crash records. With both themes on one page before
+the scan, 6 of 6 passed; with the site's own theme button, 2 of 2. **So it is a fault of Firefox itself, not of the test tool's own build.** Not known: its
+exact place, whether a reader can ever meet it (no crash without the scanner so far, and few tries), and whether findings 7, 12 and 13
+(signed-in pages) have the same cause. **Open, and a launch blocker** (owner, 2026-12-30). Next: the same check on GitHub with and
+without the scanner, on the pages and journeys of each finding; it needs the owner's approval for a push.
 
 ## 3. Open items (not passed)
 

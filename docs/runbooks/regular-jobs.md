@@ -1,6 +1,6 @@
 # Regular jobs: emails that are due, and retention
 
-Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 31, a hosting
+Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 32, a hosting
 place and an email provider, all of which wait for the owner (Phase 8).
 
 ## What it does
@@ -8,9 +8,12 @@ place and an email provider, all of which wait for the owner (Phase 8).
 One address, `POST /api/jobs`, called every minute by a scheduler. Each call:
 
 1. tells readers whose restriction has run out;
-2. removes technical leftovers (fingerprints for limits, used file tickets, expired guest links, pictures that never
-   arrived);
-3. counts what the retention periods would delete, and **deletes nothing** until the owner switches it on (below);
+2. removes technical leftovers, **always, whatever the switch below says**: fingerprints for limits, used file tickets,
+   expired guest links, pictures that never arrived, and the statistics' codes of the days before (they may not
+   be kept). None of them is a text, an account or a total;
+3. counts what the periods in the table under "Retention" would delete, and deletes **none of that** until the owner switches it on.
+   Since migration 32 this includes the daily totals of the statistics, which were deleted after 25 months without the
+   switch before (independent review, finding 9);
 4. deletes stored pictures whose request is gone;
 5. sends the emails that are due (replies five minutes after the first one, decisions, policies, help requests);
 6. sends the sealed list of deletions and choices to its place outside, if one is set up and something changed
@@ -46,15 +49,15 @@ If a value is missing, the site keeps working: help requests say that they canno
 |---|---|---|
 | Security records (audit log) | 90 days | the entry |
 | Registrations whose address was never confirmed (migration 31) | 30 days | registering; a day longer if a new link was just sent |
-| Words of a comment the author hid or removed | 90 days | hiding or removing; longer while a restriction it led to is running or its appeal is open |
-| Automatic flags | 90 days | the flag; not while the case is open |
+| Words of a comment the author hid or removed | 90 days | hiding or removing; longer while the account has a running restriction or an open case or appeal, also about something else |
+| Automatic flags | 90 days | the flag; not while a case about the account is open |
 | Daily totals of the statistics | 25 months | the day |
 | Marks of addresses that may not register again | 12 months | deletion of the account |
 | The list of deletions | 90 days | the deletion; longer while an older backup of your own is recorded, or while none is recorded |
 | Help requests with messages and pictures | 12 months | the final closure: 14 days after they were resolved, or the later closure if they were reopened |
 | Guests' requests that were never confirmed | 2 days | sending |
 | Notices in the account | 90 days | the notice; a running restriction and an open appeal stay visible |
-| Resolved reports; kept words of reported comments | 90 days | resolving; not while the case is open |
+| Resolved reports; kept words of reported comments | 90 days | resolving; the words not while a case about the account is open |
 | Anonymous case records of deleted accounts | 90 days | deletion |
 | Finished rows of the email queue (no address, no content) | 30 days | sending |
 
@@ -111,7 +114,8 @@ Switch on only after a successful Backup, and only when these numbers look right
 update private.site_settings set retention_enabled = true;
 ```
 
-Off again: the same line with `false`. At most 500 rows of each kind go in one call, so a first run is spread out.
+Off again: the same line with `false`. At most 500 rows of each kind go in one call, so a first run is spread out (the daily
+totals of the statistics go at once; what belongs to a deleted row goes with it).
 
 Server logs belong to the hosting provider and are set there (90 days at most). Backups are separate:
 `docs/runbooks/backup-restore.md`.

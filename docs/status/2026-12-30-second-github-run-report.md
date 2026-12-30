@@ -68,6 +68,10 @@ come back. **Storage:** 63.2 MB of 300 MB.
 
 ## 4. The Firefox crash, examined further
 
+**Correction, later the same day: an ordinary Firefox 162.0.2 from Mozilla crashed as well** (2 of 5 and 2 of 6 tries, with scanner
+and simulated theme). Where this report says that this is unknown, it is out of date: `docs/security/phase-5-review.md`, finding 13,
+last paragraph of the evidence. The issue stays open and blocks the launch.
+
 Tried on the laptop with Playwright's Firefox 159 and the production version of the site, invented data only:
 
 | Tried | Result |

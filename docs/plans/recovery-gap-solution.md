@@ -20,6 +20,10 @@ If the old database still answers, there is no gap: it writes its last list firs
 
 Until migrations 29 and 31 are applied there is no list at all on the real project.
 
+**After the independent review (2026-12-30)** the parts that exist are more reliable (migration 32): copies are never written
+over, each has a number that only goes up, an unclear answer stops a recovery, and works that were withdrawn stay closed.
+**None of this closes the gap.** It stays open until every box below is ticked.
+
 ## Why the parts that exist do not close it
 
 - The regular job sends the copy **after** the deletion was confirmed to the reader. If the database is lost in that
@@ -34,16 +38,22 @@ Until migrations 29 and 31 are applied there is no list at all on the real proje
 1. **One small sealed note for each deletion.** After the database has deleted a comment, reaction, help request or
    account, the server writes one encrypted note (kind, random number, time) to the place outside, and only then
    answers "deleted". Notes are only added, never written over, so two readers at the same moment cannot replace each
-   other's.
+   other's. Each has the number of its deletion, so sending it twice does no harm, and "arrived" is only believed after the place
+   has confirmed that very note, not because a request did not fail.
 2. **The deletion itself is never refused.** If the place outside does not answer within 2 seconds, the comment is
    still deleted. The number stays marked "not yet copied", the regular job tries again every minute, and the answer to
    the reader is true: *"Deleted. It may take a few minutes until this is also certain in our backups."* (words for the
    owner's approval).
 3. **The complete list every minute stays**, as it is built. It also carries decisions, hidden comments, access, Terms
-   and email choices. After a complete loss the newest list **and** all notes newer than it are applied together.
+   and email choices. After a complete loss the newest list **and all notes that are still there** are applied together, each number
+   once. Not only the notes "newer" than the list: a deletion that began before a list was written can be finished after it, and
+   clocks would then leave it out.
 4. **The Studio warns** when a deletion has not been copied for 15 minutes, or no list has arrived for an hour (now: 26
    hours).
-5. **Old notes end after 30 days**, like the lists: a rule of the place outside, not a right of the website.
+5. **Old notes end**, like the lists, by a rule of the place outside, not by a right of the website. **After how long has to
+   be worked out before building:** a note may only end when a later list that surely contains it is kept, and no backup
+   from before it can still be restored. The owner's own copies are kept for 90 days, so 30 days for notes is not
+   enough by itself.
 
 **What is left then:** only a deletion that was answered with the second sentence, and only if the database is lost
 before the next successful try. No design makes the loss of both places at the same time harmless, so the runbook keeps
@@ -82,6 +92,8 @@ Prices as published by the providers on 2026-12-30:
    - deleted and noted, then the database is destroyed at once: the comment does not come back;
    - the place outside is unreachable: the comment is deleted, the second sentence is shown, the job catches up;
    - two deletions at the same moment: both notes are there;
+   - an answer that is lost after the note has arrived, a note that arrives twice, late or in another order, and a deletion that is
+     finished while a list is being written: nothing comes back;
    - a changed, foreign or missing note: refused, and the database stays closed;
    - the server's key can neither read nor delete.
 4. **Phase 8:** migrations, the place and its keys, one rehearsal on a hosted project, then a measured first week.
