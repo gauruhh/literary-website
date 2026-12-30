@@ -61,6 +61,20 @@ jobs:
       DESIGN_SPECIMEN_WORKERS: "2"
       # Push runs are always full; only a manual run can choose specimens-only.
       DESIGN_REVIEW_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'full' }}
+      # The same made-up settings as in admin-auth.yml: the same tests run here (tests/unit/ci-settings.test.ts).
+      # Contact sends to a capture inside the test run, and the pages elsewhere are never opened
+      # (e2e-auth/members.spec.ts). All made up.
+      CONTACT_API_URL: http://127.0.0.1:54999/emails
+      CONTACT_API_KEY: ci-placeholder-not-a-key
+      CONTACT_FROM: "Gauruh Test <site@example.org>"
+      CONTACT_TO: author@example.org
+      # What only the site's server may do; the database learns the first one below. Made up.
+      SITE_SERVER_KEY: abababababababababababababababababababababababababababababababab
+      JOBS_SECRET: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+      SOCIAL_FACEBOOK_URL: https://www.facebook.com/share/1PlaceHolder/
+      SOCIAL_X_URL: https://x.com/placeholder_x
+      SOCIAL_WHATSAPP_URL: https://www.whatsapp.com/channel/0000PlaceholderChannel
+      SOCIAL_INSTAGRAM_URL: https://www.instagram.com/placeholder.ig/
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -106,6 +120,7 @@ jobs:
           insert into public.user_roles (user_id, role)
             select id, 'admin' from auth.users where email = 'e2e-admin@example.com';
           SQL
+          psql "$E2E_DB_URL" -v ON_ERROR_STOP=1 -qc "select private.set_server_key('$SITE_SERVER_KEY')"
           {
             echo "E2E_ADMIN_EMAIL=e2e-admin@example.com"
             echo "E2E_ADMIN_PASSWORD=$admin_pw"
@@ -119,6 +134,7 @@ jobs:
           {
             echo "ANALYTICS_HASH_KEY=$key"
             echo "ANALYTICS_CLIENT_IP_HEADER=x-test-client-ip"
+            echo "ANALYTICS_COUNTRY_HEADER=x-test-country"
           } >> "$GITHUB_ENV"
 
       - name: Build (with the specimen route)

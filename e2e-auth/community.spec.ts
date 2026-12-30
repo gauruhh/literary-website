@@ -81,6 +81,8 @@ test("a reply: a dot, a notice, an email five minutes later without its words, a
   const field = one(ben.page, WORDS).getByTestId("comment-form");
   await field.locator("textarea").fill(REPLY);
   await field.getByRole("button", { name: "Post reply" }).click();
+  // The form holds the same words until the reply is saved; only then it closes.
+  await expect(field).toHaveCount(0);
   await expect(comments(ben.page).getByText(REPLY)).toBeVisible();
 
   await ann.page.goto("/en/account");
