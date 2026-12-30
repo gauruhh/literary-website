@@ -37,6 +37,7 @@ in the same commit, and the list of changes (`docs/plans/policy-corrections.md` 
 - [ ] **Readers' rights.** Download, correction, deletion, appeal: does everything new appear in the download or in its
       list of what is left out? Does deleting the account remove it?
 - [ ] **Backups.** Would a restore bring it back after it was deleted? Then it needs a line in `private.deletion_records`.
+      A new place where readers delete something also calls `recordDeletion()` (`src/lib/recovery/notes.ts`).
       Would it bring back an old choice? Then `private.deletion_list()` and `recovery_reapply()` need it too.
 
 Then:

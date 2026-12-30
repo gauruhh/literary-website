@@ -1,6 +1,6 @@
 # Regular jobs: emails that are due, and retention
 
-Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 32, a hosting
+Prepared 2026-12-28, extended 2026-12-30. **Nothing here is switched on.** It needs migrations 21 to 33, a hosting
 place and an email provider, all of which wait for the owner (Phase 8).
 
 ## What it does
@@ -16,14 +16,15 @@ One address, `POST /api/jobs`, called every minute by a scheduler. Each call:
    switch before (independent review, finding 9);
 4. deletes stored pictures whose request is gone;
 5. sends the emails that are due (replies five minutes after the first one, decisions, policies, help requests);
-6. sends the sealed list of deletions and choices to its place outside, if one is set up and something changed
+6. if a place outside is set up: sends a sealed note about every deletion that is not known to have arrived there, then the
+   sealed list of deletions and choices when something changed
    (`docs/runbooks/backup-restore.md`, section 5 E).
 
 Two calls at the same time do each thing once. The answer holds numbers only: no names, addresses or texts.
 Without the right secret the address answers 404, like a page that does not exist.
 
 Most emails do not wait for it: the site sends them right after the action that caused them. Without a scheduler,
-three things stay undone: grouped emails about replies, later attempts for emails the provider refused, and the
+four things stay undone: a deletion that could not be recorded outside at once stays unrecorded, grouped emails about replies, later attempts for emails the provider refused, and the
 notice that a restriction has ended (the restriction itself ends on time by itself).
 
 ## Setting it up (Phase 8, by the owner)

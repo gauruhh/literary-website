@@ -164,7 +164,8 @@ provider or a setting outside the site. Nothing here is an acceptance by the own
 | 29 recovery | Decisions 5, 13 | 28 |
 | 30 periods | Decisions 4, 6, 8, 9, 10, 15 | 29 |
 | 31 final corrections | Unconfirmed registrations, the age of every new account, recovery of choices and decisions | 30 |
-| 32 review corrections | The ten findings of the independent review (2026-12-30) and the five of the second one; no new function for readers. In one go with 29 to 31 | 31 |
+| 32 review corrections | The ten findings of the independent review (2026-12-30) the five of the second and the six of the third one; no new function for readers. In one go with 29 to 31 | 31 |
+| 33 recovery notes | RECOVER-03: a deletion is noted outside before the reader is told. In one go with 29 to 32 | 32 |
 
 Numbers that several places use have one source: `src/config/policy-values.ts`, compared with the database, the
 messages and both languages of the policies by `tests/unit/policy-values.test.ts`.

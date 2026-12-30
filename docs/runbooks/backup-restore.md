@@ -266,7 +266,8 @@ not for a moment, not when a comparison fails and not when the runner disappears
 fails (exit 1) if anybody could get in. (Independent review of 2026-12-30, findings 1 and 10. Before that, a
 rehearsal's copy was open while it was compared. No real restore was affected.)
 
-**Migrations 29 to 32 belong together: apply them in one go, never 29, 30 or 31 alone.** The lists that 29, 30 and 31 write are
+**Migrations 29 to 33 belong together: apply them in one go, never 29, 30 or 31 alone** (33 adds the notes below; a list or a
+backup without it is still accepted)**.** The lists that 29, 30 and 31 write are
 **refused** after migration 32, because they lack what a safe restore needs. A backup from before migration 32 is restored and closed
 like any other; `check` then says "closed, but from before migration 32". Then, **while it is closed**: apply the missing
 migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. The
@@ -297,12 +298,13 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 
 **Where the newest list is**, from the newest to the oldest:
 
-1. The site's own sealed copy outside the project (below): normally a minute old. **Open the newest list from GitHub first**
+1. The site's own sealed copies outside the project (below): a list that is normally a minute old, and a note for every deletion since.
+   **Open the newest list from GitHub first**
    (2 or 3, into `github-list`): it was written by the running database and does not depend on that place, so it says which
    database was in use and which copies must be there.
-   `RECOVERY_COPY_URL=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list --known github-list/deletions.json`
-   (`RECOVERY_READ_TOKEN` is yours, kept apart from the server, whose own token can only add files.) It writes the newer of the
-   two. If it stops, it could not be sure, and says why:
+   `RECOVERY_COPY_URL=https://api.backblazeb2.com RECOVERY_READ_TOKEN_ID=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list --known github-list/deletions.json`
+   (The two `RECOVERY_READ_…` are the "Read Only" key: yours, kept apart from the server, whose own key can only add files.) It writes the newer of the
+   two, with every deletion that a later note says, and tells how many those were and when the last note was made. If it stops, it could not be sure, and says why:
    - *a copy had arrived and is not named*: the place did not name all its files. Try again; look at the place itself.
    - *two databases both went on after a restore*: each may know a deletion that the other does not, so **the time decides
      nothing**. Find out which one the website used (its address in the hosting settings), then say so with
@@ -311,12 +313,16 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    - *a copy had arrived and is not named*, of a database that a later one has **followed**: after 30 days that is normal and does not
      stop it. If that list is younger, look in the place why the copy is gone; if it was the 30-day rule, say so with the
      `--expired <code>:<number>` that the message names. It never works for the database in use.
+   - *deletions are on no list and in no note, although later ones are*: a note is missing. Look in the place. Only if you accept that
+     those can come back: the `--missing-notes <code>:<how many>` that the message names; tell readers.
+   - *notes of another database that went on*: as with two databases above.
    - *not a whole list*: something is missing or was changed. Take the newest list from GitHub (2 or 3) instead.
 
    It opens the newest copies of each database and says so. About older copies it says nothing.
 
    Without any list from GitHub: `--nothing-to-compare`. Then nobody can say whether the place named everything; write that
-   down as a decision. **What it cannot notice even with one:** a copy sent after the GitHub list that the place leaves out.
+   down as a decision. **What it cannot notice even with one:** the very last copies and notes, if the place leaves out
+   just those: only the lost database knew them.
 2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
 3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
    `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`
@@ -391,21 +397,28 @@ cannot be taken back. So, after opening:
    have deleted is missing on the next list, and no older backup brings it back.
 3. Then switch on as in `docs/runbooks/regular-jobs.md`. Do not leave it for long: until then, things stay whose period is over.
 
-**The one gap that is left.** If the database is destroyed, what was deleted or chosen after the newest list is unknown:
-about a minute with the site's own copy, about an hour with the hourly workflow (GitHub may run late or leave one out),
-**up to a day with the nightly list alone, which is all that exists today.** Nothing makes it zero. After such a
+**The one gap that is left (RECOVER-03).** If the database is destroyed, what was deleted or chosen after the newest list is unknown:
+about an hour with the hourly workflow (GitHub may run late or leave one out), **up to a day with the nightly list alone, which is all that
+exists today.** With the place outside, a deletion is noted there before the reader is told. Then only a deletion can come back
+that the reader was told about with "It may take a few minutes …", and only if the database is lost before the next try, a minute later. Other changes (a
+comment hidden by the author, ended access, an email choice) are on the list, so up to about a minute of them. Nothing makes it zero. After such a
 restore say so on the site and ask readers to tell you when something they deleted appears again.
 
-**The site's own copy: the one thing that needs a place outside.** Built and tested, off until these three settings
-exist in the hosting place: `RECOVERY_COPY_URL`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It needs a
-private folder **that does not disappear together with the project**: another Supabase project, or any storage with the
-same three calls (add a file, name the files, read a file). A Supabase free plan allows two active projects, and a
-recovery needs one of them too, so this is a decision about a place and perhaps a cost, for you (Phase 8). The regular job sends the list when it changed,
-at least once a day, sealed with AES-256-GCM; the place sees only sealed files, their numbers, times and sizes. **Every copy is a new
-file; none is ever written over**, so an older one that arrives late cannot replace a newer one (independent review,
-finding 2). **The place itself has to delete them after 30 days:** without that rule the copy may not be switched on, because the
-policy says 30 days. The server's token may only add files. A copy counts as arrived only when the place names the very file it has stored. **Keep the key apart from the server and from that place** (password manager): without it
-the copies cannot be opened. The Studio's backup panel warns when no copy has arrived for 26 hours.
+**The place outside: built and tested with a stand-in, off until the four settings exist in the hosting place:** `RECOVERY_COPY_URL`,
+`RECOVERY_COPY_TOKEN_ID`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It is written for Backblaze B2 (`src/lib/recovery/place.ts`;
+owner, 2026-12-31: for development and tests; the account is opened in Phase 8). Setup, step by step: `docs/plans/recovery-gap-solution.md`.
+
+- **A note for each deletion:** after a comment, reaction or account is deleted, the server writes one sealed note (kind, random number, time)
+  and waits at most 2 seconds. The deletion is done before that and is never undone or refused. Each note also holds every earlier
+  deletion that is not known to have arrived. The regular job repeats it every minute. Without a regular job nothing is repeated.
+- **The list of everything:** when it changed, looked at every minute, and at least once a day.
+- Everything is sealed with AES-256-GCM; the place sees only sealed files, their numbers, times and sizes. **Every file is new; none is ever
+  written over.** It counts as arrived only when the place names the very file, its bucket and its sum.
+- **The server refuses a key that can also read, list or delete**, one that is not for exactly one bucket, and one outside the region EU
+  Central. Then nothing is sent and the Studio says so.
+- **The place itself has to delete the files within 30 days:** without that rule nothing may be switched on, because the policy says 30 days.
+- **Keep `RECOVERY_COPY_KEY` apart from the server and from that place** (password manager): without it nothing can be opened.
+- The Studio's backup panel warns when a deletion has not been recorded for 15 minutes, and when the list has not been up to date for an hour.
 
 **The hourly workflow needs nothing new:** set the repository variable `DELETION_LIST_HOURLY` to `on` after migration 29
 is applied. It is off until you do.
@@ -414,7 +427,8 @@ While the database is closed, the sign-in service and the file storage of the ne
 database's own API: do not publish the new address before the last step.
 
 Tested with fabricated readers in `backup-restore-test.yml` (every week, once pushed), in
-`supabase/tests/290_recovery.test.sql`, `310_final_corrections.test.sql` and `320_review_corrections.test.sql`, and on the laptop with real copies of the
+`supabase/tests/290_recovery.test.sql`, `310_final_corrections.test.sql`, `320_review_corrections.test.sql` and `330_recovery_notes.test.sql`, with a lost database and a stand-in for the place in
+`tests/db/copy-chain.test.ts`, and on the laptop with real copies of the
 database files, for both columns of the first table, also two and three restores one after the other (2026-12-30).
 
 ### Three different checks: do not confuse them

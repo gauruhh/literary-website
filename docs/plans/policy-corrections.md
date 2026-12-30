@@ -430,7 +430,7 @@ refusal of a registration has the owner's neutral text in both languages and no 
 
 # Correction of 2026-12-31 (approved by the owner the same day)
 
-**Privacy Policy, section “6. How long information is kept”.** The sealed copies of the list also hold these two since the third
+**Privacy Policy, section “6. Keeping and deleting information”.** The sealed copies of the list also hold these two since the third
 independent review. One sentence, nothing else changed:
 
 | | Added |

@@ -5,16 +5,16 @@ and its policies describe functions that work on the laptop and **wait here for 
 step names what must come before it. The policies stay **drafts without a date** until step 9.
 
 Before everything: Phase 7 is accepted, the branch is pushed with permission, GitHub's checks are read, and somebody
-other than Claude has looked at the security of migrations 17 to 32. (17 to 31 were reviewed independently on 2026-12-30: ten
+other than Claude has looked at the security of migrations 17 to 33. (17 to 31 were reviewed independently on 2026-12-30: ten
 findings, corrected by migration 32; a second look the same day found five more, a third one six more, all corrected in the same
-migration. **This last version has not been looked at by anybody else.**)
+migration. **This last version and migration 33 (RECOVER-03) have not been looked at by anybody else.**)
 
-## 1. Migrations 17 to 32
+## 1. Migrations 17 to 33
 
 - [ ] A successful Backup **with originals**, less than 24 hours old, and no upload since.
 - [ ] Checksums of the files compared with the reviews (`docs/security/migration-18-review.md`, `migration-19-20-review.md`,
-      `migrations-21-26-review.md`, `migrations-27-30-review.md`, `migration-31-review.md`, `migration-32-review.md`; 17 in the P7-4 report).
-- [ ] The owner applies them one after the other, 17 to 32. None may be left out; each needs the one before it. **29 to 32 on
+      `migrations-21-26-review.md`, `migrations-27-30-review.md`, `migration-31-review.md`, `migration-32-review.md`, `migration-33-review.md`; 17 in the P7-4 report).
+- [ ] The owner applies them one after the other, 17 to 33. None may be left out; each needs the one before it. **29 to 33 on
       the same day, without a stop:** the lists of 29 to 31 are refused later (`backup-restore.md`, section 5 E).
 - [ ] The website of the same version goes online with them: the old one does not send the number of a copy or the shown Terms.
 - [ ] Read-only check by Claude (tables, rules, rights), then a second Backup.
@@ -72,10 +72,16 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 
 - [ ] The nightly Backup points at the production project and also seals the list of deletions.
 - [ ] `DELETION_LIST_HOURLY` = `on` (free, needs nothing new).
-- [ ] **Owner's decision:** a private place outside for the site's own copy (`RECOVERY_COPY_*`; recommendation and setup:
-      `docs/plans/recovery-gap-solution.md`). Without it up to an hour, or a day, of deletions is not known after
-      a total loss. The place has to: be private; let the server's token only **add** files; let another token of yours name and
-      read them; **delete each file itself after 30 days** (nothing on the site does, and the policy says 30 days).
+- [ ] **The place outside (RECOVER-03).** Built for Backblaze B2 and tested with a stand-in only; no account exists. Before it is
+      opened, look up again and write down, with the date: **price** (expected 0 USD a month for less than 10 GB, then 6.95 USD per TB; whether
+      a card is asked for; a spending cap of 0), **permissions** (what a "Write Only" key of the console really contains: the server refuses
+      one that can read, list or delete), **region** (EU Central, chosen once for the whole account, and how its address looks:
+      the server accepts only `s3.eu-central-….backblazeb2.com`), **privacy** (a company from the USA with storage in the Netherlands: private
+      list of providers, question 13 for the professional, section 5 of the Privacy Policy).
+- [ ] Set up by the owner, step by step as in `docs/plans/recovery-gap-solution.md`; the rule that ends files within 30 days **before** the key
+      is given to the server.
+- [ ] With the real bucket and made-up files: a note and a list arrive; the server's key cannot read, list or delete; **a file that the
+      rule has hidden can still be read** with the owner's key (Backblaze's pages do not say it in so many words); the rule really deletes.
 - [ ] **Blocks the launch (RECOVER-03, owner, 2026-12-30):** a comment deleted after the last surviving list comes back
       after a complete loss. Every box at the end of `docs/plans/recovery-gap-solution.md` is ticked.
 - [ ] The rehearsal with a hosted, separate project repeated, now with the list; also once without the old database.
@@ -92,7 +98,7 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 
 - [ ] **Firefox, blocks the launch:** the cause is known (Mozilla bug 2090055, corrected in Firefox 163, planned for 2027-01-08; OI-S27).
       The test tool is updated and GitHub has shown it (2026-12-31). Left: 163.0 in place of the beta when it
-      is out, and the owner's acceptance.
+      is out. The owner accepted the documented fault as not blocking Phase 7 on 2026-12-31; this check stays.
 - [ ] A normal Firefox and Safari on an iPhone or a Mac, with the journeys in the final report's list of open failures.
 - [ ] Listening with NVDA, TalkBack and VoiceOver.
 - [ ] The About page: signature, name, the author's own sentence and the social links. No placeholder is left there; the
