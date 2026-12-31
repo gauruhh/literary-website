@@ -2,12 +2,13 @@
 
 **Date:** 2026-12-30 · **Phase:** 7, P7-8 B · **Status:** prepared and reviewed; **not applied** to any hosted project.
 This is my own review of my own corrections. The independent reviewer has seen the first version (`8b5805e`, SHA-256 `f2456d0d…90cd`)
-and the second (`61f4373`, `c8b07019…56c0`), and found more in both. This is the third version, after the third review (R1 to R6);
-**the reviewer has not seen it.** No project ever had any of them.
+and the second (`61f4373`, `c8b07019…56c0`), and found more in both; and the third (`6456203`, `ba66c4da…5abe`), which corrected R1 to R6
+and had four smaller points left (1 January 2027). This is the fourth version, with those; **the reviewer has not seen it.** No project
+ever had any of them.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `ba66c4dae057a4c4328b2771f5229459e91506c8831b999c05e99f7cf7da5abe`
-Tests: `supabase/tests/320_review_corrections.test.sql` (172), and 130, 220, 230, 290, 310 adapted to the changed rules;
+SHA-256 `3da0a22c6c9c18bc61d38157a60cc06d952d8874a25a2c23f4fcf09d2a84982e`
+Tests: `supabase/tests/320_review_corrections.test.sql` (261), and 130, 220, 230, 290, 310 adapted to the changed rules;
 `scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
 database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
@@ -32,6 +33,8 @@ database through the website's own code and back). Migrations 17 to 31 are uncha
 | Third review, R2 | Who could use the schema: `closed_usage` is what was looked up, also "nobody"; null is "not known", and then the copy does not open until `recovery_usage()` says it. An older backup brings a note that `close-restored.sh` wrote. The switch for periods is off after the migration (closed restored copies only), after the list and after the opening |
 | Third review, R3 | The list has `requests`: state, day of resolving, day of closing. A copy takes them over exactly; `cases` names accounts about which something is open |
 | Third review, policies | The sum covers texts, summaries and the urgent reason. A version too many keeps the copy closed as well; the table is locked while that is looked at |
+| Fourth review, 2 | `list_fault()` has a rule for every field of every entry (`list_value()`), and everything on a list is there once. A list with two states of one request was applied before, with one of the two; an impossible day stopped only at the conversion. The website and the reader script have the same rules (`src/lib/recovery/seal.ts`) |
+| Fourth review, 4 | `settle_doubts()`: whoever has confirmed is no longer kept back, from the next list on. Cases stay |
 | Remarks | Opening gives the schema back to exactly those who had it; a report reads the comment only after it holds the lock |
 
 **Existing rows.** Each existing reaction gets its number, worked out from its work, reader, kind and time, so that the
@@ -45,7 +48,7 @@ administrator's random number. Nothing else changes; no list is made up.
 | Visitors and readers | Nothing. A reader cannot choose `recovery_id` (tested) |
 | The administrator in the Studio | Nothing |
 | The site's server, with its key | `recovery_copied(number, sha256)` in place of `recovery_copied(sha256)` |
-| The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_sum()`, `next_list()`, `policies_put_back()`, `recovery_usage()`, `policies_fault()`, `policy_line()`, `policy_sum()`, `in_doubt()`; the table `recovery_doubts` |
+| The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_value()`, `list_sum()`, `settle_doubts()`, `next_list()`, `policies_put_back()`, `recovery_usage()`, `policies_fault()`, `policy_line()`, `policy_sum()`, `in_doubt()`; the table `recovery_doubts` |
 
 ## What was looked at
 

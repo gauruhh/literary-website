@@ -272,7 +272,9 @@ backup without it is still accepted)**.** The lists that 29, 30 and 31 write are
 like any other; `check` then says "closed, but from before migration 32". Then, **while it is closed**: apply the missing
 migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. The
 server's key is that of the backup: look at it before it is used. **Retention is always off in a restored copy** ("Before periods
-end again", below), also if a step was forgotten: the migration, the list and the opening each switch it off.
+end again", below), from the restore itself on, whatever the backup's age, and also if a step was forgotten: the closing, the migration, the
+list and the opening each switch it off. `check` fails if it is on. The old database keeps its own switch. **Do not connect the regular job or the
+website to a copy before step 5 below.**
 
 **Who could use the database before it was closed** is written down by the closing itself and given back exactly when it opens, also if
 that was nobody. If the rights were already gone when the backup was made (a backup of a *closed* database from before migration 32),
@@ -322,7 +324,8 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
 
    Without any list from GitHub: `--nothing-to-compare`. Then nobody can say whether the place named everything; write that
    down as a decision. **What it cannot notice even with one:** the very last copies and notes, if the place leaves out
-   just those: only the lost database knew them.
+   just those, or everything of a database that no list here knows of: only the lost database knew them. Older files are looked at by
+   name only; the newest list of each database is opened.
 2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
 3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
    `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`
@@ -348,7 +351,8 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    file yet: write a `policies.json` of the same form (`policy`, `version`, `summary_en`, `summary_ne`, `text_en`, `text_ne`, `urgent_reason`
    or `null`) from the texts in the project's history at the commit that was on the site, and the summaries readers were shown. In JSON
    every line ending is written out, so nothing is lost on the way. The database compares it with the sum on the list; until it fits,
-   the copy stays closed. **To never need this: start the Backup workflow by hand right after publishing a version.**
+   the copy stays closed. **To never need this: start the Backup workflow by hand right after publishing a version, before anything else.** It
+   keeps `policies.json`: both texts, both summaries, the urgent reason and every line ending, as they were published.
    A version that had been announced and was withdrawn since the backup goes again, with its notices.
    One warning does not stop it, and is yours to follow up before the site is used:
    - *works published again after the backup*: their older text is public. Look at them in the Studio.
@@ -391,7 +395,10 @@ cannot be taken back. So, after opening:
    an *account* or a guest's *request* that the list shows as confirmed, or that may have been; a *case*: an account about
    which a report or an appeal was open.
 2. Look at each one that has no `until`. A *case* is settled when nothing about that account is open any more; an *account* or a
-   *request* when its owner has confirmed it (then its line goes by itself), or when you have decided that it may go. Then:
+   *request* when its owner has confirmed it, or when you have decided that it may go. Confirmed: its line goes when the next list is
+   written (every minute with the regular job, else with the next Backup; at once with `select private.settle_doubts();`). An
+   older backup, where it is still unconfirmed, is protected anew. A *case* never goes by itself, also not when that account
+   confirms. For what you have decided yourself:
    `delete from private.recovery_doubts where kind = '…' and id = '…';` Lines with an `until` end by themselves on that day.
    **What is kept back goes with every later list**, so another restore, also of an older backup, keeps it, too. A line you
    have deleted is missing on the next list, and no older backup brings it back.

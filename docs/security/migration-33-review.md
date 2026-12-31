@@ -4,9 +4,9 @@
 open and blocks the launch.
 
 `20261231120000_recovery_notes.sql`
-SHA-256 `776b1911a3a57e2a26f04b69f1e8543c3ca632a98949406820a1b4fe72de8108`
+SHA-256 `2a13d772a6342df4ab9f88ac022c8e108f22831ab78a1d03e2ce3537b1407e13`
 Tests: `supabase/tests/330_recovery_notes.test.sql` (39), `010_schema_guards.test.sql`, `tests/db/copy-chain.test.ts` (a lost database,
-through the website's own code). Migrations 17 to 32 are unchanged. **To be applied in one go with 29 to 32.**
+through the website's own code). Changed on 2027-01-01 by one line: `next_list()` calls `settle_doubts()` as in the corrected migration 32. Migrations 17 to 31 are unchanged. **To be applied in one go with 29 to 32.**
 
 ## What it changes
 
@@ -31,6 +31,7 @@ Existing rows are not changed or deleted by the migration.
 | Two calls at once | Both wait for the one row of the settings; no number is given twice. The same deletion may be on two notes, which does no harm |
 | A closed or restored database | `recovery_note()` refuses. After opening, the numbers begin anew under its own code, so they cannot be mixed up |
 | Its time limit | At most 200 deletions a note; the reader waits at most 2 seconds and then goes on |
+| Together with the fourth version of migration 32 | The lists of 33 pass its stricter check, with `numbered` as a count; a list without it (migration 32 alone) still does. Whole restores of backups made at migrations 28 to 31, a lost database and three restores in a row were run with both |
 | Personal information | Nothing new is collected. The place outside is new: private list of providers and question 13 for the professional, before activation |
 
 ## Left open

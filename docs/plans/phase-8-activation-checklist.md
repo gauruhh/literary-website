@@ -92,6 +92,9 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 - [ ] The professional review is done (questions in `docs/plans/policy-corrections.md`), changes approved by the owner.
 - [ ] Every sentence is true **on the real site**: steps 2 to 8 are done, or the sentence has changed.
 - [ ] The owner chooses the date; the Studio publishes Privacy Policy and Terms, both languages, as version 1.0.
+- [ ] **Right after publishing, before anything else: start the Backup workflow by hand** and see that its deletion list was stored.
+      It keeps the published words (`policies.json`); without them a restored copy stays closed (runbook, section 5 E). The same
+      after every later version.
 - [ ] From then on every change follows `docs/legal/keeping-policies-true.md`.
 
 ## 10. Real devices and the last look
