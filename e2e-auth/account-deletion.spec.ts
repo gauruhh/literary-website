@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { accessTokenFromCookies, publishableKey, quote, sql, supabaseUrl } from "./support";
 
 /**
@@ -54,6 +55,11 @@ async function reader(browser: Browser, viewport = { width: 1280, height: 800 })
   await expect(page).toHaveURL(/\/en\/account$/);
   return { context, page, email };
 }
+/** What Auth says about the account of a proof of sign-in: the only word deleteAccount() takes for "it is gone". */
+const saysAuth = async (token: string | null) => {
+  const { error } = await createClient(supabaseUrl(), publishableKey()).auth.getUser(token!);
+  return error?.code;
+};
 const exists = (email: string) =>
   sql(`select count(*) from auth.users where email = ${quote(email)}`) === "1";
 const form = (page: Page) =>
@@ -137,6 +143,8 @@ test("done: pressed twice, once deleted; signed out everywhere; the address is f
   const other = await elsewhere.newPage();
   await signIn(other, email);
   await expect(other).toHaveURL(/\/en\/account$/);
+  const token = await accessTokenFromCookies(elsewhere);
+  expect(await saysAuth(token)).toBeUndefined();
 
   await page.goto("/en/account/delete");
   await password(page).fill(PASSWORD);
@@ -145,6 +153,7 @@ test("done: pressed twice, once deleted; signed out everywhere; the address is f
   await expect(page.getByText("Your account has been deleted.", { exact: true })).toBeInViewport();
   await expect(page.locator("#account-deleted-late")).toBeHidden();
   expect(exists(email)).toBe(false);
+  expect(await saysAuth(token)).toBe("user_not_found");
   expect(await accessTokenFromCookies(context)).toBeNull();
   await scan(page);
 
@@ -183,12 +192,18 @@ test("an ended session: the page and a form left open lead to sign-in, and delet
   const { context, page, email } = await reader(browser);
   await page.goto("/en/account/delete");
   await password(page).fill(PASSWORD);
+  const token = await accessTokenFromCookies(context);
   await context.clearCookies();
   await remove(page).click();
   await expect(page).toHaveURL(/\/en\/account\/sign-in/);
   await page.goto("/en/account/delete");
   await expect(page).toHaveURL(/\/en\/account\/sign-in/);
   expect(exists(email)).toBe(true);
+  // Signed out everywhere: refused with the same 403, and yet the account is there.
+  sql(
+    `delete from auth.sessions where user_id = (select id from auth.users where email = ${quote(email)})`,
+  );
+  expect(await saysAuth(token)).toBe("session_not_found");
   await context.close();
 });
 

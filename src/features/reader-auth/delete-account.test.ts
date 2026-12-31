@@ -8,11 +8,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
 const recordDeletion = vi.fn(async () => "recorded");
-vi.mock("@/lib/recovery/notes", () => ({ recordDeletion }));
+const recordSoon = vi.fn();
+vi.mock("@/lib/recovery/notes", () => ({ recordDeletion, recordSoon }));
+vi.mock("next/server", () => ({ after: (work: () => void) => work() }));
 const steps: string[] = [];
 vi.mock("next/cache", () => ({
   refresh: vi.fn(),
   updateTag: (tag: string) => steps.push(`expire ${tag}`),
+  revalidateTag: (tag: string, how: object) =>
+    steps.push(`expire later ${tag} ${JSON.stringify(how)}`),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -26,6 +30,8 @@ vi.mock("@/lib/auth/claims", () => ({ viewerFromClaims: () => viewer }));
 type Refusal = { status?: number; code?: string } | null;
 const REFUSED: Refusal = { status: 400, code: "invalid_credentials" };
 const LOST: Refusal = { status: 0 };
+/** Auth's own word about the account of this session (its documentation of 2026-12). */
+const NO_SUCH_USER: Refusal = { status: 403, code: "user_not_found" };
 let world: {
   users: Refusal[];
   password: Refusal;
@@ -129,7 +135,7 @@ describe("deleteAccount", () => {
       expect(steps.at(-1)).toBe("sign out local");
     }
     recordDeletion.mockClear();
-    world.account = { status: 500 };
+    world.account = { code: "P0001" };
     expect(await press()).toEqual({ message: "deletePartly" });
     expect(recordDeletion).not.toHaveBeenCalled();
   });
@@ -168,18 +174,61 @@ describe("deleteAccount", () => {
     expect(await press()).toEqual({ message: "deletePartly" });
     expect(removed()).toEqual(["remove avatars"]);
     world.picture = null;
-    world.account = { status: 500 };
-    // Auth still knows the reader: the account is there.
+    // The database said no: the account is there.
+    world.account = { code: "42501" };
     expect(await press()).toEqual({ message: "deletePartly" });
   });
 
-  it("asks again when the last answer is lost: gone, or not known", async () => {
-    world.account = LOST;
-    world.users = [null, { status: 403 }];
-    await expect(press()).rejects.toThrow("to /en#account-deleted");
-    steps.length = 0;
-    world.users = [null, LOST];
-    expect(await press()).toEqual({ message: "deleteUnknown" });
-    expect(steps.some((step) => step.startsWith("sign out"))).toBe(false);
+  // Fifth independent review, finding 1: too many requests, or a session that had ended, counted as proof.
+  describe("when the deletion did not simply succeed", () => {
+    const answers: [string, Refusal][] = [
+      ["a valid user", null],
+      ["401", { status: 401, code: "bad_jwt" }],
+      ["403", { status: 403 }],
+      ["an ended session", { status: 403, code: "session_not_found" }],
+      ["no session", { status: 400 }],
+      ["429", { status: 429, code: "over_request_rate_limit" }],
+      ["503", { status: 503 }],
+      ["no answer", LOST],
+    ];
+    const never = () => {
+      expect(steps.some((step) => /^(sign out|expire (?!later))/.test(step))).toBe(false);
+      expect(recordDeletion).not.toHaveBeenCalled();
+    };
+
+    it.each(answers)("the database refused, then %s: not deleted", async (_, then) => {
+      world.account = { code: "57014" };
+      world.users = [null, then];
+      expect(await press()).toEqual({ message: "deletePartly" });
+      expect(recordSoon).not.toHaveBeenCalled();
+      never();
+    });
+
+    it.each(answers)("the answer was lost, then %s: not known", async (_, then) => {
+      for (const lost of [
+        LOST,
+        { status: 504 },
+        { code: "" },
+        { code: "08006" },
+        { code: "EPIPE" },
+      ]) {
+        steps.length = 0;
+        world.account = lost;
+        world.users = [null, then];
+        expect(await press()).toEqual({ message: "deleteUnknown" });
+        never();
+        // If it is gone, public pages and the recovery system learn it all the same.
+        expect(steps.filter((step) => /expire later .*"expire":0/.test(step))).toHaveLength(2);
+      }
+      expect(recordSoon).toHaveBeenCalledTimes(5);
+    });
+
+    it("is certain only when Auth says that the account of this session does not exist", async () => {
+      world.account = LOST;
+      world.users = [null, NO_SUCH_USER];
+      await expect(press()).rejects.toThrow("to /en#account-deleted");
+      expect(recordDeletion).toHaveBeenCalledTimes(1);
+      expect(steps.at(-1)).toBe("sign out local");
+    });
   });
 });

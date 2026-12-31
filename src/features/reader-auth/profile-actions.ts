@@ -1,13 +1,14 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
+import { refresh, revalidateTag, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { mediaLimits } from "@/config/media";
 import { makeAvatar } from "@/lib/media/image";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { cacheTags } from "@/lib/cache-tags";
 import { hasSupabaseEnv } from "@/lib/env";
-import { recordDeletion } from "@/lib/recovery/notes";
+import { recordDeletion, recordSoon } from "@/lib/recovery/notes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readerState } from "./account-data";
 import {
@@ -250,10 +251,19 @@ export async function deleteAccount(
 
   const { error } = await supabase.rpc("delete_own_account");
   if (error) {
-    // An answer that was lost on the way says nothing about the account: ask for it.
-    const { data: still, error: gone } = await supabase.auth.getUser();
-    if (still.user) return { message: "deletePartly" };
-    if (!isRefusal(gone)) return { message: "deleteUnknown" };
+    // Either the database said no, or its answer was lost on the way, which says nothing about the account. Only
+    // Auth's own word that the account of this very session does not exist proves that it is gone: no session,
+    // too many requests or any other refusal does not (fifth independent review, finding 1).
+    const { error: gone } = await supabase.auth.getUser();
+    if (gone?.code !== "user_not_found") {
+      if (isRolledBack(error)) return { message: "deletePartly" };
+      // If it is gone after all, neither the public pages nor the recovery system wait for the next look.
+      after(() => {
+        for (const workId of works) revalidateTag(cacheTags.engagement(workId), { expire: 0 });
+      });
+      recordSoon();
+      return { message: "deleteUnknown" };
+    }
   }
   for (const workId of works) updateTag(cacheTags.engagement(workId));
   // The account is gone. This only decides what may truthfully be said about the recovery system.
@@ -263,6 +273,11 @@ export async function deleteAccount(
   await supabase.auth.signOut({ scope: "local" });
   redirect(`/${locale}#account-deleted${late ? "-late" : ""}`);
 }
+
+/** The database's own code for a statement it did not carry out; 08…: it lost the connection, and
+ * E…: the network's own word (EPIPE), so neither is certain. */
+const isRolledBack = ({ code }: { code?: string | undefined }) =>
+  /^(?!08|E)[0-9A-Z]{5}$/.test(code ?? "");
 
 /** Auth answered and said no, which is not the same as no answer or a fault of its own. */
 const isRefusal = (error: { status?: number | undefined } | null) =>
