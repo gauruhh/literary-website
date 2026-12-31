@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { readRecoveryCopyEnv } from "@/lib/env";
+import { isRecoveryExpected } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { BackupState } from "./state";
 
@@ -22,5 +22,5 @@ export async function readBackupState(): Promise<BackupState | "missing" | null>
   const { data, error } = await supabase.rpc("backup_state");
   if (error) return error.code === "PGRST202" ? "missing" : null;
   const state = schema.safeParse(data).data;
-  return state ? { ...state, copying: readRecoveryCopyEnv() !== null } : null;
+  return state ? { ...state, copying: isRecoveryExpected() } : null;
 }

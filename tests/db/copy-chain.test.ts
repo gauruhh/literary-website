@@ -1,9 +1,11 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import { Place, READ, WRITE } from "../support/b2";
+import { open as unseal, type Note, type Sealed } from "@/lib/recovery/seal";
+import { BUCKET, Place, READ, WRITE } from "../support/b2";
 
 /**
  * The whole way of the list of deletions, with nothing written by hand (second independent review,
@@ -21,8 +23,19 @@ const psql = (command: string) =>
     .trim();
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 const KEY = "ef".repeat(32);
+/** The same without waiting: two of them are two connections at the same time. */
+const psqlSoon = (command: string) =>
+  new Promise<string>((done, failed) => {
+    const child = execFile(
+      "psql",
+      [url, "-v", "ON_ERROR_STOP=1", "-At", "-q"],
+      { maxBuffer: 64_000_000 },
+      (error, out) => (error ? failed(error) : done(out.trim())),
+    );
+    child.stdin!.end(command);
+  });
 const asSite = (call: string) =>
-  psql(
+  psqlSoon(
     `begin; set local request.headers = '{"x-site-key":"${KEY}"}'; set local role anon; select ${call}; commit;`,
   );
 
@@ -34,7 +47,7 @@ vi.mock("@/lib/supabase/site", () => ({
       const values = Object.values(args ?? {}).map((one) =>
         Array.isArray(one) ? `array[${one.join()}]` : typeof one === "string" ? quote(one) : one,
       );
-      const answer = asSite(`public.${name}(${values.join(", ")})`);
+      const answer = await asSite(`public.${name}(${values.join(", ")})`);
       return { data: answer ? (JSON.parse(answer) as unknown) : null, error: null };
     },
   }),
@@ -53,10 +66,11 @@ it("a database that had an administrator before migration 32: sent, noted, read 
 
   const place = new Place();
   vi.stubEnv("RECOVERY_COPY_URL", await place.listen());
+  vi.stubEnv("RECOVERY_COPY_BUCKET", BUCKET);
   vi.stubEnv("RECOVERY_COPY_TOKEN_ID", WRITE.id);
   vi.stubEnv("RECOVERY_COPY_TOKEN", WRITE.key);
   vi.stubEnv("RECOVERY_COPY_KEY", "ab".repeat(32));
-  const open = async (args: string[]) => {
+  const open = async (args: string[], code = 0) => {
     const out = join(mkdtempSync(join(tmpdir(), "gauruh-chain-")), "opened");
     const reader = spawn(process.execPath, ["scripts/backup/open-list-copy.mjs", out, ...args], {
       env: { ...process.env, RECOVERY_READ_TOKEN_ID: READ.id, RECOVERY_READ_TOKEN: READ.key },
@@ -65,8 +79,8 @@ it("a database that had an administrator before migration 32: sent, noted, read 
     let said = "";
     for (const stream of [reader.stdout, reader.stderr])
       stream.on("data", (part: Buffer) => (said += part.toString()));
-    expect(await new Promise((done) => reader.on("close", done)), said).toBe(0);
-    return { said, list: readFileSync(join(out, "deletions.json"), "utf8") };
+    expect(await new Promise((done) => reader.on("close", done)), said).toBe(code);
+    return { said, list: code ? "" : readFileSync(join(out, "deletions.json"), "utf8") };
   };
   try {
     // A reader takes back a reaction from before names were shown, and it was already there before 32.
@@ -160,7 +174,101 @@ it("a database that had an administrator before migration 32: sent, noted, read 
     );
     expect(await recordDeletion()).toBe("recorded");
     expect(place.names("note-").sort().at(-1)).toMatch(/^note-0003-000000000001-/);
+
+    // Fifth independent review, finding 3. That one is lost as well, before it has written a list, and so is the one
+    // after it: each time the same old backup, and nothing outside but the lists of the second and the notes of all.
+    const restoreAgain = () => {
+      psql(`update private.site_settings set histories = histories[1:2], began = began[1:2], list_seq = ${backup},
+              copy_seq = null, copy_sha256 = null;
+            truncate private.deletion_records`);
+      again();
+      psql("select private.recovery_close()");
+      expect(there()).toBe("c1 c2 c3");
+    };
+    const histories = () => psql("select histories::text from private.site_settings").slice(1, -1);
+    for (const generation of [4, 5]) {
+      const line = histories();
+      restoreAgain();
+      const next = await open(["--nothing-to-compare"]);
+      expect(next.said).toMatch(/lost right after it had opened/);
+      psql(`select private.recovery_reapply(${quote(next.list)}::jsonb, true)`);
+      // Applied twice does no harm.
+      psql(`select private.recovery_reapply(${quote(next.list)}::jsonb, true)`);
+      psql("select private.recovery_open(true)");
+      expect(there()).toBe("");
+      expect(histories().startsWith(`${line},`), "it follows the one that was lost").toBe(true);
+      psql(
+        `insert into private.deletion_records (kind, id) values ('comment', ${quote(randomUUID())})`,
+      );
+      expect(await recordDeletion()).toBe("recorded");
+      expect(place.names("note-").sort().at(-1)).toMatch(
+        new RegExp(`^note-000${generation}-000000000`),
+      );
+    }
+    // And one restored beside them from the second: which of the two was in use, nobody here can know.
+    restoreAgain();
+    const second = await open(["--nothing-to-compare"]);
+    const besides = JSON.parse(second.list) as { histories: string[] };
+    expect(besides.histories).toHaveLength(5);
+    psql(`update private.site_settings set histories = histories || gen_random_uuid(), began = began || (select max(x) from unnest(${quote(
+      `{${(JSON.parse(second.list) as { began: number[] }).began.join()}}`,
+    )}::bigint[]) x), closed_at = null, closed_as = null;
+          grant usage on schema public to public, anon, authenticated;
+          insert into private.deletion_records (kind, id) values ('comment', ${quote(randomUUID())})`);
+    expect(await recordDeletion()).toBe("recorded");
+    expect((await open(["--nothing-to-compare"], 1)).said).toMatch(/two databases that both went/);
+
+    // Finding 2: many at once, more than one note holds, with receipts, lists and notes in any order. Whoever is told
+    // "recorded" finds the deletion outside at that very moment.
+    psql(
+      `insert into private.deletion_records (kind, id) select 'comment', gen_random_uuid() from generate_series(1, 390)`,
+    );
+    place.slow = 40;
+    const outside = () =>
+      new Set(
+        place.files
+          .map(({ body }) => unseal(JSON.parse(body) as Sealed, "ab".repeat(32)) as Note)
+          .flatMap(({ records }) => records.map((one) => one.at(-2))),
+      );
+    const said = { recorded: 0, late: 0, off: 0 };
+    await Promise.all([
+      ...Array.from({ length: 14 }, async (_, at) => {
+        await new Promise((done) => setTimeout(done, at * 90));
+        const id = randomUUID();
+        await psqlSoon(
+          `insert into private.deletion_records (kind, id) values ('comment', ${quote(id)})`,
+        );
+        const answer = await sendNote();
+        said[answer]++;
+        if (answer === "recorded")
+          expect(outside().has(id), "recorded, so it is outside").toBe(true);
+      }),
+      sendListCopy(),
+    ]);
+    expect(said.off).toBe(0);
+    while ((await sendNote()) === "late");
+    expect(psql("select count(*) from private.open_deletions()")).toBe("0");
+
+    // Question 5: a period ends for a deletion that has no number yet, while the list is written that would give it
+    // one. Before, the two waited for each other, and PostgreSQL broke one of them off.
+    psql(`create function private.slowly() returns trigger language plpgsql as $$ begin perform pg_sleep(1.5); return old; end $$;
+          create trigger zz_slowly before delete on private.deletion_records for each row execute function private.slowly();
+          insert into private.backup_log (kind, made_at) values ('automatic', now()), ('personal', now());
+          insert into private.deletion_records (kind, id, deleted_at) values ('comment', gen_random_uuid(), now() - interval '900 days');
+          update private.site_settings set retention_enabled = true, jobs_ran_at = null`);
+    try {
+      const overdue = () => psql("select private.retention_step('deletions', false)");
+      expect(overdue()).toBe("1");
+      const jobs = asSite("public.run_jobs() ->> 'deleting'");
+      await new Promise((done) => setTimeout(done, 700));
+      expect(await sendListCopy()).toBe("sent");
+      expect(await jobs).toBe("true");
+      expect(overdue()).toBe("0");
+    } finally {
+      psql(`drop trigger zz_slowly on private.deletion_records; drop function private.slowly();
+            update private.site_settings set retention_enabled = false`);
+    }
   } finally {
     await place.close();
   }
-}, 60_000);
+}, 120_000);

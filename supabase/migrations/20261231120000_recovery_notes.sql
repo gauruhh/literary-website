@@ -82,22 +82,30 @@ begin
     raise exception 'This database is closed.' using errcode = '55000';
   end if;
   perform private.number_deletions();
-  select jsonb_build_object('format', 'gauruh-note', 'version', 1, 'histories', to_jsonb(s.histories), 'made_at', clock_timestamp(),
-      'seq', max(o.number), 'records', jsonb_agg(jsonb_build_array(o.number, o.kind, o.id, o.deleted_at) order by o.number))
+  -- 'began' and 'lists' as on a list: where each database began, and the last number this one has given to a
+  -- list. A note may be all that is left of a database, and then they say whether it followed another one or both
+  -- went on (scripts/backup/open-list-copy.mjs).
+  -- "more" comes from the very same look at the table: when a receipt arrived between two looks, a note without
+  -- the newest deletion said that it was complete (fifth independent review, 1 January 2027).
+  select jsonb_build_object('note', jsonb_build_object('format', 'gauruh-note', 'version', 1, 'histories', to_jsonb(s.histories),
+      'began', to_jsonb(s.began), 'lists', s.list_seq, 'made_at', clock_timestamp(), 'seq', max(o.number) filter (where o.place <= 200),
+      'records', jsonb_agg(jsonb_build_array(o.number, o.kind, o.id, o.deleted_at) order by o.number) filter (where o.place <= 200)),
+      'more', count(*) > 200)
     into v_note
   -- One that was finished after the line above has no number yet: whoever deleted it asks for a note, too.
-  from (select * from private.open_deletions() d where d.number is not null order by d.number limit 200) o
+  from (select d.*, row_number() over (order by d.number) as place
+        from private.open_deletions() d where d.number is not null order by d.number limit 201) o
   having count(*) > 0;
-  return case when v_note is not null then
-    jsonb_build_object('note', v_note, 'more', (select count(*) > 200 from private.open_deletions() d where d.number is not null)) end;
+  return v_note;
 end;
 $$;
 create function public.recovery_note()
 returns jsonb language sql volatile security invoker set search_path = ''
 as $$ select private.recovery_note(); $$;
 
--- Their note has arrived: the place outside has named the very file.
-create function private.recovery_noted(p_numbers bigint[])
+-- Their note has arrived: the place outside has named the very file. p_database: which database wrote it. A receipt
+-- that comes late, when a restored copy stands at the same address, says nothing about that one's numbers.
+create function private.recovery_noted(p_database uuid, p_numbers bigint[])
 returns void
 language plpgsql
 security definer
@@ -105,15 +113,19 @@ set search_path = ''
 as $$
 begin
   perform private.require_server();
-  if p_numbers is null or cardinality(p_numbers) not between 1 and 200 or array_position(p_numbers, null) is not null then
+  if p_database is null or p_numbers is null or cardinality(p_numbers) not between 1 and 200 or array_position(p_numbers, null) is not null then
     raise exception 'Not the numbers of a note.' using errcode = '22023';
   end if;
-  update private.deletion_records d set noted_at = now() where d.number = any (p_numbers) and d.noted_at is null;
+  -- First the settings, like everybody who changes these rows, so no two wait for each other.
+  perform 1 from private.site_settings s where s.histories[cardinality(s.histories)] = p_database for update;
+  if found then
+    update private.deletion_records d set noted_at = now() where d.number = any (p_numbers) and d.noted_at is null;
+  end if;
 end;
 $$;
-create function public.recovery_noted(p_numbers bigint[])
+create function public.recovery_noted(p_database uuid, p_numbers bigint[])
 returns void language sql security invoker set search_path = ''
-as $$ select private.recovery_noted(p_numbers); $$;
+as $$ select private.recovery_noted(p_database, p_numbers); $$;
 
 -- Another database from here on (recovery_reapply and recovery_open of migration 32 change the histories): what
 -- its notes and lists say about their numbers is its own.
@@ -180,8 +192,10 @@ begin
     -- What is kept back since an earlier restore: without it the next copy would take 'waiting' at its word.
     'held', (select coalesce(jsonb_agg(jsonb_build_array(d.kind, d.id, d.until) order by d.kind, d.id), '[]'::jsonb)
              from private.recovery_doubts d where d.until is null or d.until > now()),
-    -- Help requests: how far, and the days the 14 days and the 12 months are counted from.
-    'requests', (select coalesce(jsonb_agg(jsonb_build_array(r.id, r.status, r.resolved_at, r.closed_at) order by r.id), '[]'::jsonb)
+    -- Help requests: how far, the days the 14 days and the 12 months are counted from, and whether the account of
+    -- the sender is gone: if not, a deletion that is noted after this list still has to close it.
+    'requests', (select coalesce(jsonb_agg(jsonb_build_array(r.id, r.status, r.resolved_at, r.closed_at,
+                                                               r.user_id is null and r.guest_email is null) order by r.id), '[]'::jsonb)
                  from private.support_requests r),
     -- Accounts about which something is open, so that no period ends its records in a copy that does not know.
     'cases', (select coalesce(jsonb_agg(p.id order by p.id), '[]'::jsonb) from public.profiles p where private.case_open(p.id)),
@@ -231,7 +245,8 @@ begin
     raise exception 'Not a fingerprint.' using errcode = '22023';
   end if;
   update private.site_settings set copy_seq = p_seq, copy_sha256 = decode(p_sha256, 'hex'), copied_at = now(), copy_checked_at = now()
-  where p_seq > coalesce(copy_seq, 0) and p_seq <= list_seq;
+  -- A number from before this database began is the receipt of another one's list.
+  where p_seq > greatest(copy_seq, began[cardinality(began)]) and p_seq <= list_seq;
 end;
 $$;
 -- As in migration 31, with the two times.
@@ -254,9 +269,9 @@ begin
     from private.site_settings s);
 end;
 $$;
-revoke all on function private.number_deletions(), private.open_deletions(), private.recovery_note(), private.recovery_noted(bigint[]),
+revoke all on function private.number_deletions(), private.open_deletions(), private.recovery_note(), private.recovery_noted(uuid, bigint[]),
   private.number_anew()
 from public, anon, authenticated, service_role;
-grant execute on function private.recovery_note(), private.recovery_noted(bigint[]) to anon;
-revoke all on function public.recovery_note(), public.recovery_noted(bigint[]) from public, anon, authenticated;
-grant execute on function public.recovery_note(), public.recovery_noted(bigint[]) to anon;
+grant execute on function private.recovery_note(), private.recovery_noted(uuid, bigint[]) to anon;
+revoke all on function public.recovery_note(), public.recovery_noted(uuid, bigint[]) from public, anon, authenticated;
+grant execute on function public.recovery_note(), public.recovery_noted(uuid, bigint[]) to anon;

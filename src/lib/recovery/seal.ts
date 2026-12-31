@@ -69,6 +69,9 @@ export type Note = Numbered & {
   format: "gauruh-note";
   version: 1;
   histories: string[];
+  /** Where each database it goes back to began, and the number of its newest list, as on a list. */
+  began: number[];
+  lists: number;
   records: [number, string, string, string][];
 };
 
@@ -149,6 +152,8 @@ const PARTS: Record<string, [which: 0 | 1 | 2, ...fields: Rule[]]> = {
     oneOf("submitted", "review", "waiting", "resolved", "closed"),
     orNull(isTime),
     orNull(isTime),
+    // Whether the account of its sender is gone.
+    flag,
   ],
   cases: [0, id],
   decisions: [
@@ -200,15 +205,22 @@ const areHistories = (value: unknown): value is string[] =>
   value.length > 0 &&
   // Any number PostgreSQL takes for a uuid: the one that migration 32 works out has no version in it.
   value.every((one) => typeof one === "string" && NUMBER.test(one));
+const areBeginnings = (value: unknown, histories: string[]) =>
+  Array.isArray(value) && value.length === histories.length && value.every(isCount);
 
 /** A whole note: every deletion with its number, one after the other, the last one as it says itself. */
 export function isWholeNote(value: unknown): value is Note {
   if (typeof value !== "object" || value === null) return false;
-  const { format, version, histories, made_at, seq, records } = value as Record<string, unknown>;
+  const { format, version, histories, began, lists, made_at, seq, records } = value as Record<
+    string,
+    unknown
+  >;
   return (
     format === "gauruh-note" &&
     version === 1 &&
     areHistories(histories) &&
+    areBeginnings(began, histories) &&
+    isCount(lists) &&
     isTime(made_at) &&
     Array.isArray(records) &&
     records.length > 0 &&
@@ -254,9 +266,7 @@ export function isWholeList(value: unknown): value is WholeList {
     typeof list["final"] === "boolean" &&
     typeof list["deleting"] === "boolean" &&
     areHistories(histories) &&
-    Array.isArray(began) &&
-    began.length === histories.length &&
-    began.every(isCount) &&
+    areBeginnings(began, histories) &&
     (confirmed === null || (isCount(confirmed) && Number(confirmed) < Number(list["seq"]))) &&
     Object.entries(PARTS).every(([name, rules]) => isWholePart(list[name], rules)) &&
     (list["requests"] as unknown[][]).every(isConsistent) &&

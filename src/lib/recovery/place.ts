@@ -9,17 +9,20 @@ import type { RecoveryCopyEnv } from "@/lib/env";
  * Three requests of its own API: sign in, ask for an upload address, upload. The first two are kept
  * for some hours, so a note normally costs one.
  *
- * The server's key may add files and nothing else. A key that can do more, that is not for exactly
- * one bucket, or that belongs to another region is not used at all: then nothing is sent, and the
- * Studio says so.
+ * The server's key may add files and nothing else. A key with any other right, also one that is not known
+ * here, that is not for exactly the bucket of the settings, or that belongs to another region is not used at
+ * all: then nothing is sent, and the Studio says so.
  */
 const HOURS = 3_600_000;
 /** Backblaze gives both for 24 hours. */
 const KEPT = 20 * HOURS;
-const MORE_THAN_ADD = new Set([
-  ...["readFiles", "listFiles", "deleteFiles", "shareFiles", "bypassGovernance"],
-  ...["writeKeys", "deleteKeys", "writeBuckets", "deleteBuckets"],
-]);
+
+/** Its addresses are its own: nothing is sent anywhere else, whatever an answer says. */
+const isItsOwn = (address: string, env: RecoveryCopyEnv) => {
+  const { protocol, hostname, origin } = new URL(address);
+  if (env.url.startsWith("http:")) return origin === env.url;
+  return protocol === "https:" && /\.(backblazeb2|backblaze)\.com$/.test(hostname);
+};
 
 const signedIn = z.object({
   authorizationToken: z.string().min(1),
@@ -29,11 +32,7 @@ const signedIn = z.object({
       s3ApiUrl: z.string().regex(/^https:\/\/s3\.eu-central-\d+\.backblazeb2\.com$/),
       allowed: z.object({
         buckets: z.array(z.object({ id: z.string().min(1) })).length(1),
-        capabilities: z
-          .array(z.string())
-          .refine(
-            (all) => all.includes("writeFiles") && !all.some((one) => MORE_THAN_ADD.has(one)),
-          ),
+        capabilities: z.tuple([z.literal("writeFiles")]),
         namePrefix: z.string().max(0).nullish(),
       }),
     }),
@@ -56,7 +55,7 @@ const ask = (url: string, authorization: string, signal: AbortSignal, init: Requ
     signal,
   });
 const whoseIs = (env: RecoveryCopyEnv) =>
-  createHash("sha256").update(`${env.url}|${env.tokenId}|${env.token}`).digest("hex");
+  createHash("sha256").update(`${env.url}|${env.bucket}|${env.tokenId}|${env.token}`).digest("hex");
 
 const usable = (one: Account, env: RecoveryCopyEnv) =>
   one.whose === whoseIs(env) && Date.now() - one.since < KEPT;
@@ -67,10 +66,11 @@ async function signIn(env: RecoveryCopyEnv, signal: AbortSignal): Promise<Accoun
   const said = response.ok ? signedIn.safeParse(await response.json()) : null;
   if (!said?.success) return null;
   const { apiUrl, allowed } = said.data.apiInfo.storageApi;
+  if (allowed.buckets[0]!.id !== env.bucket || !isItsOwn(apiUrl, env)) return null;
   return {
     whose: whoseIs(env),
     api: apiUrl,
-    bucket: allowed.buckets[0]!.id,
+    bucket: env.bucket,
     token: said.data.authorizationToken,
     since: Date.now(),
   };
@@ -86,7 +86,7 @@ async function newAddress(env: RecoveryCopyEnv, signal: AbortSignal): Promise<Ad
     signal,
   );
   const said = response.ok ? upload.safeParse(await response.json()) : null;
-  if (!said?.success) return null;
+  if (!said?.success || !isItsOwn(said.data.uploadUrl, env)) return null;
   return {
     account: from,
     url: said.data.uploadUrl,

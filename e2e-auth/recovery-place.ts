@@ -5,6 +5,7 @@
 export const PLACE_PORT = Number(process.env.E2E_PLACE_PORT ?? 55997);
 export const placeEnv = {
   RECOVERY_COPY_URL: `http://127.0.0.1:${PLACE_PORT}`,
+  RECOVERY_COPY_BUCKET: "4a48fe8875c6214145260818",
   RECOVERY_COPY_TOKEN_ID: "0030000000000000000000001",
   RECOVERY_COPY_TOKEN: "K003placeholder-write-only-key",
   RECOVERY_COPY_KEY: "ab".repeat(32),

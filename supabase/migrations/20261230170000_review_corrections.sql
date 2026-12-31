@@ -23,6 +23,8 @@
 --      help request keeps the day of its final closure; nobody gets the use of the schema by a guess; the
 --      switch for periods is off in every restored copy, whichever step was forgotten; the summaries and
 --      reasons of the policies are compared like their texts.
+--      Fifth review (1 January 2027): an account's deletion that is newer than the list still closes its help
+--      requests, on the right day; the regular job waits for nobody who writes a list.
 --
 -- EXISTING ROWS: every reaction gets its number (nothing else about it changes). Nothing is deleted.
 --
@@ -471,8 +473,10 @@ begin
     -- What is kept back since an earlier restore: without it the next copy would take 'waiting' at its word.
     'held', (select coalesce(jsonb_agg(jsonb_build_array(d.kind, d.id, d.until) order by d.kind, d.id), '[]'::jsonb)
              from private.recovery_doubts d where d.until is null or d.until > now()),
-    -- Help requests: how far, and the days the 14 days and the 12 months are counted from.
-    'requests', (select coalesce(jsonb_agg(jsonb_build_array(r.id, r.status, r.resolved_at, r.closed_at) order by r.id), '[]'::jsonb)
+    -- Help requests: how far, the days the 14 days and the 12 months are counted from, and whether the account of
+    -- the sender is gone: if not, a deletion that is noted after this list still has to close it.
+    'requests', (select coalesce(jsonb_agg(jsonb_build_array(r.id, r.status, r.resolved_at, r.closed_at,
+                                                               r.user_id is null and r.guest_email is null) order by r.id), '[]'::jsonb)
                  from private.support_requests r),
     -- Accounts about which something is open, so that no period ends its records in a copy that does not know.
     'cases', (select coalesce(jsonb_agg(p.id order by p.id), '[]'::jsonb) from public.profiles p where private.case_open(p.id)),
@@ -695,7 +699,7 @@ begin
       ('collections', 1, array['id', array_to_string(enum_range(null::public.publish_state), '|')]),
       ('waiting', 2, array['account|request', 'id']),
       ('held', 2, array['account|request|case', 'id', 'time?']),
-      ('requests', 1, array['id', 'submitted|review|waiting|resolved|closed', 'time?', 'time?']),
+      ('requests', 1, array['id', 'submitted|review|waiting|resolved|closed', 'time?', 'time?', 'flag']),
       ('cases', 0, array['id'])) x(name, which, fields) loop
     if jsonb_typeof(p_list -> v_part.name) is distinct from 'array' then
       return 'This list is not complete.';
@@ -790,10 +794,32 @@ begin
   select jsonb_object_agg(x.kind, x.left_over) into v_back from private.recovery_left() x;
   select coalesce(max(a.id), 0) into v_archive from private.moderation_archive a;
 
-  -- Their help requests: closed on the day the account went, not today.
+  -- Help requests stand as they stood last, with the very days: the 12 months run from the final closure, not
+  -- from an earlier one that the backup knows. This comes before the accounts, because the deletion of one may be
+  -- newer than the list (a note says it, migration 33): then its requests are closed after that, on the day the
+  -- account went and as private.support_sender_gone() does it. A request without a sender, which on the list
+  -- still has one, was closed in that way when the list was applied before: it stays so (fifth independent
+  -- review, 1 January 2027).
+  select count(*) into v_count from private.support_requests r join jsonb_array_elements(p_list -> 'requests') x on (x ->> 0)::uuid = r.id
+  where private.support_closed_at(r) is not null and ((x ->> 4)::boolean
+      or not exists (select 1 from private.deletion_records d where d.kind = 'account' and d.id = r.user_id)
+        and (r.user_id is not null or r.guest_email is not null))
+    and (x ->> 1 in ('submitted', 'review', 'waiting') or x ->> 1 = 'resolved' and (x ->> 2)::timestamptz > now() - interval '14 days');
+  v_back := v_back || jsonb_build_object('requests_reopened', v_count);
+  update private.support_requests r
+  set status = x ->> 1, resolved_at = (x ->> 2)::timestamptz, closed_at = (x ->> 3)::timestamptz,
+      hidden_at = case when x ->> 1 in ('resolved', 'closed') then r.hidden_at end,
+      user_id = case when not (x ->> 4)::boolean then r.user_id end
+  from jsonb_array_elements(p_list -> 'requests') x
+  where r.id = (x ->> 0)::uuid
+    and ((x ->> 4)::boolean or r.user_id is not null or r.guest_email is not null)
+    and ((r.status, r.resolved_at, r.closed_at) is distinct from (x ->> 1, (x ->> 2)::timestamptz, (x ->> 3)::timestamptz)
+      or (x ->> 4)::boolean and r.user_id is not null);
+  get diagnostics v_count = row_count;
+  v_back := v_back || jsonb_build_object('requests_corrected', v_count);
   update private.support_requests r
   set user_id = null, status = 'closed', resolved_at = coalesce(r.resolved_at, d.deleted_at),
-      closed_at = coalesce(r.closed_at, d.deleted_at)
+      closed_at = coalesce(r.closed_at, least(r.resolved_at + interval '14 days', d.deleted_at))
   from private.deletion_records d where d.kind = 'account' and d.id = r.user_id;
   delete from public.comments c using private.deletion_records d where d.kind = 'comment' and d.id = c.id;
   delete from public.reactions r using private.deletion_records d
@@ -960,20 +986,6 @@ begin
 
   -- No period ends here: that would be a new decision, on what the backup knows, which may be out of date.
   -- What the list knows better is put right or kept out of every later run.
-  -- Help requests stand as they stood last, with the very days: the 12 months run from the final closure, not
-  -- from an earlier one that the backup knows.
-  select count(*) into v_count from private.support_requests r join jsonb_array_elements(p_list -> 'requests') x on (x ->> 0)::uuid = r.id
-  where private.support_closed_at(r) is not null
-    and (x ->> 1 in ('submitted', 'review', 'waiting') or x ->> 1 = 'resolved' and (x ->> 2)::timestamptz > now() - interval '14 days');
-  v_back := v_back || jsonb_build_object('requests_reopened', v_count);
-  update private.support_requests r
-  set status = x ->> 1, resolved_at = (x ->> 2)::timestamptz, closed_at = (x ->> 3)::timestamptz,
-      hidden_at = case when x ->> 1 in ('resolved', 'closed') then r.hidden_at end
-  from jsonb_array_elements(p_list -> 'requests') x
-  where r.id = (x ->> 0)::uuid
-    and (r.status, r.resolved_at, r.closed_at) is distinct from (x ->> 1, (x ->> 2)::timestamptz, (x ->> 3)::timestamptz);
-  get diagnostics v_count = row_count;
-  v_back := v_back || jsonb_build_object('requests_corrected', v_count);
   -- Kept back since an earlier restore: as on the list, which is newer than the backup. What the backup has
   -- and the list has not was settled there.
   delete from private.recovery_doubts;
@@ -1109,6 +1121,50 @@ begin
       list_seq = greatest(s.list_seq, s.applied_seq), applied_seq = null, applied_sum = null, expected_policies = null, list_final = null;
   end if;
   update private.site_settings set closed_at = null, closed_as = null, closed_usage = null;
+end;
+$$;
+
+-- As in migration 30, but it waits for nobody who writes a list (fifth independent review, question 5: one of
+-- the two was broken off, and did its work a minute later).
+create or replace function private.run_jobs()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_on boolean;
+  v_told integer;
+  v_due jsonb;
+begin
+  perform private.require_server();
+  if not pg_try_advisory_xact_lock(hashtextextended('jobs', 0)) then
+    return jsonb_build_object('busy', true);
+  end if;
+  v_told := private.tell_ended();
+  -- Short-lived fingerprints, tickets and keys that have run out: they are technical, not records.
+  delete from private.report_events e where e.created_at < now() - interval '2 days';
+  delete from private.rate_events e where e.created_at < now() - interval '2 days';
+  delete from private.work_key_failures f where f.created_at < now() - interval '2 days';
+  delete from private.comment_attempts a where a.created_at < now() - interval '1 day';
+  delete from private.support_events e where e.created_at < now() - interval '1 hour';
+  delete from private.support_keys k where k.expires_at <= now();
+  delete from private.file_tickets t where t.until <= now();
+  -- The visitor codes of the statistics: until the end of the next day, also when nobody visits.
+  if exists (select 1 from private.analytics_salts s where s.day < private.analytics_today() - 1) then
+    perform private.analytics_purge();
+  end if;
+  -- A picture that never arrived is not part of its message.
+  delete from private.support_files f where f.stored_at is null and f.created_at < now() - interval '1 hour';
+  select s.retention_enabled into v_on from private.site_settings s;
+  select jsonb_object_agg(n, private.retention_step(n, v_on)) into v_due
+  from unnest(private.retention_names()) n;
+  -- Never waited for: whoever writes a list or a note holds this row and may wait for one that has just been
+  -- deleted above. If it is held now, the next run writes the time.
+  update private.site_settings s set jobs_ran_at = now()
+  where s.ctid = (select x.ctid from private.site_settings x
+                  where x.jobs_ran_at is null or x.jobs_ran_at < now() - interval '10 minutes' for update skip locked);
+  return jsonb_build_object('told', v_told, 'deleting', v_on, 'retention', v_due);
 end;
 $$;
 

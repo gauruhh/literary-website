@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { z } from "zod";
-import { readRecoveryCopyEnv } from "@/lib/env";
+import { isRecoveryExpected, readRecoveryCopyEnv } from "@/lib/env";
 import { createSupabaseSiteClient } from "@/lib/supabase/site";
 import { store } from "./place";
 import { isWholeNote, noteName, sealNote, type Note } from "./seal";
@@ -12,8 +12,9 @@ import { isWholeNote, noteName, sealNote, type Note } from "./seal";
  * and never undone by it: only the words of the answer depend on it.
  *
  * - "recorded": every deletion of this database is known to have arrived outside, this one too.
- * - "late": not known yet. The regular job tries again every minute, and the reader is told so.
- * - "off": no place outside is set up, or the database does not know notes yet (migration 33).
+ * - "late": not known yet, for whatever reason: also when a setting or the database's function is missing. The
+ *   regular job tries again every minute, and the reader is told so.
+ * - "off": no place outside is meant to be used (isRecoveryExpected).
  */
 export type Recorded = "recorded" | "late" | "off";
 
@@ -26,9 +27,9 @@ const answer = z.object({ note: z.custom<Note>(isWholeNote), more: z.boolean() }
 export async function sendNote(milliseconds = 10_000): Promise<Recorded> {
   const env = readRecoveryCopyEnv();
   const site = env ? createSupabaseSiteClient() : null;
-  if (!env || !site) return "off";
+  if (!env || !site) return isRecoveryExpected() ? "late" : "off";
   const { data, error } = await site.rpc("recovery_note");
-  if (error) return error.code === "PGRST202" ? "off" : "late";
+  if (error) return "late";
   if (data === null) return "recorded";
   const said = answer.safeParse(data);
   if (!said.success) return "late";
@@ -36,13 +37,16 @@ export async function sendNote(milliseconds = 10_000): Promise<Recorded> {
   const sealed = JSON.stringify(sealNote(note, env.key));
   if (!(await store(env, noteName(note.histories, note.seq), sealed, milliseconds))) return "late";
   // It has arrived; if this answer is lost, the same is sent once more, which does no harm.
-  await site.rpc("recovery_noted", { p_numbers: note.records.map(([number]) => number) });
+  await site.rpc("recovery_noted", {
+    p_database: note.histories.at(-1)!,
+    p_numbers: note.records.map(([number]) => number),
+  });
   return more ? "late" : "recorded";
 }
 
 /** After a deletion of a reader's: waits a moment for the note, and lets it finish in any case. */
 export async function recordDeletion(): Promise<Recorded> {
-  if (!readRecoveryCopyEnv()) return "off";
+  if (!isRecoveryExpected()) return "off";
   const sending = sendNote().catch((): Recorded => "late");
   after(() => sending);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +58,7 @@ export async function recordDeletion(): Promise<Recorded> {
 
 /** The same once the answer is on its way, for what nobody waits for. */
 export function recordSoon() {
-  if (!readRecoveryCopyEnv()) return;
+  if (!isRecoveryExpected()) return;
   after(async () => {
     await sendNote().catch(() => null);
   });

@@ -161,25 +161,47 @@ export function readJobsSecret(source: EnvSource = process.env): string | null {
 
 /**
  * The copies outside the database: the list of deletions and a note about each new one
- * (src/lib/recovery/). All four or none; server only, never logged.
- * - RECOVERY_COPY_URL: Backblaze B2's own address, https://api.backblazeb2.com.
+ * (src/lib/recovery/). All five or none; server only, never logged.
+ * - RECOVERY_COPY_URL: Backblaze B2's own address, https://api.backblazeb2.com. Nothing else is taken but a
+ *   stand-in on this computer, and that not together with RECOVERY_COPY_REQUIRED.
+ * - RECOVERY_COPY_BUCKET: the bucketId (24 characters), written down apart from the key, so that a key for
+ *   another bucket shows.
  * - RECOVERY_COPY_TOKEN_ID and RECOVERY_COPY_TOKEN: the "keyID" and "applicationKey" of a key that may
- *   add files to one bucket: not overwrite, read, list or delete. The owner reads them with a key
- *   of their own (RECOVERY_READ_TOKEN_ID and RECOVERY_READ_TOKEN, scripts/backup/open-list-copy.mjs).
+ *   add files to that bucket and nothing else. The owner reads them with a key of their own
+ *   (RECOVERY_READ_TOKEN_ID and RECOVERY_READ_TOKEN, scripts/backup/open-list-copy.mjs).
  * - RECOVERY_COPY_KEY: 64 hex characters (`openssl rand -hex 32`) that seal every file. The owner keeps
  *   a second copy of it apart from the server: without it nothing can be opened.
  */
-export type RecoveryCopyEnv = { url: string; tokenId: string; token: string; key: string };
+export type RecoveryCopyEnv = {
+  url: string;
+  bucket: string;
+  tokenId: string;
+  token: string;
+  key: string;
+};
 
 export function readRecoveryCopyEnv(source: EnvSource = process.env): RecoveryCopyEnv | null {
   const result = recoveryCopySchema.safeParse({
     url: source.RECOVERY_COPY_URL,
+    bucket: source.RECOVERY_COPY_BUCKET,
     tokenId: source.RECOVERY_COPY_TOKEN_ID,
     token: source.RECOVERY_COPY_TOKEN,
     key: source.RECOVERY_COPY_KEY,
   });
-  return result.success ? result.data : null;
+  if (!result.success) return null;
+  return source.RECOVERY_COPY_REQUIRED && result.data.url !== BACKBLAZE ? null : result.data;
 }
+
+/**
+ * Whether deletions are meant to be known outside. RECOVERY_COPY_REQUIRED=yes says so once the place is in
+ * use; one of the settings above says it as well, so half a set is a fault and not "nothing set up". Then a
+ * reader is never told that something is recorded when it cannot be, the Studio warns and the regular job
+ * answers 503 (fifth independent review, finding 5).
+ */
+export const isRecoveryExpected = (source: EnvSource = process.env): boolean =>
+  ["REQUIRED", "URL", "BUCKET", "TOKEN_ID", "TOKEN", "KEY"].some(
+    (name) => (source[`RECOVERY_COPY_${name}`] ?? "").trim() !== "",
+  );
 
 /**
  * The contact page's delivery (server only). None of these values is NEXT_PUBLIC_, so none can
@@ -203,8 +225,17 @@ const httpsOrThisComputer = z.url({ protocol: /^https?$/ }).refine((value) => {
   // Plain http only to this computer: the local stand-ins used by the tests.
   return url?.protocol === "https:" || url?.hostname === "127.0.0.1";
 });
+const BACKBLAZE = "https://api.backblazeb2.com";
 const recoveryCopySchema = z.object({
-  url: httpsOrThisComputer.transform((value) => value.replace(/\/+$/, "")),
+  url: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/\/+$/, ""))
+    .refine((value) => value === BACKBLAZE || /^http:\/\/127\.0\.0\.1:\d+$/.test(value)),
+  bucket: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-f]{24}$/),
   // The keyID ends at the colon of the sign-in header.
   tokenId: z
     .string()

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { readJobsSecret } from "@/lib/env";
+import { isRecoveryExpected, readJobsSecret } from "@/lib/env";
 import { deliverMail } from "@/lib/mail/deliver";
 import { sendListCopy } from "@/lib/recovery/copy";
 import { sendNote } from "@/lib/recovery/notes";
@@ -16,6 +16,9 @@ const digest = (value: string) => createHash("sha256").update(value).digest();
  * leftovers. A scheduler calls this every minute with `Authorization: Bearer <JOBS_SECRET>`. Two
  * calls at once do each thing once. The answer holds numbers only. What the retention periods
  * would delete is counted and nothing more until the owner switches it on in the database.
+ *
+ * 503 says that something is wrong and a scheduler should tell somebody: also when everything else was done but
+ * a deletion or the list has not reached the place outside that is meant to have it.
  */
 export async function POST(request: Request): Promise<Response> {
   const secret = readJobsSecret();
@@ -31,6 +34,8 @@ export async function POST(request: Request): Promise<Response> {
   const mail = await deliverMail({ seconds: 25 });
   // First what is small, then the list with everything: each makes up for what failed before.
   const notes = await sendNote().catch(() => "late" as const);
-  const copy = await sendListCopy();
-  return Response.json({ jobs, files, mail, notes, copy }, { headers });
+  const copy = await sendListCopy().catch(() => "failed" as const);
+  const recorded = notes === "recorded" && (copy === "sent" || copy === "unchanged");
+  const status = isRecoveryExpected() && !recorded ? 503 : 200;
+  return Response.json({ jobs, files, mail, notes, copy }, { status, headers });
 }

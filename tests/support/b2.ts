@@ -42,6 +42,8 @@ export class Place {
   most = 1000;
   paged = true;
   hidden = "none";
+  /** One of its answers names an address somewhere else. */
+  elsewhere: "api" | "upload" | undefined;
   private tokens = new Map<string, string>();
   private server: Server;
 
@@ -118,7 +120,7 @@ export class Place {
           authorizationToken: this.give(id),
           apiInfo: {
             storageApi: {
-              apiUrl: this.url,
+              apiUrl: this.elsewhere === "api" ? "http://127.0.0.1:9" : this.url,
               downloadUrl: this.url,
               s3ApiUrl: `https://s3.${this.region}.backblazeb2.com`,
               allowed: { buckets: this.buckets, capabilities: this.rights[id], namePrefix: null },
@@ -135,7 +137,7 @@ export class Place {
         200,
         {
           bucketId: BUCKET,
-          uploadUrl: `${this.url}/b2api/v4/b2_upload_file/${BUCKET}/c003`,
+          uploadUrl: `${this.elsewhere === "upload" ? "http://127.0.0.1:9" : this.url}/b2api/v4/b2_upload_file/${BUCKET}/c003`,
           authorizationToken: this.give(id!),
         },
       ];

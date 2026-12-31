@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readRecoveryCopyEnv } from "@/lib/env";
+import { isRecoveryExpected, readRecoveryCopyEnv } from "@/lib/env";
 import { BUCKET, Place, READ, WRITE, type StoredFile } from "../../../tests/support/b2";
 import {
   copyName,
@@ -52,7 +52,7 @@ const LIST = whole({
   policies: [],
   waiting: [],
   held: [["account", "33333333-3333-4333-8333-333333333333", null]],
-  requests: [["77777777-7777-4777-8777-777777777777", "review", null, null]],
+  requests: [["77777777-7777-4777-8777-777777777777", "review", null, null, false]],
   cases: [],
   decisions: [],
   hidden: [],
@@ -67,6 +67,8 @@ const NOTE: Note = {
   format: "gauruh-note",
   version: 1,
   histories: LIST.histories,
+  began: [0],
+  lists: 7,
   made_at: "2027-01-05T10:20:45.5+00:00",
   seq: 5,
   records: [[5, "comment", "55555555-5555-4555-8555-555555555555", "2027-01-05T10:20:45+00:00"]],
@@ -80,6 +82,7 @@ beforeEach(async () => {
   vi.unstubAllEnvs();
   place = new Place();
   vi.stubEnv("RECOVERY_COPY_URL", `${await place.listen()}/`);
+  vi.stubEnv("RECOVERY_COPY_BUCKET", BUCKET);
   vi.stubEnv("RECOVERY_COPY_TOKEN_ID", WRITE.id);
   vi.stubEnv("RECOVERY_COPY_TOKEN", WRITE.key);
   vi.stubEnv("RECOVERY_COPY_KEY", KEY);
@@ -94,9 +97,10 @@ beforeEach(async () => {
 afterEach(() => place.close());
 
 describe("the settings", () => {
-  it("are all four or none, over https", () => {
+  it("are all five or none, and only the provider's own address", () => {
     const env = {
       RECOVERY_COPY_URL: "https://api.backblazeb2.com/",
+      RECOVERY_COPY_BUCKET: BUCKET,
       RECOVERY_COPY_TOKEN_ID: WRITE.id,
       RECOVERY_COPY_TOKEN: WRITE.key,
       RECOVERY_COPY_KEY: KEY,
@@ -105,11 +109,26 @@ describe("the settings", () => {
     for (const [name, value] of [
       ...Object.keys(env).map((one) => [one, ""] as const),
       ["RECOVERY_COPY_URL", "http://copies.example.org/x"],
+      ["RECOVERY_COPY_URL", "https://copies.example.org"],
+      ["RECOVERY_COPY_URL", "https://api.backblazeb2.com.example.org"],
+      ["RECOVERY_COPY_BUCKET", "gauruh"],
       ["RECOVERY_COPY_KEY", "short"],
       ["RECOVERY_COPY_TOKEN_ID", "with:colon:in:it"],
     ] as const) {
       expect(readRecoveryCopyEnv({ ...env, [name]: value }), name).toBeNull();
+      // Half a set is a fault, not "nothing set up".
+      expect(isRecoveryExpected({ ...env, [name]: value }), name).toBe(true);
     }
+    const required = { RECOVERY_COPY_REQUIRED: "yes" };
+    expect(readRecoveryCopyEnv({ ...env, ...required })).not.toBeNull();
+    // The stand-in of the tests is never the real place.
+    const here = { ...env, RECOVERY_COPY_URL: "http://127.0.0.1:55997" };
+    expect(readRecoveryCopyEnv(here)).not.toBeNull();
+    expect(readRecoveryCopyEnv({ ...here, ...required })).toBeNull();
+    expect(isRecoveryExpected(required)).toBe(true);
+    expect(isRecoveryExpected({})).toBe(false);
+    const empty = Object.fromEntries(Object.keys(env).map((one) => [one, ""]));
+    expect(isRecoveryExpected({ ...empty, RECOVERY_COPY_REQUIRED: "" })).toBe(false);
   });
 });
 
@@ -144,7 +163,7 @@ describe("a whole list", () => {
       policies: ["privacy", "2.0", AT, AT, "minor", "b".repeat(64)],
       waiting: ["request", ID],
       held: ["case", ID, null],
-      requests: [ID, "closed", AT, AT],
+      requests: [ID, "closed", AT, AT, false],
       cases: ID,
       decisions: [ID, ID, 3, "spam", AT, AT, null, null, null],
       hidden: [ID, "hidden"],
@@ -172,15 +191,15 @@ describe("a whole list", () => {
     const [request, status, resolved] = fixture["requests"]![0]!;
     expect(status).toBe("resolved");
     const time = (value: unknown) =>
-      whole({ ...fixture, requests: [[request, "resolved", value, null]] });
+      whole({ ...fixture, requests: [[request, "resolved", value, null, false]] });
     expect(isWholeList(time(resolved))).toBe(true);
     const wrong = [
-      with_("requests", [request, "review", null, null]),
-      with_("requests", [request, "closed", resolved, resolved]),
+      with_("requests", [request, "review", null, null, false]),
+      with_("requests", [request, "closed", resolved, resolved, false]),
       ...["invalid", "now", "infinity", "2026-02-30T10:00:00+00:00", "2026-12-30", null].map(time),
-      with_("requests", [ID, "review", AT, null]),
-      with_("requests", [ID, "resolved", AT, AT]),
-      with_("requests", [ID, "lost", null, null]),
+      with_("requests", [ID, "review", AT, null, false]),
+      with_("requests", [ID, "resolved", AT, AT, false]),
+      with_("requests", [ID, "lost", null, null, false]),
     ];
     for (const list of wrong) {
       expect(isWholeList(list), JSON.stringify(list.requests)).toBe(false);
@@ -209,8 +228,15 @@ describe("a sealed list", () => {
 
 describe("sending the copy", () => {
   it("does nothing and reads nothing without the settings", async () => {
-    vi.stubEnv("RECOVERY_COPY_KEY", "");
+    for (const name of ["URL", "BUCKET", "TOKEN_ID", "TOKEN", "KEY"])
+      vi.stubEnv(`RECOVERY_COPY_${name}`, "");
     expect(await sendListCopy()).toBe("off");
+    // One is missing, or all of them where the place is in use: a fault.
+    vi.stubEnv("RECOVERY_COPY_REQUIRED", "yes");
+    expect(await sendListCopy()).toBe("failed");
+    vi.stubEnv("RECOVERY_COPY_REQUIRED", "");
+    vi.stubEnv("RECOVERY_COPY_KEY", KEY);
+    expect(await sendListCopy()).toBe("failed");
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -327,11 +353,11 @@ describe("sending the copy", () => {
     expect(rpc.mock.calls.every(([name]) => name === "recovery_copy")).toBe(true);
   });
 
-  it("sends nothing when nothing changed, or before migration 31", async () => {
+  it("sends nothing when nothing changed, and does not call a missing function 'off'", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: null });
     expect(await sendListCopy()).toBe("unchanged");
     rpc.mockResolvedValueOnce({ error: { code: "PGRST202" } });
-    expect(await sendListCopy()).toBe("off");
+    expect(await sendListCopy()).toBe("failed");
     expect(place.seen).toEqual([]);
   });
 
@@ -376,16 +402,50 @@ describe("the place", () => {
     expect(asked().filter((what) => what === "b2_get_upload_url")).toHaveLength(2);
   });
 
-  it("is not used with a key that can do more than add files", async () => {
-    for (const more of ["readFiles", "listFiles", "deleteFiles", "bypassGovernance", "writeKeys"]) {
+  // Every right of the provider's own list (2027-01-01) but the one, and one that nobody knows.
+  it("is not used with a key that can do anything but add files", async () => {
+    const others =
+      "deleteFiles deleteKeys readBucketEncryption writeKeys writeBuckets writeBucketNotifications writeBucketReplications readBucketNotifications readBucketReplications deleteBuckets readBuckets bypassGovernance readFileLegalHolds readFiles listAllBucketNames readBucketRetentions writeBucketRetentions writeFileLegalHolds shareFiles listKeys listBuckets listFiles writeFileRetentions writeBucketEncryption readFileRetentions somethingNew";
+    for (const more of others.split(" ")) {
       place.rights[WRITE.id] = ["writeFiles", more];
       expect(await sendListCopy(), more).toBe("failed");
+      place.rights[WRITE.id] = [more];
+      expect(await sendListCopy(), `only ${more}`).toBe("failed");
     }
-    place.rights[WRITE.id] = ["listBuckets", "readBuckets"];
+    place.rights[WRITE.id] = [];
     expect(await sendListCopy()).toBe("failed");
     expect(place.files).toEqual([]);
-    place.rights[WRITE.id] = ["listBuckets", "writeFiles"];
+    place.rights[WRITE.id] = ["writeFiles"];
     expect(await sendListCopy()).toBe("sent");
+  });
+
+  // Fifth review, finding 5: a working key for another bucket of the same region.
+  it("has to be the bucket of the settings, whatever bucket the key belongs to", async () => {
+    vi.stubEnv("RECOVERY_COPY_BUCKET", "b".repeat(24));
+    expect(await sendListCopy()).toBe("failed");
+    expect(await recordDeletion()).toBe("late");
+    expect(asked()).not.toContain("b2_get_upload_url");
+    expect(place.files).toEqual([]);
+  });
+
+  it("is late with an expired key or a full place, and works again afterwards", async () => {
+    place.refuse = [401, 401].map((status) => ({ what: "b2_authorize_account", status }));
+    expect(await recordDeletion()).toBe("late");
+    // Its storage cap is reached: 403 for the address, and for the file.
+    place.refuse = [403, 403].map((status) => ({ what: "b2_get_upload_url", status }));
+    expect(await recordDeletion()).toBe("late");
+    place.refuse = [403, 403].map((status) => ({ what: "b2_upload_file", status }));
+    expect(await recordDeletion()).toBe("late");
+    expect(await sendListCopy()).toBe("sent");
+    expect(await recordDeletion()).toBe("recorded");
+  });
+
+  it("is asked at its own addresses only", async () => {
+    for (const elsewhere of ["api", "upload"] as const) {
+      place.elsewhere = elsewhere;
+      expect(await sendListCopy(), elsewhere).toBe("failed");
+    }
+    expect(place.files).toEqual([]);
   });
 
   it("has to be one bucket in the European region", async () => {
@@ -425,7 +485,10 @@ describe("a note about a deletion (RECOVER-03)", () => {
     expect(body).not.toMatch(/comment|5555/);
     expect(body.length).toBeLessThan(1000);
     expect(unseal(JSON.parse(body) as Sealed, KEY)).toEqual(NOTE);
-    expect(rpc).toHaveBeenLastCalledWith("recovery_noted", { p_numbers: [5] });
+    expect(rpc).toHaveBeenLastCalledWith("recovery_noted", {
+      p_database: LIST.histories[0],
+      p_numbers: [5],
+    });
   });
 
   it("is not needed when everything has arrived already", async () => {
@@ -471,15 +534,23 @@ describe("a note about a deletion (RECOVER-03)", () => {
     expect(after).toHaveBeenCalledTimes(1);
     await after.mock.calls[0]![0]();
     expect(place.files).toHaveLength(1);
-    expect(rpc).toHaveBeenLastCalledWith("recovery_noted", { p_numbers: [5] });
+    expect(rpc).toHaveBeenLastCalledWith("recovery_noted", {
+      p_database: LIST.histories[0],
+      p_numbers: [5],
+    });
   });
 
-  it("says nothing about it where no place is set up, or before migration 33", async () => {
+  // Fifth review, finding 5: "off" and "recorded" read the same, so "off" is only said where nothing is set up.
+  it("is late when the database's function or a setting is missing, and off only without any", async () => {
     rpc.mockResolvedValueOnce({ error: { code: "PGRST202" } });
-    expect(await recordDeletion()).toBe("off");
+    expect(await recordDeletion()).toBe("late");
     vi.stubEnv("RECOVERY_COPY_TOKEN_ID", "");
+    expect(await recordDeletion()).toBe("late");
+    for (const name of ["URL", "BUCKET", "TOKEN", "KEY"]) vi.stubEnv(`RECOVERY_COPY_${name}`, "");
     expect(await recordDeletion()).toBe("off");
     expect(await sendNote()).toBe("off");
+    vi.stubEnv("RECOVERY_COPY_REQUIRED", "yes");
+    expect(await recordDeletion()).toBe("late");
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
@@ -490,6 +561,11 @@ describe("a note about a deletion (RECOVER-03)", () => {
       { format: "gauruh-deletions" },
       { version: 2 },
       { histories: [] },
+      { began: [] },
+      { began: [0, 7] },
+      { began: undefined },
+      { lists: undefined },
+      { lists: -1 },
       { made_at: "yesterday" },
       { records: [[5, "work", one[2], one[3]]] },
       { records: [[5, "comment", "1", one[3]]] },
@@ -646,7 +722,7 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
   // Fourth review, finding 2: neither from the place nor to compare with.
   it("opens no list that says two things about one request", async () => {
     const [request] = LIST.requests;
-    const twice = { requests: [request!, [request![0]!, "waiting", null, null]] };
+    const twice = { requests: [request!, [request![0]!, "waiting", null, null, false]] };
     const compare = known(twice);
     const file = put(twice);
     await nothing(/Not a whole list/);
@@ -767,17 +843,21 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
   });
 
   /** A note of that database about the deletions with these numbers. */
-  const note = (numbers: number[], histories = LIST.histories, made_at = NOTE.made_at) => {
+  const note = (
+    numbers: number[],
+    { histories = LIST.histories, began = [0], lists = began.at(-1)!, kind = "comment" } = {},
+  ) => {
     const full: Note = {
       ...NOTE,
       histories,
-      made_at,
+      began,
+      lists,
       seq: numbers.at(-1)!,
       records: numbers.map((n) => [
         n,
-        "comment",
+        kind,
         `55555555-5555-4555-8555-${String(n).padStart(12, "0")}`,
-        made_at,
+        NOTE.made_at,
       ]),
     };
     place.put(noteName(histories, full.seq), JSON.stringify(sealNote(full, KEY)));
@@ -785,10 +865,13 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
   const added = async (args = ALONE) => {
     const { code, said, out } = await open(KEY, args);
     expect(code, said).toBe(0);
-    const list = JSON.parse(readFileSync(join(out, "deletions.json"), "utf8")) as typeof LIST;
+    const text = readFileSync(join(out, "deletions.json"), "utf8");
+    const list = JSON.parse(text) as typeof LIST;
     expect(isWholeList(list)).toBe(true);
     return {
       said,
+      text,
+      list,
       numbers: list.records
         .filter(([kind]) => kind === "comment")
         .map(([, id]) => Number(id!.slice(-12)))
@@ -829,30 +912,148 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
     expect(said).toMatch(/Accepted: 2/);
   });
 
+  const child = (letter: string, of = LIST.histories) => [
+    ...of,
+    `${letter.repeat(8)}-6666-4666-8666-666666666666`,
+  ];
+  const list = (all: Partial<typeof LIST> & { numbered?: number }) => put(all);
+  const A = child("a");
+  const B = child("b");
+  const choose = (histories: string[]) => [...ALONE, "--database", databaseMark(histories)];
+
   it("takes the notes of the databases before it, and of one that was lost before its first list", async () => {
     // Restored at list 7. The first database had noted number 9, which its lists no longer say.
-    put({ seq: 8, histories: RESTORED, began: [0, 7], numbered: 3 } as Partial<typeof LIST>);
-    note([9]);
-    note([4], RESTORED);
-    const third = [...RESTORED, "66666666-6666-4666-8666-666666666666"];
-    note([1], third);
-    const { said, numbers } = await added();
+    list({ seq: 8, histories: RESTORED, began: [0, 7], numbered: 3 });
+    note([9], { lists: 7 });
+    note([4], { histories: RESTORED, began: [0, 7], lists: 8 });
+    const third = child("6", RESTORED);
+    note([1], { histories: third, began: [0, 7, 8] });
+    const { said, numbers, list: written } = await added();
     expect(numbers).toEqual([1, 4, 9]);
     expect(said).toMatch(/lost right after it had opened/);
+    // It is about the third one, so whatever is restored with it follows that one.
+    expect(written).toMatchObject({ histories: third, began: [0, 7, 8], seq: 8, numbered: 1 });
   });
 
-  it("stops at notes of a database that went on beside it", async () => {
-    put({ seq: 8, histories: RESTORED, began: [0, 7] });
-    const other = [...LIST.histories, "66666666-6666-4666-8666-666666666666"];
-    note([1], other);
-    await nothing(/another database.*went on/);
-    // With lists of both, somebody has to decide anyway, and then the notes go with the lists.
-    put({ seq: 9, histories: other, began: [0, 7], numbered: 0 } as Partial<typeof LIST>);
+  // Fifth review, finding 3: both notes were taken, although only one of the two databases was in use.
+  it("puts nothing together from two databases restored from the same one, lists or not", async () => {
+    list({ seq: 7, numbered: 0 });
+    note([1], { histories: A, began: [0, 7] });
+    note([1, 2], { histories: B, began: [0, 7], kind: "reaction" });
+    for (const most of [1000, 1]) {
+      place.most = most;
+      await nothing(/two databases that both went on/);
+    }
+    place.most = 1000;
+    // Also when the list comes from GitHub.
+    await nothing(/two databases/, known({ numbered: 0 } as Partial<typeof LIST>));
+    const first = await added(choose(A));
+    expect(first.numbers).toEqual([1]);
+    expect(first.said).toMatch(/Left out: 1 note/);
+    expect(first.list.histories).toEqual(A);
+    expect((await added(choose(B))).numbers).toEqual([]);
+    expect((await added(choose(B))).list.records.map(([kind]) => kind)).toEqual([
+      "account",
+      "reaction",
+      "reaction",
+    ]);
+    // It is no choice between the two and the one before them.
+    await nothing(/None of these databases/, choose(LIST.histories));
+  });
+
+  it("lets somebody choose when one of the two has a list and the other only notes", async () => {
+    list({ seq: 7, numbered: 0 });
+    list({ seq: 8, histories: A, began: [0, 7], numbered: 0 });
+    note([1], { histories: A, began: [0, 7], lists: 8 });
+    note([1, 2], { histories: B, began: [0, 7] });
     await nothing(/two databases/);
-    const chosen = async (histories: string[]) =>
-      (await added([...ALONE, "--database", databaseMark(histories)])).numbers;
-    expect(await chosen(RESTORED)).toEqual([]);
-    expect(await chosen(other)).toEqual([1]);
+    const withList = await added(choose(A));
+    expect(withList.numbers).toEqual([1]);
+    expect(withList.said).toMatch(/number 8,/);
+    const without = await added(choose(B));
+    expect(without.numbers).toEqual([1, 2]);
+    expect(without.said).toMatch(/number 7,/);
+    expect(without.list).toMatchObject({ histories: B, seq: 7 });
+  });
+
+  it("stops when the first database went on beside a restored one that left only notes", async () => {
+    for (let seq = 6; seq <= 9; seq++) list({ seq, numbered: seq });
+    note([8], { lists: 7 });
+    note([10], { lists: 9 });
+    note([1], { histories: A, began: [0, 7] });
+    await nothing(/two databases/);
+    expect((await added(choose(LIST.histories))).numbers).toEqual([10]);
+    // The restored one: with the list from before it, and nothing the first one did later.
+    const chosen = await added(choose(A));
+    expect(chosen.said).toMatch(/number 7,/);
+    expect(chosen.numbers).toEqual([1, 8]);
+    // Only its notes say that the first one went on: it had given number 8 to a list that did not arrive.
+    place.files = [];
+    list({ seq: 7, numbered: 0 });
+    note([1], { lists: 8 });
+    note([1], { histories: A, began: [0, 7] });
+    await nothing(/two databases/);
+  });
+
+  it("follows one database after another that were all lost before their first list", async () => {
+    list({ seq: 7, numbered: 0 });
+    note([1], { lists: 7 });
+    note([1, 2], { histories: A, began: [0, 7] });
+    const second = child("c", A);
+    note([1, 2, 3], { histories: second, began: [0, 7, 7] });
+    const { numbers, list: written } = await added();
+    expect(numbers).toEqual([1, 2, 3]);
+    expect(written).toMatchObject({ histories: second, began: [0, 7, 7], numbered: 3 });
+    // A number that is missing at the very beginning shows, too.
+    place.files = place.files.filter(({ fileName }) => !fileName.startsWith("note-0003"));
+    note([2], { histories: second, began: [0, 7, 7] });
+    await nothing(/1 deletion.*--missing-notes/);
+  });
+
+  it("stops when the list with which such a database began is not here", async () => {
+    list({ seq: 7, numbered: 0 });
+    note([1], { histories: A, began: [0, 9] });
+    await nothing(/began with list number 9, and the newest one here is number 7/);
+    const missing = ["--missing-list", `${databaseMark(A)}:9`];
+    expect((await added([...ALONE, ...missing])).numbers).toEqual([1]);
+    // GitHub's list is newer.
+    expect((await added(known({ seq: 9, numbered: 0 } as Partial<typeof LIST>))).numbers).toEqual([
+      1,
+    ]);
+    place.files = place.files.filter(({ fileName }) => fileName.startsWith("note-"));
+    await nothing(/No copy found/);
+  });
+
+  it("stops when one number names two deletions, or one database began twice", async () => {
+    list({ numbered: 0 });
+    note([1, 2]);
+    note([2], { kind: "reaction" });
+    await nothing(/different things under number 2/);
+    place.files.pop();
+    note([1]);
+    expect((await added()).numbers).toEqual([1, 2]);
+    note([3], { began: [1] });
+    await nothing(/two different things about where it began/);
+  });
+
+  it("always writes the same list from the same files", async () => {
+    list({ numbered: 0 });
+    note([1, 2, 3], { lists: 7 });
+    note([1, 2, 3, 4], { lists: 7 });
+    const { text } = await added();
+    place.files.reverse();
+    expect((await added()).text).toBe(text);
+  });
+
+  it("asks the bucket of the settings only", async () => {
+    list({});
+    vi.stubEnv("RECOVERY_COPY_BUCKET", "b".repeat(24));
+    await nothing(/another bucket/);
+    vi.stubEnv("RECOVERY_COPY_BUCKET", "");
+    await nothing(/Settings or folder missing/);
+    vi.stubEnv("RECOVERY_COPY_BUCKET", BUCKET);
+    place.region = "us-west-004";
+    await nothing(/not in the region/);
   });
 
   it("opens no note that was changed, is of another key, or is half", async () => {

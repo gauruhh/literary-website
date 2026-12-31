@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { readRecoveryCopyEnv } from "@/lib/env";
+import { isRecoveryExpected, readRecoveryCopyEnv } from "@/lib/env";
 import { createSupabaseSiteClient } from "@/lib/supabase/site";
 import { store } from "./place";
 import { copyName, isWholeList, sealList, type WholeList } from "./seal";
@@ -16,7 +16,8 @@ import { copyName, isWholeList, sealList, type WholeList } from "./seal";
  * files. The place itself deletes them within 30 days: that rule is part of setting it up.
  *
  * It needs a private place outside this project (place.ts; docs/runbooks/backup-restore.md, section
- * 5 E). Without it nothing is read or sent: "off".
+ * 5 E). Where none is meant to be used nothing is read or sent: "off". A missing setting or function is
+ * "failed".
  */
 export type CopyResult = "off" | "unchanged" | "sent" | "failed";
 
@@ -32,10 +33,9 @@ const answer = z
 export async function sendListCopy(): Promise<CopyResult> {
   const env = readRecoveryCopyEnv();
   const site = env ? createSupabaseSiteClient() : null;
-  if (!env || !site) return "off";
+  if (!env || !site) return isRecoveryExpected() ? "failed" : "off";
   const { data, error } = await site.rpc("recovery_copy");
-  // Before migration 31 the function does not exist: nothing to copy yet.
-  if (error) return error.code === "PGRST202" ? "off" : "failed";
+  if (error) return "failed";
   if (data === null) return "unchanged";
   const copy = answer.safeParse(data);
   if (!copy.success) return "failed";

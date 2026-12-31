@@ -69,7 +69,7 @@ select is(pg_temp.with_list('{"works": [["not a number", "published", false, "pu
 create function pg_temp.entries() returns table (part text, entry jsonb) language sql as $$
   select p, x from (values ('records', '["request", "ID", "AT"]'), ('barred', '["SUM", "AT"]'), ('silent', '"ID"'), ('terms', '["ID", "2.0", "AT"]'),
     ('policies', '["privacy", "2.0", "AT", "AT", "minor", "SUM"]'), ('waiting', '["request", "ID"]'), ('held', '["case", "ID", null]'),
-    ('requests', '["ID", "closed", "AT", "AT"]'), ('cases', '"ID"'), ('decisions', '["ID", "ID", 3, "spam", "AT", "AT", null, null, null]'),
+    ('requests', '["ID", "closed", "AT", "AT", false]'), ('cases', '"ID"'), ('decisions', '["ID", "ID", 3, "spam", "AT", "AT", null, null, null]'),
     ('hidden', '["ID", "hidden"]'), ('keys', '["ID", 2, false]'), ('grants', '["ID", "ID", 1]'), ('works', '["ID", "draft", true, "protected", 0]'),
     ('chapters', '["ID", "published", false]'), ('collections', '["ID", "draft"]')) v(p, e),
     lateral (select replace(replace(replace(e, 'ID', '88888888-8888-4888-8888-888888888888'), 'AT', '2027-01-05T10:20:30.5+00:00'), 'SUM', repeat('a', 64))::jsonb x) y; $$;
@@ -83,10 +83,10 @@ select is(array(select n from generate_series(0, jsonb_array_length(entry) - 1) 
   from pg_temp.entries() where jsonb_typeof(entry) = 'array';
 select is(pg_temp.fault(part, entry || '1'), 'This list is damaged.', part || ': a field too many') from pg_temp.entries() where jsonb_typeof(entry) = 'array';
 select is(pg_temp.fault('requests', entry), 'This list is damaged.', 'a request like this: ' || (entry - 0)::text) from (values
-  (jsonb_build_array(pg_temp.id('99'), 'resolved', 'invalid', null)), (jsonb_build_array(pg_temp.id('99'), 'resolved', 'now', null)), (jsonb_build_array(pg_temp.id('99'), 'resolved', 'infinity', null)),
-  (jsonb_build_array(pg_temp.id('99'), 'resolved', '2026-02-30T10:00:00+00:00', null)), (jsonb_build_array(pg_temp.id('99'), 'resolved', '2026-12-30', null)),
-  (jsonb_build_array(pg_temp.id('99'), 'resolved', null, null)), (jsonb_build_array(pg_temp.id('99'), 'review', '2026-12-30T10:00:00+00:00', null)),
-  (jsonb_build_array(pg_temp.id('99'), 'closed', '2026-12-30T10:00:00+00:00', null)), (jsonb_build_array(pg_temp.id('99'), 'lost', null, null))) v(entry);
+  (jsonb_build_array(pg_temp.id('99'), 'resolved', 'invalid', null, false)), (jsonb_build_array(pg_temp.id('99'), 'resolved', 'now', null, false)), (jsonb_build_array(pg_temp.id('99'), 'resolved', 'infinity', null, false)),
+  (jsonb_build_array(pg_temp.id('99'), 'resolved', '2026-02-30T10:00:00+00:00', null, false)), (jsonb_build_array(pg_temp.id('99'), 'resolved', '2026-12-30', null, false)),
+  (jsonb_build_array(pg_temp.id('99'), 'resolved', null, null, false)), (jsonb_build_array(pg_temp.id('99'), 'review', '2026-12-30T10:00:00+00:00', null, false)),
+  (jsonb_build_array(pg_temp.id('99'), 'closed', '2026-12-30T10:00:00+00:00', null, false)), (jsonb_build_array(pg_temp.id('99'), 'lost', null, null, false))) v(entry);
 select is(private.list_fault(pg_temp.whole(l || p)), 'This list is not complete.', 'the head: ' || p::text) from list, (values ('{"made_at": "now"}'::jsonb), ('{"made_at": "2026-02-30T10:00:00+00:00"}'),
   ('{"seq": 1.5}'), ('{"seq": -1}'), ('{"seq": 0}'), ('{"confirmed": 900000}'), ('{"confirmed": "1"}'), ('{"began": ["0"]}'), ('{"began": []}'), ('{"histories": [], "began": []}'), ('{"histories": ["other"]}'), ('{"numbered": -1}'), ('{"numbered": null}')) v(p);
 -- The right shape, number and origin, but one entry is gone, or one was added.
@@ -641,7 +641,7 @@ select private.recovery_close();
 -- one of the two was taken, without a word.
 create temp table as_was as select to_jsonb(r) as r from private.support_requests r;
 select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', pg_temp.whole(l || jsonb_build_object('requests',
-  (l -> 'requests') || jsonb_build_array(jsonb_build_array(pg_temp.id('81'), 'review', null, null)))))), '22023 This list is damaged.', 'two states of one request: refused') from list;
+  (l -> 'requests') || jsonb_build_array(jsonb_build_array(pg_temp.id('81'), 'review', null, null, false)))))), '22023 This list is damaged.', 'two states of one request: refused') from list;
 select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', pg_temp.whole(jsonb_set(l, '{requests,0,2}', '"invalid"')))), '22023 This list is damaged.', 'a day that is none: refused') from list;
 select results_eq($$ select to_jsonb(r) from private.support_requests r order by r.id $$, $$ select r from as_was order by r ->> 'id' $$, 'and no request was touched');
 select ok((select reconciled_at is null and applied_seq is null from private.site_settings), 'nor is it noted as applied');
@@ -650,6 +650,40 @@ select private.recovery_open();
 select is(pg_temp.ends(), '-1 days -1 days 00:00:00 -1 days open', 'as in the old database, to the very moment');
 select is((select r ->> 'requests_reopened' || ' ' || (r ->> 'requests_corrected') from told), '1 5', 'and it says so');
 select is((select user_id from private.support_requests where id = pg_temp.id('83')), null, 'without the account that is gone');
+
+-- Fifth review (1 January 2027), finding 4: the deletion of an account comes from a note, so it is newer than the
+-- list, on which the account's requests still have their sender. They end as in the old database: closed on the
+-- day the account went, but one that had been closed before, by the author or by itself, on that day. Before,
+-- the older words of the list opened them again, without anybody they belong to.
+select pg_temp.as_backup();
+delete from private.support_requests; delete from private.deletion_records;
+insert into private.support_requests (id, ref, user_id, locale, category, priority, status, words, created_at, confirmed_at, closed_at, resolved_at)
+  select pg_temp.id('7' || n), 'GAU-2020-3207' || n, case when n < 7 then pg_temp.id('1002') end, 'en', 'other', 'normal', st, decode('0' || n, 'hex'), now() - interval '2 months', now() - interval '2 months', cl, re
+  from (values (1, 'review', null::timestamptz, null::timestamptz), (2, 'resolved', null, now() - interval '5 days'), (3, 'resolved', null, now() - interval '30 days'),
+    (4, 'closed', now() - interval '20 days', now() - interval '25 days'), (5, 'closed', now() - interval '20 days', now() - interval '20 days'), (6, 'submitted', null, null),
+    -- Without a sender already, and opened again by the author after the backup.
+    (7, 'closed', now() - interval '40 days', now() - interval '40 days')) v(n, st, cl, re);
+create temp table before_note as select * from private.support_requests;
+update private.support_requests set status = 'review', closed_at = null, resolved_at = null where id in (pg_temp.id('75'), pg_temp.id('77'));
+update private.support_requests set status = 'resolved', resolved_at = now() - interval '15 days' where id = pg_temp.id('76');
+create temp table with_note as select l || jsonb_build_object('sum', private.list_sum(l)) as l from (
+  select (x - 'sum') || jsonb_build_object('records', (x -> 'records') || jsonb_build_array(jsonb_build_array('account', pg_temp.id('1002'), now() - interval '1 hour'))) as l
+  from (select private.deletion_list() as x) y) z;
+delete from private.support_requests; insert into private.support_requests select * from before_note;
+delete from private.deletion_records;
+update private.site_settings set list_seq = list_seq - 1;
+select private.recovery_close();
+create function pg_temp.told_ends() returns text language sql as $$
+  select string_agg(concat_ws(' ', r.status, coalesce(((private.support_closed_at(r) - now()) / 1)::text, 'open'), case when r.user_id is not null then 'sender' end), ', ' order by r.id) from private.support_requests r; $$;
+select private.recovery_reapply(l, true) from with_note;
+select is(pg_temp.told_ends(), 'closed -01:00:00, closed -01:00:00, closed -16 days, closed -20 days, closed -01:00:00, closed -1 days, review open', 'the requests of an account that a note says is deleted');
+select ok(not exists (select 1 from auth.users u where u.id = pg_temp.id('1002')), 'the account is gone');
+select private.recovery_reapply(l, true) from with_note;
+select is(pg_temp.told_ends(), 'closed -01:00:00, closed -01:00:00, closed -16 days, closed -20 days, closed -01:00:00, closed -1 days, review open', 'applied twice: the same');
+select private.recovery_open(true);
+-- What the restored copy says itself: without their sender, so the next restore takes these days as they are.
+select is((select string_agg((x ->> 1) || ' ' || (x ->> 4), ', ' order by x ->> 0) from jsonb_array_elements(private.deletion_list() -> 'requests') x),
+  'closed true, closed true, closed true, closed true, closed true, closed true, review true', 'its own list says that their sender is gone');
 
 -- R2. Whichever step was left out: no period ends in a restored copy, before or after it opens.
 select pg_temp.as_backup();

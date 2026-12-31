@@ -844,7 +844,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "recovery_noted":
-{ Args: { "p_numbers": (number)[] }; Returns: undefined
+{ Args: { "p_database": string,"p_numbers": (number)[] }; Returns: undefined
                            },
 "redeem_work_key":
 { Args: { "p_key": string,"p_work_id": string }; Returns: string

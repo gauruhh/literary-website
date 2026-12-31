@@ -15,6 +15,7 @@ create function pg_temp.key(p boolean) returns void language sql as $$
   select set_config('request.headers', case when p then json_build_object('x-site-key', repeat('ef', 32))::text else '{}' end, true); $$;
 create function pg_temp.numbers(p_note jsonb) returns text language sql as $$
   select string_agg((r ->> 0) || ' ' || (r ->> 1) || ' ' || right(r ->> 2, 2), ', ' order by n) from jsonb_array_elements(p_note #> '{note,records}') with ordinality x(r, n); $$;
+create function pg_temp.self() returns uuid language sql as $$ select histories[cardinality(histories)] from private.site_settings; $$;
 create function pg_temp.waiting() returns text language sql as $$
   select string_agg(d.number::text, ' ' order by d.number) from private.open_deletions() d; $$;
 
@@ -22,7 +23,7 @@ create function pg_temp.waiting() returns text language sql as $$
 select pg_temp.key(false);
 select tests.as_anon();
 select throws_ok($$ select public.recovery_note() $$, '42501', null, 'not without the server''s key');
-select throws_ok($$ select public.recovery_noted(array[1]) $$, '42501', null, 'nor the note about it');
+select throws_ok($$ select public.recovery_noted(gen_random_uuid(), array[1]) $$, '42501', null, 'nor the note about it');
 select tests.authenticate_as(pg_temp.id('a'), 'aal2');
 select throws_ok($$ select public.recovery_note() $$, '42501', null, 'not in a browser, not even the author''s');
 select throws_ok($$ select private.number_deletions() $$, '42501', null, 'the parts neither');
@@ -42,17 +43,18 @@ select is(pg_temp.numbers(c), '1 comment c1', 'the deletion, with its number') f
 select is(c -> 'more', 'false'::jsonb, 'all of them') from one;
 select is(c #> '{note,seq}', '1'::jsonb, 'up to which number') from one;
 select is(c #> '{note,histories}', (select to_jsonb(histories) from private.site_settings), 'of this database') from one;
+select is(concat_ws(' ', c #>> '{note,began}', c #>> '{note,lists}'), (select concat_ws(' ', to_jsonb(began)::text, list_seq) from private.site_settings), 'where it began, and its last list') from one;
 select ok(c::text !~* 'placeholder|example', 'no name, address or text') from one;
 
 -- The first note did not arrive. The next one makes up for it.
 delete from public.comments where id = pg_temp.id('c2');
 create temp table two as select private.recovery_note() as c;
 select is(pg_temp.numbers(c), '1 comment c1, 2 comment c2', 'a later note also holds what is still open') from two;
-select private.recovery_noted(array[2, 2, 77]);
+select private.recovery_noted(pg_temp.self(), array[2, 2, 77]);
 select is(pg_temp.waiting(), '1', 'only what has arrived is done, and a number that does not exist is nothing');
-select private.recovery_noted(array[1]);
+select private.recovery_noted(pg_temp.self(), array[1]);
 select is(private.recovery_note(), null, 'both have arrived: nothing to say');
-select throws_ok(format('select private.recovery_noted(%s)', x), '22023', null, 'refused: ' || x)
+select throws_ok(format('select private.recovery_noted(gen_random_uuid(), %s)', x), '22023', null, 'refused: ' || x)
   from unnest(array['null', 'array[]::bigint[]', 'array[1, null]', 'array(select generate_series(1, 201))']) x;
 
 -- ── With the list ─────────────────────────────────────────────────────────────────────────
@@ -79,7 +81,7 @@ insert into private.deletion_records (kind, id, deleted_at)
 create temp table many as select private.recovery_note() as c;
 select is(jsonb_array_length(c #> '{note,records}'), 200, 'at most 200 in one') from many;
 select is(c -> 'more', 'true'::jsonb, 'and it says that there are more') from many;
-select private.recovery_noted(array(select (r ->> 0)::bigint from many, jsonb_array_elements(c #> '{note,records}') r));
+select private.recovery_noted(pg_temp.self(), array(select (r ->> 0)::bigint from many, jsonb_array_elements(c #> '{note,records}') r));
 select is((select jsonb_array_length(c #> '{note,records}') || ' ' || (c ->> 'more') from (select private.recovery_note() c) x), '51 false', 'the next one has the rest');
 select is((select count(*) || ' ' || min(number) || ' ' || max(number) from private.deletion_records), '255 1 255', 'without a gap');
 
@@ -113,6 +115,53 @@ select private.recovery_open(true);
 select is((select numbered from private.site_settings), 0::bigint, 'the new database counts anew');
 select is((select count(*) from private.open_deletions()), (select count(*) from private.deletion_records), 'and nothing of it is known outside yet');
 select is(private.recovery_note() #> '{note,records,0,0}', '1'::jsonb, 'its first note begins with number 1');
+-- ── A receipt that comes in the middle (fifth review, finding 2) ──────────────────────────
+-- 201 are open. After the note has taken the first 200, and before it says whether that is all of them, an earlier
+-- note with number 1 is confirmed. "more" was false then, and whoever had deleted number 201 was told that it is
+-- recorded. Here the function that both looks use confirms it, right after the first look.
+create function pg_temp.open(p_count integer) returns void language sql as $$
+  delete from private.deletion_records; update private.site_settings set numbered = 0, copy_seq = list_seq;
+  insert into private.deletion_records (kind, id, deleted_at) select 'comment', gen_random_uuid(), now() - (p_count - n) * interval '1 second' from generate_series(1, p_count) n;
+  select private.number_deletions(); $$;
+create function pg_temp.says(c jsonb) returns text language sql as $$ select concat_ws(' ', c ->> 'more', jsonb_array_length(c #> '{note,records}'), c #>> '{note,seq}'); $$;
+alter function private.open_deletions() rename to open_deletions_as_it_is;
+create temp sequence looks;
+create function private.open_deletions() returns setof private.deletion_records language plpgsql as $$
+begin
+  return query select * from private.open_deletions_as_it_is();
+  if nextval('pg_temp.looks') = 1 then
+    update private.deletion_records set noted_at = now() where number = 1;
+  end if;
+end; $$;
+create function pg_temp.with_receipt(p_count integer) returns text language plpgsql as $$
+begin
+  perform pg_temp.open(p_count); perform setval('pg_temp.looks', 1, false);
+  return pg_temp.says(private.recovery_note());
+end; $$;
+select is(pg_temp.with_receipt(n), says, n || ' open, and one confirmed in the middle')
+  from (values (199, 'false 199 199'), (200, 'false 200 200'), (201, 'true 200 200'), (401, 'true 200 200')) v(n, says);
+drop function private.open_deletions();
+alter function private.open_deletions_as_it_is() rename to open_deletions;
+select pg_temp.open(201);
+create temp table first_of_two as select private.recovery_note() as c;
+select private.recovery_noted(pg_temp.self(), array[1]);
+select is(pg_temp.says(private.recovery_note()), 'false 200 201', 'the next note has the newest, and says so');
+select private.recovery_noted(pg_temp.self(), array(select (r ->> 0)::bigint from first_of_two, jsonb_array_elements(c #> '{note,records}') r));
+select is(pg_temp.waiting(), '201', 'a receipt that comes late closes what its note had, nothing else');
+
+-- A receipt from another database (review question 4): sent before a restore, it arrives after it.
+select pg_temp.open(2);
+select private.recovery_noted(gen_random_uuid(), array[1, 2]);
+select is(pg_temp.waiting(), '1 2', 'says nothing about the numbers of this one');
+select throws_ok($$ select private.recovery_noted(null, array[1]) $$, '22023', null, 'and one without its database is none');
+create temp table seen as select list_seq, began, copy_seq, copy_sha256, copied_at from private.site_settings;
+update private.site_settings set began = array[list_seq], list_seq = list_seq + 2, copy_seq = null;
+select private.recovery_copied((select list_seq from seen), repeat('ab', 32));
+select is((select copy_seq from private.site_settings), null, 'nor does the receipt of a list from before this database began');
+select private.recovery_copied((select list_seq + 1 from seen), repeat('ab', 32));
+select is((select x.copy_seq - seen.list_seq from private.site_settings x, seen), 1::bigint, 'its own does');
+update private.site_settings x set list_seq = seen.list_seq, began = seen.began, copy_seq = seen.copy_seq, copy_sha256 = seen.copy_sha256, copied_at = seen.copied_at from seen;
+
 -- ── A deletion that is finished in the middle ─────────────────────────────────────────────
 -- Each statement of a function sees what was finished before it. So a deletion can appear after the numbers were
 -- given and before the note or the list is put together. Here a trigger does it, at exactly that moment.
@@ -128,7 +177,7 @@ create trigger zz_meanwhile after update of numbered on private.site_settings fo
 create temp table mid as select private.recovery_note() as c;
 select is(jsonb_array_length(c #> '{note,records}') || ', ' || pg_temp.numbers(c), '1, 1 comment d1', 'a note holds only what has a number') from mid;
 select is(c #> '{note,seq}', '1'::jsonb, 'and says so') from mid;
-select private.recovery_noted(array[1]);
+select private.recovery_noted(pg_temp.self(), array[1]);
 drop trigger zz_meanwhile on private.site_settings;
 select is(pg_temp.numbers(private.recovery_note()), '2 comment e1', 'the other one is on the next note');
 -- The same while a list is written.
