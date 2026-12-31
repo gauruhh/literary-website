@@ -74,12 +74,14 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
 - [ ] `DELETION_LIST_HOURLY` = `on` (free, needs nothing new).
 - [ ] **The place outside (RECOVER-03).** Built for Backblaze B2 and tested with a stand-in only; no account exists. Before it is
       opened, look up again and write down, with the date: **price** (expected 0 USD a month for less than 10 GB, then 6.95 USD per TB; whether
-      a card is asked for; a spending cap of 0), **permissions** (what a "Write Only" key of the console really contains: the server refuses
-      one that can read, list or delete), **region** (EU Central, chosen once for the whole account, and how its address looks:
+      a card is asked for; a spending cap of 0), **permissions** (the server takes only a key with the single capability `writeFiles`,
+      made with the command line or the API; not a "Write Only" key of the console, whose contents Backblaze does not describe), **region** (EU Central, chosen once for the whole account, and how its address looks:
       the server accepts only `s3.eu-central-….backblazeb2.com`), **privacy** (a company from the USA with storage in the Netherlands: private
       list of providers, question 13 for the professional, section 5 of the Privacy Policy).
 - [ ] Set up by the owner, step by step as in `docs/plans/recovery-gap-solution.md`; the rule that ends files within 30 days **before** the key
       is given to the server.
+- [ ] `RECOVERY_COPY_BUCKET` copied from the bucket's own page. When the first note and list have arrived: `RECOVERY_COPY_REQUIRED=yes`, and `/api/jobs`
+      answers 200. The scheduler does not switch itself off after 503 and tells the owner after several in a row.
 - [ ] With the real bucket and made-up files: a note and a list arrive; the server's key cannot read, list or delete; **a file that the
       rule has hidden can still be read** with the owner's key (Backblaze's pages do not say it in so many words); the rule really deletes.
 - [ ] **Blocks the launch (RECOVER-03, owner, 2026-12-30):** a comment deleted after the last surviving list comes back

@@ -3,12 +3,12 @@
 **Date:** 2026-12-30 · **Phase:** 7, P7-8 B · **Status:** prepared and reviewed; **not applied** to any hosted project.
 This is my own review of my own corrections. The independent reviewer has seen the first version (`8b5805e`, SHA-256 `f2456d0d…90cd`)
 and the second (`61f4373`, `c8b07019…56c0`), and found more in both; and the third (`6456203`, `ba66c4da…5abe`), which corrected R1 to R6
-and had four smaller points left (1 January 2027). This is the fourth version, with those; **the reviewer has not seen it.** No project
-ever had any of them.
+and had four smaller points left (1 January 2027). The fourth (`e2b4277`, `4748dc82…be76`) was looked at together with migration 33 in the fifth
+review. This is the fifth version, with what that one found; **the reviewer has not seen it.** No project ever had any of them.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `4748dc825c7fdf46af0445c75f9208eab291966f9ddc4f53e80735a07ecebe76`
-Tests: `supabase/tests/320_review_corrections.test.sql` (263), and 130, 220, 230, 290, 310 adapted to the changed rules;
+SHA-256 `8603a2cd1fb379cbdec2f6b51dbd49a31978631d7ec0af9eff8a40afd68cb4a5`
+Tests: `supabase/tests/320_review_corrections.test.sql` (267), and 130, 220, 230, 290, 310 adapted to the changed rules;
 `scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
 database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
@@ -35,6 +35,8 @@ database through the website's own code and back). Migrations 17 to 31 are uncha
 | Third review, policies | The sum covers texts, summaries and the urgent reason. A version too many keeps the copy closed as well; the table is locked while that is looked at |
 | Fourth review, 2 | `list_fault()` has a rule for every field of every entry (`list_value()`), and everything on a list is there once. A list with two states of one request was applied before, with one of the two; an impossible day stopped only at the conversion. The website and the reader script have the same rules (`src/lib/recovery/seal.ts`): on 20,000 altered lists both said the same, but for the states of works and comments, which only the database knows |
 | Fourth review, 4 | `settle_doubts()`: whoever has confirmed is no longer kept back, from the next list on. Cases stay |
+| Fifth review, 4 | An account whose deletion comes from a **note** is newer than the list, on which its help requests still have a sender. The list's older words opened them again, without anybody they belong to. Now the list is applied first and the account then ends its requests, as in the old database: closed on the day the account went, or earlier if they had been closed or resolved for 14 days. Every request on a list says whether its sender is gone (fifth field), so the next copy takes these days as they are |
+| Fifth review, question 5 | `run_jobs()` no longer waits for the settings row at its end (`for update skip locked`). When a period ended for a deletion without a number while a list was being written, each waited for the other, and PostgreSQL broke one off (it was repeated a minute later; nothing was lost) |
 | Remarks | Opening gives the schema back to exactly those who had it; a report reads the comment only after it holds the lock |
 
 **Existing rows.** Each existing reaction gets its number, worked out from its work, reader, kind and time, so that the
@@ -55,7 +57,7 @@ administrator's random number. Nothing else changes; no list is made up.
 | Check | Verdict |
 |---|---|
 | New information about readers | One random number for each reaction. It says nothing new about anybody and is not shown or exported. It is on the list only after the reaction was taken back, like the other numbers |
-| What the longer list reveals | States and random numbers of works, chapters and collections; versions and sums of the policies, which are public; random numbers of accounts that are unconfirmed, kept back or have something open; of every help request its random number, state and two days. No subject, title, address or text (tested) |
+| What the longer list reveals | States and random numbers of works, chapters and collections; versions and sums of the policies, which are public; random numbers of accounts that are unconfirmed, kept back or have something open; of every help request its random number, state, two days and whether its sender's account is gone (then it belongs to nobody any more). No subject, title, address or text (tested) |
 | Is a deletion possible that was not before? | One: while a restored copy is closed, its owner can take out a policy version that applies. Needed for one that was withdrawn on the source and whose day has come meanwhile. In an open database it stays forbidden (tested) |
 | Does anything confirm somebody? | No. A list keeps an account or request from being deleted; it confirms nothing and gives no access (tested) |
 | Can a list open something? | No. It only closes, hides, deletes or ends; what the backup keeps closed stays closed (tested) |

@@ -42,6 +42,10 @@ notice that a restriction has ended (the restriction itself ends on time by itse
 **Is it running?** The Studio's dashboard says when the jobs last ran and warns after a day without them, as it does for
 backups.
 
+**Its answer:** 200: all is well. 401: the wrong secret. 503: something is wrong, also when only the place outside is meant to know the
+deletions and does not (`backup-restore.md`, section 5 E). The rest of the work of that minute is done all the same, so the scheduler must keep
+calling after a 503, and tell the owner after several in a row.
+
 If a value is missing, the site keeps working: help requests say that they cannot be sent yet, and no email leaves.
 
 ## Retention

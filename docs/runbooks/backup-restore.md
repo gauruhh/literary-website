@@ -304,7 +304,7 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    **Open the newest list from GitHub first**
    (2 or 3, into `github-list`): it was written by the running database and does not depend on that place, so it says which
    database was in use and which copies must be there.
-   `RECOVERY_COPY_URL=https://api.backblazeb2.com RECOVERY_READ_TOKEN_ID=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list --known github-list/deletions.json`
+   `RECOVERY_COPY_URL=https://api.backblazeb2.com RECOVERY_COPY_BUCKET=… RECOVERY_READ_TOKEN_ID=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list --known github-list/deletions.json`
    (The two `RECOVERY_READ_…` are the "Read Only" key: yours, kept apart from the server, whose own key can only add files.) It writes the newer of the
    two, with every deletion that a later note says, and tells how many those were and when the last note was made. If it stops, it could not be sure, and says why:
    - *a copy had arrived and is not named*: the place did not name all its files. Try again; look at the place itself.
@@ -317,7 +317,14 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
      `--expired <code>:<number>` that the message names. It never works for the database in use.
    - *deletions are on no list and in no note, although later ones are*: a note is missing. Look in the place. Only if you accept that
      those can come back: the `--missing-notes <code>:<how many>` that the message names; tell readers.
-   - *notes of another database that went on*: as with two databases above.
+   - *no list* beside one of the two databases: that one was lost before it had written a list and has left only notes. It counts like the
+     other, and `--database <code>` can choose it, too: its deletions are then added to the last list from before it. Notes of the one that
+     was not chosen are left out, and it says how many.
+   - *database … began with list number …, and the newest one here is number …*: the list that such a database was restored with is not here.
+     Give the newer one from GitHub with `--known`. Only if there is none and you accept that what it said is not known: the
+     `--missing-list <code>:<number>` that the message names.
+   - *different things under number …*, or *where it began*: two files of one database contradict each other. That must not happen. Stop, keep all
+     files, and find out why before anything is opened.
    - *not a whole list*: something is missing or was changed. Take the newest list from GitHub (2 or 3) instead.
 
    It opens the newest copies of each database and says so. About older copies it says nothing.
@@ -411,8 +418,8 @@ that the reader was told about with "It may take a few minutes …", and only if
 comment hidden by the author, ended access, an email choice) are on the list, so up to about a minute of them. Nothing makes it zero. After such a
 restore say so on the site and ask readers to tell you when something they deleted appears again.
 
-**The place outside: built and tested with a stand-in, off until the four settings exist in the hosting place:** `RECOVERY_COPY_URL`,
-`RECOVERY_COPY_TOKEN_ID`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It is written for Backblaze B2 (`src/lib/recovery/place.ts`;
+**The place outside: built and tested with a stand-in, off until the five settings exist in the hosting place:** `RECOVERY_COPY_URL`,
+`RECOVERY_COPY_BUCKET`, `RECOVERY_COPY_TOKEN_ID`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It is written for Backblaze B2 (`src/lib/recovery/place.ts`;
 owner, 2026-12-31: for development and tests; the account is opened in Phase 8). Setup, step by step: `docs/plans/recovery-gap-solution.md`.
 
 - **A note for each deletion:** after a comment, reaction or account is deleted, the server writes one sealed note (kind, random number, time)
@@ -421,8 +428,10 @@ owner, 2026-12-31: for development and tests; the account is opened in Phase 8).
 - **The list of everything:** when it changed, looked at every minute, and at least once a day.
 - Everything is sealed with AES-256-GCM; the place sees only sealed files, their numbers, times and sizes. **Every file is new; none is ever
   written over.** It counts as arrived only when the place names the very file, its bucket and its sum.
-- **The server refuses a key that can also read, list or delete**, one that is not for exactly one bucket, and one outside the region EU
-  Central. Then nothing is sent and the Studio says so.
+- **The server refuses a key that can do anything but add files**, one that is not for exactly the bucket in `RECOVERY_COPY_BUCKET`, and one outside
+  the region EU Central. Then nothing is sent and the Studio says so.
+- **Something missing is an error, not "off".** With one of the settings, or with `RECOVERY_COPY_REQUIRED=yes`, a missing setting or a missing
+  migration means: readers are told "It may take a few minutes", the Studio warns, and `/api/jobs` answers 503. The deletion itself is always done.
 - **The place itself has to delete the files within 30 days:** without that rule nothing may be switched on, because the policy says 30 days.
 - **Keep `RECOVERY_COPY_KEY` apart from the server and from that place** (password manager): without it nothing can be opened.
 - The Studio's backup panel warns when a deletion has not been recorded for 15 minutes, and when the list has not been up to date for an hour.

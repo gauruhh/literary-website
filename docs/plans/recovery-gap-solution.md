@@ -79,7 +79,7 @@ providers' own pages on 2026-12-31:
 | It must | Backblaze B2 | Cloudflare R2 |
 |---|---|---|
 | belong to another provider and account than the database and GitHub, because one lost account may not take both | Yes | Yes |
-| have a key that can only **add** files, so that a stolen server key cannot read or destroy them | **Yes:** a "Write Only" key for one bucket. It can upload and hide, not read, list or delete | **No:** every key that writes can also read; R2 has to be bought before a key can be made |
+| have a key that can only **add** files, so that a stolen server key cannot read or destroy them | **Yes:** a key for one bucket with the single capability `writeFiles`. It can upload and hide, not read, list or delete | **No:** every key that writes can also read; R2 has to be bought before a key can be made |
 | delete files itself within the policy's 30 days | Yes, by a rule, applied once a day | Yes |
 | let the owner read with a second key kept apart | Yes | Yes |
 | lie in a known region | Yes, chosen for the whole account when it is opened and **never changeable** | Yes |
@@ -108,12 +108,16 @@ if that lasted for 28 days, the notes would begin to end.
 1. Open a Backblaze account, **region EU Central**, two-factor sign-in on, a spending cap of 0 if offered.
 2. Make one **private** bucket. Nothing else is ever put there.
 3. Lifecycle rule for the whole bucket: hide after 1 day, delete 27 days after hiding.
-4. Key 1, "Write Only", for this bucket: its keyID and applicationKey into the hosting's secret settings
-   (`RECOVERY_COPY_TOKEN_ID`, `RECOVERY_COPY_TOKEN`), nowhere else. `RECOVERY_COPY_KEY` is a different thing: 32 random bytes
+4. Key 1, for this bucket, with **only** the capability `writeFiles`. Backblaze does not say what the button "Write Only" of its console puts
+   into a key, and the server refuses a key with anything more, so it is made with Backblaze's command line or API, where the capabilities are
+   named one by one. Its keyID and applicationKey go into the hosting's secret settings (`RECOVERY_COPY_TOKEN_ID`, `RECOVERY_COPY_TOKEN`), nowhere
+   else. `RECOVERY_COPY_BUCKET` is the bucketId, **copied from the bucket's own page, not from the key**: it notices a key for the wrong bucket. `RECOVERY_COPY_KEY` is a different thing: 32 random bytes
    that seal the files (`openssl rand -hex 32`), kept in the password store as well.
 5. Key 2, "Read Only", for this bucket: into the owner's password store and one other place, never on the server.
 6. Add the provider to the private list of providers, and to question 13 for the professional review (a company from the USA with
    storage in the Netherlands; it sees only sealed files).
+7. When a note and a list have arrived: `RECOVERY_COPY_REQUIRED=yes`. From then on "not set up" is an error that shows, and `/api/jobs` answers 503
+   while a deletion or the list has not arrived. Without it, all settings lost at once would look like "never set up".
 
 ## What was tested, with made-up data only
 
@@ -124,7 +128,10 @@ if that lasted for 28 days, the notes would begin to end.
 | The answer is lost after the note has arrived; a note twice, late, or in another order | Nothing comes back, nothing is counted twice | `copy-chain`, `copy.test.ts` |
 | Two deletions at the same moment; a deletion finished while a list is being written | Each on a note or on the list | `copy.test.ts`, `330_recovery_notes.test.sql` |
 | A changed, foreign or missing note; a place that does not name all files; hidden files | Refused, or read; the database stays closed | `copy.test.ts` |
-| The server's key could also read, list or delete; another region; two buckets | Not used at all; the Studio warns | `copy.test.ts` |
+| The server's key can do anything but add (every capability of Backblaze's list, one by one, and an unknown one); another region; two buckets; a working key for the wrong bucket | Not used at all; readers are told "late", the regular job answers 503, the Studio warns | `copy.test.ts`, `route.test.ts` |
+| An expired key, a full place, a missing setting, a missing migration | The same; the deletion itself is always kept; works again by itself | the same |
+| Two restored databases, or a restored one and the first one, both went on; one or both left only notes and no list | Never put together. It stops and names both; a person chooses with `--database` | `copy.test.ts`, `copy-chain` |
+| Lost again and again before the first list was written | Each follows the one before; nothing comes back | `copy-chain` |
 | Restore after restore: the numbers begin anew | Yes | `330_…`, `copy-chain` |
 
 The stand-in follows Backblaze's public description. **It is not Backblaze:** what the real service does is known only in Phase 8.
@@ -134,8 +141,8 @@ The stand-in follows Backblaze's public description. **It is not Backblaze:** wh
 1. **Before the account is opened**, on Backblaze's own pages, with the date: the **price** and whether a card is asked for; the
    **permissions** of a "Write Only" and a "Read Only" key; the **region** EU Central; the **privacy** side (a company from the USA,
    storage in the Netherlands, data processing agreement).
-2. **With the real bucket and made-up files**, because Backblaze's pages leave it open: the exact rights a console key contains (the server
-   refuses more than adding); the form of the region's address, which the server checks; that a file hidden by the rule
+2. **With the real bucket and made-up files**, because Backblaze's pages leave it open: that a key with `writeFiles` alone can do what the server needs (its public
+   description says so), and that the server refuses a second one with more; the form of the region's address, which the server checks; that a file hidden by the rule
    can still be read by its number; that the rule really deletes.
 3. The migrations, the hosted rehearsal with a **lost** source, and a measured first week.
 
@@ -145,4 +152,4 @@ The stand-in follows Backblaze's public description. **It is not Backblaze:** wh
 - [ ] the tests above pass in GitHub as well, and the points of "What Phase 8 has to confirm" are answered;
 - [ ] a hosted rehearsal with a **lost** source has passed with a deletion made seconds before the loss;
 - [ ] the Privacy Policy, the deletion page and the runbook say what is really true;
-- [ ] somebody other than Claude has reviewed it.
+- [ ] somebody other than Claude has reviewed it (the fifth review, 2027-01-01, found five faults; its corrections have to be looked at).
