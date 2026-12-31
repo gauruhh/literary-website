@@ -7,8 +7,8 @@ and had four smaller points left (1 January 2027). This is the fourth version, w
 ever had any of them.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `3da0a22c6c9c18bc61d38157a60cc06d952d8874a25a2c23f4fcf09d2a84982e`
-Tests: `supabase/tests/320_review_corrections.test.sql` (261), and 130, 220, 230, 290, 310 adapted to the changed rules;
+SHA-256 `4748dc825c7fdf46af0445c75f9208eab291966f9ddc4f53e80735a07ecebe76`
+Tests: `supabase/tests/320_review_corrections.test.sql` (263), and 130, 220, 230, 290, 310 adapted to the changed rules;
 `scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
 database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
@@ -33,7 +33,7 @@ database through the website's own code and back). Migrations 17 to 31 are uncha
 | Third review, R2 | Who could use the schema: `closed_usage` is what was looked up, also "nobody"; null is "not known", and then the copy does not open until `recovery_usage()` says it. An older backup brings a note that `close-restored.sh` wrote. The switch for periods is off after the migration (closed restored copies only), after the list and after the opening |
 | Third review, R3 | The list has `requests`: state, day of resolving, day of closing. A copy takes them over exactly; `cases` names accounts about which something is open |
 | Third review, policies | The sum covers texts, summaries and the urgent reason. A version too many keeps the copy closed as well; the table is locked while that is looked at |
-| Fourth review, 2 | `list_fault()` has a rule for every field of every entry (`list_value()`), and everything on a list is there once. A list with two states of one request was applied before, with one of the two; an impossible day stopped only at the conversion. The website and the reader script have the same rules (`src/lib/recovery/seal.ts`) |
+| Fourth review, 2 | `list_fault()` has a rule for every field of every entry (`list_value()`), and everything on a list is there once. A list with two states of one request was applied before, with one of the two; an impossible day stopped only at the conversion. The website and the reader script have the same rules (`src/lib/recovery/seal.ts`): on 20,000 altered lists both said the same, but for the states of works and comments, which only the database knows |
 | Fourth review, 4 | `settle_doubts()`: whoever has confirmed is no longer kept back, from the next list on. Cases stay |
 | Remarks | Opening gives the schema back to exactly those who had it; a report reads the comment only after it holds the lock |
 

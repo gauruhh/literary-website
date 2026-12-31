@@ -669,7 +669,8 @@ begin
       and (not p_list ? 'numbered' or private.list_value('count', p_list -> 'numbered')))
     or jsonb_typeof(p_list -> 'histories') is distinct from 'array' or jsonb_typeof(p_list -> 'began') is distinct from 'array' then
     return 'This list is not complete.';
-  elsif jsonb_array_length(p_list -> 'histories') = 0 or jsonb_array_length(p_list -> 'began') <> jsonb_array_length(p_list -> 'histories')
+  elsif (p_list ->> 'seq')::bigint = 0 or (p_list ->> 'confirmed')::bigint >= (p_list ->> 'seq')::bigint
+    or jsonb_array_length(p_list -> 'histories') = 0 or jsonb_array_length(p_list -> 'began') <> jsonb_array_length(p_list -> 'histories')
     or exists (select 1 from jsonb_array_elements(p_list -> 'histories') e where not private.list_value('id', e))
     or exists (select 1 from jsonb_array_elements(p_list -> 'began') e where not private.list_value('count', e)) then
     return 'This list is not complete.';

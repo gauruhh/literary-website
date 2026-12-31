@@ -88,7 +88,7 @@ select is(pg_temp.fault('requests', entry), 'This list is damaged.', 'a request 
   (jsonb_build_array(pg_temp.id('99'), 'resolved', null, null)), (jsonb_build_array(pg_temp.id('99'), 'review', '2026-12-30T10:00:00+00:00', null)),
   (jsonb_build_array(pg_temp.id('99'), 'closed', '2026-12-30T10:00:00+00:00', null)), (jsonb_build_array(pg_temp.id('99'), 'lost', null, null))) v(entry);
 select is(private.list_fault(pg_temp.whole(l || p)), 'This list is not complete.', 'the head: ' || p::text) from list, (values ('{"made_at": "now"}'::jsonb), ('{"made_at": "2026-02-30T10:00:00+00:00"}'),
-  ('{"seq": 1.5}'), ('{"seq": -1}'), ('{"confirmed": "1"}'), ('{"began": ["0"]}'), ('{"began": []}'), ('{"histories": [], "began": []}'), ('{"histories": ["other"]}'), ('{"numbered": -1}'), ('{"numbered": null}')) v(p);
+  ('{"seq": 1.5}'), ('{"seq": -1}'), ('{"seq": 0}'), ('{"confirmed": 900000}'), ('{"confirmed": "1"}'), ('{"began": ["0"]}'), ('{"began": []}'), ('{"histories": [], "began": []}'), ('{"histories": ["other"]}'), ('{"numbered": -1}'), ('{"numbered": null}')) v(p);
 -- The right shape, number and origin, but one entry is gone, or one was added.
 select is(private.list_fault(l || jsonb_build_object('silent', jsonb_build_array(gen_random_uuid()))), 'This list is not as it was written: something was changed or is missing.', 'an entry more') from list;
 select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', jsonb_set(l, '{works}', (l -> 'works') - 0))), '22023 This list is not as it was written: something was changed or is missing.', 'an entry less: that work would not be known') from list;
