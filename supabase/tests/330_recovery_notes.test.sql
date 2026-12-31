@@ -113,5 +113,32 @@ select private.recovery_open(true);
 select is((select numbered from private.site_settings), 0::bigint, 'the new database counts anew');
 select is((select count(*) from private.open_deletions()), (select count(*) from private.deletion_records), 'and nothing of it is known outside yet');
 select is(private.recovery_note() #> '{note,records,0,0}', '1'::jsonb, 'its first note begins with number 1');
+-- ── A deletion that is finished in the middle ─────────────────────────────────────────────
+-- Each statement of a function sees what was finished before it. So a deletion can appear after the numbers were
+-- given and before the note or the list is put together. Here a trigger does it, at exactly that moment.
+delete from private.deletion_records;
+update private.site_settings set numbered = 0, copy_seq = list_seq;
+create function pg_temp.meanwhile() returns trigger language plpgsql as $$
+begin
+  insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('e' || new.numbered)) on conflict do nothing;
+  return null;
+end; $$;
+insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('d1'));
+create trigger zz_meanwhile after update of numbered on private.site_settings for each row when (new.numbered > old.numbered) execute function pg_temp.meanwhile();
+create temp table mid as select private.recovery_note() as c;
+select is(jsonb_array_length(c #> '{note,records}') || ', ' || pg_temp.numbers(c), '1, 1 comment d1', 'a note holds only what has a number') from mid;
+select is(c #> '{note,seq}', '1'::jsonb, 'and says so') from mid;
+select private.recovery_noted(array[1]);
+drop trigger zz_meanwhile on private.site_settings;
+select is(pg_temp.numbers(private.recovery_note()), '2 comment e1', 'the other one is on the next note');
+-- The same while a list is written.
+insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('d3'));
+create trigger zz_meanwhile after update of numbered on private.site_settings for each row when (new.numbered > old.numbered) execute function pg_temp.meanwhile();
+create temp table mid_list as select private.recovery_copy() as c;
+drop trigger zz_meanwhile on private.site_settings;
+select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from mid_list;
+select is(c #> '{list,numbered}', '3'::jsonb, 'a list says up to which number it knows them') from mid_list;
+select is(pg_temp.numbers(private.recovery_note()), '4 comment e3', 'what had no number yet is still open, so after a loss no number is missing between the list and the notes');
+
 select * from finish();
 rollback;

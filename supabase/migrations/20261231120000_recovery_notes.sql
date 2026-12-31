@@ -85,10 +85,11 @@ begin
   select jsonb_build_object('format', 'gauruh-note', 'version', 1, 'histories', to_jsonb(s.histories), 'made_at', clock_timestamp(),
       'seq', max(o.number), 'records', jsonb_agg(jsonb_build_array(o.number, o.kind, o.id, o.deleted_at) order by o.number))
     into v_note
-  from (select * from private.open_deletions() d order by d.number limit 200) o
+  -- One that was finished after the line above has no number yet: whoever deleted it asks for a note, too.
+  from (select * from private.open_deletions() d where d.number is not null order by d.number limit 200) o
   having count(*) > 0;
   return case when v_note is not null then
-    jsonb_build_object('note', v_note, 'more', (select count(*) > 200 from private.open_deletions())) end;
+    jsonb_build_object('note', v_note, 'more', (select count(*) > 200 from private.open_deletions() d where d.number is not null)) end;
 end;
 $$;
 create function public.recovery_note()
@@ -151,9 +152,10 @@ begin
   end if;
   perform private.settle_doubts();
   v_at := clock_timestamp();
-  -- Before the list is read: whatever has a number now is on it.
+  -- Before the list is read: whatever has a number now is on it. A deletion that is finished just after may be on it
+  -- as well, but without a number it stays open: 'numbered' does not speak for it.
   v_numbered := private.number_deletions();
-  update private.deletion_records set first_list = s.list_seq + 1 where first_list is null;
+  update private.deletion_records set first_list = s.list_seq + 1 where first_list is null and number <= v_numbered;
   select jsonb_build_object(
     'format', 'gauruh-deletions', 'version', 3, 'histories', to_jsonb(s.histories), 'began', to_jsonb(s.began),
     -- Nothing can have changed after it: the database was closed before it was written.
