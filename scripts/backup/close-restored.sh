@@ -35,6 +35,11 @@ begin
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname = 'recovery_close') then
     perform private.recovery_close();
   end if;
+  -- No period ends in a copy, from its first moment: before migration 32 the function above leaves the switch
+  -- as it was in the backup (fourth independent review, 1 January 2027).
+  if exists (select 1 from information_schema.columns where table_schema = 'private' and table_name = 'site_settings' and column_name = 'retention_enabled') then
+    update private.site_settings set retention_enabled = false where retention_enabled;
+  end if;
   revoke usage on schema public from public, anon, authenticated;
 end \$\$"
 case "${1:-}" in
@@ -47,6 +52,10 @@ q() { psql "$2" -v ON_ERROR_STOP=1 -At -c "$1"; }
 state=$(q "select case
   when has_schema_privilege('anon', 'public', 'usage') or has_schema_privilege('authenticated', 'public', 'usage') then 'open'
   when to_regprocedure('private.recovery_reapply(jsonb,boolean)') is null then 'older' else 'closed' end" "$2")
+# Older, but nothing may end in it either.
+if [[ "$state" == older && "$(q "select exists (select 1 from information_schema.columns where table_schema = 'private' and table_name = 'site_settings' and column_name = 'retention_enabled')" "$2")" == t ]]; then
+  state=$(q "select case when bool_or(retention_enabled) then 'switched' else 'older' end from private.site_settings" "$2")
+fi
 # Closed as the old database, or by hand: such a copy would open without a list.
 if [[ "$state" == closed ]]; then
   state=$(q "select case when closed_at is null or closed_as is distinct from 'restored' then 'unmarked'

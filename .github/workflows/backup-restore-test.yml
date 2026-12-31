@@ -268,10 +268,19 @@ jobs:
             npx -y "$SUPABASE_CLI" db reset --local --no-seed --version "$v" > /dev/null
             rm -rf "$RUNNER_TEMP/old-list"
             scripts/backup/deletion-list.sh "$DB" "$RUNNER_TEMP/old-list"
+            # The switch for periods is on in the backup: off from the closing on, not only after migration 32
+            # (fourth independent review, finding 3). Switched on again by hand, the check says so.
+            psql "$DB" -v ON_ERROR_STOP=1 -q -c "update private.site_settings set retention_enabled = true"
             said=$(scripts/backup/close-restored.sh close "$DB"); grep -q "from before migration 32" <<< "$said"
+            off() { [ "$(psql "$DB" -At -c "select retention_enabled from private.site_settings")" = f ] || { echo "::error::made at $v: periods would end in this copy ($1)"; exit 1; }; }
+            off "older"
+            psql "$DB" -v ON_ERROR_STOP=1 -q -c "update private.site_settings set retention_enabled = true"
+            if scripts/backup/close-restored.sh check "$DB" > /dev/null 2>&1; then echo "::error::a copy with the switch on was accepted"; exit 1; fi
+            scripts/backup/close-restored.sh close "$DB" > /dev/null; off "closed again"
             npx -y "$SUPABASE_CLI" migration up --local > /dev/null
             [ "$(psql "$DB" -At -c "select has_schema_privilege('anon', 'public', 'usage') or has_schema_privilege('authenticated', 'public', 'usage')")" = f ]
             said=$(scripts/backup/close-restored.sh close "$DB"); grep -q "is closed" <<< "$said"
+            off "up to date"
             if [ -d "$RUNNER_TEMP/old-list" ]; then
               if said=$(scripts/backup/reconcile-deletions.sh "$RUNNER_TEMP/old-list" "$DB" --source-lost 2>&1); then
                 echo "::error::an older list was accepted"; exit 1; fi
