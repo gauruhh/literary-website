@@ -43,6 +43,9 @@ const { sendListCopy } = await import("@/lib/recovery/copy");
 const { recordDeletion, sendNote } = await import("@/lib/recovery/notes");
 
 it("a database that had an administrator before migration 32: sent, noted, read back and applied", async () => {
+  // Asked here, too, before the first write: whoever starts this file directly has not passed copy-chain.sh
+  // (fourth independent review, finding 1).
+  execFileSync("bash", ["scripts/db/throwaway.sh", "check", url]);
   psql(`select private.set_server_key('${KEY}')`);
   const history = psql("select histories[1] from private.site_settings");
   // The reason for this test: not an ordinary uuid.

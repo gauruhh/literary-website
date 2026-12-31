@@ -55,10 +55,25 @@ q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data
    select ('$stranger' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger-' || n || '@example.test', '{\"display_name\":\"Placeholder\",\"age_declared\":13}', now(), now() from generate_series(1, 2) n;
    insert into private.report_events (about, reporter, created_at) values ('${stranger}1', '${stranger}2', now() - interval '5 days')" > /dev/null
 refused "an old report event, which the next report would prune" "there is something of somebody else in this database (accounts, report events)"
-if "$here/throwaway.sh" mark "$url" > /dev/null; then echo "::error::a database with people in it was marked"; exit 1; fi
+if "$here/throwaway.sh" mark "$url" > /dev/null 2>&1; then echo "::error::a database with people in it was marked"; exit 1; fi
 strangers_gone
 q "drop schema gauruh_throwaway" > /dev/null
 refused "an empty database that nobody has marked" "this database is not marked as a throwaway one"
+# No mark either when the database cannot be looked at in full (fourth independent review, finding 1): it does
+# not answer, there is nothing of ours in it, a table is missing, or one may not be read.
+unmarked() {
+  if "$here/throwaway.sh" mark "$2" > /dev/null 2>&1; then echo "::error::$1: marked"; exit 1; fi
+  [[ "$(psql "${3:-$2}" -v ON_ERROR_STOP=1 -At -c "select to_regnamespace('gauruh_throwaway') is null" | tr -d '\r')" == t ]] || { echo "::error::$1: a mark was left"; exit 1; }
+  echo "ok: not marked: $1"
+}
+bare="${url%/*}/gauruh_bare"
+unmarked "a database that does not answer" "${url%/*}/gauruh_nowhere" "$url"
+q "drop database if exists gauruh_bare" > /dev/null; q "create database gauruh_bare template template0" > /dev/null
+unmarked "an empty one without our tables" "$bare"
+q "drop database gauruh_bare" > /dev/null
+q "alter table private.moderation_flags rename to moderation_flags_away" > /dev/null
+unmarked "one table is missing" "$url"
+q "alter table private.moderation_flags_away rename to moderation_flags" > /dev/null
 "$here/throwaway.sh" mark "$url"
 [[ "$empty" == "$(state)" ]] || { echo "::error::the refusals left something behind"; exit 1; }
 
