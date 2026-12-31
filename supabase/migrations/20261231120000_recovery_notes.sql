@@ -149,6 +149,7 @@ begin
     raise exception 'This is the restored database. The list comes from the old one, or from its newest copy.'
       using errcode = '55000';
   end if;
+  perform private.settle_doubts();
   v_at := clock_timestamp();
   -- Before the list is read: whatever has a number now is on it.
   v_numbered := private.number_deletions();

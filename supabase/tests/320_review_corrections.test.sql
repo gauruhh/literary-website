@@ -63,7 +63,32 @@ select is(pg_temp.with_list(p), '22023 ' || m, 'damaged: ' || left(p::text, 60))
   ('{"works": [["00000000-0000-4000-8000-3200000000b1", "secret", false, "public", 1]]}', 'This list is damaged.'),
   ('{"works": [["00000000-0000-4000-8000-3200000000b1", "published", false, "open", 1]]}', 'This list is damaged.'),
   ('{"chapters": [["00000000-0000-4000-8000-3200000000b1", "published", "no"]]}', 'This list is damaged.')) v(p, m);
-select matches(pg_temp.with_list('{"works": [["not a number", "published", false, "public", 1]]}'), '^22P02', 'nor something that is no number');
+select is(pg_temp.with_list('{"works": [["not a number", "published", false, "public", 1]]}'), '22023 This list is damaged.', 'nor something that is no number');
+-- Fourth review (1 January 2027), finding 2: every field has a rule, and everything is there once. The same
+-- entries as in src/lib/recovery/copy.test.ts.
+create function pg_temp.entries() returns table (part text, entry jsonb) language sql as $$
+  select p, x from (values ('records', '["request", "ID", "AT"]'), ('barred', '["SUM", "AT"]'), ('silent', '"ID"'), ('terms', '["ID", "2.0", "AT"]'),
+    ('policies', '["privacy", "2.0", "AT", "AT", "minor", "SUM"]'), ('waiting', '["request", "ID"]'), ('held', '["case", "ID", null]'),
+    ('requests', '["ID", "closed", "AT", "AT"]'), ('cases', '"ID"'), ('decisions', '["ID", "ID", 3, "spam", "AT", "AT", null, null, null]'),
+    ('hidden', '["ID", "hidden"]'), ('keys', '["ID", 2, false]'), ('grants', '["ID", "ID", 1]'), ('works', '["ID", "draft", true, "protected", 0]'),
+    ('chapters', '["ID", "published", false]'), ('collections', '["ID", "draft"]')) v(p, e),
+    lateral (select replace(replace(replace(e, 'ID', '88888888-8888-4888-8888-888888888888'), 'AT', '2027-01-05T10:20:30.5+00:00'), 'SUM', repeat('a', 64))::jsonb x) y; $$;
+-- What is said about the list with these entries added to one of its parts.
+create function pg_temp.fault(p_part text, variadic p_entries jsonb[]) returns text language sql as $$
+  select coalesce(private.list_fault(pg_temp.whole(l || jsonb_build_object(p_part, (l -> p_part) || to_jsonb(p_entries)))), 'whole') from list; $$;
+select is((select count(*)::integer from pg_temp.entries()), 16, 'every part of a list');
+select is(pg_temp.fault(part, entry), 'whole', part || ': everything it can say') from pg_temp.entries();
+select is(pg_temp.fault(part, entry, entry), 'This list is damaged.', part || ': twice') from pg_temp.entries();
+select is(array(select n from generate_series(0, jsonb_array_length(entry) - 1) n where pg_temp.fault(part, jsonb_set(entry, array[n::text], '["?"]')) = 'whole'), '{}', part || ': no field may be something else')
+  from pg_temp.entries() where jsonb_typeof(entry) = 'array';
+select is(pg_temp.fault(part, entry || '1'), 'This list is damaged.', part || ': a field too many') from pg_temp.entries() where jsonb_typeof(entry) = 'array';
+select is(pg_temp.fault('requests', entry), 'This list is damaged.', 'a request like this: ' || (entry - 0)::text) from (values
+  (jsonb_build_array(pg_temp.id('99'), 'resolved', 'invalid', null)), (jsonb_build_array(pg_temp.id('99'), 'resolved', 'now', null)), (jsonb_build_array(pg_temp.id('99'), 'resolved', 'infinity', null)),
+  (jsonb_build_array(pg_temp.id('99'), 'resolved', '2026-02-30T10:00:00+00:00', null)), (jsonb_build_array(pg_temp.id('99'), 'resolved', '2026-12-30', null)),
+  (jsonb_build_array(pg_temp.id('99'), 'resolved', null, null)), (jsonb_build_array(pg_temp.id('99'), 'review', '2026-12-30T10:00:00+00:00', null)),
+  (jsonb_build_array(pg_temp.id('99'), 'closed', '2026-12-30T10:00:00+00:00', null)), (jsonb_build_array(pg_temp.id('99'), 'lost', null, null))) v(entry);
+select is(private.list_fault(pg_temp.whole(l || p)), 'This list is not complete.', 'the head: ' || p::text) from list, (values ('{"made_at": "now"}'::jsonb), ('{"made_at": "2026-02-30T10:00:00+00:00"}'),
+  ('{"seq": 1.5}'), ('{"seq": -1}'), ('{"confirmed": "1"}'), ('{"began": ["0"]}'), ('{"began": []}'), ('{"histories": [], "began": []}'), ('{"histories": ["other"]}'), ('{"numbered": -1}'), ('{"numbered": null}')) v(p);
 -- The right shape, number and origin, but one entry is gone, or one was added.
 select is(private.list_fault(l || jsonb_build_object('silent', jsonb_build_array(gen_random_uuid()))), 'This list is not as it was written: something was changed or is missing.', 'an entry more') from list;
 select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', jsonb_set(l, '{works}', (l -> 'works') - 0))), '22023 This list is not as it was written: something was changed or is missing.', 'an entry less: that work would not be known') from list;
@@ -554,6 +579,37 @@ select private.recovery_open();
 select is((select l -> 'held' from list), '[]', 'settled or over: not on the list');
 select is(pg_temp.second(true, false), 'accounts 2 guests 2 requests 1 flags 2 0', 'and not kept back again');
 
+-- Fourth review, finding 4. Whoever confirms after the restore is not kept back any longer: not on the next
+-- list, not for the operator. A case stays, also of the same account.
+select pg_temp.as_backup();
+select pg_temp.doubtful();
+delete from private.recovery_doubts;
+insert into private.recovery_doubts (kind, id) values ('account', pg_temp.id('3001')), ('account', pg_temp.id('3002')), ('case', pg_temp.id('3001')),
+  ('request', pg_temp.id('94')), ('request', pg_temp.id('95'));
+create function pg_temp.kept() returns text language sql as $$
+  select string_agg(d.kind || ' ' || right(d.id::text, 4), ', ' order by d.kind, d.id) from private.recovery_doubts d; $$;
+create function pg_temp.on_list() returns text language sql as $$
+  select string_agg((x ->> 0) || ' ' || right(x ->> 1, 4), ', ' order by x ->> 0, x ->> 1) from jsonb_array_elements(private.deletion_list() -> 'held') x; $$;
+select is(pg_temp.on_list(), 'account 3001, account 3002, case 3001, request 0094, request 0095', 'nobody has confirmed: all of them are on the list');
+update auth.users set email_confirmed_at = now() where id = pg_temp.id('3001');
+update private.support_requests set confirmed_at = now() where id = pg_temp.id('94');
+select private.recovery_close('source');
+update list set l = private.deletion_list();
+select private.recovery_open();
+select is((select string_agg((x ->> 0) || ' ' || right(x ->> 1, 4), ', ' order by x ->> 0, x ->> 1) from list, jsonb_array_elements(l -> 'held') x), 'account 3002, case 3001, request 0095', 'confirmed: only that line is gone from the next list');
+select is(pg_temp.kept(), 'account 3002, case 3001, request 0095', 'and for the operator');
+select is(pg_temp.on_list(), 'account 3002, case 3001, request 0095', 'once more: nothing else goes');
+-- An older backup, where both are still unconfirmed.
+select pg_temp.as_backup();
+select pg_temp.doubtful();
+delete from private.recovery_doubts;
+select private.recovery_close();
+select private.recovery_reapply(l) from list;
+select is((select string_agg(d.kind || ' ' || right(d.id::text, 4), ', ' order by d.kind, d.id) from private.recovery_doubts d where d.until is null and d.id in (pg_temp.id('3001'), pg_temp.id('3002'), pg_temp.id('94'), pg_temp.id('95'))),
+  'account 3001, account 3002, case 3001, request 0094, request 0095', 'the protection is there again, without an end');
+select private.recovery_open();
+delete from private.recovery_doubts;
+
 -- R3. The 12 months of a help request run from its final closure, also if the backup knows an earlier one:
 -- closed again by the author, closed by itself after 14 days, closed with its account, closed for the first time.
 create function pg_temp.closed_requests() returns void language sql as $$
@@ -581,6 +637,14 @@ delete from private.deletion_records;
 select is(pg_temp.ends(), '-350 days -336 days -350 days open -350 days', 'the backup knows earlier ones');
 select pg_temp.as_backup();
 select private.recovery_close();
+-- Fourth review, finding 2: a list that says two things about one request, both other than the backup. Before,
+-- one of the two was taken, without a word.
+create temp table as_was as select to_jsonb(r) as r from private.support_requests r;
+select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', pg_temp.whole(l || jsonb_build_object('requests',
+  (l -> 'requests') || jsonb_build_array(jsonb_build_array(pg_temp.id('81'), 'review', null, null)))))), '22023 This list is damaged.', 'two states of one request: refused') from list;
+select is(pg_temp.code(format('select private.recovery_reapply(%L::jsonb)', pg_temp.whole(jsonb_set(l, '{requests,0,2}', '"invalid"')))), '22023 This list is damaged.', 'a day that is none: refused') from list;
+select results_eq($$ select to_jsonb(r) from private.support_requests r order by r.id $$, $$ select r from as_was order by r ->> 'id' $$, 'and no request was touched');
+select ok((select reconciled_at is null and applied_seq is null from private.site_settings), 'nor is it noted as applied');
 update told set r = (select private.recovery_reapply(l) from list);
 select private.recovery_open();
 select is(pg_temp.ends(), '-1 days -1 days 00:00:00 -1 days open', 'as in the old database, to the very moment');

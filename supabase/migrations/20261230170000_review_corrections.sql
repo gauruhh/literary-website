@@ -261,9 +261,10 @@ where closed_usage is null and not exists (
 --   account  registered, not confirmed in the backup   request  the same for a guest's help request
 --   case     an account whose records are needed: something about it was open in the old database
 -- until: empty when the list shows that the old state is wrong; otherwise the period once more, from the
--- restore. An account or request that is confirmed after all no longer needs its line. Numbers only.
--- Every list takes them along, so the next restore keeps them, too. Whoever has settled one deletes its
--- line (runbook, section 5 E); the next list then says so by leaving it out.
+-- restore. Numbers only. Every list takes them along, so the next restore keeps them, too. An account or
+-- request that is confirmed after all needs its line no longer: it goes when the next list is written
+-- (settle_doubts). A case never goes by itself: whoever has settled one deletes its line (runbook, section
+-- 5 E); the next list then says so by leaving it out.
 create table private.recovery_doubts (
   kind text not null check (kind in ('account', 'request', 'case')),
   id uuid not null,
@@ -280,6 +281,18 @@ set search_path = ''
 as $$
   select exists (select 1 from private.recovery_doubts d
                  where d.kind = p_kind and d.id = p_id and (d.until is null or d.until > now()));
+$$;
+-- Whoever has confirmed is no longer in doubt. An older backup, where it is still unconfirmed, does not bring
+-- the end of a period back: the list does not have it as waiting, so it is kept there anew.
+create function private.settle_doubts()
+returns void
+language sql
+set search_path = ''
+as $$
+  delete from private.recovery_doubts d
+  where d.kind = 'account' and exists (select 1 from auth.users u
+      where u.id = d.id and (u.email_confirmed_at is not null or u.last_sign_in_at is not null))
+    or d.kind = 'request' and exists (select 1 from private.support_requests r where r.id = d.id and r.confirmed_at is not null);
 $$;
 -- As in migration 30, with those.
 create or replace function private.case_open(p_user_id uuid)
@@ -432,6 +445,7 @@ begin
     raise exception 'This is the restored database. The list comes from the old one, or from its newest copy.'
       using errcode = '55000';
   end if;
+  perform private.settle_doubts();
   v_at := clock_timestamp();
   select jsonb_build_object(
     'format', 'gauruh-deletions', 'version', 3, 'histories', to_jsonb(s.histories), 'began', to_jsonb(s.began),
@@ -604,6 +618,30 @@ create function private.list_sum(p_list jsonb)
 returns text language sql immutable set search_path = ''
 as $$ select encode(extensions.digest((p_list - 'sum')::text, 'sha256'), 'hex'); $$;
 
+-- Whether one value is what it has to be: id, sum, time, count, flag, text, or one of the words between the
+-- strokes; with a question mark it may also be empty. The same rules as in src/lib/recovery/seal.ts.
+create function private.list_value(p_kind text, p_value jsonb)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(case
+    when right(p_kind, 1) = '?' and jsonb_typeof(p_value) = 'null' then true
+    when k.kind = 'flag' then jsonb_typeof(p_value) = 'boolean'
+    when k.kind = 'count' then jsonb_typeof(p_value) = 'number' and p_value #>> '{}' ~ '^[0-9]{1,15}$'
+    when jsonb_typeof(p_value) <> 'string' then false
+    when k.kind = 'id' then p_value #>> '{}' ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+    when k.kind = 'sum' then p_value #>> '{}' ~ '^[0-9a-f]{64}$'
+    when k.kind = 'time' then p_value #>> '{}' ~
+        '^[12][0-9]{3}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])$'
+      and pg_input_is_valid(p_value #>> '{}', 'timestamptz')
+    when k.kind = 'text' then p_value #>> '{}' <> ''
+    else p_value #>> '{}' = any (string_to_array(k.kind, '|'))
+  end, false)
+  from (select rtrim(p_kind, '?') as kind) k;
+$$;
+
 -- What is wrong with a list, or null. Anything that is not exactly a list of this version is refused
 -- before something is changed.
 create function private.list_fault(p_list jsonb)
@@ -624,39 +662,56 @@ begin
     return 'This list has a version that this database does not know.';
   elsif p_list ->> 'sum' is distinct from private.list_sum(p_list) then
     return 'This list is not as it was written: something was changed or is missing.';
-  elsif jsonb_typeof(p_list -> 'final') is distinct from 'boolean' or jsonb_typeof(p_list -> 'seq') is distinct from 'number'
-    or (p_list ->> 'made_at')::timestamptz is null or jsonb_typeof(p_list -> 'histories') is distinct from 'array'
-    or jsonb_typeof(p_list -> 'began') is distinct from 'array' or jsonb_typeof(p_list -> 'deleting') is distinct from 'boolean'
-    or jsonb_array_length(p_list -> 'began') <> jsonb_array_length(p_list -> 'histories')
-    or coalesce(jsonb_typeof(p_list -> 'confirmed'), 'none') not in ('number', 'null') then
+  elsif not (private.list_value('flag', p_list -> 'final') and private.list_value('flag', p_list -> 'deleting')
+      and private.list_value('count', p_list -> 'seq') and private.list_value('count?', p_list -> 'confirmed')
+      and private.list_value('time', p_list -> 'made_at')
+      -- Since migration 33.
+      and (not p_list ? 'numbered' or private.list_value('count', p_list -> 'numbered')))
+    or jsonb_typeof(p_list -> 'histories') is distinct from 'array' or jsonb_typeof(p_list -> 'began') is distinct from 'array' then
+    return 'This list is not complete.';
+  elsif jsonb_array_length(p_list -> 'histories') = 0 or jsonb_array_length(p_list -> 'began') <> jsonb_array_length(p_list -> 'histories')
+    or exists (select 1 from jsonb_array_elements(p_list -> 'histories') e where not private.list_value('id', e))
+    or exists (select 1 from jsonb_array_elements(p_list -> 'began') e where not private.list_value('count', e)) then
     return 'This list is not complete.';
   end if;
-  -- How many fields each entry has; 0: it is a number itself.
-  for v_part in select * from (values ('records', 3), ('barred', 2), ('silent', 0), ('terms', 3), ('policies', 6), ('decisions', 9),
-      ('hidden', 2), ('keys', 3), ('grants', 3), ('works', 5), ('chapters', 3), ('collections', 2),
-      ('waiting', 2), ('held', 3), ('requests', 4), ('cases', 0)) x(name, fields) loop
+  -- What each field of an entry has to be, and how many of the first ones say which thing it is about: such a
+  -- thing is there once. Two entries about one would both be applied, in no order (fourth independent review,
+  -- 1 January 2027). 0: the entry is a number itself.
+  for v_part in select * from (values
+      ('records', 2, array['account|comment|reaction|request', 'id', 'time']),
+      ('barred', 1, array['sum', 'time']),
+      ('silent', 0, array['id']),
+      ('terms', 2, array['id', 'text', 'time']),
+      ('policies', 2, array['privacy|terms', 'text', 'time', 'time', 'text', 'sum']),
+      ('decisions', 1, array['id', 'id', 'count', 'text', 'time', 'time?', 'time?', 'text?', 'time?']),
+      -- States this database does not know would be compared with nothing.
+      ('hidden', 1, array['id', array_to_string(enum_range(null::public.comment_status), '|')]),
+      ('keys', 1, array['id', 'count', 'flag']),
+      ('grants', 2, array['id', 'id', 'count']),
+      ('works', 1, array['id', array_to_string(enum_range(null::public.work_status), '|'), 'flag',
+                         array_to_string(enum_range(null::public.access_level), '|'), 'count']),
+      ('chapters', 1, array['id', array_to_string(enum_range(null::public.publish_state), '|'), 'flag']),
+      ('collections', 1, array['id', array_to_string(enum_range(null::public.publish_state), '|')]),
+      ('waiting', 2, array['account|request', 'id']),
+      ('held', 2, array['account|request|case', 'id', 'time?']),
+      ('requests', 1, array['id', 'submitted|review|waiting|resolved|closed', 'time?', 'time?']),
+      ('cases', 0, array['id'])) x(name, which, fields) loop
     if jsonb_typeof(p_list -> v_part.name) is distinct from 'array' then
       return 'This list is not complete.';
     elsif exists (select 1 from jsonb_array_elements(p_list -> v_part.name) e
-                  where case when v_part.fields = 0 then jsonb_typeof(e) <> 'string'
-                             when jsonb_typeof(e) <> 'array' then true
-                             else jsonb_array_length(e) <> v_part.fields or jsonb_typeof(e -> 0) <> 'string'
-                               or jsonb_typeof(e -> 1) = 'null' end) then
+                  where not case when v_part.which = 0 then private.list_value(v_part.fields[1], e)
+                                 when jsonb_typeof(e) <> 'array' then false
+                                 when jsonb_array_length(e) <> cardinality(v_part.fields) then false
+                                 else (select bool_and(private.list_value(f.kind, e -> (f.n - 1)::integer))
+                                       from unnest(v_part.fields) with ordinality f(kind, n)) end)
+      or (select count(*) <> count(distinct case v_part.which when 0 then e when 1 then e -> 0 else jsonb_build_array(e -> 0, e -> 1) end)
+          from jsonb_array_elements(p_list -> v_part.name) e) then
       return 'This list is damaged.';
     end if;
   end loop;
-  -- States this database does not know would be compared with nothing.
-  if exists (select 1 from jsonb_array_elements(p_list -> 'works') x
-             where x ->> 1 <> all (enum_range(null::public.work_status)::text[])
-               or x ->> 3 is null or x ->> 3 <> all (enum_range(null::public.access_level)::text[])
-               or jsonb_typeof(x -> 2) <> 'boolean' or jsonb_typeof(x -> 4) <> 'number')
-    or exists (select 1 from jsonb_array_elements(p_list -> 'chapters') x
-               where x ->> 1 <> all (enum_range(null::public.publish_state)::text[]) or jsonb_typeof(x -> 2) <> 'boolean')
-    or exists (select 1 from jsonb_array_elements(p_list -> 'waiting') x where x ->> 0 not in ('account', 'request'))
-    or exists (select 1 from jsonb_array_elements(p_list -> 'held') x where x ->> 0 not in ('account', 'request', 'case'))
-    or exists (select 1 from jsonb_array_elements(p_list -> 'requests') x
-               where x ->> 1 not in ('submitted', 'review', 'waiting', 'resolved', 'closed')
-                 or (x ->> 1 in ('resolved', 'closed')) <> (x ->> 2 is not null) or (x ->> 1 = 'closed') <> (x ->> 3 is not null)) then
+  -- A request that is finished has the day it was, and only a closed one the day of that.
+  if exists (select 1 from jsonb_array_elements(p_list -> 'requests') x
+             where (x ->> 1 in ('resolved', 'closed')) <> (x ->> 2 is not null) or (x ->> 1 = 'closed') <> (x ->> 3 is not null)) then
     return 'This list is damaged.';
   end if;
   return null;
@@ -1057,7 +1112,8 @@ end;
 $$;
 
 -- ── 7. Who may call what ──────────────────────────────────────────────────────────────────
-revoke all on function private.next_list(boolean), private.list_sum(jsonb), private.list_fault(jsonb), private.recovery_copied(bigint, text),
+revoke all on function private.next_list(boolean), private.list_sum(jsonb), private.list_fault(jsonb), private.list_value(text, jsonb), private.settle_doubts(),
+  private.recovery_copied(bigint, text),
   private.recovery_reapply(jsonb, boolean), private.in_doubt(text, uuid), private.policy_sum(text, text, text, text, text), private.policy_line(public.policy_versions),
   private.policies_fault(), private.policies_put_back(jsonb), private.recovery_usage(text[])
 from public, anon, authenticated, service_role;

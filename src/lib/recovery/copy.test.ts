@@ -123,6 +123,76 @@ describe("a whole list", () => {
     expect(isWholeList(list)).toBe(true);
     expect(isWholeList({ ...list, held: [] })).toBe(false);
   });
+
+  // Fourth independent review, finding 2. Each with its sum worked out again: a list that was written wrongly,
+  // not one that was changed on the way.
+  const fixture = JSON.parse(readFileSync("src/lib/recovery/list.fixture.json", "utf8")) as Record<
+    string,
+    unknown[][]
+  >;
+  const ID = "88888888-8888-4888-8888-888888888888";
+  const AT = "2027-01-05T10:20:30.5+00:00";
+  const with_ = (part: string, ...entries: unknown[]) =>
+    whole({ ...fixture, [part]: [...fixture[part]!, ...entries] });
+
+  it("may hold everything it can say about a thing, once", () => {
+    for (const [part, entry] of Object.entries({
+      records: ["request", ID, AT],
+      barred: ["a".repeat(64), AT],
+      silent: ID,
+      terms: [ID, "2.0", AT],
+      policies: ["privacy", "2.0", AT, AT, "minor", "b".repeat(64)],
+      waiting: ["request", ID],
+      held: ["case", ID, null],
+      requests: [ID, "closed", AT, AT],
+      cases: ID,
+      decisions: [ID, ID, 3, "spam", AT, AT, null, null, null],
+      hidden: [ID, "hidden"],
+      keys: [ID, 2, false],
+      grants: [ID, ID, 1],
+      works: [ID, "draft", true, "protected", 0],
+      chapters: [ID, "published", false],
+      collections: [ID, "draft"],
+    })) {
+      expect(isWholeList(with_(part, entry)), part).toBe(true);
+      expect(isWholeList(with_(part, entry, entry)), `${part} twice`).toBe(false);
+      if (typeof entry === "string") continue;
+      // Every field has a rule: a wrong kind of value, one too many, one too few.
+      for (const [at] of entry.entries())
+        expect(
+          isWholeList(with_(part, (entry as unknown[]).with(at, ["?"]))),
+          `${part} ${at}`,
+        ).toBe(false);
+      expect(isWholeList(with_(part, [...entry, 1]))).toBe(false);
+      expect(isWholeList(with_(part, entry.slice(0, -1)))).toBe(false);
+    }
+  });
+
+  it("does not say two things about one request, nor a day that does not exist", async () => {
+    const [request, status, resolved] = fixture["requests"]![0]!;
+    expect(status).toBe("resolved");
+    const time = (value: unknown) =>
+      whole({ ...fixture, requests: [[request, "resolved", value, null]] });
+    expect(isWholeList(time(resolved))).toBe(true);
+    const wrong = [
+      with_("requests", [request, "review", null, null]),
+      with_("requests", [request, "closed", resolved, resolved]),
+      ...["invalid", "now", "infinity", "2026-02-30T10:00:00+00:00", "2026-12-30", null].map(time),
+      with_("requests", [ID, "review", AT, null]),
+      with_("requests", [ID, "resolved", AT, AT]),
+      with_("requests", [ID, "lost", null, null]),
+    ];
+    for (const list of wrong) {
+      expect(isWholeList(list), JSON.stringify(list.requests)).toBe(false);
+      // Neither sent nor noted as arrived.
+      vi.clearAllMocks();
+      const { seq } = list as unknown as { seq: number };
+      rpc.mockResolvedValueOnce({ data: { list, seq, sha256: "c".repeat(64) }, error: null });
+      expect(await sendListCopy()).toBe("failed");
+      expect(rpc.mock.calls.map(([name]) => name)).toEqual(["recovery_copy"]);
+    }
+    expect(place.seen).toEqual([]);
+  });
 });
 
 describe("a sealed list", () => {
@@ -571,6 +641,18 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
       JSON.stringify(sealList({ ...LIST, records: [] } as typeof LIST, KEY)),
     );
     await nothing(/Not a whole list/);
+  });
+
+  // Fourth review, finding 2: neither from the place nor to compare with.
+  it("opens no list that says two things about one request", async () => {
+    const [request] = LIST.requests;
+    const twice = { requests: [request!, [request![0]!, "waiting", null, null]] };
+    const compare = known(twice);
+    const file = put(twice);
+    await nothing(/Not a whole list/);
+    place.files = place.files.filter(({ fileName }) => fileName !== file);
+    put();
+    await nothing(/not a whole list/, compare);
   });
 
   it("takes along the words of the policies that lie beside the list from GitHub", async () => {
