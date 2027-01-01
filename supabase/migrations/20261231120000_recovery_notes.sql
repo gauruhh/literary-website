@@ -222,10 +222,11 @@ begin
   -- Nothing to send only if the newest one that was given out has arrived, too.
   if p_if_changed and s.copy_seq = s.list_seq and s.copy_sha256 = v_sha256
     and s.copied_at > now() - interval '1 day' then
-    update private.site_settings set copy_checked_at = v_at;
+    update private.site_settings set copy_checked_at = v_at where id;
     return null;
   end if;
-  update private.site_settings set list_seq = s.list_seq + 1;
+  -- 'where id': the one row. Supabase refuses a change without a condition when it comes through the API (safeupdate).
+  update private.site_settings set list_seq = s.list_seq + 1 where id;
   -- confirmed: the newest copy that is known to have arrived outside. Whoever looks there must find it.
   v_list := v_list || jsonb_build_object('made_at', v_at, 'seq', s.list_seq + 1, 'confirmed', s.copy_seq,
     'numbered', v_numbered);

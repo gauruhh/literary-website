@@ -7,11 +7,18 @@ and had four smaller points left (1 January 2027). The fourth (`e2b4277`, `4748d
 review. This is the fifth version, with what that one found; **the reviewer has not seen it.** No project ever had any of them.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `8603a2cd1fb379cbdec2f6b51dbd49a31978631d7ec0af9eff8a40afd68cb4a5`
+SHA-256 `df240ef25ed7d6fe6dea79860bcbc158161637e7aa6728b42df5c569e8b5dd70`
 Tests: `supabase/tests/320_review_corrections.test.sql` (267), and 130, 220, 230, 290, 310 adapted to the changed rules;
 `scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
 database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
+
+**Corrected after the sixth push (2027-01-01), correction 8; the version GitHub tested was `8603a2cd…b4a5`.** `next_list()` changed the
+one row of the settings without a `WHERE`. Supabase loads `safeupdate` for everything that comes through its API and refuses
+such a change, so **the website could never have sent the whole list on a real project.** Notes about single deletions were not
+affected. psql, pgTAP and the local database do not load `safeupdate`; the website kept silent about "failed" until the fifth
+review's correction 5 made it a 503, and that is how GitHub found it. Now `where id`. `tests/unit/safe-updates.test.ts` goes through
+every function of the migrations: no other one that the website calls has the fault. **Proven only by the next run on GitHub.**
 
 ## What it changes
 

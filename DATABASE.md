@@ -33,6 +33,9 @@
   fully schema-qualified (tested).
 - Auth calls in policies are wrapped as `(select auth.uid())` / `(select private.is_admin_aal2())`
   so they're evaluated once per statement.
+- **Every `UPDATE` and `DELETE` in a function has its own `WHERE`**, also for a table with one row. Supabase loads
+  `safeupdate` for requests through its API and refuses the others; psql and pgTAP do not show it (tested,
+  `tests/unit/safe-updates.test.ts`).
 - **Every foreign key is indexed** (tested).
 - **Text is stored exactly as written**, NFC-normalised by the app; check constraints reject
   non-NFC titles, names and comments. Nothing trims or reflows verse (tested with indented,

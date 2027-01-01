@@ -4,10 +4,17 @@
 open and blocks the launch.
 
 `20261231120000_recovery_notes.sql`
-SHA-256 `2f4ac35db092ad33684cc7d6dd1ffa0cd1d1609715330a015c2b0468f4d4d225`
+SHA-256 `eb4412e73b6746b3a31078f44ca6b60bc63d4f5c7b4211df0f6bfa0b280c88ae`
 Tests: `supabase/tests/330_recovery_notes.test.sql` (55), `010_schema_guards.test.sql`, `tests/db/copy-chain.test.ts` (a lost database,
 through the website's own code). Changed on 2027-01-01: `next_list()` calls `settle_doubts()` as in the corrected migration 32; and
 a deletion that is finished in the middle of writing a note or a list stays open until it has a number (below). Migrations 17 to 31 are unchanged. **To be applied in one go with 29 to 32.**
+
+**Corrected after the sixth push (2027-01-01), correction 8; the version GitHub tested was `2f4ac35d…d225`.** `next_list()` changed the
+one row of the settings without a `WHERE`. Supabase loads `safeupdate` for everything that comes through its API and refuses
+such a change, so **the website could never have sent the whole list on a real project.** Notes about single deletions were not
+affected. psql, pgTAP and the local database do not load `safeupdate`; the website kept silent about "failed" until the fifth
+review's correction 5 made it a 503, and that is how GitHub found it. Now `where id`. `tests/unit/safe-updates.test.ts` goes through
+every function of the migrations: no other one that the website calls has the fault. **Proven only by the next run on GitHub.**
 
 ## What it changes
 

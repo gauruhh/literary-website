@@ -505,7 +505,8 @@ begin
     and s.copied_at > now() - interval '1 day' then
     return null;
   end if;
-  update private.site_settings set list_seq = s.list_seq + 1;
+  -- 'where id': the one row. Supabase refuses a change without a condition when it comes through the API (safeupdate).
+  update private.site_settings set list_seq = s.list_seq + 1 where id;
   -- confirmed: the newest copy that is known to have arrived outside. Whoever looks there must find it.
   v_list := v_list || jsonb_build_object('made_at', v_at, 'seq', s.list_seq + 1, 'confirmed', s.copy_seq);
   return jsonb_build_object('sha256', encode(v_sha256, 'hex'), 'seq', s.list_seq + 1,

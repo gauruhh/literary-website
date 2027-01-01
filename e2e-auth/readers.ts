@@ -106,8 +106,10 @@ export async function runJobs() {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.JOBS_SECRET}` },
   });
-  expect(answer.status).toBe(200);
-  return (await answer.json()) as { mail: { sent: number } | null };
+  // The answer holds numbers and states only; it says which part went wrong.
+  const said = await answer.text();
+  expect(answer.status, said).toBe(200);
+  return JSON.parse(said) as { mail: { sent: number } | null };
 }
 
 /** Accessibility of the page as it stands; not in Firefox (open findings 7, 12 and 13). */
