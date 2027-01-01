@@ -9,12 +9,6 @@ export const siteConfig = {
 } as const;
 
 /**
- * The name the Author Studio shows in its tab titles and in the authenticator app. The branding
- * covers the reader-facing site only; the Studio stays as it was until the owner decides.
- */
-export const studioSiteName = "Untitled";
-
-/**
  * The author's own pages elsewhere, in the order they are shown. Their addresses are private
  * settings of the server and never written here (features/elsewhere/destinations.ts).
  */

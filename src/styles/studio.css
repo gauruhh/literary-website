@@ -37,7 +37,7 @@
     text-decoration: none;
     color: var(--link-text, currentColor);
   }
-  .studio-brand .site-mark svg {
+  .studio-brand img {
     inline-size: 1.75rem;
     block-size: 1.75rem;
   }
@@ -1548,7 +1548,7 @@
       min-block-size: 4.25rem;
       padding-inline: 1.5rem;
     }
-    .studio-brand .site-mark svg {
+    .studio-brand img {
       inline-size: 2rem;
       block-size: 2rem;
     }

@@ -105,6 +105,26 @@ test.describe("admin sign-in page", () => {
     expect(violations).toEqual([]);
   });
 
+  test("carries the site's name, the owner's smiley and the owner's favicon", async ({ page }) => {
+    await page.goto("/admin/login");
+    await expect(page).toHaveTitle(/^(.+ · )?Author studio · Gauruh$/);
+    const logo = page.getByRole("link", { name: "Author studio" }).locator("img");
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute("src", /smiley/);
+    // Loaded under the strict policy, and not stretched.
+    const size = await logo.evaluate((img: HTMLImageElement) => ({
+      natural: img.naturalWidth,
+      box: [img.offsetWidth, img.offsetHeight],
+    }));
+    expect(size.natural).toBeGreaterThan(0);
+    expect(size.box[0]).toBe(size.box[1]);
+    const icons = await page
+      .locator('head link[rel="icon"]')
+      .evaluateAll((all) => all.map((link) => link.getAttribute("href")!));
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) expect(icon).toMatch(/^\/favicon\.ico/);
+  });
+
   test("a failed sign-in shows a generic message and reveals nothing else", async ({ page }) => {
     // This environment has no reachable Supabase, so Auth cannot confirm anything.
     await page.goto("/admin/login");

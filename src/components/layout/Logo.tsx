@@ -8,7 +8,8 @@ import smiley from "@/assets/brand/smiley.webp";
  * the same in both themes. Decorative, because the name always stands beside them or in the
  * link's own label.
  *
- * - `smiley`: the header (36 px, 48 px on wide screens), sign-in and registration (56 px).
+ * - `smiley`: the header (36 px, 48 px on wide screens), sign-in and registration (56 px), and the
+ *   Author Studio (28 px, 32 px on wide screens).
  * - `signature`: with the handwriting, on its cream circle (About, 150 px).
  * - `outline`: the footer's transparent artwork; chrome.css adds the dark theme's cream circle.
  *

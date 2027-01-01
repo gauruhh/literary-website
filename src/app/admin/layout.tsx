@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import { BrandMark } from "@/components/layout/BrandMark";
+import { Logo } from "@/components/layout/Logo";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Icon } from "@/components/ui/Icon";
-import { studioSiteName } from "@/config/site";
+import { siteConfig } from "@/config/site";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
 import "@/styles/studio.css";
@@ -19,8 +19,8 @@ import "@/styles/studio.css";
  */
 export const metadata: Metadata = {
   title: {
-    default: "Author studio",
-    template: `%s · Author studio · ${studioSiteName}`,
+    default: `Author studio · ${siteConfig.name}`,
+    template: `%s · Author studio · ${siteConfig.name}`,
   },
   robots: { index: false, follow: false },
 };
@@ -44,7 +44,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <SkipLink label="Skip to content" />
         <header className="studio-header">
           <Link href="/admin" className="studio-brand">
-            <BrandMark />
+            <Logo name="smiley" />
             Author studio
           </Link>
           <Link href="/" prefetch={false} className="studio-view-site">

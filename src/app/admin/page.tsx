@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { siteConfig } from "@/config/site";
 import { loadWeekSummary } from "@/features/analytics/dashboard";
 import { formatCount } from "@/features/analytics/report";
 import { BackupPanel } from "@/features/backup-status/BackupPanel";
@@ -21,7 +22,10 @@ import { readAnalyticsEnv } from "@/lib/env";
 import { studioDateTime, studioDay, studioLongDay } from "@/lib/studio-dates";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Dashboard" };
+// The layout's title pattern reaches the pages below it, not the page beside it.
+export const metadata: Metadata = {
+  title: { absolute: `Dashboard · Author studio · ${siteConfig.name}` },
+};
 
 const RECENT = 4;
 const QUICK_KINDS = ["poem", "story", "essay", "manga"] as const;

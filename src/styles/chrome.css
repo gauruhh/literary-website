@@ -4,20 +4,6 @@
    nonce CSP that refuses inline styles. Cover colours are artwork, the same in both themes. */
 
 @layer components {
-  /* ── The Author Studio's mark ─────────────────────────────────────────────────────────── */
-  .site-mark {
-    display: inline-flex;
-    color: var(--signature);
-  }
-  .site-mark svg {
-    inline-size: 2.125rem;
-    block-size: 2.125rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-dasharray: 4 3;
-  }
-
   /* The owner's smiley, on its own cream disc (2026-12-28): 36 px on phones, 48 px on wide
      screens. Never recoloured, turned or animated. */
   .site-logo img {
@@ -306,10 +292,6 @@
     .site-header-row {
       min-block-size: 4.5rem;
       gap: 1rem;
-    }
-    .site-mark svg {
-      inline-size: 2.5rem;
-      block-size: 2.5rem;
     }
     .site-logo img {
       inline-size: 3rem;

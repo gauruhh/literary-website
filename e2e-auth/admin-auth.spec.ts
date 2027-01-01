@@ -107,6 +107,7 @@ test("TOTP enrolment upgrades the session to aal2 and opens the admin area", asy
   await page.getByRole("button", { name: "Verify and finish" }).click();
 
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveTitle("Dashboard · Author studio · Gauruh");
   await expect(page.getByTestId("session-aal")).toHaveText(/aal2/);
   await expect(page.getByTestId("session-role-claim")).toHaveText("admin");
   await expect(page.getByTestId("session-amr")).toContainText("totp");

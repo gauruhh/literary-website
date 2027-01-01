@@ -27,8 +27,9 @@ enrolment, a second factor can only be replaced through the Supabase dashboard (
 2. Open `http://localhost:3000/admin` → you are sent to **Sign in**. Use the admin account
    created in the Phase 2 runbook.
 3. You land on **Set up two-factor authentication** → **Set up authenticator**.
-4. Scan the QR code (or type the setup key). The account appears as "Untitled admin" (the
-   placeholder site name).
+4. Scan the QR code (or type the setup key). The account appears as "Gauruh admin". (An
+   account set up before 2027-01-01 keeps its old name, "Untitled admin", in the app; its codes stay valid.
+   Most apps let you rename it.)
 5. Enter the 6-digit code → **Verify and finish** → the **Dashboard** opens.
 6. Store a backup: keep the setup key in your password manager or on paper in a safe place.
    It is shown only once. Without the app or the key, recovery needs the dashboard (§5).
