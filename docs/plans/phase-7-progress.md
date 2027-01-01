@@ -156,3 +156,6 @@ file, then `git log` on the current branch. Update it at every commit that finis
 12. **Sixth push (`fa38313`, 2027-01-01) and sixth independent review (2027-01-02):** correction 8 and the findings R1 to R5 are
     corrected locally, not pushed: master checklist REVIEW-06 and REVIEW-07, report
     `docs/status/2027-01-02-sixth-review-final-report.md`. Next: the owner's permission for a seventh push, testing only.
+13. **Seventh push (`81cfd35`, 2027-01-02, approved for testing only): every required check green** in Chromium, WebKit and Firefox; ordinary
+    Firefox 162 red on purpose. Report: `docs/status/2027-01-02-seventh-push-final-report.md`. Next: Codex's review, then the
+    owner's decision about Phase 7. Migrations 17 to 33 stay on hold.
