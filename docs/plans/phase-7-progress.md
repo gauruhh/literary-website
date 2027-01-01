@@ -153,3 +153,6 @@ file, then `git log` on the current branch. Update it at every commit that finis
 11. **Final artistic approval (owner, 2027-01-01):** look and wording of V1 approved, Gauruh branding in the Author Studio
     built, one sixth push authorised for testing only: master checklist 3.20. Final technical acceptance waits for the
     GitHub results and Codex's review.
+12. **Sixth push (`fa38313`, 2027-01-01) and sixth independent review (2027-01-02):** correction 8 and the findings R1 to R5 are
+    corrected locally, not pushed: master checklist REVIEW-06 and REVIEW-07, report
+    `docs/status/2027-01-02-sixth-review-final-report.md`. Next: the owner's permission for a seventh push, testing only.

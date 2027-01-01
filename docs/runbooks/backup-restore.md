@@ -320,7 +320,12 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
    - *no list* beside one of the two databases: that one was lost before it had written a list and has left only notes. It counts like the
      other, and `--database <code>` can choose it, too: its deletions are then added to the last list from before it. Notes of the one that
      was not chosen are left out, and it says how many.
-   - *database … began with list number …, and the newest one here is number …*: the list that such a database was restored with is not here.
+   - *One of them comes from the other*: a restored database and the one it was restored from both went on. If you choose the restored one,
+     it also gets what the other had noted **before** the list number at which the restored one began, and what it noted until its own next
+     list. Of the second group nobody can know whether it was before or after the restore; a reader wanted it gone, so it is taken, and the
+     message says how many (*Taken, too*). Notes from after that are left out (*Left out*): check them by hand.
+   - *database … began with list number …* or *had given out list number …, and the newest one here is number …*: a list is missing. That a note
+     speaks of a list does not put it here (since 2 January 2027; before, an older list could be taken for it).
      Give the newer one from GitHub with `--known`. Only if there is none and you accept that what it said is not known: the
      `--missing-list <code>:<number>` that the message names.
    - *different things under number …*, or *where it began*: two files of one database contradict each other. That must not happen. Stop, keep all

@@ -4,11 +4,12 @@
 This is my own review of my own corrections. The independent reviewer has seen the first version (`8b5805e`, SHA-256 `f2456d0d…90cd`)
 and the second (`61f4373`, `c8b07019…56c0`), and found more in both; and the third (`6456203`, `ba66c4da…5abe`), which corrected R1 to R6
 and had four smaller points left (1 January 2027). The fourth (`e2b4277`, `4748dc82…be76`) was looked at together with migration 33 in the fifth
-review. This is the fifth version, with what that one found; **the reviewer has not seen it.** No project ever had any of them.
+review. The fifth and the sixth (`df240ef2…dd70`, with correction 8) were looked at in the sixth review (2 January 2027). This is the seventh version, with
+what that one found (R1 and R5, below); **the reviewer has not seen it.** No project ever had any of them.
 
 `20261230170000_review_corrections.sql`
-SHA-256 `df240ef25ed7d6fe6dea79860bcbc158161637e7aa6728b42df5c569e8b5dd70`
-Tests: `supabase/tests/320_review_corrections.test.sql` (267), and 130, 220, 230, 290, 310 adapted to the changed rules;
+SHA-256 `83170c8d4e0bf9263de20e0c086b3d4582999f0685e47598393d862ceb2ad3f0`
+Tests: `supabase/tests/320_review_corrections.test.sql` (272), and 130, 220, 230, 290, 310 adapted to the changed rules;
 `scripts/db/race-checks-test.sh` (two connections, and nobody else's rows); `tests/db/copy-chain.test.ts` (from an upgraded
 database through the website's own code and back). Migrations 17 to 31 are unchanged, so their checksums still hold.
 **To be applied in one go with 29, 30 and 31.**
@@ -18,7 +19,18 @@ one row of the settings without a `WHERE`. Supabase loads `safeupdate` for every
 such a change, so **the website could never have sent the whole list on a real project.** Notes about single deletions were not
 affected. psql, pgTAP and the local database do not load `safeupdate`; the website kept silent about "failed" until the fifth
 review's correction 5 made it a 503, and that is how GitHub found it. Now `where id`. `tests/unit/safe-updates.test.ts` goes through
-every function of the migrations: no other one that the website calls has the fault. **Proven only by the next run on GitHub.**
+every function of the migrations: no other one that the website calls has the fault. Proven since, see below.
+
+**Corrected after the sixth independent review (2 January 2027).**
+
+| Finding | What was wrong | Now |
+|---|---|---|
+| R1, high | `recovery_copied(number, sha256)` did not say which database's list had arrived. Two databases restored from one backup count from the same number, so the receipt of one could mark the other's deletion as known outside | It takes the database's own number first. A receipt for another database, for a list from before this one began, or for a number never given out changes nothing and answers `false`; the website calls a list "sent" only after `true` |
+| R5, low | The text `"3"` passed as version 3 in the database and not in the website | Only the number 3, in both |
+
+Correction 8 is **proven**: the migrations of the sixth push, asked through the real API program with the real `safeupdate`, answer
+`21000 UPDATE requires a WHERE clause`; with the correction the list is written, sent and noted. `e2e-auth/recovery-api.spec.ts` asks that way
+on every run, and its first test fails if the protection is not active.
 
 ## What it changes
 
@@ -56,7 +68,7 @@ administrator's random number. Nothing else changes; no list is made up.
 |---|---|
 | Visitors and readers | Nothing. A reader cannot choose `recovery_id` (tested) |
 | The administrator in the Studio | Nothing |
-| The site's server, with its key | `recovery_copied(number, sha256)` in place of `recovery_copied(sha256)` |
+| The site's server, with its key | `recovery_copied(database, number, sha256)` in place of `recovery_copied(sha256)` |
 | The database's owner only | `recovery_reapply(list, source_lost)`, `list_fault()`, `list_value()`, `list_sum()`, `settle_doubts()`, `next_list()`, `policies_put_back()`, `recovery_usage()`, `policies_fault()`, `policy_line()`, `policy_sum()`, `in_doubt()`; the table `recovery_doubts` |
 
 ## What was looked at
