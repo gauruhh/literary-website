@@ -193,7 +193,7 @@ select throws_ok($$ select private.recovery_files_lost() $$, '55000', null, 'nev
 select set_config('request.headers', '{}', true);
 select tests.as_anon();
 select throws_ok($$ select public.recovery_copy() $$, '42501', null, 'not without the server''s key');
-select throws_ok($$ select public.recovery_copied(1, repeat('a', 64)) $$, '42501', null, 'nor the note about it');
+select throws_ok($$ select public.recovery_copied(gen_random_uuid(), 1, repeat('a', 64)) $$, '42501', null, 'nor the note about it');
 select tests.authenticate_as(pg_temp.id('a'), 'aal2');
 select throws_ok($$ select public.recovery_copy() $$, '42501', null, 'not in a browser, not even the author''s');
 select tests.as_anon();
@@ -201,7 +201,7 @@ select set_config('request.headers', json_build_object('x-site-key', repeat('ef'
 create temp table copy as select public.recovery_copy() as c;
 select is((select c #>> '{list,format}' from copy), 'gauruh-deletions', 'the site''s server gets the list');
 select is((select c #> '{list,final}' from copy), 'false'::jsonb, 'which is not final');
-select lives_ok($$ select public.recovery_copied((select (c ->> 'seq')::bigint from copy), (select c ->> 'sha256' from copy)) $$, 'and notes that it arrived');
+select ok((select public.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from copy), 'and notes that it arrived');
 select is(public.recovery_copy(), null, 'nothing new: nothing to send');
 select tests.as_owner();
 update public.profile_settings set reply_emails = true where user_id = pg_temp.id('1004');

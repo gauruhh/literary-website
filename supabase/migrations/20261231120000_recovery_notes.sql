@@ -234,20 +234,27 @@ begin
     'list', v_list || jsonb_build_object('sum', private.list_sum(v_list)));
 end;
 $$;
-create or replace function private.recovery_copied(p_seq bigint, p_sha256 text)
-returns void
+-- As in migration 32, with the time of the last look.
+create or replace function private.recovery_copied(p_database uuid, p_seq bigint, p_sha256 text)
+returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
   perform private.require_server();
-  if p_seq is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' then
-    raise exception 'Not a fingerprint.' using errcode = '22023';
+  if p_database is null or p_seq is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' then
+    raise exception 'Not a receipt.' using errcode = '22023';
+  end if;
+  -- First the row, so nothing changes between the look and the note.
+  perform 1 from private.site_settings s where s.histories[cardinality(s.histories)] = p_database
+    and p_seq > s.began[cardinality(s.began)] and p_seq <= s.list_seq for update;
+  if not found then
+    return false;
   end if;
   update private.site_settings set copy_seq = p_seq, copy_sha256 = decode(p_sha256, 'hex'), copied_at = now(), copy_checked_at = now()
-  -- A number from before this database began is the receipt of another one's list.
-  where p_seq > greatest(copy_seq, began[cardinality(began)]) and p_seq <= list_seq;
+  where id and p_seq > coalesce(copy_seq, 0);
+  return true;
 end;
 $$;
 -- As in migration 31, with the two times.

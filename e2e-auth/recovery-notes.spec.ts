@@ -76,6 +76,8 @@ test("a reaction that is taken back says the same, and only then", async () => {
   await page.goto(`/en/works/${work.slug}`);
   const like = page.locator("[data-testid=reactions][data-ready]").getByTestId("like");
   const said = page.getByTestId("reaction-error");
+  // Until the page knows who is signed in, the same place holds the guests' button, which opens the invitation.
+  await expect(like).toHaveAttribute("aria-pressed", "false");
   await like.click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect

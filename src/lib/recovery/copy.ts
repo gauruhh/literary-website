@@ -30,19 +30,31 @@ const answer = z
   })
   .refine((copy) => copy.seq === copy.list.seq);
 
+/** For the server's log: at which step, and the code of the answer. Never what was sent, or the database's words. */
+function trouble(step: string, error?: { code?: string }): "failed" {
+  console.error(`[recovery] list: ${step} ${error?.code ?? "no code"}`);
+  return "failed";
+}
+
 export async function sendListCopy(): Promise<CopyResult> {
   const env = readRecoveryCopyEnv();
   const site = env ? createSupabaseSiteClient() : null;
   if (!env || !site) return isRecoveryExpected() ? "failed" : "off";
   const { data, error } = await site.rpc("recovery_copy");
-  if (error) return "failed";
+  if (error) return trouble("recovery_copy", error);
   if (data === null) return "unchanged";
   const copy = answer.safeParse(data);
-  if (!copy.success) return "failed";
+  if (!copy.success) return trouble("recovery_copy", { code: "not a whole list" });
   const { list, sha256, seq } = copy.data;
   const sealed = JSON.stringify(sealList(list, env.key));
-  if (!(await store(env, copyName(list.histories, seq), sealed, 10_000))) return "failed";
-  // This number has arrived. The database keeps the highest, whichever answer comes last.
-  const noted = await site.rpc("recovery_copied", { p_seq: seq, p_sha256: sha256 });
-  return noted.error ? "failed" : "sent";
+  if (!(await store(env, copyName(list.histories, seq), sealed, 10_000))) return trouble("store");
+  // This list of this database has arrived. The database keeps the highest number, whichever answer comes last. Another
+  // one that stands at the same address by now says no: its own list has not arrived.
+  const noted = await site.rpc("recovery_copied", {
+    p_database: list.histories.at(-1)!,
+    p_seq: seq,
+    p_sha256: sha256,
+  });
+  if (noted.error) return trouble("recovery_copied", noted.error);
+  return noted.data === true ? "sent" : trouble("recovery_copied", { code: "another database" });
 }

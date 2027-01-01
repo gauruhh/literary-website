@@ -66,9 +66,9 @@ select is(private.list_fault(c -> 'list'), null, 'migration 32 takes it') from l
 select is(pg_temp.waiting(), '3', 'on a list that is on its way: still open');
 insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('c9'));
 create temp table l2 as select private.recovery_copy() as c;
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from l1;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from l1;
 select is(pg_temp.waiting(), '4', 'the first list has arrived: only what came after it is open');
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from l2;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from l2;
 select is(private.recovery_note(), null, 'the second one, too: no note is needed');
 -- A list for GitHub is no copy that has arrived here.
 insert into private.deletion_records (kind, id) values ('reaction', pg_temp.id('71'));
@@ -92,7 +92,7 @@ select ok(public.backup_state() ->> 'checked' is not null, 'and when the copy wa
 select tests.as_owner();
 update private.site_settings set copy_checked_at = null;
 create temp table l3 as select private.recovery_copy() as c;
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from l3;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from l3;
 update private.site_settings set copy_checked_at = null;
 select is(private.recovery_copy(), null, 'nothing has changed');
 select isnt((select copy_checked_at from private.site_settings), null, 'that counts as looked at');
@@ -156,10 +156,18 @@ select is(pg_temp.waiting(), '1 2', 'says nothing about the numbers of this one'
 select throws_ok($$ select private.recovery_noted(null, array[1]) $$, '22023', null, 'and one without its database is none');
 create temp table seen as select list_seq, began, copy_seq, copy_sha256, copied_at from private.site_settings;
 update private.site_settings set began = array[list_seq], list_seq = list_seq + 2, copy_seq = null;
-select private.recovery_copied((select list_seq from seen), repeat('ab', 32));
+select is(private.recovery_copied(pg_temp.self(), (select list_seq from seen), repeat('ab', 32)), false, 'refused');
 select is((select copy_seq from private.site_settings), null, 'nor does the receipt of a list from before this database began');
-select private.recovery_copied((select list_seq + 1 from seen), repeat('ab', 32));
+-- Sixth review, R1: two databases restored from one backup give out the same number, each for a list of its own.
+select is(private.recovery_copied(gen_random_uuid(), (select list_seq + 1 from seen), repeat('cd', 32)), false, 'the receipt of another database is refused, whatever its number');
+select is((select copy_seq from private.site_settings) is null and pg_temp.waiting() = '1 2', true, 'and closes nothing here');
+select throws_ok(format('select private.recovery_copied(%s)', x), '22023', null, 'refused: ' || x)
+  from unnest(array['null, 1, repeat(''a'', 64)', 'pg_temp.self(), null, repeat(''a'', 64)', 'pg_temp.self(), 1, null', 'pg_temp.self(), 1, ''x''']) x;
+select is(private.recovery_copied(pg_temp.self(), (select list_seq + 1 from seen), repeat('ab', 32)), true, 'its own is taken');
 select is((select x.copy_seq - seen.list_seq from private.site_settings x, seen), 1::bigint, 'its own does');
+select is(private.recovery_copied(pg_temp.self(), (select list_seq + 2 from seen), repeat('ef', 32)), true, 'and the next');
+select is(private.recovery_copied(pg_temp.self(), (select list_seq + 1 from seen), repeat('ab', 32)), true, 'one that is late has arrived as well');
+select is((select (x.copy_seq - seen.list_seq) || ' ' || encode(x.copy_sha256, 'hex') from private.site_settings x, seen), '2 ' || repeat('ef', 32), 'and changes nothing');
 update private.site_settings x set list_seq = seen.list_seq, began = seen.began, copy_seq = seen.copy_seq, copy_sha256 = seen.copy_sha256, copied_at = seen.copied_at from seen;
 
 -- ── A deletion that is finished in the middle ─────────────────────────────────────────────
@@ -185,7 +193,7 @@ insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('d
 create trigger zz_meanwhile after update of numbered on private.site_settings for each row when (new.numbered > old.numbered) execute function pg_temp.meanwhile();
 create temp table mid_list as select private.recovery_copy() as c;
 drop trigger zz_meanwhile on private.site_settings;
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from mid_list;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from mid_list;
 select is(c #> '{list,numbered}', '3'::jsonb, 'a list says up to which number it knows them') from mid_list;
 select is(pg_temp.numbers(private.recovery_note()), '4 comment e3', 'what had no number yet is still open, so after a loss no number is missing between the list and the notes');
 

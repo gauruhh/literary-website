@@ -23,19 +23,26 @@ const PATIENCE = 2_000;
 
 const answer = z.object({ note: z.custom<Note>(isWholeNote), more: z.boolean() });
 
+/** For the server's log, as in copy.ts: the step and a code. */
+function trouble(step: string, error?: { code?: string }): "late" {
+  console.error(`[recovery] note: ${step} ${error?.code ?? "no code"}`);
+  return "late";
+}
+
 /** One note about everything that is still open. The regular job calls it as well. */
 export async function sendNote(milliseconds = 10_000): Promise<Recorded> {
   const env = readRecoveryCopyEnv();
   const site = env ? createSupabaseSiteClient() : null;
   if (!env || !site) return isRecoveryExpected() ? "late" : "off";
   const { data, error } = await site.rpc("recovery_note");
-  if (error) return "late";
+  if (error) return trouble("recovery_note", error);
   if (data === null) return "recorded";
   const said = answer.safeParse(data);
-  if (!said.success) return "late";
+  if (!said.success) return trouble("recovery_note", { code: "not a whole note" });
   const { note, more } = said.data;
   const sealed = JSON.stringify(sealNote(note, env.key));
-  if (!(await store(env, noteName(note.histories, note.seq), sealed, milliseconds))) return "late";
+  if (!(await store(env, noteName(note.histories, note.seq), sealed, milliseconds)))
+    return trouble("store");
   // It has arrived; if this answer is lost, the same is sent once more, which does no harm.
   await site.rpc("recovery_noted", {
     p_database: note.histories.at(-1)!,

@@ -274,10 +274,14 @@ export async function deleteAccount(
   redirect(`/${locale}#account-deleted${late ? "-late" : ""}`);
 }
 
-/** The database's own code for a statement it did not carry out; 08…: it lost the connection, and
- * E…: the network's own word (EPIPE), so neither is certain. */
+/**
+ * The database's own codes for a statement it certainly did not carry out: a value or a rule that does not fit (22, 23,
+ * 42, 55, P0), no right to it (28, 42), a database that only reads (25006), a transaction it took back (40001, 40P01)
+ * or a time limit (57014). Everything else is not certain: 40003 says itself that the outcome is not known, and after
+ * 08… or 57P01 the connection was gone, perhaps after the commit (sixth independent review, R4).
+ */
 const isRolledBack = ({ code }: { code?: string | undefined }) =>
-  /^(?!08|E)[0-9A-Z]{5}$/.test(code ?? "");
+  /^((22|23|28|42|55|P0)[0-9A-Z]{3}|25006|40001|40P01|57014)$/.test(code ?? "");
 
 /** Auth answered and said no, which is not the same as no answer or a fault of its own. */
 const isRefusal = (error: { status?: number | undefined } | null) =>

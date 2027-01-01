@@ -538,27 +538,37 @@ create or replace function public.recovery_copy()
 returns jsonb language sql volatile security invoker set search_path = ''
 as $$ select private.recovery_copy(); $$;
 
--- A copy has arrived. Two may be on their way at once: the note only ever goes forward.
+-- A copy has arrived. Two may be on their way at once: the note only ever goes forward. p_database: which database
+-- wrote that list. Two that were restored from the same backup give out the same numbers, so a number alone says
+-- nothing (sixth independent review, 2 January 2027, R1). True: this list, or a later one of this very database, is
+-- known to have arrived. False: it is not one of its lists, and nothing was changed.
 drop function public.recovery_copied(text);
 drop function private.recovery_copied(text);
-create function private.recovery_copied(p_seq bigint, p_sha256 text)
-returns void
+create function private.recovery_copied(p_database uuid, p_seq bigint, p_sha256 text)
+returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
   perform private.require_server();
-  if p_seq is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' then
-    raise exception 'Not a fingerprint.' using errcode = '22023';
+  if p_database is null or p_seq is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' then
+    raise exception 'Not a receipt.' using errcode = '22023';
+  end if;
+  -- First the row, so nothing changes between the look and the note.
+  perform 1 from private.site_settings s where s.histories[cardinality(s.histories)] = p_database
+    and p_seq > s.began[cardinality(s.began)] and p_seq <= s.list_seq for update;
+  if not found then
+    return false;
   end if;
   update private.site_settings set copy_seq = p_seq, copy_sha256 = decode(p_sha256, 'hex'), copied_at = now()
-  where p_seq > coalesce(copy_seq, 0) and p_seq <= list_seq;
+  where id and p_seq > coalesce(copy_seq, 0);
+  return true;
 end;
 $$;
-create function public.recovery_copied(p_seq bigint, p_sha256 text)
-returns void language sql security invoker set search_path = ''
-as $$ select private.recovery_copied(p_seq, p_sha256); $$;
+create function public.recovery_copied(p_database uuid, p_seq bigint, p_sha256 text)
+returns boolean language sql volatile security invoker set search_path = ''
+as $$ select private.recovery_copied(p_database, p_seq, p_sha256); $$;
 
 -- restored: whatever the backup says about itself (it may come from a database that was closed), it is
 -- closed as a restored copy, and a list has to be applied from now on. Twice does no harm.
@@ -663,7 +673,8 @@ begin
   elsif p_list ->> 'version' in ('1', '2') then
     return 'This list was written by a database without migration 32. If that one still exists, apply the missing '
       'migrations there and write its list again. It cannot be used as it is (runbook, section 5 E).';
-  elsif p_list ->> 'version' is distinct from '3' then
+  -- The number, as in src/lib/recovery/seal.ts, and not a text that looks like it.
+  elsif p_list -> 'version' is distinct from '3'::jsonb then
     return 'This list has a version that this database does not know.';
   elsif p_list ->> 'sum' is distinct from private.list_sum(p_list) then
     return 'This list is not as it was written: something was changed or is missing.';
@@ -1171,10 +1182,10 @@ $$;
 
 -- ── 7. Who may call what ──────────────────────────────────────────────────────────────────
 revoke all on function private.next_list(boolean), private.list_sum(jsonb), private.list_fault(jsonb), private.list_value(text, jsonb), private.settle_doubts(),
-  private.recovery_copied(bigint, text),
+  private.recovery_copied(uuid, bigint, text),
   private.recovery_reapply(jsonb, boolean), private.in_doubt(text, uuid), private.policy_sum(text, text, text, text, text), private.policy_line(public.policy_versions),
   private.policies_fault(), private.policies_put_back(jsonb), private.recovery_usage(text[])
 from public, anon, authenticated, service_role;
-grant execute on function private.recovery_copied(bigint, text) to anon;
-revoke all on function public.recovery_copied(bigint, text) from public, anon, authenticated;
-grant execute on function public.recovery_copied(bigint, text) to anon;
+grant execute on function private.recovery_copied(uuid, bigint, text) to anon;
+revoke all on function public.recovery_copied(uuid, bigint, text) from public, anon, authenticated;
+grant execute on function public.recovery_copied(uuid, bigint, text) to anon;

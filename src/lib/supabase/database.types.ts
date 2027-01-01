@@ -835,7 +835,7 @@ isOneToOne: false
 { Args: { "p_collection_id"?: string,"p_country"?: string,"p_device"?: string,"p_event": string,"p_locale": string,"p_page_kind": string,"p_prehash": string,"p_referrer_host"?: string,"p_work_id"?: string }; Returns: undefined
                            },
 "recovery_copied":
-{ Args: { "p_seq": number,"p_sha256": string }; Returns: undefined
+{ Args: { "p_database": string,"p_seq": number,"p_sha256": string }; Returns: boolean
                            },
 "recovery_copy":
 { Args: Record<PropertyKey, never>; Returns: Json

@@ -11,11 +11,15 @@ export const placeEnv = {
   RECOVERY_COPY_KEY: "ab".repeat(32),
 };
 const say = async (word: string) =>
-  (await fetch(`http://127.0.0.1:${PLACE_PORT + 1}/${word}`)).json() as Promise<{ notes: number }>;
+  (await fetch(`http://127.0.0.1:${PLACE_PORT + 1}/${word}`)).json() as Promise<{
+    notes: number;
+    lists: number;
+  }>;
 
 export const place = {
   /** From now on it answers nothing useful, until up() is called. */
   down: () => say("down"),
   up: () => say("up"),
   notes: async () => (await say("notes")).notes,
+  lists: async () => (await say("notes")).lists,
 };

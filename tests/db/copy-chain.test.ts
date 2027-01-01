@@ -48,7 +48,9 @@ vi.mock("@/lib/supabase/site", () => ({
         Array.isArray(one) ? `array[${one.join()}]` : typeof one === "string" ? quote(one) : one,
       );
       const answer = await asSite(`public.${name}(${values.join(", ")})`);
-      return { data: answer ? (JSON.parse(answer) as unknown) : null, error: null };
+      // psql writes a yes or no as one letter.
+      const said = { t: "true", f: "false" }[answer] ?? answer;
+      return { data: said ? (JSON.parse(said) as unknown) : null, error: null };
     },
   }),
 }));

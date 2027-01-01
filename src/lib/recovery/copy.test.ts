@@ -91,7 +91,7 @@ beforeEach(async () => {
       ? { data: { list: LIST, seq: 7, sha256: "c".repeat(64) }, error: null }
       : name === "recovery_note"
         ? { data: { note: NOTE, more: false }, error: null }
-        : { error: null },
+        : { data: name === "recovery_copied" ? true : null, error: null },
   );
 });
 afterEach(() => place.close());
@@ -248,6 +248,7 @@ describe("sending the copy", () => {
     expect(body).not.toMatch(/account|1111|2222/);
     expect(unseal(JSON.parse(body) as Sealed, KEY)).toEqual(LIST);
     expect(rpc).toHaveBeenLastCalledWith("recovery_copied", {
+      p_database: LIST.histories[0],
       p_seq: 7,
       p_sha256: "c".repeat(64),
     });
@@ -257,7 +258,7 @@ describe("sending the copy", () => {
     const later = whole({ ...LIST, seq: 8, made_at: "2027-01-05T10:21:00+00:00" });
     let given = 0;
     rpc.mockImplementation(async (name) => {
-      if (name !== "recovery_copy") return { error: null };
+      if (name !== "recovery_copy") return { data: true, error: null };
       const list = given++ === 0 ? LIST : later;
       return { data: { list, seq: list.seq, sha256: String(list.seq).repeat(64) }, error: null };
     });
@@ -271,10 +272,22 @@ describe("sending the copy", () => {
     const noted = rpc.mock.calls.filter(([name]) => name === "recovery_copied");
     expect(noted.map(([, args]) => args)).toEqual(
       expect.arrayContaining([
-        { p_seq: 7, p_sha256: "7".repeat(64) },
-        { p_seq: 8, p_sha256: "8".repeat(64) },
+        { p_database: LIST.histories[0], p_seq: 7, p_sha256: "7".repeat(64) },
+        { p_database: LIST.histories[0], p_seq: 8, p_sha256: "8".repeat(64) },
       ]),
     );
+  });
+
+  // Sixth independent review, R1: the receipt of one restored database was taken for the list of another.
+  it("is only sent when the very database that wrote it says so", async () => {
+    for (const answer of [{ data: false }, { data: null }, { data: undefined }, { data: "true" }]) {
+      rpc.mockResolvedValueOnce({
+        data: { list: LIST, seq: 7, sha256: "c".repeat(64) },
+        error: null,
+      });
+      rpc.mockResolvedValueOnce({ ...answer, error: null });
+      expect(await sendListCopy(), JSON.stringify(answer)).toBe("failed");
+    }
   });
 
   it("sends nothing of another version, or whose number does not fit", async () => {
@@ -1022,6 +1035,83 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
     ]);
     place.files = place.files.filter(({ fileName }) => fileName.startsWith("note-"));
     await nothing(/No copy found/);
+  });
+
+  // Sixth independent review, R2: a number that only a note mentioned counted as if that list were here, and the
+  // older one was written under it.
+  it("takes no note's word for a list that is not here", async () => {
+    const seven = known({ numbered: 0 } as Partial<typeof LIST>);
+    list({ seq: 7, numbered: 0 });
+    note([1], { lists: 9 });
+    // The database itself: what its lists 8 and 9 said is not known.
+    await nothing(/given out list number 9, and the newest one here is number 7/, seven);
+    const own = ["--missing-list", `${databaseMark(LIST.histories)}:9`];
+    expect((await added([...seven, ...own])).list.seq).toBe(9);
+    // One that was restored from it and has written no list yet.
+    note([1], { histories: A, began: [0, 9], kind: "reaction" });
+    await nothing(/began with list number 9, and the newest one here is number 7/, seven);
+    await nothing(/began with list number 9/, [...seven, ...own]);
+    const accepted = await added([...seven, "--missing-list", `${databaseMark(A)}:9`]);
+    expect(accepted.said).toMatch(/Accepted: list number 9 is not here/);
+    expect(accepted.list).toMatchObject({ histories: A, seq: 9 });
+    // The list itself, in the place or from GitHub.
+    const nine = known({ seq: 9, numbered: 1 } as Partial<typeof LIST>);
+    expect((await added(nine)).said).toMatch(/number 9,/);
+    list({ seq: 11, numbered: 1 });
+    await nothing(/began with list number 9/, [...seven, ...choose(A).slice(1)]);
+    expect((await added([...nine, ...choose(A).slice(1)])).said).toMatch(/number 9,/);
+    place.files.pop();
+    list({ seq: 9, numbered: 1 });
+    expect((await added(seven)).said).toMatch(/number 9,/);
+  });
+
+  it("knows a chain of restored databases without a list from one whose list is missing", async () => {
+    const second = child("c", A);
+    list({ seq: 7, numbered: 0 });
+    note([1], { histories: A, began: [0, 7] });
+    note([1], { histories: second, began: [0, 7, 7], kind: "reaction" });
+    expect((await added()).list).toMatchObject({ histories: second, seq: 7 });
+    place.files = [];
+    list({ seq: 7, numbered: 0 });
+    // The first of the two had given out a list that is not here, and the second began with it.
+    note([1], { histories: A, began: [0, 7], lists: 8 });
+    note([1], { histories: second, began: [0, 7, 8], kind: "reaction" });
+    await nothing(/began with list number 8, and the newest one here is number 7/);
+  });
+
+  // Sixth independent review, R3: the later list of the database that was not chosen decided what the chosen one knows.
+  it("lets no list of the other database speak for the chosen one", async () => {
+    list({ seq: 7, numbered: 0 });
+    note([1], { lists: 7 });
+    list({ seq: 8, histories: A, began: [0, 7], numbered: 0 });
+    list({ seq: 8, numbered: 1 });
+    await nothing(/before or after the restore/);
+    const restored = await added(choose(A));
+    expect(restored.numbers).toEqual([1]);
+    expect(restored.said).toMatch(/Taken, too: 1 deletion.*before or after the restore/s);
+    expect(restored.list).toMatchObject({ histories: A, seq: 8, numbered: 0 });
+    // The other choice: its own list knows it already.
+    const first = await added(choose(LIST.histories));
+    expect(first.said).toMatch(/number 8,.*No note says more/s);
+    expect(first.list.histories).toEqual(LIST.histories);
+    // What the first one wrote later stays its own, and this is said.
+    note([2], { lists: 8 });
+    const again = await added(choose(A));
+    expect(again.numbers).toEqual([1]);
+    expect(again.said).toMatch(/Left out: 1 note/);
+    expect((await added(choose(LIST.histories))).numbers).toEqual([2]);
+  });
+
+  it("finds a number from before the restore also in a later note, and stops at two meanings", async () => {
+    list({ seq: 7, numbered: 0 });
+    list({ seq: 8, histories: A, began: [0, 7], numbered: 0 });
+    list({ seq: 8, numbered: 3 });
+    // The note with number 1 had not arrived. Number 2 was given before list 8, so number 1 was, too.
+    note([2], { lists: 7 });
+    note([1, 3], { lists: 8 });
+    expect((await added(choose(A))).numbers).toEqual([1, 2]);
+    note([2], { lists: 7, kind: "reaction" });
+    await nothing(/different things under number 2/, choose(A));
   });
 
   it("stops when one number names two deletions, or one database began twice", async () => {

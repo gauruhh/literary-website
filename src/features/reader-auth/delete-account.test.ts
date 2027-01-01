@@ -225,6 +225,29 @@ describe("deleteAccount", () => {
       expect(recordSoon).toHaveBeenCalledTimes(5);
     });
 
+    // Sixth independent review, R4. 40003: PostgreSQL's own word for "whether it was carried out is not known"; 57P01: the
+    // connection was ended, perhaps after the commit. The others are no refusal that we know.
+    it.each(["40003", "57P01", "57P02", "08007", "XX000", "53300", "PGRST301", "99999", undefined])(
+      "says nothing for certain after %s",
+      async (code) => {
+        world.account = { code };
+        world.users = [null, LOST];
+        expect(await press()).toEqual({ message: "deleteUnknown" });
+        expect(recordSoon).toHaveBeenCalledTimes(1);
+        never();
+      },
+    );
+
+    it.each(["42501", "P0001", "57014", "40001", "40P01", "55P03", "23503", "25006"])(
+      "knows that %s undid everything",
+      async (code) => {
+        world.account = { code };
+        world.users = [null, LOST];
+        expect(await press()).toEqual({ message: "deletePartly" });
+        never();
+      },
+    );
+
     it("is certain only when Auth says that the account of this session does not exist", async () => {
       world.account = LOST;
       world.users = [null, NO_SUCH_USER];

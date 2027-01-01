@@ -15,8 +15,8 @@
 //                                  that you know to be deleted by the 30-day rule. Never for a database in use
 //       [--missing-notes <code>:<how many>]  only after it stopped because notes are missing, and you accept
 //                                  that what they say can come back
-//       [--missing-list <code>:<number>]  only after it stopped because the list with which that database began is
-//                                  not here, and you accept that what it said is not known
+//       [--missing-list <code>:<number>]  only after it stopped because a list that this database had given out, or
+//                                  with which it began, is not here, and you accept that what it said is not known
 // RECOVERY_READ_TOKEN (Backblaze: keyID and applicationKey) may list and read the files: the owner's, kept apart
 // from the server, whose own key can only add files. Every answer that is not clear stops: a file that could
 // not be read, one that has to be there and is not, a name that does not fit its content, two different lists
@@ -29,6 +29,9 @@
 // anybody noticing: only the lost database knew them. The times it prints say how close the two are.
 // A database may have left notes and no list. It counts like the others: whatever comes from two databases that both
 // went on is never put together (fifth independent review, 1 January 2027, finding 3).
+// That a note names a list does not say what was on it: only a list that was opened counts as here. And what an earlier
+// database knew is judged by its lists from before the restore, never by what it wrote when it went on beside the
+// chosen one (sixth independent review, 2 January 2027, R2 and R3).
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -205,10 +208,10 @@ for (const database of new Set(copies.map((one) => one.database))) {
 }
 // Whose copies that had arrived have to be here.
 const needed = [...newestOf.values()];
+let known;
 const has = (list, seq) =>
   copies.some((one) => one.database === mark(list) && Number(one.seq) === seq);
 if (said.known !== undefined) {
-  let known;
   try {
     known = JSON.parse(readFileSync(said.known, "utf8"));
   } catch {
@@ -236,17 +239,12 @@ const notesOf = async (database, above) => {
     );
   return own.map(({ id }) => openedNotes.get(id));
 };
-const databases = new Map();
-for (const database of new Set([...newestOf.keys(), ...notes.map((one) => one.database)])) {
-  const list = newestOf.get(database);
-  const own = await notesOf(database, list?.numbered ?? 0);
-  if (!list && own.length === 0) continue;
-  const { histories, began } = list ?? own[0];
-  if (own.some((note) => !isDeepStrictEqual(note.began, began)))
-    stop(`Database ${database} says two different things about where it began. Stop and look.`);
-  // One number is one deletion. The same one twice is a note that was sent again.
+// One number is one deletion. The same one twice is a note that was sent again.
+const agreed = (database, began, own) => {
   const said = new Map();
-  for (const note of own)
+  for (const note of own) {
+    if (!isDeepStrictEqual(note.began, began))
+      stop(`Database ${database} says two different things about where it began. Stop and look.`);
     for (const [number, ...what] of note.records) {
       if (said.has(number) && !isDeepStrictEqual(said.get(number), what))
         stop(
@@ -254,6 +252,15 @@ for (const database of new Set([...newestOf.keys(), ...notes.map((one) => one.da
         );
       said.set(number, what);
     }
+  }
+};
+const databases = new Map();
+for (const database of new Set([...newestOf.keys(), ...notes.map((one) => one.database)])) {
+  const list = newestOf.get(database);
+  const own = await notesOf(database, list?.numbered ?? 0);
+  if (!list && own.length === 0) continue;
+  const { histories, began } = list ?? own[0];
+  agreed(database, began, own);
   const last = Math.max(list?.seq ?? 0, ...own.map((note) => note.lists));
   databases.set(database, { database, list, notes: own, histories, began, last });
 }
@@ -297,6 +304,11 @@ if (last.length > 1) {
     console.error(
       `database ${database}: ${list ? `newest list number ${list.seq}, from ${list.made_at}` : "no list"}, ${own.length} note(s) after it${own.length > 0 ? `, the last from ${own.at(-1).made_at}` : ""}`,
     );
+  // Nobody here can know when the one in use was restored, only from which list on it knows nothing of the other.
+  if (last.some((one) => last.some((next) => comesFrom(next, one))))
+    console.error(
+      "One of them comes from the other. If you choose the later one, it also gets what the earlier one had noted before its next list: whether that was before or after the restore is not known, and a reader wanted it gone.",
+    );
   if (said.database === undefined)
     stop(
       "The newest copies come from two databases that both went on after a restore. Stop and look which one was in use (runbook, section 5 E).",
@@ -316,75 +328,87 @@ const before = async ({ database, list, last: highest }, bound) => {
   if (highest <= bound) return list;
   const own = copies.filter((one) => one.database === database && Number(one.seq) <= bound);
   const older = own.filter((one) => one.seq === own.at(-1).seq);
-  const [found, ...others] = await Promise.all(older.map(load));
+  const there = await Promise.all(older.map(load));
+  // The one from GitHub and the newest one count as well, also when the place has others.
+  for (const one of [list, known])
+    if (one && mark(one) === database && one.seq <= bound) there.push(one);
+  const highestThere = Math.max(...there.map(({ seq }) => seq));
+  const [found, ...others] = there.filter(({ seq }) => seq === highestThere);
   if (others.some((other) => !isDeepStrictEqual(other, found)))
     stop("Two different lists have the same number. Stop and look.");
-  return list && list.seq <= bound && list.seq > (found?.seq ?? 0) ? list : found;
+  return found;
 };
 const line = all
   .filter((one) => comesFrom(chosen, one))
   .sort((a, b) => b.histories.length - a.histories.length);
 let newest = chosen.list;
-let of = chosen;
 for (const one of line) {
   if (newest) break;
   newest = await before(one, chosen.began[one.histories.length]);
-  of = one;
   if (!newest && one.list)
     stop(
       `Database ${chosen.database} has no list, and none of database ${one.database} from before it is here.`,
     );
 }
 if (!newest) stop(`Database ${chosen.database} has no list, and no database before it has one.`);
-if (!chosen.list) {
+if (!chosen.list)
   console.log(
     `Database ${chosen.database} has notes and no list: it was lost right after it had opened. Only its deletions are known.`,
   );
-  // It began with a list of that number, or with what a note had said about it.
-  const start = chosen.began.at(-1);
-  const known = Math.max(
-    newest.seq,
-    ...line.filter((one) => follows(chosen, one)).map((one) => one.last),
-  );
-  if (known < start) {
-    if (!said["missing-list"]?.includes(`${chosen.database}:${start}`))
-      stop(
-        `Database ${chosen.database} began with list number ${start}, and the newest one here is number ${known}. The place is not complete. If you have a newer list, use --known. If you accept that what it said is not known: --missing-list ${chosen.database}:${start}`,
-      );
-    console.log(`Accepted: list number ${start} is not here.`);
-  }
+// The highest list this database knew of: the one it began with, or the last one it gave out, as its notes say. That
+// one has to be here. What a note says about its number is no content.
+const start = chosen.began.at(-1);
+const needs = Math.max(start, chosen.last);
+if (newest.seq < needs) {
+  if (!said["missing-list"]?.includes(`${chosen.database}:${needs}`))
+    stop(
+      `Database ${chosen.database} ${needs === start ? "began with" : "had given out"} list number ${needs}, and the newest one here is number ${newest.seq}. Either the place is not complete, or that list never arrived. If you have a newer list, use --known. If you accept that what it said is not known: --missing-list ${chosen.database}:${needs}`,
+    );
+  console.log(`Accepted: list number ${needs} is not here.`);
 }
 
 // What was deleted after that list: in the database itself and in those it goes back to, until it went its own
 // way. The notes of another one that went on are left out, after somebody has said which one was in use.
 const added = new Map();
 let latest = "";
+const onIt = new Set(newest.records.map(([kind, id]) => `${kind} ${id}`));
 let numbered = newest.numbered;
 for (const one of [chosen, ...line]) {
   const { database, histories, began } = one;
   const bound = one === chosen ? Infinity : chosen.began[histories.length];
-  // The list to begin with speaks for itself; for an earlier database its own newest one.
-  const own = one === of ? newest : one.list;
-  const opened = (await notesOf(database, own?.numbered ?? 0)).filter(
-    ({ lists: at }) => at <= bound,
-  );
+  // An earlier database: its newest list from before the restore. A later one is about a time that the chosen one
+  // does not come from.
+  const own = one === chosen ? one.list : await before(one, bound);
+  const above = await notesOf(database, own?.numbered ?? 0);
+  agreed(database, began, above);
+  const opened = above.filter(({ lists: at }) => at <= bound);
+  if (above.length > opened.length)
+    console.log(
+      `Left out: ${above.length - opened.length} note(s) of database ${database} from after its list number ${bound}, when it went on beside the chosen one.`,
+    );
   if (opened.length === 0) continue;
+  const highest = Math.max(...opened.map(({ seq }) => seq));
+  // A number below one that was given before that list was given before it, too, whichever note still says it.
+  const records = above.flatMap((note) => note.records).filter(([number]) => number <= highest);
   // An earlier database that had lists, which have ended after their 30 days: the later ones took over what it
   // knew, so only what is still here is counted.
-  const hadLists = one !== chosen && chosen.began[histories.length] > began.at(-1);
-  const known = own?.numbered ?? (hadLists ? opened[0].records[0][0] - 1 : 0);
+  const hadLists = one !== chosen && bound > began.at(-1);
+  const known =
+    own?.numbered ?? (hadLists ? Math.min(...records.map(([number]) => number)) - 1 : 0);
   const numbers = new Set();
-  for (const note of opened) {
+  for (const note of opened)
     if (Date.parse(note.made_at) > (Date.parse(latest) || 0)) latest = note.made_at;
-    for (const [number, kind, id, at] of note.records) {
-      if (number <= known) continue;
-      numbers.add(number);
-      added.set(`${kind} ${id}`, [kind, id, at]);
-    }
+  for (const [number, kind, id, at] of records) {
+    if (number <= known) continue;
+    numbers.add(number);
+    if (!onIt.has(`${kind} ${id}`)) added.set(`${kind} ${id}`, [kind, id, at]);
   }
   if (numbers.size === 0) continue;
-  const highest = Math.max(...numbers);
   if (one === chosen) numbered = highest;
+  else if (!follows(chosen, one))
+    console.log(
+      `Taken, too: ${numbers.size} deletion(s) that database ${database} had noted after its list number ${own?.seq ?? "(none here)"} and before the next one. Whether that was before or after the restore is not known.`,
+    );
   const missing = highest - known - numbers.size;
   if (missing > 0) {
     if (!said["missing-notes"]?.includes(`${database}:${missing}`))
@@ -403,7 +427,6 @@ for (const { database, notes: own } of all)
     !line.some((one) => one.database === database)
   )
     console.log(`Left out: ${own.length} note(s) of database ${database}, which was not in use.`);
-for (const [kind, id] of newest.records) added.delete(`${kind} ${id}`);
 const from = `The newest list is number ${newest.seq}, from ${newest.made_at}, of database ${mark(newest)}.`;
 if (added.size > 0 || !chosen.list || chosen.last > newest.seq) {
   // In one order, whatever order the files have, so the same files always give the same list. It carries the name of

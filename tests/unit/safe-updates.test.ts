@@ -18,10 +18,17 @@ const BY_HAND = [
   "private.set_server_key",
 ];
 
-/** Every function as the last migration left it. */
-function functions() {
+/** Migration 32 drops it and writes it anew; 29 to 33 are applied in one go, before the website calls it. */
+const GONE_IN_32 = ["20261230160000_final_corrections.sql private.recovery_copied"];
+
+/**
+ * Every function as the last migration left it, or only those one migration writes: a later one hides an earlier
+ * definition, and between the two that one is in force (sixth independent review).
+ */
+function functions(only = /./) {
   const last = new Map<string, string>();
   for (const file of readdirSync(FOLDER).sort()) {
+    if (!only.test(file)) continue;
     const sql = readFileSync(`${FOLDER}/${file}`, "utf8");
     for (const found of sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([\w.]+)\s*\(/gi)) {
       const from = found.index + found[0].length;
@@ -69,4 +76,39 @@ describe("changes without a condition", () => {
     const found = [...all].filter(([, body]) => unconditional(body).length > 0);
     expect(found.map(([name]) => name).sort()).toEqual(BY_HAND);
   });
+
+  it("nor in any migration that is not applied yet, also where a later one writes the function again", () => {
+    for (const file of readdirSync(FOLDER).filter((one) => one > "202612140")) {
+      const all = functions(new RegExp(file));
+      for (const [name, body] of all)
+        if (!BY_HAND.includes(name) && !GONE_IN_32.includes(`${file} ${name}`))
+          expect(unconditional(body), `${file} ${name}`).toEqual([]);
+    }
+  });
+
+  // A text that is run as a statement is not looked into above, because it stands between quotes.
+  it("nor hidden in a statement that is put together as a text", () => {
+    const texts = (body: string) =>
+      [...body.matchAll(/\bexecute\s+(?:format\s*\(\s*)?'((?:[^']|'')*)'/gi)]
+        .map(([, text]) => text!)
+        .filter((text) => /^\s*(?:update|delete)\b/i.test(text) && !/\bwhere\b/i.test(text));
+    expect(
+      texts("execute 'delete from a'; execute format('update %I set b = 1', x);"),
+    ).toHaveLength(2);
+    expect(texts("execute format('delete from %s where %s', x, y);")).toEqual([]);
+    const found = [...functions()].filter(([, body]) => texts(body).length > 0);
+    expect(found.map(([name]) => name)).toEqual(["private.recovery_reapply"]);
+  });
+});
+
+// The database tests see 33's version only. Sixth independent review, R1: both ask which database a receipt is for.
+it("migrations 32 and 33 take a receipt for a list under the same conditions", () => {
+  const body = (file: string) => {
+    const text = readFileSync(`${FOLDER}/${file}`, "utf8");
+    const from = text.indexOf("function private.recovery_copied(p_database");
+    return text.slice(from, text.indexOf("$$;", from)).replace(", copy_checked_at = now()", "");
+  };
+  const first = body("20261230170000_review_corrections.sql");
+  expect(first).toContain("s.histories[cardinality(s.histories)] = p_database");
+  expect(body("20261231120000_recovery_notes.sql")).toBe(first);
 });

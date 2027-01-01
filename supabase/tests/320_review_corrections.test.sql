@@ -26,10 +26,10 @@ create temp table a as select private.recovery_copy() as c;
 insert into private.deletion_records (kind, id) values ('comment', pg_temp.id('c9'));
 create temp table b as select private.recovery_copy() as c;
 select ok((select b.c ->> 'seq' from b)::bigint > (select a.c ->> 'seq' from a)::bigint, 'the later list has the higher number');
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from b;
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from a;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from b;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from a;
 select is((select encode(copy_sha256, 'hex') from private.site_settings), (select c ->> 'sha256' from b), 'the older one arrives last: the note stays with the newer');
-select private.recovery_copied(99999, repeat('a', 64));
+select is(private.recovery_copied((select histories[cardinality(histories)] from private.site_settings), 99999, repeat('a', 64)), false, 'refused');
 select is((select copy_seq from private.site_settings), (select (c ->> 'seq')::bigint from b), 'a number that was never given out is not noted');
 select is(private.recovery_copy(), null, 'nothing new');
 delete from private.deletion_records;
@@ -56,6 +56,8 @@ select pg_temp.as_backup();
 select matches(pg_temp.with_list('{"version": 1}'), '^22023 This list was written by a database without migration 32', 'of an earlier version: a clear stop');
 select matches(pg_temp.with_list('{"version": 2}'), '^22023 This list was written by a database without migration 32', 'nor version 2');
 select matches(pg_temp.with_list('{"version": 4}'), '^22023 This list has a version', 'nor a later one');
+-- Sixth review, R5: the website takes the number only.
+select matches(pg_temp.with_list(jsonb_build_object('version', v)), '^22023 This list has a version', 'nor one that is no number: ' || v::text) from unnest(array['"3"', 'true', '[3]', 'null']::jsonb[]) v;
 select is(pg_temp.with_list(p), '22023 ' || m, 'damaged: ' || left(p::text, 60)) from (values
   ('{"format": "other"}'::jsonb, 'This is not a list of deletions.'), ('{"seq": "7"}', 'This list is not complete.'), ('{"final": "true"}', 'This list is not complete.'),
   ('{"works": null}', 'This list is not complete.'), ('{"records": [["comment"]]}', 'This list is damaged.'), ('{"silent": [7]}', 'This list is damaged.'),
@@ -360,7 +362,7 @@ grant usage on schema public to public, anon, authenticated;
 -- B. One number, two lists; and a backup from after the two had parted.
 delete from private.deletion_records; delete from public.notifications; delete from private.recovery_doubts;
 update private.site_settings set list_seq = 0, applied_seq = null, histories = histories[1:1], began = began[1:1];
-select private.recovery_copied((c ->> 'seq')::bigint, c ->> 'sha256') from (select private.recovery_copy() c) x;
+select private.recovery_copied((c #>> '{list,histories,-1}')::uuid, (c ->> 'seq')::bigint, c ->> 'sha256') from (select private.recovery_copy() c) x;
 select is((select private.deletion_list() -> 'confirmed'), '1', 'the list says which copy is known to have arrived');
 update private.site_settings set copy_seq = null, list_seq = 4;
 update list set l = private.deletion_list();
