@@ -133,16 +133,16 @@ Official Phase 7 and 8 history is preserved; these are working subdivisions.
 | P7-5 F | Remaining reading functionality: chapter sidebar and phone chapter list, Start/Continue reading, reading times, collection membership and discovery, manga landing | **Accepted by the owner 2026-12-25** within its implemented and verified scope (1335c17, integrated as edd1aaf through PR #19; required checks pass except Firefox findings 7 and 12; `2026-12-25-phase-7-p7-5-f-report.md`) | — |
 | P7-6 A | Manga and PDF refinements: completion on tall final pages (MANGA-03), PDF items, reader verification | **Accepted by the owner 2026-12-25** (81ed6e6, report eb62995; draft PR #20, not merged; required checks pass except Firefox findings 7 and 12) (`2026-12-25-phase-7-p7-6-a-report.md`) | — |
 | P7-6 B | **Starts with AUTH-01 (return path) and AUTH-03 (D7 wrong-email correction)** (owner's scheduling approval, 2026-12-18), then protected publication presentation, unlocking states, protected media | **Accepted for development progression 2026-12-26** with finding 13 open (ff425df, draft PR #21, not merged); look of the protected screens not separately approved (`2026-12-25-phase-7-p7-6-b-report.md`) | — |
-| P7-6 C | Reader-facing system screens: 404, general errors, loading, confirmation dialogs, offline and reconnection messages, visual review of the protected-work screens (owner, 2026-12-26) | **Built 2026-12-26** (draft PR #22), for the owner's review | — |
-| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them**; investigates OI-S8 and OI-S9 (owner, 2026-12-25) | **Built 2026-12-26** (draft PR #22), for the owner's review | OD-09 |
-| P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | **Built 2026-12-26** (draft PR #22), for the owner's review | OD-10 |
+| P7-6 C | Reader-facing system screens: 404, general errors, loading, confirmation dialogs, offline and reconnection messages, visual review of the protected-work screens (owner, 2026-12-26) | **Built 2026-12-26** (draft PR #22), look and wording approved by the owner 2027-01-01 (section 3.20) | — |
+| P7-7 A | Authentication presentation: sign-in, registration, password recovery, show/hide, Continue as guest; **verifies AUTH-01 and AUTH-03 without rebuilding them**; investigates OI-S8 and OI-S9 (owner, 2026-12-25) | **Built 2026-12-26** (draft PR #22), look and wording approved by the owner 2027-01-01 (section 3.20) | OD-09 |
+| P7-7 B | Reader account: sections, avatar consistency, preferences, protected works, security, privacy | **Built 2026-12-26** (draft PR #22), look and wording approved by the owner 2027-01-01 (section 3.20) | OD-10 |
 | Reader checkpoint | Integrated reader-facing review before Author Studio | **Done 2026-12-26** within P7-8 A | P7-5 E to P7-7 B |
-| P7-7 C | Author dashboard | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 (layouts approved first) |
-| P7-7 D | Works management and new-work creation | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
-| P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
-| P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | **Built 2026-12-26** (draft PR #23), for the owner's review | OD-11 |
-| P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) and the home tile proportions (HOME-10) | **Built 2026-12-26** (draft PR #23); results in the final report, for the owner's review | all P7 |
-| P7-8 B | Artistic acceptance (DESIGN.md "Approved") | **Owner's review under way since 2026-12-27** (page by page, consolidated feedback to follow; no design changes meanwhile); not accepted yet | P7-8 A |
+| P7-7 C | Author dashboard | **Built 2026-12-26** (draft PR #23), look and wording approved by the owner 2027-01-01 (section 3.20) | OD-11 (layouts approved first) |
+| P7-7 D | Works management and new-work creation | **Built 2026-12-26** (draft PR #23), look and wording approved by the owner 2027-01-01 (section 3.20) | OD-11 |
+| P7-7 E | Writing editor and focus mode (incl. the toolbar band, STUDIO-12) | **Built 2026-12-26** (draft PR #23), look and wording approved by the owner 2027-01-01 (section 3.20) | OD-11 |
+| P7-7 F | Remaining Author Studio (collections, media, manga, PDF, moderation, analytics, Trash, admin sign-in and MFA presentation) | **Built 2026-12-26** (draft PR #23), look and wording approved by the owner 2027-01-01 (section 3.20) | OD-11 |
+| P7-8 A | Complete visual review of every template and state, including VIS-01 to VIS-04 (section 9) and the home tile proportions (HOME-10) | **Built 2026-12-26** (draft PR #23); results in the final report, look and wording approved by the owner 2027-01-01 (section 3.20) | all P7 |
+| P7-8 B | Artistic acceptance (DESIGN.md "Approved") | **Look and wording APPROVED by the owner 2027-01-01** (section 3.20). Final technical acceptance of Phase 7 is still open: it depends on the GitHub results of the sixth push and on Codex's independent review | P7-8 A |
 | Phase 8 A | Final branding and owner content (may be supplied earlier) | Waiting for owner | section 8.2 |
 | Phase 8 B | Migrations 17 and 18 (when approved), hosted verification | Planned | owner approvals, Backups |
 | Phase 8 C | Security, privacy, recovery | Planned | — |
@@ -211,9 +211,9 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | HOME-00 | Four newest eligible works, browse by form, collections, responsive, empty states | ACCEPTED | P7-4 (`HomeCatalogue.tsx`) | Preserve; regression only | — | — | — |
-| HOME-01 | Final website name | BUILT 2026-12-28, for the owner's review | **Gauruh**, by Gaurab Subedi (`src/config/site.ts`); the Studio's own tab still says "Untitled" | Owner's acceptance; the Studio's name is the owner's decision | P7-8 B | P1 | Review |
-| HOME-02 | Original smiley/logo | OWNER CONTENT | Dashed placeholder ring (`BrandMark.tsx`) | Owner's artwork, as supplied | 8 A | P1 | Yes |
-| HOME-03 | Signature | OWNER CONTENT | None | Owner's signature where intended (footer) | 8 A | P2 | Yes |
+| HOME-01 | Final website name | **APPROVED by the owner 2027-01-01**, on the site and in the Author Studio | **Gauruh**, by Gaurab Subedi (`src/config/site.ts`) | — | P7-8 B | P1 | — |
+| HOME-02 | Original smiley/logo | **APPROVED by the owner 2027-01-01** | The owner's original artwork (`Logo.tsx`), since 2027-01-01 also in the Author Studio; the placeholder ring is gone | — | P7-8 B | P1 | — |
+| HOME-03 | Signature | **APPROVED by the owner 2027-01-01** | The owner's original signature: footer, About, system screens | — | P7-8 B | P2 | — |
 | HOME-04 | Homepage introduction | OWNER CONTENT | Placeholder | Owner's wording, both languages | 8 A | P1 | Yes |
 | HOME-05 | Favourites heading | OWNER CONTENT | Placeholder heading | Owner's wording | 8 A | P2 | Yes |
 | HOME-06 | Three favourite works | OWNER CONTENT | Admin panel exists (`FavouritesPanel.tsx`) | Owner selects after migration 17 | 8 A | P2 | Yes |
@@ -346,7 +346,7 @@ are resolved.
 | POL-06 | Reaction acknowledgement on the pressed reaction only, never on load (300 ms exception recorded in DESIGN.md) | ACCEPTED (E1, 2026-12-18) | P7-5 E1 | P3 | — |
 | POL-07 | Hover only on real-hover devices; touch targets about 44 px where practical | ACCEPTED (E1, 2026-12-18) (hover); search chips' height belongs to E3 | P7-5 E1 | P3 | — |
 | POL-08 | Motion rules: ≤ 200 ms; reduced motion = none; no endless or scroll-linked animation; no page-wide theme fade | Rule. **K1 (2026-12-18):** E1's colour transitions faded header tools, buttons, the search clear control and reactions into a new theme (axe 3.26:1 half-way). Corrected (owner's option B): their hover colours change at once; reduced-motion transitions are 0s, so the whole page switches at once there too. Regression test samples every frame for 200 ms | all | P1 | — |
-| POL-09 | One colour feedback for the whole site (owner, P7-8 B, 2026-12-28): links, titles and icons turn scarlet under the mouse and while pressed, 150 ms; no lines under standalone links; no movement; no stuck colour after a tap | BUILT 2026-12-28, for the owner's review (`docs/status/2026-12-28-interaction-feedback-report.md`). Open: a look on a real phone | P7-8 B | P2 | Review |
+| POL-09 | One colour feedback for the whole site (owner, P7-8 B, 2026-12-28): links, titles and icons turn scarlet under the mouse and while pressed, 150 ms; no lines under standalone links; no movement; no stuck colour after a tap | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) (`docs/status/2026-12-28-interaction-feedback-report.md`). Open: a look on a real phone | P7-8 B | P2 | Review |
 
 ### 3.11 Reactions, comments and endings (FR-14, FR-15)
 
@@ -356,9 +356,9 @@ are resolved.
 | COMMENT-00 | Five reactions with counts and selected state; guest prompt; newest three threads, replies oldest first under their parent, "Show all comments (N)" label unchanged, immediate post/edit, reporting, moderation, per-work toggle, post-moderation; newest-300 boundary with its note ("Only the newest N comments are shown here.") | ACCEPTED | Phase 5, ending/comments report | Preserve | — | — | — |
 | COMMENT-01/02/03 | Avatar beside comments and replies; initial fallback | BUILT 2026-12-26, for the owner's review | Picture or first letter beside comments and replies; none on reactions; no public profile | Derived avatar (existing sanitised image) or initial; no avatar on reactions; no public profile | P7-7 B | P2 | — |
 | COMMENT-04/05 | Avatar change and removal update every surface | BUILT 2026-12-26, for the owner's review | Header, account, comments and replies change together | Header, account, comments, replies (never the phone menu: NAV-01) | P7-7 B | P2 | — |
-| COMMENT-06 | Private-safe avatar delivery | BUILT 2026-12-26, for the owner's review | Served as `/api/avatar/<comment>`: the stored file's name (it contains the account number) no longer appears in any page | Confirm this is acceptable for comment avatars (no email or private data in the path; deletion removes the file) | P7-7 B | P2 | — |
+| COMMENT-06 | Private-safe avatar delivery | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) | Served as `/api/avatar/<comment>`: the stored file's name (it contains the account number) no longer appears in any page | Confirm this is acceptable for comment avatars (no email or private data in the path; deletion removes the file) | P7-7 B | P2 | — |
 | COMMENT-07 | Two new comment strings in the Nepali review | OWNER CONTENT | Rows in `ne-ui-review.md` | Owner's wording review | 8 A | P3 | Yes |
-| COMMENT-08 | Reactions and comments redesign after the owner's approved pictures (2026-12-27) | BUILT 2026-12-27, verified in CI (81ab050), for the owner's review | Totals line, Like and Comment toolbar, floating choice, emoji alone once chosen, one line to write in with counter and guidelines, no empty-state text | Owner's visual review | P7-8 A | P1 | — |
+| COMMENT-08 | Reactions and comments redesign after the owner's approved pictures (2026-12-27) | BUILT 2026-12-27, verified in CI (81ab050), look and wording approved by the owner 2027-01-01 (section 3.20) | Totals line, Like and Comment toolbar, floating choice, emoji alone once chosen, one line to write in with counter and guidelines, no empty-state text | Owner's visual review | P7-8 A | P1 | — |
 | COMMENT-09 | One reaction per reader and work | BUILT in the site; ACTIVATION PENDING in the database (migration 19) | Quick presses, two windows and parallel requests end with one | Owner's approval, Backup | P7-8 A | P1 | Yes |
 | COMMENT-10 | Who reacted: list with filters for signed-in readers | BUILT; ACTIVATION PENDING (migration 20): until then the list says the names cannot be shown yet | Earlier reactions are never named; notice under the toolbar | Owner's approval, Backup | P7-8 A | P1 | Yes |
 | COMMENT-11 | The browser's "Please fill out this field" popup | CORRECTED 2026-12-27 | Cause: `required` on the empty field; Chromium shows the hint when the mouse rests on it. Removed from comment, reply, edit and report forms; the disabled button, the server and the messages beside the form remain | — | P7-8 A | P1 | — |
@@ -390,10 +390,10 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | ACCT-00 | Profile, avatar upload, preferences (language, theme), protected works, password change, export (JSON), deletion with recent password, acknowledgement, admin refusal, cascade and session end | ACCEPTED | Phase 5 C2, C5 | Preserve | — | — | — |
-| ACCT-01 | Desktop sidebar and phone section selector; sections Profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26, for the owner's review; phones and tablets rebuilt the same day after the owner's approved picture | Wide screens: a column beside the section. Phones and tablets: the account page leads to one page for each section, each with its way back; the name and picture have their own edit page and change only when saved | Per reference; no new controls | P7-7 B | P2 | — |
-| ACCT-02 | Protected works: valid grants only vs today's "(ended)" entries | BUILT 2026-12-26, for the owner's review | Only what the reader can open now | OD-10 | P7-7 B | P3 | Yes |
-| ACCT-03 | Deliberately expanded deletion section | BUILT 2026-12-26, for the owner's review | Behind a deliberate click; every safeguard unchanged | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
-| ACCT-04 | Avatar consistency (header, account, comments, replies; not the phone menu: NAV-01) | BUILT 2026-12-26, for the owner's review | With COMMENT-01 to 05 | With COMMENT-01 to 05 | P7-7 B | P2 | — |
+| ACCT-01 | Desktop sidebar and phone section selector; sections Profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20); phones and tablets rebuilt the same day after the owner's approved picture | Wide screens: a column beside the section. Phones and tablets: the account page leads to one page for each section, each with its way back; the name and picture have their own edit page and change only when saved | Per reference; no new controls | P7-7 B | P2 | — |
+| ACCT-02 | Protected works: valid grants only vs today's "(ended)" entries | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) | Only what the reader can open now | OD-10 | P7-7 B | P3 | Yes |
+| ACCT-03 | Deliberately expanded deletion section | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) | Behind a deliberate click; every safeguard unchanged | Expand on a deliberate click; safeguards unchanged | P7-7 B | P2 | — |
+| ACCT-04 | Avatar consistency (header, account, comments, replies; not the phone menu: NAV-01) | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) | With COMMENT-01 to 05 | With COMMENT-01 to 05 | P7-7 B | P2 | — |
 | ACCT-05 | Mobile theme persistence (owner observation: icon tap had no effect; device theme applied after refresh) | RESOLVED, ACCEPTED (E3, 2026-12-25): development-only cause (`allowedDevOrigins`), production unaffected; opt-in `DEV_ALLOWED_ORIGINS` | Recorded only in the local design reference | Reproduce on HTTP vs HTTPS and after hydration; fix if real | P7-5 E (theme control moves) | P2 | — |
 | ACCT-07 | Phone account after the owner's picture (2026-12-26): account page, Edit profile, Preferences, Protected works, Security, Privacy | BUILT 2026-12-26. Visual direction approved by the owner 2026-12-27 (picture about 164 px, spacing, rows, edit page) with small wording and colour changes, made the same day; **Protected works visually reviewed and approved by the owner 2026-12-27**; final artistic acceptance (P7-8 B) pending | `e2e-auth/account-pages.spec.ts`; completion report, section 3a | The approved picture; no wrapped buttons, nothing repeated | P7-7 B | P1 | — |
 | ACCT-06 | No public profiles, followers, messaging | Rule (OUTSIDE V1) | — | — | — | — | — |
@@ -403,19 +403,19 @@ are resolved.
 | ID | Item | Status | Now | Remaining / done when | Phase | Pri | Owner |
 |---|---|---|---|---|---|---|---|
 | INFO-00 | About placeholders at `/ne/about`, `/en/about` | SUPERSEDED 2026-12-28 by INFO-01 | Batch C | — | — | — | — |
-| INFO-01 | About content | BUILT 2026-12-28, for the owner's review | Signature, name, the owner's one sentence; in the footer and the sitemap (`docs/status/2026-12-28-gauruh-branding-report.md`) | Nepali sentence proposed by Claude: owner's review | P7-8 B | P1 | Review |
-| INFO-02 | Contact | BUILT 2026-12-28, for the owner's review | `/ne/contact`, `/en/contact`: name, email, message; tested with a local mail capture; **switched off until the delivery settings exist** (`docs/runbooks/gauruh-email-setup.md`, ADR-032) | Provider, sender and settings (owner); platform limit (Phase 8) | P7-8 B / 8 | P2 | Yes |
+| INFO-01 | About content | **APPROVED by the owner 2027-01-01**: the English sentence unchanged, the Nepali sentence as shown | Signature, name, the one sentence; in the footer and the sitemap (`docs/status/2026-12-28-gauruh-branding-report.md`) | — | P7-8 B | P1 | — |
+| INFO-02 | Contact | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) | `/ne/contact`, `/en/contact`: name, email, message; tested with a local mail capture; **switched off until the delivery settings exist** (`docs/runbooks/gauruh-email-setup.md`, ADR-032) | Provider, sender and settings (owner); platform limit (Phase 8) | P7-8 B / 8 | P2 | Yes |
 | INFO-03 | Privacy information | OWNER CONTENT | The page exists and says honestly that the text is not published yet; noindex, not in the sitemap | Owner-approved text, both languages; no invented assurances | 8 A | P1 | Yes |
 | INFO-04 | Terms, copyright wording | OWNER CONTENT | The page exists with the same notice; copyright line: © year Gaurab Subedi. All rights reserved. | Owner text | 8 A | P2 | Yes |
 | FOOT-00 | Option C footer (mark, tagline, Explore links, copyright) | SUPERSEDED 2026-12-28 by FOOT-01 | P7-3 | — | — | — | — |
-| FOOT-01 | Final identity, signature, informational links | BUILT 2026-12-28, for the owner's review | The owner's outline signature, Explore and Information, the four social icons (MEMBER-01) | Owner's acceptance | P7-8 B | P2 | Yes |
-| MEMBER-01 | The author's pages elsewhere and the contact form for signed-in readers only (owner, 2026-12-28): icons and link visible to everyone, sign-in prompt for guests, return to the same place, addresses kept on the server | BUILT 2026-12-28, for the owner's review | ADR-033; `docs/status/2026-12-28-members-only-report.md` | Owner's acceptance; the settings on the hosting platform | P7-8 B | P1 | Yes |
-| BRAND-01 | The owner's branding package (2026-12-28): original logos, favicon, tab titles, search wording, sharing cards, account emails, loading / missing / error / offline screens | BUILT 2026-12-28, for the owner's review | `docs/status/2026-12-28-gauruh-branding-report.md` | Owner's acceptance; hosted email templates; a look on a real phone | P7-8 B | P1 | Review |
-| CONSENT-01 | Cookie banner and preferences; analytics only after an explicit yes (owner's decision 9) | BUILT 2026-12-28, for the owner's review | ADR-034; `docs/status/2026-12-28-policies-and-account-screens-report.md` | Owner's acceptance; 588 to 757 bytes more script on text pages (owner's decision) | P7-8 B | P1 | Yes |
-| POLICY-01 | Privacy policy and Terms of use, the owner's drafts in both languages | BUILT 2026-12-28, for the owner's review; drafts | `docs/status/2026-12-28-policies-and-account-screens-report.md` | Legal check; effective date; the differences in the report's section 6 | P7-8 B | P1 | Yes |
-| HELP-01 | Public Help & Support, four topics (decision 1) | BUILT 2026-12-28, for the owner's review; delivery not set up | `docs/status/2026-12-28-policies-and-account-screens-report.md` | The `CONTACT_*` settings; a hosting limit for `POST /help/*` | P7-8 B | P1 | Yes |
-| AGE-01 | Minimum age 13, confirmed at registration (decision 2) | BUILT 2026-12-28, for the owner's review | `docs/status/2026-12-28-policies-and-account-screens-report.md` | A self-declaration checked by the site, not by the database | P7-8 B | P1 | Yes |
-| ACCT-08 | New account deletion page (approved design 08) | BUILT 2026-12-28, for the owner's review | `docs/status/2026-12-28-policies-and-account-screens-report.md`; `e2e-auth/account-deletion.spec.ts` | First run in CI against the real local database | P7-8 B | P1 | Yes |
+| FOOT-01 | Final identity, signature, informational links | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) | The owner's outline signature, Explore and Information, the four social icons (MEMBER-01) | Owner's acceptance | P7-8 B | P2 | Yes |
+| MEMBER-01 | The author's pages elsewhere and the contact form for signed-in readers only (owner, 2026-12-28): icons and link visible to everyone, sign-in prompt for guests, return to the same place, addresses kept on the server | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) | ADR-033; `docs/status/2026-12-28-members-only-report.md` | Owner's acceptance; the settings on the hosting platform | P7-8 B | P1 | Yes |
+| BRAND-01 | The owner's branding package (2026-12-28): original logos, favicon, tab titles, search wording, sharing cards, account emails, loading / missing / error / offline screens | BUILT 2026-12-28, **APPROVED by the owner 2027-01-01**; the Author Studio since 2027-01-01 | `docs/status/2026-12-28-gauruh-branding-report.md` | Hosted email templates; a look on a real phone | P7-8 B | P1 | Review |
+| CONSENT-01 | Cookie banner and preferences; analytics only after an explicit yes (owner's decision 9) | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) | ADR-034; `docs/status/2026-12-28-policies-and-account-screens-report.md` | Owner's acceptance; 588 to 757 bytes more script on text pages (owner's decision) | P7-8 B | P1 | Yes |
+| POLICY-01 | Privacy policy and Terms of use, the owner's drafts in both languages | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20); drafts | `docs/status/2026-12-28-policies-and-account-screens-report.md` | Legal check; effective date; the differences in the report's section 6 | P7-8 B | P1 | Yes |
+| HELP-01 | Public Help & Support, four topics (decision 1) | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20); delivery not set up | `docs/status/2026-12-28-policies-and-account-screens-report.md` | The `CONTACT_*` settings; a hosting limit for `POST /help/*` | P7-8 B | P1 | Yes |
+| AGE-01 | Minimum age 13, confirmed at registration (decision 2) | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) | `docs/status/2026-12-28-policies-and-account-screens-report.md` | A self-declaration checked by the site, not by the database | P7-8 B | P1 | Yes |
+| ACCT-08 | New account deletion page (approved design 08) | BUILT 2026-12-28, look and wording approved by the owner 2027-01-01 (section 3.20) | `docs/status/2026-12-28-policies-and-account-screens-report.md`; `e2e-auth/account-deletion.spec.ts` | First run in CI against the real local database | P7-8 B | P1 | Yes |
 | MOD-01 | Warnings, comment pauses, restrictions, suspensions (decision 8) | NOTICES ONLY, in the test preview; no enforcement | `docs/plans/account-decisions-proposal.md` | Owner's decision; one migration; a control in the Studio | after P7-8 B | P1 | Decide |
 | RETAIN-01 | Keep the promised periods: 12 months (messages), 90 days (security logs), 30 days (backups) | OPEN: nothing enforces the first two; the owner's local backup copies have no end | `docs/status/2026-12-28-policies-and-account-screens-report.md` section 6 | Owner's routine or corrected text; hosting log settings | 8 C | P1 | Yes |
 
@@ -434,16 +434,16 @@ applied. Details, tests and links: `docs/status/2026-12-28-four-batches-report.m
 | ID | Item | Status |
 |---|---|---|
 | HDR-02 | Returning header on every reader page (replaces the listing-only rule of HDR-01) | BUILT, for the owner's review |
-| POL-10 | Bright scarlet for everything interactive, with measured exceptions | BUILT, for the owner's review |
-| POL-11 | One typography on every reader page; headings in the normal weight everywhere (owner approved 2026-12-29) | BUILT, for the owner's review |
-| CONSENT-02 | "Reject all"; the reading pages' 0.6 to 0.8 KB exception approved | BUILT, for the owner's review |
+| POL-10 | Bright scarlet for everything interactive, with measured exceptions | BUILT, look and wording approved by the owner 2027-01-01 (section 3.20) |
+| POL-11 | One typography on every reader page; headings in the normal weight everywhere (owner approved 2026-12-29) | BUILT, look and wording approved by the owner 2027-01-01 (section 3.20) |
+| CONSENT-02 | "Reject all"; the reading pages' 0.6 to 0.8 KB exception approved | BUILT, look and wording approved by the owner 2027-01-01 (section 3.20) |
 | LEGAL-02 | Policy versions, effective dates, previous versions, 14 days' notice, visitors' line, acceptance of updated Terms with a record | BUILT; migrations 21 and 22 not applied; the texts are drafts until launch |
 | ANALYTICS-02 | Country and kind of device, as totals | BUILT; migration 23 not applied |
 | MOD-01 | Report categories, serious reports, temporary hiding, flags, five levels, appeals, the Studio's Moderation | BUILT; migration 24 not applied |
 | NOTIFY-01 | Notifications in the account, emails about replies (grouped, optional, one press to stop) | BUILT; migration 21 not applied; needs a provider and a scheduler |
 | PERF-06 | **Specific exception (owner, 2026-12-29):** +1.2 KB of script on reading pages for the four batches. Limits unchanged, no precedent | APPROVED by the owner. A work page 162,983 B for visitors, 1,369 B below the limit; the growth is the returning header |
 | SUPPORT-02 | Open requests without news: reminder after 30, review after 60, closing decision after 90 days; never closed by time alone; 12 months from the final closure (owner, 2026-12-29) | BUILT; migrations 25 and 26 not applied |
-| REVIEW-01 | Consolidated review: Nepali wording, policy sentences, differences, open questions (`docs/status/2026-12-29-consolidated-review.md`) | WAITS for the owner |
+| REVIEW-01 | Consolidated review: Nepali wording, policy sentences, differences, open questions (`docs/status/2026-12-29-consolidated-review.md`) | Wording and design **answered by the owner 2027-01-01** (section 3.20); the legal review stays open |
 | SUPPORT-01 | Help & Support with numbers, states, pictures, answers and the Studio's Support | BUILT; migration 25 not applied |
 | RETAIN-01 | Retention periods in one place, counting only | BUILT; migration 26 not applied; deletion off until the owner switches it on |
 
@@ -455,7 +455,7 @@ Built locally; not pushed, nothing accepted, migrations 27 to 30 prepared and no
 
 | ID | Decisions | Item | Status |
 |---|---|---|---|
-| WORDS-01 | 1, 3 | Nepali wording, "म" for personal statements, exact deletion texts | BUILT, for the owner's review |
+| WORDS-01 | 1, 3 | Nepali wording, "म" for personal statements, exact deletion texts | BUILT, look and wording approved by the owner 2027-01-01 (section 3.20) |
 | THREAD-01 | 16, 18 | A deleted comment leaves a neutral place while others' replies stay; a removed comment takes its replies | BUILT; migration 27 not applied |
 | AGE-01 | 12 | The confirmation of 13 or older with its time; none for earlier accounts | BUILT; migration 27 not applied |
 | BAR-01 | 14, 19 | No new account with the address of a permanently suspended one; coded mark for 12 months | BUILT, **off** until the professional review; migration 28 not applied |
@@ -465,7 +465,7 @@ Built locally; not pushed, nothing accepted, migrations 27 to 30 prepared and no
 | SUPPORT-03 | 15 | Privacy requests pointed out after 7, 14 and 21 days | BUILT; migration 30 not applied |
 | EXPORT-01 | 10 | The wider download as a ZIP, with a list of what is left out | BUILT; needs migration 30 for all of it |
 | LEGAL-03 | 7, 11, 20 | Appeals within 90 days or while a decision applies, groups of providers, unused accounts | BUILT, for the owner's review; questions 12 to 21 for the professional review |
-| POL-12 | 17 | Semi-bold headings on phones and tablets in the reader's account | BUILT, for the owner's review |
+| POL-12 | 17 | Semi-bold headings on phones and tablets in the reader's account | BUILT, look and wording approved by the owner 2027-01-01 (section 3.20) |
 | DRIFT-01 | audit | One place for the numbers, a test that compares them, a checklist for later changes (`docs/legal/keeping-policies-true.md`) | BUILT |
 
 ### 3.19 Feature freeze and final corrections (owner, 2026-12-30, evening)
@@ -478,7 +478,7 @@ Report: `docs/status/2026-12-30-final-corrections-report.md`. What has to be swi
 | ID | Section | Item | Status |
 |---|---|---|---|
 | UNCONF-01 | 1, E1 | Registrations nobody confirmed end after 30 days; confirmed accounts never for want of use | BUILT; migration 31 not applied; deletion off |
-| WORDS-02 | 1 to 3, 6 | The owner's Nepali words, चित्रकथा everywhere, the neutral refusal email, who can read a removed comment | BUILT, for the owner's review (E4: approved with conditions, not a legal approval) |
+| WORDS-02 | 1 to 3, 6 | The owner's Nepali words, चित्रकथा everywhere, the neutral refusal email, who can read a removed comment | BUILT, look and wording approved by the owner 2027-01-01 (section 3.20) (E4: approved with conditions, not a legal approval) |
 | SR-08 | 1, E5 | No Turnstile at launch; when to look again: `docs/security/turnstile-review.md`, section 6 | DECIDED |
 | RECOVER-02 | 4 | Choices and decisions after a restore; the last list; the copy outside; an hourly list | BUILT; migration 31 not applied; **needs a private place outside (owner, Phase 8)** |
 | RECOVER-03 | 4 | **LAUNCH-BLOCKING:** what a reader deleted after the last surviving list comes back after a complete loss | **OPEN. Built and tested 2026-12-31 with a stand-in** (owner's approval of that day: Backblaze B2, EU, development and tests only): migration 33, notes, the reader's second sentence, the Studio's warnings, reading after a loss (ADR-049). No account, purchase or activation. Closed only in Phase 8: `docs/plans/recovery-gap-solution.md` |
@@ -498,6 +498,22 @@ Report: `docs/status/2026-12-30-final-corrections-report.md`. What has to be swi
 | POL-13 | — | Privacy Policy, section 6: the sealed list also says which registrations are not confirmed yet and when help requests were resolved or closed | **APPROVED by the owner 2026-12-31 and corrected in both languages**; the exact words are in the consolidated review |
 | FOOT-01 | 10 | Footer on phones: the six Information links always two and two, also in a wide font | Two columns **approved by the owner 2026-12-30, subject to the final look**. One difference of 0.25 px in GitHub's wide font corrected locally (`e2317c7`), not pushed |
 
+### 3.20 The owner's final artistic approval (2027-01-01)
+
+The owner's artistic and wording decisions are complete. This is **not** the acceptance of Phase 7: final technical
+acceptance depends on the GitHub results of the sixth push and on Codex's independent review.
+
+| ID | Decision | Status |
+|---|---|---|
+| ART-01 | About page: the English sentence stays; the Nepali sentence एउटा केटो, हिजोभन्दा दयालु र हिजोभन्दा मूर्ख। | APPROVED; both were already in place, unchanged (`e2e-auth/site-pages.spec.ts`) |
+| ART-02 | Message when a deletion is recorded late, both languages | APPROVED as it is |
+| ART-03 | Message when an account is deleted and recorded late, both languages | APPROVED as it is |
+| ART-04 | Privacy Policy, section 6, both languages | Wording APPROVED. Before publication: a professional legal review, and a check of the real retention settings against the text |
+| ART-05 | Author Studio: Gauruh, the original smile logo and the favicon instead of "Untitled" and the dotted ring; layout, functions, typography and themes stay | BUILT 2027-01-01 (`e2e/admin.spec.ts`, `e2e-auth/admin-auth.spec.ts`) |
+| ART-06 | The whole of V1: appearance, typography, colours, navigation, footer, responsive layouts, account screens, English and Nepali wording, light and dark theme | APPROVED |
+| ART-07 | V1 is frozen. All further creative improvements and new features belong to V1.1 | STANDING RULE |
+| PUSH-06 | Exactly one sixth push to draft PR #23, for testing only. No seventh without the owner's permission; no merge, deployment, real migration, automatic deletion, purchase or real email | AUTHORISED 2027-01-01 |
+
 ## 4. Author Studio register (FR-06–FR-10; paused, reader work first)
 
 The existing studio is **functionally complete and accepted** (Phase 3). What remains is the
@@ -508,16 +524,16 @@ content are preserved.
 | ID | Item | Status | Phase | Notes |
 |---|---|---|---|---|
 | STUDIO-00 | Dashboard, works, editor (literary blocks, figures, image-only), chapters, parts, collections, series, media, PDF, manga import (image, PDF, HTML), page order, protected-work management, comment moderation and reports, analytics, Trash with explicit permanent deletion, admin sign-in, MFA, audit | ACCEPTED (function) | — | Preserve |
-| STUDIO-01 | Dashboard: responsive sidebar, phone navigation, welcome, quick create, real published/draft/collection counts, recent drafts and publications, favourites panel, analytics summary when active, audit activity, expandable security; remove stale milestone text | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 C | Favourites panel exists |
-| STUDIO-02 | Works: title search, status/form/language filters, sorting, desktop table, phone cards; edit, preview, export, history, access, publish, unpublish, Trash safeguards | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 D | |
-| STUDIO-03 | New work: four form choices, language, title, editable suggested address, uniqueness, correct Devanagari handling, private draft | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 D | "Both" language not adopted (superseded) |
-| STUDIO-04 | Editor layout: writing first; Writing/Details/Access/Translations/History; word count; save state; preview; publish | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 E | |
-| STUDIO-05 | Focus mode: spacious canvas, minimal toolbar, save state, word count, exit and Escape, cursor/selection/undo kept, no remount, unsaved content kept | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 E | |
-| STUDIO-06 | Remaining admin pages redesigned: collections and ordering, media, manga import/edit/preview/page order, PDF, protected works, moderation, reports, analytics, Trash, login, MFA, security, audit | BUILT 2026-12-26, for the owner's review (draft PR #23) | P7-7 F | |
+| STUDIO-01 | Dashboard: responsive sidebar, phone navigation, welcome, quick create, real published/draft/collection counts, recent drafts and publications, favourites panel, analytics summary when active, audit activity, expandable security; remove stale milestone text | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) (draft PR #23) | P7-7 C | Favourites panel exists |
+| STUDIO-02 | Works: title search, status/form/language filters, sorting, desktop table, phone cards; edit, preview, export, history, access, publish, unpublish, Trash safeguards | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) (draft PR #23) | P7-7 D | |
+| STUDIO-03 | New work: four form choices, language, title, editable suggested address, uniqueness, correct Devanagari handling, private draft | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) (draft PR #23) | P7-7 D | "Both" language not adopted (superseded) |
+| STUDIO-04 | Editor layout: writing first; Writing/Details/Access/Translations/History; word count; save state; preview; publish | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) (draft PR #23) | P7-7 E | |
+| STUDIO-05 | Focus mode: spacious canvas, minimal toolbar, save state, word count, exit and Escape, cursor/selection/undo kept, no remount, unsaved content kept | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) (draft PR #23) | P7-7 E | |
+| STUDIO-06 | Remaining admin pages redesigned: collections and ordering, media, manga import/edit/preview/page order, PDF, protected works, moderation, reports, analytics, Trash, login, MFA, security, audit | BUILT 2026-12-26, look and wording approved by the owner 2027-01-01 (section 3.20) (draft PR #23) | P7-7 F | |
 | STUDIO-07 | Admin overflow at 320 and 390 px | CHECKED 2026-12-26: no Studio page is wider than the window from 320 to 1920 px | P7-7 C–F | Phase 5 finding 4 fixed the nav; re-check all pages |
 | STUDIO-08 | Editor completion control (D5) | ACTIVATION PENDING | 8 B | Shows "available once migration 18 is applied" |
 | STUDIO-12 | Toolbar/status-bar band at the end of a chaptered work's editor | CORRECTED 2026-12-26: the status line follows the text and never covers the toolbar | P7-7 E | Plan 9b (P7-4); check top and bottom of long editors |
-| STUDIO-13 | Covers, **proposed improvements for the owner's review (2026-12-25; authorised with P7-7 on 2026-12-26):** (a) cover upload inside the work editor; (b) preview before uploading; (c) the current cover shown; (d) replace and remove controls; (e) media library with thumbnails; (f) reuse of eligible existing images; (g) safe deletion of unused images with dependency checks; (h) recommended dimensions beside the uploader | BUILT 2026-12-26 (a to h; authorised with P7-7), for the owner's review | P7-7 D/E (a–d, h), P7-7 F (e–g) | Today: Media page only, file names without pictures, no deletion; a shared image has no cover button (corrected earlier, COVER-03). Collection, series and chapter covers stay deferred (BL-12, MANGA-LANDING-05/06) |
+| STUDIO-13 | Covers, **proposed improvements (2026-12-25; authorised with P7-7 on 2026-12-26):** (a) cover upload inside the work editor; (b) preview before uploading; (c) the current cover shown; (d) replace and remove controls; (e) media library with thumbnails; (f) reuse of eligible existing images; (g) safe deletion of unused images with dependency checks; (h) recommended dimensions beside the uploader | BUILT 2026-12-26 (a to h; authorised with P7-7), for the owner's review | P7-7 D/E (a–d, h), P7-7 F (e–g) | Today: Media page only, file names without pictures, no deletion; a shared image has no cover button (corrected earlier, COVER-03). Collection, series and chapter covers stay deferred (BL-12, MANGA-LANDING-05/06) |
 
 **Author Studio page inventory (for P7-7 and P7-8):** login · MFA · dashboard · works list ·
 new work · work editor (writing, details, access, translations, history, preview) · chapter editor
@@ -623,7 +639,7 @@ A feature is never reported as hosted and working only because its migration and
 | OD-08 | Manga completion on tall final pages (MANGA-03) | **Decided 2026-12-25** | Finished when the bottom of the last page has genuinely been on screen; separate from the author's completion status |
 | OD-07 | Default manga layout on desktop and phones | **Decided 2026-12-25** | One page on computers and tablets; scroll on phones for image and HTML manga; PDFs one page; saved choices win |
 | OD-14 | Long reading-page dates ("17 December 2026") | Optional | Short dates are accepted; change only if wanted |
-| OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | **Delegated to Claude 2026-12-26** | Built; for the owner's review with P7-8 B |
+| OD-11 | Author Studio layouts (dashboard, works, editor, focus mode) | **Delegated to Claude 2026-12-26** | Built; look and wording approved by the owner 2027-01-01 (section 3.20) with P7-8 B |
 | OD-15 | Migrations 17 and 18: when to apply | Any time | Separate approvals and Backups |
 | OD-16–20 | Domain; hosting; transactional email provider; monitoring; a private place for the list of deletions (RECOVER-02). Turnstile: **decided 2026-12-30, not at launch** | Phase 8 E | Costs approved separately |
 | OD-21 | Launch and its costs | Phase 8 G | — |
@@ -634,9 +650,7 @@ A feature is never reported as hosted and working only because its migration and
 (Supplied 2026-12-28: website name, smiley, signature, favicon, About, copyright wording, contact address, the four social addresses.)
 Contact delivery (provider, sender) · homepage
 introduction · favourites heading · the three favourite works ·
-privacy text · terms · final Nepali wording (all
-strings in `docs/i18n/ne-ui-review.md`, including completion, reader, About and the two comment
-strings) · remaining English wording · owner-approved representative real works for the final
+(English and Nepali wording approved 2027-01-01; the policies still need a professional legal review) · owner-approved representative real works for the final
 content check.
 
 ### 8.3 Language review (OI-08)

@@ -1,6 +1,6 @@
 # Design
 
-> Status: **Approved direction** (owner, 2026-12-16; Phase 7 P7-0/P7-1 accepted) · Foundations implemented in P7-2 · Last updated: 2026-12-16
+> Status: **Approved** (owner, 2027-01-01: the whole V1 appearance and wording, light and dark; direction approved 2026-12-16) · V1 is frozen, new creative ideas belong to V1.1 · Last updated: 2027-01-01
 >
 > The owner's design pack (`docs/design/`, local only), the P7-1 specimens and the recorded owner decisions (`docs/plans/phase-7-plan.md` sections 9a and 9b) are the authoritative visual foundation. Sections 2 and 3 describe the implemented tokens; `src/styles/globals.css` is their single source.
 
@@ -152,7 +152,8 @@ chrome and wide listings. The reading column and collection width are checked in
 - Footer: one footer everywhere; the compact one was cancelled (owner, 2026-12-28). Brand, Explore, Information. Three columns from 64rem, one centred column below it. The four social
   icons are always there, open a new tab and say so; guests get the sign-in prompt (`GuestPanel`), as on Contact.
 - Loading, missing page, error and offline share one look (`.brand-screen`): signature, title, one line, one button.
-- The Author Studio keeps its own icon and name for now.
+- The Author Studio (owner, 2027-01-01): the smiley beside "Author studio" (28 px, 32 px on wide screens), the same
+  favicon, and `Page name · Author studio · Gauruh` in the tab. Its layout, type and themes stay as they were.
 
 ## 5c. Policies, help, consent and account notices (owner's designs, 2026-12-28)
 

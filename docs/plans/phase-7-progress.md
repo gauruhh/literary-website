@@ -150,3 +150,6 @@ file, then `git log` on the current branch. Update it at every commit that finis
 10. **Feature freeze and final corrections (owner, 2026-12-30, evening)**, built and tested locally, not pushed: master
     checklist 3.19, report `docs/status/2026-12-30-final-corrections-report.md`. Next: the owner's review. Nothing is
     accepted, and Phase 8 has not begun.
+11. **Final artistic approval (owner, 2027-01-01):** look and wording of V1 approved, Gauruh branding in the Author Studio
+    built, one sixth push authorised for testing only: master checklist 3.20. Final technical acceptance waits for the
+    GitHub results and Codex's review.

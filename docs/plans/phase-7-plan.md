@@ -709,6 +709,12 @@ Not authorised: push, merge, deployment, remote migrations, real email, destruct
 4. A consolidated review of wording, policies and design (`docs/status/2026-12-29-consolidated-review.md`). Artistic and
    legal acceptance stay with the owner.
 
+**Final artistic approval (owner, 2027-01-01).** Master checklist 3.20. The look, the typography, the colours, the
+layouts, the account screens, both themes and the English and Nepali wording of V1 are approved, with the About sentence,
+the two late-deletion messages and the wording of Privacy Policy section 6. The Author Studio gets the Gauruh name, the
+original smile logo and the favicon (D2 is closed). V1 is frozen; creative additions belong to V1.1. One sixth push for
+testing only. Final technical acceptance stays open until the GitHub results and Codex's independent review.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:
