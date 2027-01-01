@@ -1,3 +1,4 @@
+import { AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -27,7 +28,7 @@ const READER = "77777777-7777-4777-8777-777777777777";
 let viewer: { userId: string; isAdmin: boolean } | null;
 vi.mock("@/lib/auth/claims", () => ({ viewerFromClaims: () => viewer }));
 
-type Refusal = { status?: number; code?: string } | null;
+type Refusal = { status?: number; code?: string | undefined } | null;
 const REFUSED: Refusal = { status: 400, code: "invalid_credentials" };
 const LOST: Refusal = { status: 0 };
 /** Auth's own word about the account of this session (its documentation of 2026-12). */
@@ -186,6 +187,7 @@ describe("deleteAccount", () => {
       ["401", { status: 401, code: "bad_jwt" }],
       ["403", { status: 403 }],
       ["an ended session", { status: 403, code: "session_not_found" }],
+      ["an ended session, in the library's own words", new AuthSessionMissingError()],
       ["no session", { status: 400 }],
       ["429", { status: 429, code: "over_request_rate_limit" }],
       ["503", { status: 503 }],

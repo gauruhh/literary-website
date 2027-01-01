@@ -55,10 +55,14 @@ async function reader(browser: Browser, viewport = { width: 1280, height: 800 })
   await expect(page).toHaveURL(/\/en\/account$/);
   return { context, page, email };
 }
-/** What Auth says about the account of a proof of sign-in: the only word deleteAccount() takes for "it is gone". */
+/**
+ * What Auth says about the account of a proof of sign-in, through the same library as deleteAccount(), which takes
+ * only `user_not_found` for "it is gone". For Auth's `session_not_found` the library has an error of its own,
+ * without a code: then its name.
+ */
 const saysAuth = async (token: string | null) => {
   const { error } = await createClient(supabaseUrl(), publishableKey()).auth.getUser(token!);
-  return error?.code;
+  return error?.code ?? error?.name;
 };
 const exists = (email: string) =>
   sql(`select count(*) from auth.users where email = ${quote(email)}`) === "1";
@@ -203,7 +207,7 @@ test("an ended session: the page and a form left open lead to sign-in, and delet
   sql(
     `delete from auth.sessions where user_id = (select id from auth.users where email = ${quote(email)})`,
   );
-  expect(await saysAuth(token)).toBe("session_not_found");
+  expect(await saysAuth(token)).toBe("AuthSessionMissingError");
   await context.close();
 });
 
