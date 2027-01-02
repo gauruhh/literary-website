@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { question } from "@/components/admin/question";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useState } from "react";
 import { adminStyles } from "@/components/admin/styles";
 import { mangaImportLimits } from "@/config/media";
@@ -95,6 +97,7 @@ export function MangaImporter({
   const [result, setResult] = useState<ConvertResult | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const { confirm, confirmDialog } = useConfirm();
 
   function convert(text: string, format: "html" | "svg", rule?: PageRule) {
     setResult(convertManga(text, format, rule));
@@ -147,9 +150,12 @@ export function MangaImporter({
     if (!file || !result?.ok || !workId || !sectionId || !version) return;
     if (
       hasPages &&
-      !window.confirm(
-        "Replace this chapter's pages with the pages of this file? Earlier versions stay in the history.",
-      )
+      !(await confirm(
+        question(
+          "Replace this chapter's pages with the pages of this file? Earlier versions stay in the history.",
+          "Replace the pages",
+        ),
+      ))
     ) {
       return;
     }
@@ -222,7 +228,7 @@ export function MangaImporter({
     if (!finished.ok) return setPhase({ kind: "failed", message: finished.error });
     setPhase({
       kind: "done",
-      message: `Imported ${finished.pages} page${finished.pages === 1 ? "" : "s"} in ${(finished.ms / 1000).toFixed(1)} s. Review them below and confirm the appearance.`,
+      message: `Imported ${finished.pages} page${finished.pages === 1 ? "" : "s"} in ${(finished.ms / 1000).toFixed(1)} s. Review them and confirm the appearance.`,
     });
     setFile(null);
     setResult(null);
@@ -249,19 +255,17 @@ export function MangaImporter({
 
   return (
     <div className="space-y-4" data-testid="manga-importer">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`manga-file-${mode}`} className="font-medium">
-          HTML or SVG manga file
-        </label>
+      {confirmDialog}
+      <div className="studio-field">
+        <label htmlFor={`manga-file-${mode}`}>HTML or SVG manga file</label>
         <input
           id={`manga-file-${mode}`}
           type="file"
           accept=".html,.htm,.svg,text/html,image/svg+xml"
           disabled={working || !hydrated}
           onChange={(event) => void choose(event.target.files?.[0])}
-          className="text-sm"
         />
-        <p className="text-sm text-ink-muted">
+        <p className="studio-note">
           {mode === "check"
             ? "The file is read in this browser only: nothing is uploaded, stored or sent. Its scripts do not run."
             : "The file is converted in this browser (its scripts do not run), then checked again on the server. The original is kept unchanged and private."}
@@ -281,10 +285,10 @@ export function MangaImporter({
       {result && result.ok ? (
         <section
           aria-labelledby={`report-${mode}`}
-          className="space-y-3 rounded border border-parchment p-4"
+          className="studio-section"
           data-testid="import-result"
         >
-          <h2 id={`report-${mode}`} className="font-semibold">
+          <h2 id={`report-${mode}`}>
             Found {result.stats.pages} page{result.stats.pages === 1 ? "" : "s"}
           </h2>
           {result.rules.length > 1 && file ? (

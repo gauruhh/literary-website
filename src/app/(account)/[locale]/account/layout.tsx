@@ -5,12 +5,15 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PreviewNotice } from "@/components/layout/PreviewNotice";
+import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { ThemeHandoff } from "@/components/layout/ThemeHandoff";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { siteConfig } from "@/config/site";
+import { CookieChoice } from "@/features/consent/CookieChoice";
+import { PolicyNews } from "@/features/legal/PolicyNews";
 import { routing } from "@/i18n/routing";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
@@ -33,7 +36,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Account");
   return {
     metadataBase: new URL(siteConfig.url),
-    title: { default: t("title"), template: `%s · ${t("title")}` },
+    title: {
+      default: `${t("title")} | ${siteConfig.name}`,
+      template: `%s | ${siteConfig.name}`,
+    },
     robots: { index: false, follow: false },
   };
 }
@@ -67,13 +73,16 @@ export default async function AccountLayout({
           <ThemeHandoff />
           <SkipLink label={(await getTranslations("Nav"))("skip")} />
           <PreviewNotice />
+          <PolicyNews />
           <SiteHeader />
+          <ReturningHeader />
           <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
             {/* No Suspense here: the page arrives whole in the HTML, so sign-in, the key form and
                 the account show without waiting for a script (OI-S8). */}
             {children}
           </main>
           <SiteFooter />
+          <CookieChoice />
         </NextIntlClientProvider>
       </body>
     </html>

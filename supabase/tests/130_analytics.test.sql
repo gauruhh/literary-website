@@ -32,8 +32,10 @@ select is(
   (select string_agg(c.table_name || '.' || c.column_name, ',' order by c.table_name collate "C", c.ordinal_position)
    from information_schema.columns c
    where c.table_schema = 'private' and c.table_name like 'analytics\_%'),
+  'analytics_countries_daily.day,analytics_countries_daily.country,analytics_countries_daily.views,analytics_countries_daily.visitor_days,'
   'analytics_daily.day,analytics_daily.page_kind,analytics_daily.locale,analytics_daily.work_id,'
   'analytics_daily.collection_id,analytics_daily.views,analytics_daily.visitor_days,analytics_daily.reads,'
+  'analytics_devices_daily.day,analytics_devices_daily.device,analytics_devices_daily.views,analytics_devices_daily.visitor_days,'
   'analytics_referrers_daily.day,analytics_referrers_daily.host,analytics_referrers_daily.views,'
   'analytics_salts.day,analytics_salts.salt,analytics_salts.created_at,'
   'analytics_site_daily.day,analytics_site_daily.visitor_days,analytics_site_daily.events,'
@@ -59,7 +61,7 @@ select is_empty(
             or has_table_privilege(r.role, c.oid, 'update') or has_table_privilege(r.role, c.oid, 'delete')) $$,
   'visitors and readers have no privilege on any analytics table'
 );
-select ok(has_function_privilege('anon', 'public.record_visit(text, text, text, text, uuid, uuid, text)', 'execute'),
+select ok(has_function_privilege('anon', 'public.record_visit(text, text, text, text, uuid, uuid, text, text, text)', 'execute'),
   'visitors can record an event');
 select ok(
   not has_function_privilege('anon', 'public.analytics_days(date, date)', 'execute')
@@ -289,8 +291,13 @@ select is((select count(*)::integer from private.analytics_visitor_works where d
   'per-work identifiers older than yesterday are deleted');
 select results_eq(
   $$ select views from private.analytics_daily where page_kind = 'home' and locale = 'en' order by day $$,
+  $$ values (4), (6) $$,
+  'aggregates older than 25 months wait for the owner''s switch (migration 32)');
+select private.retention_step('analytics', true);
+select results_eq(
+  $$ select views from private.analytics_daily where page_kind = 'home' and locale = 'en' order by day $$,
   $$ values (6) $$,
-  'aggregates older than 25 months are deleted; younger ones kept');
+  'then they are deleted; younger ones kept');
 select results_eq(
   $$ select host, views from private.analytics_referrers_daily where day = private.analytics_today() - 1 order by host collate "C" $$,
   $$ values ('large.example', 7), ('other', 4) $$,

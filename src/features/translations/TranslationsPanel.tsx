@@ -25,12 +25,10 @@ export function TranslationsPanel({ workId, admin }: { workId: string; admin: Tr
   return (
     <section
       aria-labelledby="translations-heading"
-      className="space-y-3 rounded border border-parchment p-4"
+      className="studio-section"
       data-testid="translations-panel"
     >
-      <h2 id="translations-heading" className="font-semibold">
-        Translations
-      </h2>
+      <h2 id="translations-heading">Translations</h2>
       {admin.role === "none" ? (
         <p className="text-sm">This work is not linked to a translation.</p>
       ) : null}
@@ -55,7 +53,7 @@ export function TranslationsPanel({ workId, admin }: { workId: string; admin: Tr
             .filter((work) => work.id !== workId)
             .map((work) => (
               <li key={work.id} className="flex flex-wrap items-center gap-2">
-                <a href={`/admin/works/${work.id}`} className="underline underline-offset-4">
+                <a href={`/admin/works/${work.id}`} className="accent-link">
                   <span lang={titleLang(work)}>{work.title}</span>
                 </a>
                 <span className="text-ink-muted">
@@ -72,7 +70,7 @@ export function TranslationsPanel({ workId, admin }: { workId: string; admin: Tr
         </ul>
       ) : null}
       {admin.role === "translation" ? (
-        <p className="text-sm text-ink-muted">
+        <p className="studio-note">
           To link more translations, open the original. To change the original, remove this link
           first.
         </p>

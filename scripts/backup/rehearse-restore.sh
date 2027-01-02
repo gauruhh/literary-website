@@ -7,7 +7,7 @@
 #   3. open them with the one-time key (every checksum verified);
 #   4. restore the database (restore-db.sh refuses a non-empty target or the source);
 #   5. compare data, structure and security with the source's fingerprints, and the schema and
-#      roles dumps with the backup's own;
+#      roles dumps with the backup's own (read while restoring: the copy is closed from its first moment);
 #   6. probe access control on the restored copy;
 #   7. restore every media file, read each back and check it against its recorded SHA-256.
 # Prints only counts, pass/fail lines, timings and the re-sealed files' SHA-256: never names,
@@ -39,8 +39,6 @@ export PSQLRC="$here/psqlrc-quiet"
 # ── 1. Target ─────────────────────────────────────────────────────────────────────────────
 "$here/check-rehearsal-target.sh"
 q() { psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 -At -c "$1"; }
-ro() { psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 -q \
-         -c 'BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY' -f "$1" -c 'COMMIT'; }
 s3() { aws s3 "$@" --endpoint-url "$S3_ENDPOINT" --region "$S3_REGION" --only-show-errors; }
 state=$(q "select (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
                     where n.nspname in ('public', 'private') and c.relkind in ('r', 'p'))
@@ -52,6 +50,7 @@ state=$(q "select (select count(*) from pg_class c join pg_namespace n on n.oid 
   exit 1
 }
 echo "target: new and empty"
+touch "$W/target-verified" # only then may the workflow's last step touch it
 t0=$(date +%s)
 
 # ── 2. Inbox ──────────────────────────────────────────────────────────────────────────────
@@ -83,19 +82,17 @@ t_open=$(date +%s)
 
 # ── 4. Database ───────────────────────────────────────────────────────────────────────────
 local_only=""; [[ "$TARGET_KIND" == local ]] && local_only=1
-RESTORE_TARGET_LOCAL_ONLY="$local_only" SOURCE_DB_URL="${SOURCE_DB_URL:-}" \
+mkdir -p "$W/copy"
+RESTORE_COMPARE_DIR="$W/copy" RESTORE_TARGET_LOCAL_ONLY="$local_only" SOURCE_DB_URL="${SOURCE_DB_URL:-}" \
   "$here/restore-db.sh" "$W/db" "$TARGET_DB_URL"
 t_db=$(date +%s)
 
 # ── 5. Compare ────────────────────────────────────────────────────────────────────────────
-ro "$here/drill-fingerprint.sql" > "$W/data-restored.txt"
-ro "$here/drill-catalog.sql" > "$W/catalog-restored.txt"
 ok=0
-"$here/compare-fingerprints.sh" "data" "$EXPECTED_DIR/data.txt" "$W/data-restored.txt" || ok=1
-"$here/compare-fingerprints.sh" "structure and security" "$EXPECTED_DIR/catalog.txt" "$W/catalog-restored.txt" || ok=1
+"$here/compare-fingerprints.sh" "data" "$EXPECTED_DIR/data.txt" "$W/copy/data.txt" || ok=1
+"$here/compare-fingerprints.sh" "structure and security" "$EXPECTED_DIR/catalog.txt" "$W/copy/catalog.txt" || ok=1
 npx -y "$cli" db dump --remote="$TARGET_DB_URL" -f "$W/schema-restored.sql" > /dev/null 2>&1
-if cmp -s "$W/db/schema.sql" "$W/schema-restored.sql"; then echo "schema dump: identical"
-else echo "schema dump: DIFFERENT ($(diff "$W/db/schema.sql" "$W/schema-restored.sql" | grep -c '^[<>]' || true) lines; not printed)"; ok=1; fi
+"$here/compare-schema.sh" "$W/db/schema.sql" "$W/schema-restored.sql" || ok=1
 npx -y "$cli" db dump --remote="$TARGET_DB_URL" --role-only -f "$W/roles-restored.sql" > /dev/null 2>&1
 if cmp -s "$W/db/roles.sql" "$W/roles-restored.sql"; then echo "roles dump: identical"
 else echo "roles dump: DIFFERENT (not printed)"; ok=1; fi
@@ -103,7 +100,7 @@ short=$(q "select (select count(*) from private.analytics_salts) + (select count
            + (select count(*) from private.analytics_visitor_works)")
 if [[ "$short" == 0 ]]; then echo "analytics: no salt or visitor identifier restored"; else echo "::error::analytics identifiers restored"; ok=1; fi
 awk -F'|' '{ split($1, a, "."); n[a[1]]++; r[a[1]] += $2 }
-           END { for (s in n) printf "restored %s: %d tables, %d rows\n", s, n[s], r[s] }' "$W/data-restored.txt" | sort
+           END { for (s in n) printf "restored %s: %d tables, %d rows\n", s, n[s], r[s] }' "$W/copy/data.txt" | sort
 [[ "$ok" == 0 ]] || { echo "::error::The restored database differs from the source"; exit 1; }
 
 # ── 6. Access control ─────────────────────────────────────────────────────────────────────
@@ -122,6 +119,8 @@ typed=$(q "select count(*) from public.media m join storage.objects o
            on o.bucket_id = 'media-private' and o.name = m.private_path and o.metadata ->> 'mimetype' = m.mime")
 [[ "$rows" == "$typed" ]] || { echo "::error::$typed of $rows restored files have their recorded type"; exit 1; }
 echo "media read back from the restored project: $rows files byte-identical to the backup, each with its recorded type"
+# It was never open, and it stays closed: it may hold people who have left since.
+"$here/close-restored.sh" check "$TARGET_DB_URL"
 t_end=$(date +%s)
 echo "timings: fetch and open $((t_open - t0)) s; database restore $((t_db - t_open)) s; checks and media $((t_end - t_db)) s; total $((t_end - t0)) s"
 echo "rehearsal passed"

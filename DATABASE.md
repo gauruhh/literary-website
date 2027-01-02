@@ -33,6 +33,9 @@
   fully schema-qualified (tested).
 - Auth calls in policies are wrapped as `(select auth.uid())` / `(select private.is_admin_aal2())`
   so they're evaluated once per statement.
+- **Every `UPDATE` and `DELETE` in a function has its own `WHERE`**, also for a table with one row. Supabase loads
+  `safeupdate` for requests through its API and refuses the others; psql and pgTAP do not show it (tested,
+  `tests/unit/safe-updates.test.ts`).
 - **Every foreign key is indexed** (tested).
 - **Text is stored exactly as written**, NFC-normalised by the app; check constraints reject
   non-NFC titles, names and comments. Nothing trims or reflows verse (tested with indented,
@@ -61,6 +64,10 @@
 | 14 | `20261212120000_protected_works` (Phase 5 C7; applied 2026-12-12, `docs/runbooks/apply-migration-14.md`; ADR-029) | `works.access_level` (`public`, `protected`); row-level protection through `private.can_read_work`; allow-listed `catalogue_works()`; private `work_access_keys` (bcrypt), `work_access_grants`, `work_key_failures`; key redemption with database limits, alert and pause; admin access functions (aal2, audited) |
 | 15 | `20261213120000_analytics` (Phase 6; applied 2026-12-13, `docs/runbooks/apply-migration-15.md`; ADR-031) | Six `private` tables: `analytics_salts` and `analytics_visitors` (daily salt and daily identifiers, deleted after 2 days, **excluded from backups**), `analytics_visitor_works`, and the aggregates `analytics_daily`, `analytics_site_daily`, `analytics_referrers_daily` (kept 25 months). `record_visit` (the only function `anon` may call besides the catalogue and served-media functions), six administrator-only reading functions, purge and health checks; no extension, no cron |
 | 16 | `20261213180000_figures_translations` (FR-07 and FR-19; applied by the owner 2026-12-14, verified read-only, `docs/runbooks/apply-migration-16.md`; review `docs/security/migration-16-review.md`) | `published_media_ids` on `works` and `work_sections` (written only by the publish functions after the figure check; not writable through the API); `private.figure_media_ids`; `publish_work_apply` and `publish_section_apply` check figures (a valid image alone is publishable, owner 2026-12-14); `is_media_public` serves figure copies while the work or chapter is readable, originals never; `work_figure_media()` (the fourth function `anon` may call); administrator-only, audited `link_translation` and `unlink_translation` on `works.translation_group`; a trigger clears links when a work is purged |
+| 17 | `20261216120000_home_favourites` (P7-4, D3; **prepared, not applied**) | `works.featured_rank` and its audited function |
+| 18 | `20261217120000_work_completion` (P7-5, D5; **prepared, not applied**; after 17) | `works.completion` and its audited function |
+| 19 | `20261227120000_one_reaction` (P7-8 A; **prepared, not applied**; `docs/security/migration-19-20-review.md`) | One reaction per reader and work, kept by the insert trigger with a lock; no existing row changed |
+| 20 | `20261227130000_reaction_names` (P7-8 A; **prepared, not applied**; after 19) | `reactions.shown_as`; `work_reactions()` and `reaction_picture()` for signed-in readers with access |
 
 ### Enums
 `app_role (admin)` · `work_kind (poem, story, essay, manga, illustrated, pdf)` ·
@@ -102,9 +109,50 @@ administrator. Editing a published work's draft changes nothing public until `pu
 | Table | Notes |
 |---|---|
 | `comments` | Plain text, 1–4000 chars, NFC. Readers can insert only `id, work_id, section_id, parent_id, body`; a trigger forces `pending` and the author, and caps comments at **10 per minute** (`PT429`). One reply level, only to approved comments. If a parent is deleted, its replies become top-level. **Phase 5 change (owner 2026-12-10, ADR-018 revised; planned migration, not yet applied):** post-moderation, so an email-verified reader's comment is stored `approved` (public) after the database checks; readers may edit the text of their own `approved` comments only (an edit sets `edited_at` and is rate-limited); `hidden`, `spam` and legacy `pending` rows are never editable by readers and never published automatically. |
-| `reactions` | PK `(work_id, user_id, kind)`. Who reacted is private; at most 30 per minute. |
+| `reactions` | PK `(work_id, user_id, kind)`; at most 30 per minute. Migration 19 (not applied): a new reaction replaces the reader's other one on that work. Who reacted is private; migration 20 (not applied) lets signed-in readers with access list names through `work_reactions()`, only for rows with a `shown_as` number (null on every earlier row). |
 | `comment_reports` | A reader may report a visible approved comment once; the admin reads and resolves. |
 | `work_engagement` | Public totals per work (five reactions + approved comments), kept by triggers. No identities. |
+
+### Messages, policies, moderation, support, retention (migrations 21 to 26, prepared, not applied)
+
+Design and reasons: `docs/plans/four-batches-design.md`. Review: `docs/security/migrations-21-26-review.md`. Applied in
+order, by the owner, after 17 to 20 (21 to 26 need 5, 14 and 15; they do not need 17 to 20).
+
+| Migration | Adds |
+|---|---|
+| 21 `reader_messages` | `public.notifications`, `private.outbox`, `private.site_settings` (one row: the server key's fingerprint, the retention switch), `profile_settings.reply_emails`; `my_notifications`, `mark_notifications`, `unread_notifications`, `stop_reply_emails`, `claim_mail`, `finish_mail` |
+| 22 `policies_terms` | `public.policy_versions` (never changed after publishing), `public.terms_acceptances` (account, version, time); `publish_policy`, `withdraw_policy`, `accept_terms`, `reader_state` |
+| 23 `analytics_audience` | Country and kind of device per visit, added up by day; `record_visit` with two more values |
+| 24 `moderation` | `public.account_decisions`, `public.appeals`, `private.moderation_flags`, evidence and archive; report categories; `decide_account`, `change_decision`, `appeal_decision`, `answer_appeal`, `reopen_appeal`, `moderate_comment`, `comment_placeholders` |
+| 25 `support` | `private.support_requests`, `_messages`, `_files`, `_keys`, `_numbers`; the private bucket `support`; the `support_*` functions |
+| 26 `retention` | `private.retention_due()`, `run_jobs()`; counts only until `retention_enabled` is switched on |
+
+- `private.part_allowed()` and `private.restriction()` are asked by the policies of comments, reactions and protected
+  access, so a restriction and waiting Terms hold for direct requests too. Refusals: `PT403` suspended, `PT423` comments
+  paused, `PT428` Terms waiting, `PT409` changed meanwhile or closed, `PT429` limit.
+- What only the site's own server may do (`claim_mail`, `support_open`, `run_jobs`, …) needs a request header with the
+  server key; the database compares SHA-256 values. The service-role key is not used anywhere.
+- Website and database can be updated separately: before these migrations the new pages say "not available yet", and
+  comments, reports, reactions and analytics work as before.
+
+### Age, left threads, barred addresses, recovery, periods (migrations 27 to 31, prepared, not applied)
+
+Reviews: `docs/security/migrations-27-30-review.md`, `migration-31-review.md`. Applied in order, by the owner, after 26 (29 also needs 20).
+
+| Migration | Adds |
+|---|---|
+| 27 `age_and_left_threads` | `profile_settings.age_declared`, `age_declared_at`; `private.comment_gaps` and `comments.gap_id`: a deleted comment leaves its place while another reader's reply is there; `comment_placeholders` returns those places as well |
+| 28 `barred_emails` | `private.barred_emails` (a keyed mark, 12 months), `barred_accounts`; `refuse_registration`, `allow_email`, `barred_state`. Off without the Vault secret `email_mark_key` |
+| 29 `recovery` | `private.deletion_records` (kind, number, time), `backup_log`; `deletion_list`, `recovery_close`, `recovery_reapply`, `recovery_open` for the database's owner; `backup_state`, `note_copy`, `copy_gone` for the Studio |
+| 30 `periods` | `private.kept_for()` (every period), `retention_names()`; reminders for privacy requests after 7, 14 and 21 days; `my_records()` for the download |
+| 31 `final_corrections` | `kept_for('unconfirmed')`: registrations nobody confirmed, 30 days; `profile_settings.age_due`, `declare_age()`, `PT412` until the age is declared; `deletion_list()` version 2 with choices and decisions, `recovery_close('source')`, `recovery_open(true)`, `recovery_files_lost()`; `recovery_copy()` and `recovery_copied()` for the site's server |
+| 32 `review_corrections` | The independent review: `reactions.recovery_id` (every reaction can be on the list; the public number stays empty for old ones); each deleted request is recorded; statistics are only deleted by `retention_step`; Terms at registration only for the shown version; `deletion_list()` version 3 (`histories`, `seq`, works, chapters, collections, policies), `list_sum()`, `list_fault()`, `recovery_reapply(list, source_lost)`, `recovery_copied(database, seq, sha256)` (answers whether it counted). Second review: `began`, `confirmed`, `waiting` on the list, `recovery_doubts` (what no period may end after a restore), `policies_put_back()`; retention is off in a restored copy. Third review: `held`, `requests`, `cases` on the list; `closed_usage`, `usage_unknown`, `recovery_usage()`. Fourth review: `list_value()` (a rule for every field, each thing once), `settle_doubts()` |
+| 33 `recovery_notes` | RECOVER-03: `deletion_records.number`, `first_list`, `noted_at`; `site_settings.numbered`, `copy_checked_at`; `recovery_note()` and `recovery_noted(database, numbers)` for the site's server only (its key is checked; a receipt for another database does nothing); notes say `began` and `lists`; lists say `numbered`; `backup_state()` also answers `checked` and `waiting`. Numbers begin anew in a restored copy |
+
+- Deleting an account, comment, reaction or help request writes one line into `deletion_records`. The database
+  backup leaves that table out; it has a sealed file of its own, and a restored database stays closed until the newest
+  one was applied (`docs/runbooks/backup-restore.md`, section 5 E).
+- A comment the administrator removes takes its replies with it; a comment its writer deletes does not.
 
 ### Audit
 `audit_log` is append-only: written only by SECURITY DEFINER triggers (`work.created`,

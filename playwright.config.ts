@@ -47,6 +47,18 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
         process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
         "sb_publishable_e2e-placeholder-not-a-key",
+      // The contact page's capture (e2e/contact.spec.ts). Made up; nothing leaves this computer.
+      CONTACT_API_URL: "http://127.0.0.1:54999/emails",
+      CONTACT_API_KEY: "e2e-placeholder-not-a-key",
+      CONTACT_FROM: "Gauruh Test <site@example.org>",
+      CONTACT_TO: "author@example.org",
+      // The help form is open with this; without a database behind it nothing can be stored.
+      SITE_SERVER_KEY: "ab".repeat(32),
+      // Made-up pages elsewhere (e2e/members.spec.ts): never opened, and never sent to a guest.
+      SOCIAL_FACEBOOK_URL: "https://www.facebook.com/share/1PlaceHolder/",
+      SOCIAL_X_URL: "https://x.com/placeholder_x",
+      SOCIAL_WHATSAPP_URL: "https://www.whatsapp.com/channel/0000PlaceholderChannel",
+      SOCIAL_INSTAGRAM_URL: "https://www.instagram.com/placeholder.ig/",
     },
   },
 });

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * Unit tests for the reader comment and reaction actions (Phase 5 C3 to C5): signed-out
+ * Unit tests for the reader comment actions (Phase 5 C4 and C5; reactions: ../engagement/actions.test.ts): signed-out
  * readers are told to sign in and nothing is written, every write is scoped to the reader's
  * own rows, the honeypot answers like success without writing, a held comment is never
  * reported as public, and database codes become fixed answers. RLS and the database limiter
@@ -11,6 +11,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const updateTag = vi.fn();
 vi.mock("next/cache", () => ({ updateTag: (tag: string) => updateTag(tag) }));
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
+vi.mock("@/lib/mail/soon", () => ({ mailSoon: () => undefined }));
+const recordDeletion = vi.fn(async () => "recorded");
+vi.mock("@/lib/recovery/notes", () => ({ recordDeletion }));
 
 const READER = "44444444-4444-4444-8444-444444444444";
 let signedIn = true;
@@ -35,6 +38,10 @@ function from(table: string) {
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     from,
+    rpc: async (name: string, args: unknown) => {
+      calls.push(["rpc", name, args]);
+      return { data: null, error: null };
+    },
     auth: {
       getClaims: async () => ({ data: signedIn ? { claims: { sub: READER } } : null }),
     },
@@ -49,7 +56,6 @@ vi.mock("@/lib/auth/claims", () => ({
 }));
 
 const { deleteComment, editComment, postComment, reportComment } = await import("./actions");
-const { toggleReaction } = await import("@/features/engagement/actions");
 
 const workId = "11111111-1111-4111-8111-111111111111";
 const commentId = "22222222-2222-4222-8222-222222222222";
@@ -105,6 +111,31 @@ describe("postComment", () => {
     expect(await postComment({ workId, body })).toEqual({ ok: false, error: "failed" });
     expect(updateTag).not.toHaveBeenCalled();
   });
+
+  it("counts refused comments for the flags, but not a failure or a restriction", async () => {
+    for (const [code, counted] of [
+      ["PT429", true],
+      ["23514", true],
+      ["PT423", false],
+      ["XX000", false],
+    ] as const) {
+      calls.length = 0;
+      result = { data: null, error: { code } };
+      await postComment({ workId, body });
+      expect(calls.some(([method]) => method === "rpc")).toBe(counted);
+    }
+  });
+
+  it("says when the account itself may not comment", async () => {
+    for (const [code, error] of [
+      ["PT403", "suspended"],
+      ["PT423", "paused"],
+      ["PT428", "terms"],
+    ]) {
+      result = { data: null, error: { code: code! } };
+      expect(await postComment({ workId, body })).toEqual({ ok: false, error });
+    }
+  });
 });
 
 describe("editing and deleting are limited to the reader's own comment", () => {
@@ -128,7 +159,21 @@ describe("editing and deleting are limited to the reader's own comment", () => {
     expect(await deleteComment({ workId, commentId })).toEqual({ ok: true });
     expect(calls).toContainEqual(["eq", "user_id", READER]);
     result = { data: [], error: null };
+    recordDeletion.mockClear();
     expect(await deleteComment({ workId, commentId })).toEqual({ ok: false, error: "notAllowed" });
+    result = { data: null, error: { code: "57014" } };
+    expect(await deleteComment({ workId, commentId })).toEqual({ ok: false, error: "failed" });
+    // "Not recorded yet" may only be said about something that is deleted.
+    expect(recordDeletion).not.toHaveBeenCalled();
+  });
+
+  it("a deletion that is not recorded in the recovery system yet is done, and says so", async () => {
+    result = { data: [{ id: commentId }], error: null };
+    recordDeletion.mockResolvedValueOnce("late");
+    expect(await deleteComment({ workId, commentId })).toEqual({ ok: true, late: true });
+    expect(updateTag).toHaveBeenCalledTimes(1);
+    recordDeletion.mockResolvedValueOnce("off");
+    expect(await deleteComment({ workId, commentId })).toEqual({ ok: true });
   });
 
   it("signed out: sign in first", async () => {
@@ -140,49 +185,36 @@ describe("editing and deleting are limited to the reader's own comment", () => {
 });
 
 describe("reportComment", () => {
-  it("needs a reason and treats a repeated report as done", async () => {
-    expect(await reportComment({ workId, commentId, reason: "   " })).toEqual({
-      ok: false,
-      error: "invalid",
-    });
+  const report = { workId, commentId, category: "harassment" };
+
+  it("needs a category, and words only for Other", async () => {
+    const invalid = { ok: false, error: "invalid" };
+    expect(await reportComment({ workId, commentId, reason: "Placeholder" })).toEqual(invalid);
+    expect(await reportComment({ ...report, category: "other", reason: "  " })).toEqual(invalid);
+    expect(wrote()).toBe(false);
+    expect(await reportComment(report)).toEqual({ ok: true });
+    expect(calls).toContainEqual([
+      "insert",
+      { comment_id: commentId, category: "harassment", serious: false, reason: null },
+    ]);
+  });
+
+  it("treats a repeated report as done", async () => {
     result = { data: null, error: { code: "23505" } };
-    expect(await reportComment({ workId, commentId, reason: "Placeholder reason" })).toEqual({
-      ok: true,
-    });
-  });
-});
-
-describe("toggleReaction", () => {
-  it("signed out: sign in first, nothing written", async () => {
-    signedIn = false;
-    expect(await toggleReaction({ workId, kind: "loved", on: true })).toEqual({
-      ok: false,
-      error: "signIn",
-    });
-    expect(wrote()).toBe(false);
+    expect(await reportComment(report)).toEqual({ ok: true });
   });
 
-  it("refuses an unknown reaction", async () => {
-    expect(await toggleReaction({ workId, kind: "angry", on: true })).toEqual({
-      ok: false,
-      error: "failed",
-    });
-    expect(wrote()).toBe(false);
-  });
-
-  it("removes only the reader's own reaction", async () => {
-    expect(await toggleReaction({ workId, kind: "loved", on: false })).toEqual({ ok: true });
-    expect(calls).toContainEqual(["eq", "user_id", READER]);
+  it("draws the page anew only after a serious one, which spam never is", async () => {
+    await reportComment(report);
+    await reportComment({ ...report, category: "spam", serious: true });
+    expect(updateTag).not.toHaveBeenCalled();
+    await reportComment({ ...report, category: "threats", serious: true });
     expect(updateTag.mock.calls).toEqual([[`engagement:${workId}`]]);
   });
 
-  it("a repeated reaction holds; the limiter is reported", async () => {
-    result = { data: null, error: { code: "23505" } };
-    expect(await toggleReaction({ workId, kind: "loved", on: true })).toEqual({ ok: true });
-    result = { data: null, error: { code: "PT429" } };
-    expect(await toggleReaction({ workId, kind: "loved", on: true })).toEqual({
-      ok: false,
-      error: "rateLimited",
-    });
+  it("sends the category as words while the database knows no categories", async () => {
+    result = { data: null, error: { code: "PGRST204" } };
+    await reportComment(report);
+    expect(calls).toContainEqual(["insert", { comment_id: commentId, reason: "harassment" }]);
   });
 });

@@ -169,6 +169,19 @@ jobs:
           EXPECTED_DIR: ${{ env.W }}/expected
         run: scripts/backup/rehearse-restore.sh
 
+      # The hosted job does the same after a failure; here on a copy whose comparison found a difference.
+      - name: A difference is an error, and the copy is closed all the same
+        run: |
+          visitors() { psql "$LOCAL_DB" -At -c "select has_schema_privilege('anon', 'public', 'usage')"; }
+          [ "$(visitors)" = f ]
+          sed 's/|/|x/' "$W/expected/data.txt" > "$W/other.txt"
+          if scripts/backup/compare-fingerprints.sh data "$W/other.txt" "$W/copy/data.txt" > "$W/diff.log" 2>&1; then
+            echo "::error::a difference was not found"; exit 1; fi
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -c "grant usage on schema public to anon"
+          if scripts/backup/close-restored.sh check "$LOCAL_DB" > "$W/open.log" 2>&1; then echo "::error::an open copy was accepted"; exit 1; fi
+          scripts/backup/close-restored.sh close "$LOCAL_DB"
+          [ "$(visitors)" = f ]
+
       - name: Negative checks - target verification and a second run on the restored target
         env:
           ONE_TIME_IDENTITY: ${{ env.W }}/one-time-key.txt
@@ -325,6 +338,22 @@ jobs:
             -f scripts/backup/drill-fingerprint.sql -c 'COMMIT' > "$W/source-after.txt"
           scripts/backup/compare-fingerprints.sh "source unchanged" "$W/expected/data.txt" "$W/source-after.txt"
 
+      # Independent of how the rehearsal ended, also when it was cancelled: the copy is closed or was never
+      # made. Only the target this run had verified itself; anything else is left alone.
+      - name: The restored copy is closed
+        if: always()
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.REHEARSAL_DB_URL }}
+          S3_ENDPOINT: ${{ secrets.REHEARSAL_S3_ENDPOINT }}
+          TARGET_KIND: hosted
+        run: |
+          if [ ! -f "$W/target-verified" ]; then echo "no target was verified, so nothing was restored"; exit 0; fi
+          scripts/backup/check-db-url.sh
+          scripts/backup/check-rehearsal-target.sh
+          there=$(PSQLRC=scripts/backup/psqlrc-quiet psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 -At -c "select to_regclass('public.works') is not null")
+          if [ "$there" = t ]; then scripts/backup/close-restored.sh close "$TARGET_DB_URL"; else echo "nothing was restored"; fi
       - name: Shred plaintext and keys
         if: always()
         run: |

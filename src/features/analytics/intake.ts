@@ -4,6 +4,7 @@ import { z } from "zod";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv, readAnalyticsEnv, type AnalyticsEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { readChoice } from "../consent/choice";
 import { BEACON_MAX_BYTES, PAGE_KINDS } from "./beacon";
 
 /**
@@ -12,7 +13,9 @@ import { BEACON_MAX_BYTES, PAGE_KINDS } from "./beacon";
  *   - the pre-hash: HMAC-SHA-256, keyed with the server-only ANALYTICS_HASH_KEY, of the
  *     visitor's address and user agent (computed in memory; neither is stored, passed on or
  *     logged, and the database never receives them);
- *   - the validated page kind, language, work or collection id and referring host.
+ *   - the validated page kind, language, work or collection id and referring host;
+ *   - the country's two letters, if the hosting platform names one, and one of the words phone,
+ *     tablet or desktop. The database adds each to a total of its own (migration 23).
  * The reader's own session goes with the call (the cookie client) so that a protected read is
  * accepted only when the reader may read the work now (A3); the database uses it for that check
  * only. Nothing here logs anything about the request.
@@ -24,6 +27,7 @@ export type IntakeOutcome =
   | "cross-site"
   | "prefetch"
   | "privacy-signal"
+  | "no-consent"
   | "bot"
   | "no-address"
   | "too-large"
@@ -52,6 +56,8 @@ export function screenRequest(headers: Headers): IntakeOutcome | null {
   const purpose = `${headers.get("sec-purpose") ?? ""} ${headers.get("purpose") ?? ""}`;
   if (/prefetch|prerender/i.test(purpose)) return "prefetch";
   if (headers.get("sec-gpc") === "1" || headers.get("dnt") === "1") return "privacy-signal";
+  // Optional analytics need an agreement, kept in this browser: silence is not one.
+  if (readChoice(headers.get("cookie")) !== "all") return "no-consent";
   const agent = headers.get("user-agent") ?? "";
   if (!agent || BOT_AGENT.test(agent)) return "bot";
   return null;
@@ -82,6 +88,7 @@ const beaconSchema = z
     c: z.uuid().optional(),
     // A host name; the database stores anything that is not a plain host name as "other".
     r: z.string().min(1).max(253).optional(),
+    t: z.literal(1).optional(),
   })
   .strict();
 
@@ -94,6 +101,20 @@ export function parseBeacon(text: string): Beacon | null {
   } catch {
     return null;
   }
+}
+
+/** Two letters from the hosting platform's header, or nothing (XX and T1: unknown and Tor). */
+export function countryOf(headers: Headers, header: string | undefined): string | undefined {
+  const value = header ? (headers.get(header)?.trim().toUpperCase() ?? "") : "";
+  return /^[A-Z]{2}$/.test(value) && value !== "XX" ? value : undefined;
+}
+
+/** One of three words from the browser's own description; the description goes no further. */
+export function deviceOf(agent: string, touch: boolean): "phone" | "tablet" | "desktop" {
+  if (/ipad|tablet|kindle|silk|playbook/i.test(agent)) return "tablet";
+  if (/android/i.test(agent)) return /mobile/i.test(agent) ? "phone" : "tablet";
+  if (/iphone|ipod|mobile/i.test(agent)) return "phone";
+  return touch && /macintosh/i.test(agent) ? "tablet" : "desktop";
 }
 
 /** The body as text, or null when it is larger than `max` bytes (reading stops there). */
@@ -136,14 +157,24 @@ export async function recordBeacon(
   const { data } = await supabase.auth.getClaims();
   if (viewerFromClaims(data?.claims)?.isAdmin) return "administrator";
 
-  const { error } = await supabase.rpc("record_visit", {
-    p_prehash: visitorPrehash(env.hashKey, address, request.headers.get("user-agent") ?? ""),
+  const agent = request.headers.get("user-agent") ?? "";
+  const visit = {
+    p_prehash: visitorPrehash(env.hashKey, address, agent),
     p_event: beacon.e,
     p_page_kind: beacon.k,
     p_locale: beacon.l,
     p_work_id: beacon.w,
     p_collection_id: beacon.c,
     p_referrer_host: beacon.r,
+  };
+  const { error } = await supabase.rpc("record_visit", {
+    ...visit,
+    p_country: countryOf(request.headers, env.countryHeader),
+    p_device: deviceOf(agent, beacon.t === 1),
   });
+  // Before migration 23 the function does not know the last two: counted as before.
+  if (error?.code === "PGRST202") {
+    return (await supabase.rpc("record_visit", visit)).error ? "failed" : "recorded";
+  }
   return error ? "failed" : "recorded";
 }

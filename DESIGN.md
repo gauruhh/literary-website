@@ -1,6 +1,6 @@
 # Design
 
-> Status: **Approved direction** (owner, 2026-12-16; Phase 7 P7-0/P7-1 accepted) · Foundations implemented in P7-2 · Last updated: 2026-12-16
+> Status: **Approved** (owner, 2027-01-01: the whole V1 appearance and wording, light and dark; direction approved 2026-12-16) · V1 is frozen, new creative ideas belong to V1.1 · Last updated: 2027-01-01
 >
 > The owner's design pack (`docs/design/`, local only), the P7-1 specimens and the recorded owner decisions (`docs/plans/phase-7-plan.md` sections 9a and 9b) are the authoritative visual foundation. Sections 2 and 3 describe the implemented tokens; `src/styles/globals.css` is their single source.
 
@@ -9,7 +9,7 @@
 1. **The work comes first.** Titles and text carry the page; the author's name is a quiet byline. No hero portraits, skill bars or "about me" above the fold.
 2. **A book, a magazine, a library.** The magazine is the editorial grid of the homepage and listings. The book is the reading pages: measure, margins, running heads, ornaments. The library is the shelves of collections and series, browsing by form.
 3. **Quiet chrome.** Navigation recedes while reading: the header hides on scroll down and returns on scroll up; there's a progress hairline, no sticky clutter.
-4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change. **One exception (owner, 2026-12-17):** the short movement of a reaction being pressed may take 300 ms.
+4. **Restraint.** No gradients or textures (flat paper), no parallax, no auto-playing motion. Every animation is ≤ 200 ms, respects `prefers-reduced-motion`, and exists only to explain a state change. (The 300 ms exception for pressed reactions ended with the new toolbar, 2026-12-27.)
 5. **Two scripts, one voice.** Latin and Devanagari get equal typographic care, each with its own metrics.
 
 Anti-patterns to avoid: SaaS cards with drop shadows everywhere, icon grids, gradient buttons, emoji-heavy UI, full-bleed stock photography, portfolio "hero + skills + contact".
@@ -28,6 +28,7 @@ The approved palette (P7-2). Every text pair is checked in `tests/unit/contrast.
 | `--control-border` | `#8A8073` | `#7D756A` | Form-field boundaries (3.53:1 / 3.99:1, WCAG 1.4.11) |
 | `--signature` | `#FF0018` | `#FF0018` | Signature scarlet: rules, icons, indicators, large text only (3.63:1 / 4.54:1) |
 | `--signature-text` | `#C8001A` | `#FF5A66` | Small scarlet text (5.50:1 / 5.95:1) |
+| `--interactive` | `#E00016` | `#FF0018` | Feedback on small text on the page background (4.57:1 / 4.54:1): the closest red to the bright scarlet that passes AA in the light theme (section 7) |
 | `--focus` | `--signature-text` | `--signature-text` | 2 px focus ring, 3 px offset |
 | `--danger` | `#9B1C1C` | `#F2A7A7` | Form errors |
 
@@ -44,6 +45,18 @@ Theme mechanics: the default is `prefers-color-scheme`. The choice is stored in 
 | Interface labels | System sans (`--font-sans`) | No download |
 
 All fonts are self-hosted through `next/font/google` (build time, no runtime requests to Google).
+
+**Which of the two a text takes** (audit of 2026-12-28; checked on every page by `e2e/typography.spec.ts`):
+
+- Headings, titles and every sentence, also on policies, help, cookie texts, registration, account, dialogs and system
+  screens: `--font-body`, headings at weight 400 (owner, 2026-12-29). **On phones and tablets (below 64 rem) the headings of the
+  reader's account pages are weight 600 again** (owner, 2026-12-30, decision 17); computers, policies, help and public pages
+  stay at 400. The rule is in `src/styles/account.css`; a page outside `/account` that belongs to it carries `data-account`. Small headings inside a page (parts of an
+  account page, a policy's sub-headings, notices) share one size, 1.1875 rem with line-height 1.35. Exceptions: small-capital
+  labels such as "Read next" are labels, and the reader's own name in the account stays 600.
+- Labels, buttons, navigation, dates, hints under fields, small print, tables and the contents list of a policy:
+  `--font-sans`. Its Devanagari is the same Noto Serif Devanagari, so Nepali never falls back to a computer's own font.
+- Form controls inherit; no browser default remains anywhere. The Author Studio keeps its own rules.
 
 **Two independent scales** (owner, 2026-12-16): *compact browsing* for navigation, home, catalogues, cards and footer, and *comfortable reading* for literary text. Phones and desktops have their own values, switched at 64rem, with no fluid scaling across both. Tailwind utilities `text-hero`, `text-display-1`, `text-display-2`, `text-section`, `text-tile`, `text-browse`, `text-work-title` and `text-prose` use them.
 
@@ -88,7 +101,7 @@ Sizing and components: `--target` 44 px (comfortable touch target), `--target-mi
 - **Contents menu:** the mobile menu is a native `<details>`, so it works before hydration and without JavaScript (OI-17).
 - **Deferred to Phase 7 (artistic refinement):** "page N of M", end ornaments, drop caps and a contents drawer styled as a book.
 
-Common to all: reading-time estimate, progress hairline, reactions placed **after** the text (never interrupting it), comments collapsed by default below.
+Common to all: reading-time estimate, progress hairline, reactions placed **after** the text (never interrupting it). Owner, 2026-12-27: totals line, a toolbar with Like and Comment in two equal halves, one line to write in, then the comments. Once chosen, a reaction shows as its emoji alone (its name is read out). Who reacted opens as a sheet from the bottom on phones and a box in the middle on wider screens, without a visible heading.
 
 ## 5. Information architecture
 
@@ -125,6 +138,34 @@ these may keep their own readable caps (`max-w-prose`, `max-w-xl`). Covered by
 chrome and wide listings. The reading column and collection width are checked in
 `e2e-auth/publishing.spec.ts`. Typography, colour and artistic refinement remain Phase 7.
 
+## 5b. Identity (owner, 2026-12-28)
+
+- **Gauruh** and **Gaurab Subedi**, in English letters in both languages; the tagline is translated.
+- Three originals in `src/assets/brand/originals`; `node scripts/brand-assets.mjs` makes the smaller copies. Never
+  redraw, recolour, invert, stretch, crop or animate them; never set the handwriting in a font.
+- Smiley: header 48 px (computer) and 36 px (phone, tablet) in a 44 px target; sign-in and registration 56 px; emails
+  48 px. Signature: About 150 px, system screens 96 px. Outline signature: footer, in a 110 px area; in the dark theme
+  on a cream circle (`--logo-cream`) without a border.
+- Browser tabs: `Gauruh` on the home page, otherwise `Page name | Gauruh`; a chapter is `Chapter 3 – Story name`.
+- The returning header (P7-5 E2) is on every reader page since 2026-12-28: it leaves when reading down and comes back when
+  scrolling up; it stays still on pages with little to scroll, over a field being typed in, and in full screen.
+- Footer: one footer everywhere; the compact one was cancelled (owner, 2026-12-28). Brand, Explore, Information. Three columns from 64rem, one centred column below it. The four social
+  icons are always there, open a new tab and say so; guests get the sign-in prompt (`GuestPanel`), as on Contact.
+- Loading, missing page, error and offline share one look (`.brand-screen`): signature, title, one line, one button.
+- The Author Studio (owner, 2027-01-01): the smiley beside "Author studio" (28 px, 32 px on wide screens), the same
+  favicon, and `Page name · Author studio · Gauruh` in the tab. Its layout, type and themes stay as they were.
+
+## 5c. Policies, help, consent and account notices (owner's designs, 2026-12-28)
+
+- **Cookie banner:** sticks to the bottom, never covers the end of the page, at most 70% of the window. Two answers of the
+  same size, weight and colour: Accept all, Reject all. Preferences: a dialog on computers, a sheet on phones; Escape and Close change nothing.
+- **Policies:** one reading column, a contents list beside it from 64rem and folded below that, a short summary on top,
+  the draft mark visible until the owner removes it.
+- **Help:** four topics as rows with an icon, then one form. Errors stand at their field; nothing typed is lost.
+- **Deletion:** its own page. What disappears, what stays, a copy to take along, then the password. The safe way out comes
+  first; the red button is the only filled red one on the site.
+- **Notices:** title, reason, dates in the reader's own time, what still works, how to ask for a review.
+
 ## 6. Components (initial inventory)
 
 `Masthead`, `SiteNav` (form-based), `LocaleSwitch`, `ThemeToggle`, `WorkTitleBlock`, `Byline`, `VerseBlock`, `ProseBlock`, `Epigraph`, `SectionBreak` (ornament), `Footnote`, `ChapterNav`, `TOCDrawer`, `MangaReader`, `PdfViewer` (lazy), `ReadingProgress`, `ReactionBar`, `CommentList`, `CommentForm`, `CollectionShelf`, `WorkIndexList`, `Pagination`, `EmptyState`, `ErrorState`, `Toast` (admin only). Admin: `Editor` (TipTap), `SaveIndicator`, `PublishPanel`, `MediaPicker`, `ModerationQueue`, `StatsTable`, `Sparkline`.
@@ -141,19 +182,40 @@ All interactive components are keyboard operable, use native elements first (`<b
 - Alt text required on publish for every image (the publish check blocks otherwise).
 - No information conveyed by colour alone (reaction states use icon + text).
 - `prefers-reduced-motion` disables the page-turn transition and auto-hiding chrome animation.
-- **Interaction feedback (P7-5 E1, owner 2026-12-18; `src/styles/interaction.css`, CSS only):**
-  - links show a thin scarlet underline on hover (OD-06 option A). The text keeps its colour, and
-    the line fades in over 150 ms;
-  - hover applies only where a real pointer hovers (`(hover: hover) and (pointer: fine)`), so
-    touch screens never keep a stuck hover;
-  - pressed buttons and icons scale to 0.98, and disabled buttons dim;
+- **Interaction feedback (P7-5 E1, 2026-12-18; one colour feedback, owner, P7-8 B, 2026-12-28;
+  `src/styles/interaction.css`):**
+  - standalone links, clickable titles and icons turn scarlet under the mouse and while pressed, in
+    150 ms, and go back. Icon and words change together. No line under them, no movement. This
+    replaces the hover underline of OD-06;
+  - **the accent is the bright scarlet `#FF0018` (owner, 2026-12-28)**: icons, and words of 24 px or more. Small words
+    would fall below WCAG AA with it, so they take the closest red that passes. The four exceptions:
+
+    | Where | Light | Dark | Why |
+    |---|---|---|---|
+    | Small words on the page | `#E00016` (4.57:1) | `#FF0018` (4.54:1) | `#FF0018` is 3.63:1 on the light page |
+    | Small words on a panel, card or the footer | `#C8001A` (4.91:1) | `#FF5A66` (5.22:1) | 2.98 to 4.08:1 there |
+    | An icon that belongs to small words | as its words | as its words | icon and words change as one |
+    | The Author Studio | unchanged | unchanged | outside this change |
+
+    `e2e/scarlet.spec.ts` measures every one of these on the pages in both themes. Danger, warnings, protected and
+    disabled marks, the chosen reaction and the current page keep their own colours;
+  - one mechanism: the animated `--tint` and the list of elements in `interaction.css`. A component
+    takes `--link-ink`, `--link-muted` or `--link-text`; a new link gets `accent-link` or a line in
+    the list. Never give `color` a transition (theme changes stay instant, K1);
+  - links inside sentences keep their line, the author's own links in a text included (WCAG 1.4.1);
+    current and selected items keep their own mark and colour;
+  - coloured collection bars: no approved red is readable on them, so the title keeps its colour and
+    a scarlet line appears at the bar's edge;
+  - hover applies only where a real pointer hovers, and not while the last pointer was a finger
+    (`data-touch` on `<html>`), so a tap never leaves a stuck colour, on hybrid laptops either;
+  - pressed buttons scale to 0.98 (links and icons do not), and disabled buttons dim;
   - cards: the arrow moves 3 px and the cover rises 2 px; no zoom and no new shadows;
-  - the footer mark tilts 4° on hover;
-  - the reaction being pressed gives one short movement (300 ms), tied to the press, so it never
-    plays on page load;
-  - with reduced motion nothing moves, and the underline appears at once;
+  - the logos never move (owner, 2026-12-28);
+  - in the floating choice of reactions the emoji under the pointer or the focus grows a little
+    (150 ms); the choice and the list of names appear in at most 180 ms; the toolbar never moves;
+  - with reduced motion nothing moves, and colours change at once;
   - focus rings and current-page marks are unchanged.
 
 ## 8. Imagery & ornament
 
-A subtle paper texture (≤ 8 KB tiled SVG noise, 3% opacity, light theme only). Cover images are optional: text-only works get a typographic cover generated from the title (also used for OG images, with Devanagari font support in `next/og`).
+A subtle paper texture (≤ 8 KB tiled SVG noise, 3% opacity, light theme only). Cover images are optional: text-only works get a typographic cover generated from the title (the sharing cards: ADR-032).

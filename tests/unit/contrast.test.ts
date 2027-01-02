@@ -62,6 +62,8 @@ const PAIRS: [string, string, number][] = [
   ["muted", "surface", 4.5],
   ["signature-text", "paper", 4.5], // small scarlet text
   ["signature-text", "surface", 4.5],
+  ["interactive", "paper", 4.5], // small interactive scarlet (owner, 2026-12-28)
+  ["signature", "surface", 3], // bright scarlet icons on the quiet surface
   ["signature", "paper", 3], // scarlet: rules, icons, indicators and large text only
   ["focus", "paper", 3], // focus ring (non-text, WCAG 1.4.11)
   ["focus", "surface", 3],

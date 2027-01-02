@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
+import { SOCIAL } from "./src/config/site";
 import { assertEnvAtBuild } from "./src/lib/env";
 import {
   buildCommonSecurityHeaders,
@@ -40,6 +41,12 @@ const baseConfig: NextConfig = {
   // Next 16.4 defaults (create-next-app): Cache Components + partial prefetching.
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // A request for help may bring three pictures of 5 MB (owner, 2026-12-28). Every Server Action
+    // checks the size of what it uses itself; the proxy has to let the same amount through.
+    serverActions: { bodySizeLimit: "16mb" },
+    proxyClientMaxBodySize: "16mb",
+  },
   // Allow `next dev` from 127.0.0.1 as well as localhost (Playwright uses 127.0.0.1).
   // ACCT-05 (P7-5 E3): a phone on the Wi-Fi address is blocked from the dev resources by default,
   // so the page never hydrates (the theme button does nothing; a refresh shows the device theme).
@@ -55,14 +62,22 @@ const baseConfig: NextConfig = {
   // The PDF check runs in a worker thread loaded from disk at run time (src/lib/media/pdf/
   // inspect.ts), outside the bundle: ship the worker and pdf.js with the media page's function.
   // @napi-rs/canvas (pdf.js's optional drawing polyfill) is not needed to parse and is left out.
+  // Both pages that take uploads (the keys are patterns, so `*` stands for the ids).
   outputFileTracingIncludes: {
-    "/admin/media": [
-      "./src/lib/media/pdf/worker.mjs",
-      "./src/lib/media/pdf/inspect-core.mjs",
-      "./node_modules/pdfjs-dist/package.json",
-      "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
-      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
-    ],
+    ...Object.fromEntries(
+      ["/admin/media", "/admin/works/*/chapters/*"].map((page) => [
+        page,
+        [
+          "./src/lib/media/pdf/worker.mjs",
+          "./src/lib/media/pdf/inspect-core.mjs",
+          "./node_modules/pdfjs-dist/package.json",
+          "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+          "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+        ],
+      ]),
+    ),
+    // The sharing cards are drawn from these files, read from disk at run time.
+    "/share/**": ["./src/assets/fonts/*.ttf", "./src/assets/brand/share-*.png"],
   },
   async headers() {
     const origins = supabaseOrigin ? [supabaseOrigin] : [];
@@ -81,12 +96,23 @@ const baseConfig: NextConfig = {
         ),
       },
       // The static CSP covers everything except the admin area and the reader account pages,
-      // whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
+      // with contact, help and the prompts before the author's pages elsewhere, whose strict per-request nonce policy is set by the proxy (src/proxy.ts), and media files, whose route sets a stricter
       // `default-src 'none'` policy itself. Two policies would both be enforced, and this one
       // would replace the route's.
       {
-        source: "/((?!admin(?:/|$)|media/|(?:ne|en)/account(?:/|$)).*)",
+        source: `/((?!admin(?:/|$)|media/|(?:ne|en)/(?:(?:account|help)(?:/|$)|(?:contact|go/(?:${SOCIAL.join("|")}))/?$)).*)`,
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) }],
+      },
+      // The way to the author's pages elsewhere: they do not learn where the reader came from.
+      {
+        source: "/go/:network",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      // Public pictures made to be shown elsewhere: the smiley in the account emails and the
+      // sharing cards. Everything else stays readable by this site only.
+      {
+        source: "/:folder(brand|share)/:path*",
+        headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
       },
     ];
   },

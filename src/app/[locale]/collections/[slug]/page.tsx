@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ogLocale, pageAlternates } from "@/lib/seo/metadata";
+import { shareMetadata } from "@/features/share/queries";
+import { pageAlternates } from "@/lib/seo/metadata";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
-import { ReturningHeader } from "@/components/layout/ReturningHeader";
 import { IndexRow } from "@/components/literary/IndexRow";
 import { CollectionCard } from "@/components/literary/CollectionCard";
 import { SectionHead } from "@/components/literary/SectionHead";
@@ -49,13 +49,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: collection.title,
     description,
     alternates: pageAlternates(locale, `/collections/${collection.slug}`),
-    openGraph: {
+    openGraph: await shareMetadata({
+      locale,
       type: "website",
       title: collection.title,
       description,
-      locale: ogLocale(locale),
-      url: `/${locale}/collections/${collection.slug}`,
-    },
+      path: `/collections/${collection.slug}`,
+    }),
   };
 }
 
@@ -93,7 +93,6 @@ export default async function CollectionPage({ params }: Props) {
   return (
     <article className="layout-wide" data-testid="collection">
       <AnalyticsBeacon kind="collection" locale={locale} collection={collection.id} />
-      <ReturningHeader />
       <header className="collection-landing">
         <div className="collection-cover" data-testid="collection-cover">
           <TypeCover tone={COVER_TONE[tone]} />

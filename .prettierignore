@@ -10,3 +10,6 @@ messages/*.d.json.ts
 supabase/config.jsonc
 supabase/.temp
 src/lib/supabase/database.types.ts
+
+# Written by scripts/email-templates.mjs; reformatting would break up the Go template actions.
+supabase/templates/*.html

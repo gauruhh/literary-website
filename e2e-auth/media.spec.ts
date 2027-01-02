@@ -13,9 +13,13 @@ import {
   photoLike,
   pngBomb,
 } from "../tests/support/media-fixtures";
+import { ANSWERED } from "./answered";
 import {
   accessTokenFromCookies,
+  answer,
+  createWork,
   env,
+  openTab,
   passwordToken,
   publishableKey,
   quote,
@@ -149,16 +153,20 @@ async function setPublished(page: Page, published: boolean) {
     await expect(page).toHaveURL(/\?published=1$/);
   } else {
     await page.goto(`/admin/works/${work.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish" }).click();
+    await answer(page);
     await expect
       .poll(() => sql(`select status from public.works where id = ${quote(work.id)}`))
       .toBe("draft");
   }
 }
 
-async function attach(page: Page, label: string) {
-  await page.goto("/admin/media");
+/** Uses a file of the library as the published work's cover or PDF, on the file's own page. */
+async function attach(page: Page, id: string, label: string) {
+  await page.goto(`/admin/media/${id}`);
   await page.getByRole("button", { name: label, exact: true }).click();
+  expect(await answer(page)).toContain("readers will see the change at once");
   await expect(page.getByRole("status").filter({ hasText: /(Cover|PDF) set\./ })).toBeVisible();
 }
 
@@ -174,17 +182,9 @@ function record(testInfo: TestInfo, name: string, value: unknown) {
 /* ── Setup ─────────────────────────────────────────────────────────────────────────────── */
 
 test("set up: a published placeholder work", async ({ page, context }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
   await page.goto("/admin/works/new");
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("poem");
-  await page.getByLabel("Language of the text").selectOption("ne");
-  await page.getByLabel("Title", { exact: true }).fill(work.title);
-  await page.getByLabel("Web address").fill(work.slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
-  work.id = new URL(page.url()).pathname.split("/").pop()!;
+  work.id = await createWork(page, { ...work, kind: "poem", lang: "ne" });
   await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
   await page.locator(".literary-editor-content:visible").click();
   await page.keyboard.type("नमुना पङ्क्ति (placeholder line)");
@@ -197,9 +197,6 @@ test("set up: a published placeholder work", async ({ page, context }) => {
 
 test.describe("with the admin session", () => {
   test.use({ storageState: STORAGE });
-  test.beforeEach(({ page }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
-  });
 
   test("an image: original kept byte for byte, WebP copies without metadata, stored no-cache", async ({
     page,
@@ -365,7 +362,6 @@ test.describe("with the admin session", () => {
 
   test("two uploads at the same time both complete", async ({ page, context }, testInfo) => {
     const second = await context.newPage();
-    second.on("dialog", (dialog) => void dialog.accept());
     const started = Date.now();
     const [a, b] = await Promise.all([
       upload(page, [
@@ -529,7 +525,7 @@ test.describe("with the admin session", () => {
   test("published media: private no-cache, ETag, re-checked before 304, gone at once after unpublishing", async ({
     page,
   }, testInfo) => {
-    await attach(page, `Use as cover of ${work.slug}: placeholder-photo.jpg`);
+    await attach(page, state.photo.id, `Use as cover of ${work.slug}: placeholder-photo.jpg`);
     const variant = state.photo.variants[0]!;
 
     const first = await anonymous(`/media/${variant.id}`);
@@ -613,7 +609,7 @@ test.describe("with the admin session", () => {
   test("PDF ranges: 206 with Content-Range, 416 past the end, re-checked after unpublishing", async ({
     page,
   }, testInfo) => {
-    await attach(page, `Use as the PDF of ${work.slug}: placeholder.pdf`);
+    await attach(page, state.pdf.id, `Use as the PDF of ${work.slug}: placeholder.pdf`);
     const { copyId, bytes } = state.pdf;
     const size = bytes.length;
 
@@ -655,7 +651,7 @@ test.describe("with the admin session", () => {
     browser,
   }) => {
     // Set by the two tests above: the cover (placeholder-photo.jpg) and the PDF.
-    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitorContext = await browser.newContext({ storageState: ANSWERED });
     const visitor = await visitorContext.newPage();
     await visitor.goto(`/en/works/${work.slug}`);
 
@@ -763,7 +759,7 @@ test.describe("with the admin session", () => {
 
     // Performance: a media-heavy page within the V1 limits for LCP, CLS and fonts.
     const measureContext = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       viewport: { width: 412, height: 823 },
     });
     const result = await measure(await measureContext.newPage(), `/en/works/${work.slug}`);
@@ -794,7 +790,7 @@ test.describe("with the admin session", () => {
     const form =
       forms[sql(`select kind from public.works where id = ${quote(work.id)}`)] ?? "writings";
     const served = state.photo.variants.map((variant) => `/media/${variant.id}`);
-    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitorContext = await browser.newContext({ storageState: ANSWERED });
     const visitor = await visitorContext.newPage();
     const tile = visitor
       .getByTestId("work-tile")
@@ -844,11 +840,12 @@ test.describe("with the admin session", () => {
       /^inline;/,
     );
 
-    await page.goto("/admin/media");
+    await page.goto(`/admin/media/${state.pdf.id}`);
     await expect(page.getByTestId("pdf-download-state")).toHaveText(
       "Readers cannot download this PDF.",
     );
     await page.getByRole("button", { name: "Allow PDF downloads" }).click();
+    await answer(page);
     await expect(
       page.getByRole("status").filter({ hasText: "Readers may download the PDF." }),
     ).toBeVisible();
@@ -871,7 +868,7 @@ test.describe("with the admin session", () => {
     expect((await asDownload("00000000-0000-0000-0000-000000000000")).status).toBe(404);
     expect((await anonymous(`/media/${state.pdf.id}?download=${work.id}`)).status).toBe(404);
 
-    const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitorContext = await browser.newContext({ storageState: ANSWERED });
     const visitor = await visitorContext.newPage();
     await visitor.goto(`/en/works/${work.slug}`);
     await expect(visitor.getByTestId("pdf-download")).toHaveAttribute(
@@ -887,8 +884,9 @@ test.describe("with the admin session", () => {
     expect((await asDownload(work.id)).status).toBe(200);
 
     // Off again: refused again.
-    await page.goto("/admin/media");
+    await page.goto(`/admin/media/${state.pdf.id}`);
     await page.getByRole("button", { name: "Turn off PDF downloads" }).click();
+    await answer(page);
     await expect(
       page.getByRole("status").filter({ hasText: "PDF downloads turned off." }),
     ).toBeVisible();
@@ -922,7 +920,7 @@ test.describe("with the admin session", () => {
     expect(visitor.body.length).toBeLessThan(1000);
 
     // An administrator with only a password (aal1) is held at MFA.
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const context = await browser.newContext({ storageState: ANSWERED });
     const aal1 = await context.newPage();
     await aal1.goto("/admin/login");
     await expect(aal1.locator("form[data-ready]")).toBeVisible();
@@ -963,21 +961,31 @@ test.describe("with the admin session", () => {
     expect(sql("select count(*) from storage.objects where bucket_id = 'media-public'")).toBe("0");
   });
 
-  test("the media panel is accessible (axe, WCAG 2.2 AA)", async ({ page }) => {
+  test("the media library and a file's page are accessible (axe, WCAG 2.2 AA)", async ({
+    page,
+  }) => {
+    const accessible = async () => {
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    };
     await page.goto("/admin/media");
     await expect(page.getByTestId("media-list")).toBeVisible();
     await expect(page.getByRole("button", { name: "Upload" })).toBeEnabled();
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    await accessible();
+    await page.goto(`/admin/media/${state.pdf.id}`);
+    await expect(page.getByTestId("media-uses")).toContainText(work.title);
+    await accessible();
   });
 
   test("Trash: a trashed work's media is not served", async ({ page }) => {
     const variant = state.photo.variants[0]!;
     expect((await anonymous(`/media/${variant.id}`)).status).toBe(200);
     await page.goto(`/admin/works/${work.id}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Move to Trash" }).click();
+    await answer(page);
     await expect
       .poll(() =>
         sql(`select deleted_at is not null from public.works where id = ${quote(work.id)}`),

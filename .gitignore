@@ -48,6 +48,7 @@ playwright-report-firefox-headed/
 test-results-firefox-headed/
 blob-report/
 test-results/
+test-results-released-firefox/
 playwright/.cache/
 playwright/.auth/
 e2e/.auth/

@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
 const SITE = "http://127.0.0.1:3200";
-vi.mock("@/config/site", () => ({ siteConfig: { url: "http://127.0.0.1:3200" } }));
+vi.mock("@/config/site", async (original) => ({
+  ...(await original<object>()),
+  siteConfig: { url: "http://127.0.0.1:3200" },
+}));
 
 let refused = false;
 const verifyOtp = vi.fn(async () =>

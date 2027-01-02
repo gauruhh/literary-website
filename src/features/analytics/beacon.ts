@@ -1,3 +1,5 @@
+import { asksNotToBeCounted, type PrivacySignals } from "../consent/signal";
+
 /**
  * Phase 6 visitor analytics: what the browser sends and when it may send it (shared by the
  * beacon island and the `/v` route's validation). Plan: docs/plans/phase-6-plan.md, section 3
@@ -54,7 +56,12 @@ export function referrerHost(referrer: string, ownHost: string): string | undefi
 }
 
 /** The JSON body of one beacon. */
-export function beaconBody(target: BeaconTarget, event: BeaconEvent, referrer?: string): string {
+export function beaconBody(
+  target: BeaconTarget,
+  event: BeaconEvent,
+  referrer?: string,
+  touch = false,
+): string {
   return JSON.stringify({
     e: event,
     k: target.kind,
@@ -62,23 +69,19 @@ export function beaconBody(target: BeaconTarget, event: BeaconEvent, referrer?: 
     ...(target.work ? { w: target.work } : {}),
     ...(target.collection ? { c: target.collection } : {}),
     ...(referrer && event === "view" ? { r: referrer } : {}),
+    // An iPad calls itself a Mac; only this tells the server that the Mac has a touch screen.
+    ...(touch ? { t: 1 } : {}),
   });
 }
-
-type PrivacySignals = {
-  globalPrivacyControl?: boolean;
-  doNotTrack?: string | null;
-  sendBeacon?: unknown;
-};
 
 /**
  * D1: a visitor who sends Global Privacy Control or Do Not Track is not counted at all; no
  * beacon is sent. Browsers without sendBeacon send nothing either.
  */
-export function mayCount(navigator: PrivacySignals, windowDoNotTrack?: string | null): boolean {
-  if (navigator.globalPrivacyControl === true) return false;
-  if (navigator.doNotTrack === "1" || navigator.doNotTrack === "yes" || windowDoNotTrack === "1") {
-    return false;
-  }
+export function mayCount(
+  navigator: PrivacySignals & { sendBeacon?: unknown },
+  windowDoNotTrack?: string | null,
+): boolean {
+  if (asksNotToBeCounted(navigator, windowDoNotTrack)) return false;
   return typeof navigator.sendBeacon === "function";
 }

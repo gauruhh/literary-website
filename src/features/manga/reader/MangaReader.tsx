@@ -31,7 +31,7 @@ import { Link } from "@/i18n/navigation";
 import { MangaPage } from "../MangaPage";
 import { PageFrame } from "../PageFrame";
 import { LayoutScript } from "./LayoutScript";
-import { ImagePage, PdfPage } from "./MediaPages";
+import { ImagePage, PageFailed, PdfPage } from "./MediaPages";
 import { PORTRAIT } from "./pdf-size";
 import { pickVariant, preloadIndices } from "./preload";
 import { useScrollLayout } from "./scroll-layout";
@@ -112,6 +112,7 @@ export type ReaderLabels = {
   nextChapter: string;
   loading: string;
   failed: string;
+  retry: string;
 };
 
 type Loaded = PageFile | "error";
@@ -918,7 +919,16 @@ export function MangaReader({
     if (isImagePage(page)) {
       const alt =
         (locale === "ne" ? page.alt.ne || page.alt.en : page.alt.en || page.alt.ne) || label;
-      return <ImagePage page={page} alt={alt} shownWidth={size} onShown={onPageShown} />;
+      return (
+        <ImagePage
+          page={page}
+          alt={alt}
+          failed={labels.failed}
+          retry={labels.retry}
+          shownWidth={size}
+          onShown={onPageShown}
+        />
+      );
     }
     if (isPdfPage(page)) {
       return (
@@ -927,6 +937,7 @@ export function MangaReader({
           label={label}
           loading={labels.loading}
           failed={labels.failed}
+          retry={labels.retry}
           shownWidth={size}
           ratio={pdfRatio(page)}
           known={ratios[page.id] !== undefined}
@@ -953,9 +964,21 @@ export function MangaReader({
     }
     if (value === "error") {
       return (
-        <p role="alert" className="flex min-h-64 items-center justify-center text-sm">
-          {labels.failed}
-        </p>
+        <div className="relative min-h-64">
+          <PageFailed
+            text={labels.failed}
+            retry={labels.retry}
+            onRetry={() => {
+              requested.current.delete(page.tree);
+              setLoaded((current) => {
+                const rest = { ...current };
+                delete rest[page.tree];
+                return rest;
+              });
+              load(page);
+            }}
+          />
+        </div>
       );
     }
     return (

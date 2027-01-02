@@ -1,11 +1,36 @@
 "use client";
 
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { adminStyles } from "@/components/admin/styles";
+import { question } from "@/components/admin/question";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { closeHistory } from "@tiptap/pm/history";
 import type { Node as PMNode, Slice } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
+import { createPortal } from "react-dom";
+import { Glyph } from "@/components/ui/Glyph";
+import {
+  bold,
+  expand,
+  italic,
+  link,
+  picture,
+  redo,
+  shrink,
+  undo,
+} from "@/components/ui/icon-paths";
+import { HISTORY_TAB, useWorkTabs } from "@/features/studio/WorkTabs";
 import {
   keepUnsavedCopy,
   loadDraft,
@@ -34,7 +59,9 @@ import {
 import { editorExtensions } from "./extensions";
 import { FigureImageList, FigurePanel } from "./FigurePanel";
 import type { FigureImage } from "@/features/media/queries";
+import { ToolbarMenu } from "./ToolbarMenu";
 import { PasteFormattingDialog, type PasteChoice } from "./PasteFormattingDialog";
+import { draftToOpen, followSave } from "./draft-on-return";
 import { freshEditorState } from "./replace-content";
 import { registerSignOutFlush } from "./sign-out-flush";
 import { formattingAtRisk, normalizeLineEnds, type PasteRisk } from "./paste-formatting";
@@ -68,6 +95,9 @@ type PasteRequest = {
   lines: number;
 };
 
+/** The tab that holds the editor (see the work's and the chapter's pages). */
+export const WRITING_TAB = "writing";
+
 type Panel = "link" | "footnote" | "image" | null;
 
 type Props = {
@@ -86,9 +116,7 @@ type Props = {
   images?: FigureImage[];
 };
 
-const field =
-  "block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
+const field = adminStyles.field;
 
 const RECOVERY_WRITE_DELAY_MS = 300;
 
@@ -114,7 +142,7 @@ type Recovery =
   | { status: "checking" }
   | { status: "ready"; lostCopy?: boolean }
   | { status: "unavailable"; reason: string }
-  | { status: "found"; copy: RecoveryCopy & { doc: LiteraryDoc } };
+  | { status: "found"; copy: RecoveryCopy & { doc: LiteraryDoc }; olderBase: boolean };
 
 export function LiteraryEditor({
   workId,
@@ -141,6 +169,8 @@ export function LiteraryEditor({
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  const { confirm, confirmDialog } = useConfirm();
+  const tabs = useWorkTabs();
   // Read by the figure view: the editor is created once, the list can change (FR-07).
   const [figureImages] = useState(() => new FigureImageList(images));
   useEffect(() => {
@@ -318,14 +348,13 @@ export function LiteraryEditor({
           if (content === undefined && !current) {
             return Promise.reject(new Error("Editor not ready"));
           }
-          return saveDraft({
-            workId,
-            sectionId,
-            title: titleRef.current,
-            doc: JSON.stringify(content ?? current!.getJSON()),
-            expectedVersion,
-            mode,
-          });
+          const sent = { title: titleRef.current, doc: content ?? current!.getJSON() };
+          const doc = JSON.stringify(sent.doc);
+          return followSave(
+            docId,
+            sent,
+            saveDraft({ workId, sectionId, title: sent.title, doc, expectedVersion, mode }),
+          );
         },
         capture: () => editorRef.current?.getJSON(),
         onState: setSaveState,
@@ -389,11 +418,56 @@ export function LiteraryEditor({
     [enqueueRecovery, userId, docId],
   );
 
-  // Check for a recovery copy before allowing edits, so a found copy is never overwritten.
+  const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {
+    const current = editorRef.current;
+    if (current) {
+      // OI-43: a replacement starts a new editing session with an empty undo history, so Undo
+      // can never step back across it and bring the replaced text back (which autosave would
+      // then store). Not an update: nothing to save. The empty transaction refreshes the
+      // toolbar (Undo is now unavailable).
+      current.view.updateState(freshEditorState(current.state, editorContent(doc)));
+      current.view.dispatch(
+        current.state.tr.setMeta("addToHistory", false).setMeta("preventUpdate", true),
+      );
+    }
+    titleRef.current = nextTitle;
+    setTitleState(nextTitle);
+    setRevision((value) => value + 1);
+  }, []);
+
+  // The page's own draft, as it is now. Read when an editor opens, and only then: a refresh of
+  // the page (a cover, a description) brings a new copy of it, and must not start the check
+  // below again while the author is writing.
+  const pageDraft = useRef({
+    title: initialTitle,
+    doc: initialDoc,
+    version: initialVersion,
+    savedAt: initialSavedAt as string | null,
+  });
+  useEffect(() => {
+    pageDraft.current = {
+      title: initialTitle,
+      doc: initialDoc,
+      version: initialVersion,
+      savedAt: initialSavedAt,
+    };
+  }, [initialTitle, initialDoc, initialVersion, initialSavedAt]);
+
+  // Open with the newest draft (draft-on-return.ts), then check for a recovery copy, before
+  // allowing edits, so a found copy is never overwritten.
   useEffect(() => {
     if (!editor) return;
     let cancelled = false;
     (async () => {
+      setRecovery({ status: "checking" });
+      const { draft, returning } = await draftToOpen(docId, pageDraft.current, () =>
+        loadDraft(workId, sectionId),
+      );
+      if (cancelled) return;
+      if (returning) {
+        replaceText(draft.title, draft.doc);
+        controllerRef.current?.reset(draft.version, draft.savedAt);
+      }
       if (!recoveryKey || !recoveryAvailable()) {
         setRecovery({
           status: "unavailable",
@@ -412,12 +486,14 @@ export function LiteraryEditor({
           const parsed = parseLiteraryDoc(copy.doc);
           if (!parsed.ok) {
             await deleteRecoveryCopy(docId);
-          } else if (
-            fingerprint(copy.title, parsed.doc) === fingerprint(initialTitle, initialDoc)
-          ) {
+          } else if (fingerprint(copy.title, parsed.doc) === fingerprint(draft.title, draft.doc)) {
             await deleteRecoveryCopy(docId); // identical to the saved draft
           } else {
-            setRecovery({ status: "found", copy: { ...copy, doc: parsed.doc } });
+            setRecovery({
+              status: "found",
+              copy: { ...copy, doc: parsed.doc },
+              olderBase: copy.baseVersion !== draft.version,
+            });
             return;
           }
         }
@@ -437,7 +513,7 @@ export function LiteraryEditor({
     return () => {
       cancelled = true;
     };
-  }, [editor, recoveryKey, userId, docId, initialTitle, initialDoc]);
+  }, [editor, recoveryKey, userId, docId, workId, sectionId, replaceText]);
 
   // Editing is allowed once there is no recovery decision pending.
   useEffect(() => {
@@ -447,28 +523,15 @@ export function LiteraryEditor({
     editor.setEditable(recovery.status === "ready" || recovery.status === "unavailable", false);
   }, [editor, recovery.status]);
 
-  const replaceText = useCallback((nextTitle: string, doc: LiteraryDoc) => {
-    const current = editorRef.current;
-    if (current) {
-      // OI-43: a replacement starts a new editing session with an empty undo history, so Undo
-      // can never step back across it and bring the replaced text back (which autosave would
-      // then store). Not an update: nothing to save. The empty transaction refreshes the
-      // toolbar (Undo is now unavailable).
-      current.view.updateState(freshEditorState(current.state, editorContent(doc)));
-      current.view.dispatch(
-        current.state.tr.setMeta("addToHistory", false).setMeta("preventUpdate", true),
-      );
-    }
-    titleRef.current = nextTitle;
-    setTitleState(nextTitle);
-    setRevision((value) => value + 1);
-  }, []);
-
   const setTitle = (value: string) => {
     titleRef.current = value;
     setTitleState(value);
     markChanged();
   };
+
+  // The page's heading follows the title as it is written.
+  const setHeading = tabs?.setTitle;
+  useEffect(() => setHeading?.(title), [setHeading, title]);
 
   /* ── Recovery decisions ────────────────────────────────────────────────────────────── */
 
@@ -481,10 +544,16 @@ export function LiteraryEditor({
     scheduleRecoveryWrite();
   }
 
-  function discardRecovered() {
+  async function discardRecovered() {
     if (recovery.status !== "found") return;
     if (
-      !window.confirm("Discard the unsaved writing found on this device? This cannot be undone.")
+      !(await confirm(
+        question(
+          "Discard the unsaved writing found on this device? This cannot be undone.",
+          "Discard it",
+          true,
+        ),
+      ))
     ) {
       return;
     }
@@ -567,7 +636,18 @@ export function LiteraryEditor({
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         controllerRef.current?.saveNow();
-      } else if (event.key === "Escape" && focusMode && !panel && !pasteRequest) {
+      } else if (
+        event.key === "Escape" &&
+        !event.isComposing &&
+        // The text itself marks every Escape as handled, although it does nothing with it.
+        (!event.defaultPrevented ||
+          (event.target as Element | null)?.closest?.(".literary-editor-content")) &&
+        focusMode &&
+        !panel &&
+        !pasteRequest &&
+        // A confirmation takes Escape for itself.
+        !document.querySelector("dialog[open]")
+      ) {
         setFocusMode(false);
       }
     }
@@ -597,19 +677,31 @@ export function LiteraryEditor({
 
   const editable = recovery.status === "ready" || recovery.status === "unavailable";
 
+  // The saved versions: in the page's History tab, or in the text's own column while focusing.
+  const historyTab = tabs !== null && tabs.active === HISTORY_TAB && !focusMode;
+  const historyPanel = (
+    <HistoryPanel
+      workId={workId}
+      sectionId={sectionId}
+      textLang={textLang}
+      refreshKey={historyRefresh}
+      restoreBlockedReason={restoreBlockedReason}
+      onRestore={restoreFromHistory}
+      onClose={() => (historyTab ? tabs.open(WRITING_TAB, true) : setHistoryOpen(false))}
+    />
+  );
+
   return (
     <div
       data-ready={editor && editable ? "" : undefined}
       data-focus-mode={focusMode ? "" : undefined}
-      className={focusMode ? "fixed inset-0 z-50 overflow-y-auto bg-paper px-4 py-6" : "space-y-4"}
+      className="editor"
     >
-      <div className={focusMode ? "mx-auto max-w-3xl space-y-4" : "space-y-4"}>
+      {confirmDialog}
+      {historyTab && tabs.history ? createPortal(historyPanel, tabs.history) : null}
+      <div className="editor-frame">
         {recovery.status === "ready" && recovery.lostCopy ? (
-          <p
-            role="status"
-            data-testid="recovery-lost"
-            className="rounded border-2 border-sepia-text p-3 text-sm"
-          >
+          <p role="status" data-testid="recovery-lost" className="studio-notice editor-notice">
             Unsaved writing that this device kept for this work could not be opened: the key that
             protected it no longer exists (for example after signing out on another device). It
             cannot be recovered and has been removed. The saved draft below is unchanged.
@@ -618,9 +710,9 @@ export function LiteraryEditor({
         {recovery.status === "found" ? (
           <RecoveryBanner
             writtenAt={recovery.copy.writtenAt}
-            olderBase={recovery.copy.baseVersion !== initialVersion}
+            olderBase={recovery.olderBase}
             onRestore={restoreRecovered}
-            onDiscard={discardRecovered}
+            onDiscard={() => void discardRecovered()}
           />
         ) : null}
         {saveState.kind === "conflict" ? (
@@ -634,7 +726,10 @@ export function LiteraryEditor({
         ) : null}
 
         <Toolbar
-          editor={editor}
+          // Made anew once writing is allowed: switching that on is not an update, so the tools
+          // would otherwise stay off until the first press in the text.
+          key={editable ? "ready" : "waiting"}
+          editor={editable ? editor : null}
           focusMode={focusMode}
           onToggleFocus={() => setFocusMode((value) => !value)}
           panel={panel}
@@ -643,60 +738,54 @@ export function LiteraryEditor({
         {/* Everything below the toolbar, in its own box: the status bar sticks to the bottom of
             this box only, so it can never rise over the sticky toolbar and cover Save or the
             toolbar's buttons (WCAG 2.5.8; Admin auth 49814449302). */}
-        <div className="space-y-4">
-          {editor && panel === "link" ? (
-            <LinkPanel editor={editor} onClose={() => setPanel(null)} />
-          ) : null}
-          {editor && panel === "footnote" ? (
-            <FootnotePanel editor={editor} onClose={() => setPanel(null)} />
-          ) : null}
-          {editor && panel === "image" ? (
-            <FigurePanel
-              editor={editor}
-              images={images}
-              lang={lang}
-              textLang={textLang}
-              onClose={() => setPanel(null)}
-            />
-          ) : null}
+        <div className="editor-page">
+          <div className="editor-column">
+            {editor && panel === "link" ? (
+              <LinkPanel editor={editor} onClose={() => setPanel(null)} />
+            ) : null}
+            {editor && panel === "footnote" ? (
+              <FootnotePanel editor={editor} onClose={() => setPanel(null)} />
+            ) : null}
+            {editor && panel === "image" ? (
+              <FigurePanel
+                editor={editor}
+                images={images}
+                lang={lang}
+                textLang={textLang}
+                onClose={() => setPanel(null)}
+              />
+            ) : null}
 
-          <label className="block">
-            <span className="sr-only">Title</span>
-            <input
-              id={titleId}
-              className="block w-full border-0 border-b border-parchment bg-transparent pb-2 font-display text-3xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sepia-text"
-              value={title}
-              lang={textLang}
-              maxLength={300}
-              aria-label="Title"
-              readOnly={!editable}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </label>
-
-          <div className="mx-auto max-w-[42rem] text-lg">
-            <EditorContent editor={editor} />
+            {/* As tall as the title (the box carries the same text, unseen): never cut off. */}
+            <div className="editor-title" data-value={title} lang={textLang}>
+              <textarea
+                id={titleId}
+                rows={1}
+                value={title}
+                maxLength={300}
+                aria-label="Title"
+                placeholder="Title"
+                readOnly={!editable}
+                onChange={(event) => setTitle(event.target.value.replace(/\r?\n/g, " "))}
+                onKeyDown={(event) => {
+                  // One line of text; Enter goes on to the writing (not while composing).
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  editor?.commands.focus("start");
+                }}
+              />
+            </div>
+            <EditorContent editor={editor} className="editor-text" />
+            {pasteRequest ? (
+              <PasteFormattingDialog
+                risks={pasteRequest.risks}
+                lines={pasteRequest.lines}
+                error={pasteError}
+                onChoose={choosePaste}
+              />
+            ) : null}
+            {historyOpen && !historyTab ? historyPanel : null}
           </div>
-          {pasteRequest ? (
-            <PasteFormattingDialog
-              risks={pasteRequest.risks}
-              lines={pasteRequest.lines}
-              error={pasteError}
-              onChoose={choosePaste}
-            />
-          ) : null}
-
-          {historyOpen ? (
-            <HistoryPanel
-              workId={workId}
-              sectionId={sectionId}
-              textLang={textLang}
-              refreshKey={historyRefresh}
-              restoreBlockedReason={restoreBlockedReason}
-              onRestore={restoreFromHistory}
-              onClose={() => setHistoryOpen(false)}
-            />
-          ) : null}
 
           <StatusBar
             statusId={statusId}
@@ -708,6 +797,7 @@ export function LiteraryEditor({
             onRetry={() => controllerRef.current?.retry()}
             historyOpen={historyOpen}
             onToggleHistory={() => {
+              if (tabs && !focusMode) return tabs.open(HISTORY_TAB, true);
               setHistoryOpen((value) => !value);
               setHistoryRefresh((value) => value + 1);
             }}
@@ -715,6 +805,27 @@ export function LiteraryEditor({
         </div>
       </div>
     </div>
+  );
+}
+
+/** One icon button of the toolbar: its name is read out and shown on hover. */
+function Tool({
+  name,
+  icon,
+  keys,
+  ...props
+}: { name: string; icon: string; keys?: string } & ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className="editor-tool"
+      aria-label={name}
+      aria-keyshortcuts={keys}
+      title={name}
+      {...props}
+    >
+      <Glyph d={icon} className="site-icon" />
+    </button>
   );
 }
 
@@ -773,42 +884,65 @@ function Toolbar({
   };
   const disabled = !editor || !state;
 
+  const styles: {
+    name: string;
+    active: boolean;
+    can?: boolean;
+    apply: (editor: Editor) => void;
+  }[] = [
+    {
+      name: "Paragraph",
+      active: state?.paragraph ?? false,
+      apply: (e) => e.chain().focus().setParagraph().run(),
+    },
+    {
+      name: "Heading",
+      active: state?.h2 ?? false,
+      apply: (e) => e.chain().focus().toggleLiteraryHeading(2).run(),
+    },
+    {
+      name: "Subheading",
+      active: state?.h3 ?? false,
+      apply: (e) => e.chain().focus().toggleLiteraryHeading(3).run(),
+    },
+    {
+      name: "Epigraph",
+      active: state?.epigraph ?? false,
+      can: state?.canEpigraph,
+      apply: (e) => e.chain().focus().toggleWrap("epigraph").run(),
+    },
+    {
+      name: "Dedication",
+      active: state?.dedication ?? false,
+      can: state?.canDedication,
+      apply: (e) => e.chain().focus().toggleWrap("dedication").run(),
+    },
+    {
+      name: "Pull quote",
+      active: state?.pullQuote ?? false,
+      apply: (e) => e.chain().focus().toggleNode("pullQuote", "paragraph").run(),
+    },
+  ];
+  const toggle = (name: Exclude<Panel, null>) => () => onPanel(panel === name ? null : name);
+
   return (
-    <div
-      role="toolbar"
-      aria-label="Formatting"
-      className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-parchment bg-paper py-2"
-    >
+    <div role="toolbar" aria-label="Formatting" className="editor-toolbar">
+      <ToolbarMenu label={styles.find((style) => style.active)?.name ?? "Style"}>
+        {styles.map((style) => (
+          <button
+            key={style.name}
+            type="button"
+            disabled={disabled || style.can === false}
+            aria-pressed={style.active}
+            onClick={run(style.apply)}
+          >
+            {style.name}
+          </button>
+        ))}
+      </ToolbarMenu>
       <button
         type="button"
-        className={button}
-        disabled={disabled}
-        aria-pressed={state?.paragraph ?? false}
-        onClick={run((e) => e.chain().focus().setParagraph().run())}
-      >
-        Paragraph
-      </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled}
-        aria-pressed={state?.h2 ?? false}
-        onClick={run((e) => e.chain().focus().toggleLiteraryHeading(2).run())}
-      >
-        Heading
-      </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled}
-        aria-pressed={state?.h3 ?? false}
-        onClick={run((e) => e.chain().focus().toggleLiteraryHeading(3).run())}
-      >
-        Subheading
-      </button>
-      <button
-        type="button"
-        className={button}
+        className="editor-tool"
         disabled={disabled}
         aria-pressed={state?.verse ?? false}
         onClick={run((e) => e.chain().focus().toggleVerse().run())}
@@ -816,114 +950,78 @@ function Toolbar({
       >
         Verse
       </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled || !state?.canEpigraph}
-        aria-pressed={state?.epigraph ?? false}
-        onClick={run((e) => e.chain().focus().toggleWrap("epigraph").run())}
-      >
-        Epigraph
-      </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled || !state?.canDedication}
-        aria-pressed={state?.dedication ?? false}
-        onClick={run((e) => e.chain().focus().toggleWrap("dedication").run())}
-      >
-        Dedication
-      </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled}
-        aria-pressed={state?.pullQuote ?? false}
-        onClick={run((e) => e.chain().focus().toggleNode("pullQuote", "paragraph").run())}
-      >
-        Pull quote
-      </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled}
-        onClick={run((e) => e.chain().focus().insertContent({ type: "sectionBreak" }).run())}
-      >
-        Section break
-      </button>
-      <span className="mx-1 h-6 w-px bg-parchment" aria-hidden="true" />
-      <button
-        type="button"
-        className={`${button} font-bold`}
+      <Tool
+        name="Bold"
+        icon={bold}
+        keys="Control+B"
         disabled={disabled || !state?.canBold}
         aria-pressed={state?.bold ?? false}
-        aria-keyshortcuts="Control+B"
         onClick={run((e) => e.chain().focus().toggleMark("bold").run())}
-      >
-        Bold
-      </button>
-      <button
-        type="button"
-        className={`${button} italic`}
+      />
+      <Tool
+        name="Italic"
+        icon={italic}
+        keys="Control+I"
         disabled={disabled || !state?.canItalic}
         aria-pressed={state?.italic ?? false}
-        aria-keyshortcuts="Control+I"
         onClick={run((e) => e.chain().focus().toggleMark("italic").run())}
-      >
-        Italic
-      </button>
-      <button
-        type="button"
-        className={button}
+      />
+      <Tool
+        name="Link"
+        icon={link}
         disabled={disabled || (!state?.canLink && !state?.link)}
         aria-pressed={state?.link ?? false}
         aria-expanded={panel === "link"}
-        onClick={() => onPanel(panel === "link" ? null : "link")}
-      >
-        Link
-      </button>
-      <button
-        type="button"
-        className={button}
-        disabled={disabled || !state?.canFootnote}
-        aria-expanded={panel === "footnote"}
-        onClick={() => onPanel(panel === "footnote" ? null : "footnote")}
-      >
-        Footnote
-      </button>
-      <button
-        type="button"
-        className={button}
+        onClick={toggle("link")}
+      />
+      <Tool
+        name="Image"
+        icon={picture}
         disabled={disabled || !state?.canFigure}
         aria-pressed={state?.figure ?? false}
         aria-expanded={panel === "image"}
-        onClick={() => onPanel(panel === "image" ? null : "image")}
+        onClick={toggle("image")}
         title="Insert an image from this work's media, or edit the selected image"
-      >
-        Image
-      </button>
-      <span className="mx-1 h-6 w-px bg-parchment" aria-hidden="true" />
-      <button
-        type="button"
-        className={button}
+      />
+      <ToolbarMenu label="More">
+        <button
+          type="button"
+          disabled={disabled || !state?.canFootnote}
+          onClick={toggle("footnote")}
+        >
+          Footnote
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={run((e) => e.chain().focus().insertContent({ type: "sectionBreak" }).run())}
+        >
+          Section break
+        </button>
+      </ToolbarMenu>
+      <Tool
+        name="Undo"
+        icon={undo}
+        keys="Control+Z"
         disabled={disabled || !state?.canUndo}
-        aria-keyshortcuts="Control+Z"
         onClick={run((e) => e.chain().focus().undo().run())}
-      >
-        Undo
-      </button>
+      />
+      <Tool
+        name="Redo"
+        icon={redo}
+        keys="Control+Shift+Z"
+        disabled={disabled || !state?.canRedo}
+        onClick={run((e) => e.chain().focus().redo().run())}
+      />
       <button
         type="button"
-        className={button}
-        disabled={disabled || !state?.canRedo}
-        aria-keyshortcuts="Control+Shift+Z"
-        onClick={run((e) => e.chain().focus().redo().run())}
+        className="editor-tool editor-focus"
+        aria-pressed={focusMode}
+        onClick={onToggleFocus}
+        title={focusMode ? "Back to the page (Esc)" : "Only the text, in the whole window"}
       >
-        Redo
-      </button>
-      <span className="grow" />
-      <button type="button" className={button} aria-pressed={focusMode} onClick={onToggleFocus}>
-        {focusMode ? "Exit distraction-free (Esc)" : "Distraction-free"}
+        <Glyph d={focusMode ? shrink : expand} className="site-icon" />
+        {focusMode ? "Exit focus" : "Focus"}
       </button>
     </div>
   );
@@ -937,7 +1035,7 @@ function LinkPanel({ editor, onClose }: { editor: Editor; onClose: () => void })
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded border border-parchment p-3"
+      className="editor-panel flex flex-wrap items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (!isSafeHref(href)) {
@@ -1007,7 +1105,7 @@ function FootnotePanel({ editor, onClose }: { editor: Editor; onClose: () => voi
 
   return (
     <form
-      className="space-y-2 rounded border border-parchment p-3"
+      className="editor-panel space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (note.trim().length === 0) {

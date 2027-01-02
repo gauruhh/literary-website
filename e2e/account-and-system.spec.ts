@@ -36,6 +36,15 @@ test.describe("without JavaScript", () => {
   });
 });
 
+test("a wrong account address says so instead of staying blank", async ({ page }) => {
+  for (const locale of ["ne", "en"]) {
+    await page.goto(`/${locale}/account/no-such-page`);
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
+    await expect(page.locator("main a").filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+  }
+});
+
 test("OI-S9: the language switch keeps the work or chapter, and nothing else", async ({ page }) => {
   for (const name of PAGES) {
     await page.goto(`/ne/account/${name}?next=${encodeURIComponent(WORK("ne"))}`);
@@ -93,8 +102,8 @@ test("the page that is not there: said in the page's language, with two ways on"
   page,
 }) => {
   for (const [locale, title, home, search] of [
-    ["en", "This page is not in the catalogue", "Return to the home page", "Search the site"],
-    ["ne", "यो पृष्ठ सूचीमा छैन", "गृहपृष्ठमा फर्कनुहोस्", "साइटमा खोज्नुहोस्"],
+    ["en", "Page not found", "Go to homepage", "Search the site"],
+    ["ne", "पृष्ठ फेला परेन", "गृहपृष्ठमा जानुहोस्", "साइटमा खोज्नुहोस्"],
   ] as const) {
     const response = await page.goto(`/${locale}/no-such-placeholder`);
     expect(response?.status()).toBe(404);
@@ -105,8 +114,10 @@ test("the page that is not there: said in the page's language, with two ways on"
       "href",
       `/${locale}/search`,
     );
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
       await axe(page);
     }
   }

@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * e2e-auth/protected-works.spec.ts. Fabricated values only.
  */
 vi.mock("@/lib/env", () => ({ hasSupabaseEnv: () => true }));
+const refresh = vi.fn();
+vi.mock("next/cache", () => ({ refresh }));
 class Redirect extends Error {}
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -62,6 +64,8 @@ describe("redeemKey", () => {
       "/ne/account/read/placeholder/c-2?unlocked=1",
     );
     expect(await target({ chapter: "" })).toBe("/en/account/read/placeholder?unlocked=1");
+    // The browser forgets what it remembers from before the reader had access.
+    expect(refresh).toHaveBeenCalledTimes(3);
   });
 
   it("refuses a chapter that is not a plain address part, before asking the database", async () => {
@@ -91,5 +95,6 @@ describe("redeemKey", () => {
       answer = given;
       expect(await enter()).toEqual({ message });
     }
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

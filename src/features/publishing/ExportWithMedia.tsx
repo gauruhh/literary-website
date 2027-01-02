@@ -92,9 +92,7 @@ export function ExportWithMedia({ workId }: { workId: string }) {
       </button>
       <p
         role={message?.kind === "error" ? "alert" : "status"}
-        className={
-          message?.kind === "error" ? "text-sm font-medium text-danger" : "text-sm text-ink-muted"
-        }
+        className={message?.kind === "error" ? "studio-error" : "studio-note"}
       >
         {message?.text ?? ""}
       </p>

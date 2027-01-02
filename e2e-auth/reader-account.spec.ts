@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import {
   accessTokenFromCookies,
+  answer,
   decodeJwt,
   emailLink,
   env,
@@ -10,6 +11,7 @@ import {
   sql,
   supabaseUrl,
 } from "./support";
+import { zipFiles } from "../tests/support/zip";
 import { freshLoadInFirefox } from "./firefox-fresh-load";
 
 /*
@@ -32,7 +34,8 @@ const reader = {
   name: "Placeholder reader (fabricated)",
 };
 
-const message = (page: Page) => page.getByTestId("account-message");
+// The page left behind stays in the document, hidden, with its own message.
+const message = (page: Page) => page.getByTestId("account-message").filter({ visible: true });
 
 async function fillSignIn(page: Page, locale: "ne" | "en", email: string, password: string) {
   await page.goto(`/${locale}/account/sign-in`);
@@ -98,6 +101,7 @@ test("sign up → confirm by email → signed in; the same answer for an address
   await form.locator('input[name="displayName"]').fill(reader.name);
   await form.locator('input[name="email"]').fill(reader.email);
   await form.locator('input[name="password"]').fill(reader.password);
+  await form.locator('input[name="age"]').check();
   await form.locator('button[type="submit"]').click();
   await expect(message(page)).toHaveText(/Check your email/);
   const answer = await message(page).textContent();
@@ -134,6 +138,7 @@ test("sign up → confirm by email → signed in; the same answer for an address
   await second.locator('input[name="displayName"]').fill("Someone else (fabricated)");
   await second.locator('input[name="email"]').fill(reader.email);
   await second.locator('input[name="password"]').fill(reader.newPassword);
+  await second.locator('input[name="age"]').check();
   await second.locator('button[type="submit"]').click();
   await expect(again.getByTestId("account-message")).toHaveText(answer!);
   await again.close();
@@ -187,7 +192,12 @@ test("sign out, wrong password, sign in; reading pages carry nothing personal", 
   const badge = await page.request.get("/api/reader-badge");
   expect(badge.status()).toBe(200);
   expect(badge.headers()["cache-control"]).toContain("no-store");
-  expect(await badge.json()).toEqual({ initial: "P", avatarUrl: null });
+  expect(await badge.json()).toEqual({
+    initial: "P",
+    avatarUrl: null,
+    unread: false,
+    terms: false,
+  });
   const account = page.getByTestId("account-link");
   await expect(account).toHaveAttribute("data-signed-in", "");
   await expect(account).toContainText("P");
@@ -336,10 +346,16 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   const total = () =>
     Number(
       sql(
-        `select coalesce((select loved from public.work_engagement where work_id = ${quote(workId)}), 0)`,
+        `select coalesce((select loved + heartbreaking + thought_provoking + beautiful + emotional
+                          from public.work_engagement where work_id = ${quote(workId)}), 0)`,
       ),
     );
   const before = total();
+  // The total stands above the toolbar; a work without reactions shows none, never a zero.
+  const shows = (target: Page, count: number) =>
+    count === 0
+      ? expect(target.getByTestId("reactions-total")).toHaveCount(0)
+      : expect(target.getByTestId("reactions-total")).toHaveText(String(count));
 
   // A visitor: the totals; trying to react opens the guest prompt (P7-5: shown only when a
   // visitor tries to take part), which leads to sign-in and back to the work. Nothing is
@@ -348,12 +364,12 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/en/works/${slug}`);
   const visitorBar = visitor.locator('[data-testid="reactions"][data-ready]');
-  await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
+  await shows(visitor, before);
   const prompt = visitor.getByTestId("guest-prompt");
   await expect(prompt).toBeHidden();
-  const visitorLoved = visitorBar.locator('button[data-kind="loved"]');
-  await expect(visitorLoved).toHaveAccessibleName(`Loved it ${before}`);
-  await visitorLoved.click();
+  const visitorLike = visitorBar.getByTestId("like");
+  await expect(visitorLike).toHaveAccessibleName("Like");
+  await visitorLike.click();
   await expect(prompt).toBeVisible();
   await expect(prompt.getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
@@ -366,7 +382,7 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   );
   await visitor.keyboard.press("Escape");
   await expect(prompt).toBeHidden();
-  await expect(visitorBar.getByTestId("count-loved")).toHaveText(String(before));
+  await shows(visitor, before);
   expect(total()).toBe(before);
 
   // The reader reacts; the total and the pressed state follow, and survive a reload.
@@ -375,16 +391,17 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   await expect(page).toHaveURL(/\/en\/account$/);
   await page.goto(`/en/works/${slug}`);
   let bar = page.locator('[data-testid="reactions"][data-ready]');
-  const loved = bar.locator('button[data-kind="loved"]');
-  await expect(loved).toHaveAttribute("aria-pressed", "false");
-  await loved.click();
-  await expect(loved).toHaveAttribute("aria-pressed", "true");
-  await expect(bar.getByTestId("count-loved")).toHaveText(String(before + 1));
+  const like = bar.getByTestId("like");
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like).toHaveAccessibleName("Love");
+  await shows(page, before + 1);
   await expect.poll(total).toBe(before + 1);
   await page.reload();
   bar = page.locator('[data-testid="reactions"][data-ready]');
-  await expect(bar.locator('button[data-kind="loved"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(bar.getByTestId("count-loved")).toHaveText(String(before + 1));
+  await expect(bar.getByTestId("like")).toHaveAttribute("aria-pressed", "true");
+  await shows(page, before + 1);
   await axe(page);
 
   // The served HTML holds the shared total only: never the reader's own state or identity.
@@ -404,14 +421,12 @@ test("C3: reactions: totals for everyone, toggled by a signed-in reader, nothing
   expect(html).not.toContain(reader.email);
   // Others see the new total (the engagement tag was expired, not the work's text).
   await visitor.reload();
-  await expect(
-    visitor.locator('[data-testid="reactions"][data-ready]').getByTestId("count-loved"),
-  ).toHaveText(String(before + 1));
+  await shows(visitor, before + 1);
   await visitorContext.close();
 
   // And back off.
-  await bar.locator('button[data-kind="loved"]').click();
-  await expect(bar.locator('button[data-kind="loved"]')).toHaveAttribute("aria-pressed", "false");
+  await bar.getByTestId("like").click();
+  await expect(bar.getByTestId("like")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(total).toBe(before);
 });
 
@@ -461,9 +476,18 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   await page.goto(path);
   const thread = page.locator('[data-testid="comments"][data-ready]');
   const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
-  // The form comes before the comments (owner, 2026-12-17). Wait for the readers' island: the
+  // The form comes before the comments (owner, 2026-12-17), checked below once there is one: a
+  // work without comments shows no list (owner, 2026-12-27). Wait for the readers' island: the
   // visitors' thread it replaces also carries data-ready, without a form.
   await expect(form).toBeVisible();
+
+  // Post: public at once (post-moderation), marked as the reader's own.
+  const first = "Placeholder comment (fabricated), first.";
+  await form.locator("textarea").fill(first);
+  await form.getByRole("button", { name: "Post" }).click();
+  const mine = thread.locator('[data-testid="comment"][data-own]').filter({ hasText: first });
+  await expect(mine).toBeVisible();
+  await expect(form.locator("textarea")).toHaveValue("");
   expect(
     await thread.evaluate((element) => {
       const compose = element.querySelector('[data-testid="comment-compose"]');
@@ -473,14 +497,6 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
       );
     }),
   ).toBe(true);
-
-  // Post: public at once (post-moderation), marked as the reader's own.
-  const first = "Placeholder comment (fabricated), first.";
-  await form.locator("textarea").fill(first);
-  await form.getByRole("button", { name: "Post" }).click();
-  const mine = thread.locator('[data-testid="comment"][data-own]').filter({ hasText: first });
-  await expect(mine).toBeVisible();
-  await expect(form.locator("textarea")).toHaveValue("");
 
   // Plain text only: markup is shown as typed and never runs.
   const markup = '<b>Placeholder</b><img src=x onerror="window.__pwned=1"> (fabricated)';
@@ -576,8 +592,10 @@ test("C4: comments: post, edit, reply, delete, report; text only; nothing person
   });
   await expect(other.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await other.getByRole("button", { name: "Report" }).click();
-  await other.getByTestId("report-form").locator("input").fill("Placeholder reason (fabricated)");
-  await other.getByTestId("report-form").getByRole("button", { name: "Send report" }).click();
+  const report = other.getByTestId("report-form");
+  await report.locator("select").selectOption({ label: "Spam" });
+  await report.locator("textarea").fill("Placeholder reason (fabricated)");
+  await report.getByRole("button", { name: "Send report" }).click();
   await expect(other.getByText("Reported. Thank you.")).toBeVisible();
   expect(
     sql(`select count(*) from public.comment_reports where comment_id = ${quote(otherId)}`),
@@ -636,7 +654,7 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     const sections = page.getByRole("navigation", { name: "Account sections" });
     await sections.filter({ visible: true }).getByRole("link", { name }).click();
     await expect(page).toHaveURL(new RegExp(`/en/account/${path}$`));
-    await expect(page.getByRole("heading", { level: 2, name }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(
       page.locator('.account-nav a[aria-current="page"]').filter({ visible: true }),
     ).toHaveText(name);
@@ -721,7 +739,10 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   expect(exported.status()).toBe(200);
   expect(exported.headers()["cache-control"]).toContain("no-store");
   expect(exported.headers()["content-disposition"]).toContain("attachment");
-  const text = await exported.text();
+  expect(exported.headers()["content-type"]).toBe("application/zip");
+  const files = zipFiles(await exported.body());
+  expect(files.get("README.txt")!.toString()).toContain("What is not included, and why");
+  const text = files.get("account-data.json")!.toString();
   expect(text).not.toContain("moderated_by");
   const data = JSON.parse(text) as {
     account: { id: string; email: string };
@@ -729,9 +750,13 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
     settings: { preferred_locale: string };
     comments: { body: string }[];
     reactions: { kind: string }[];
+    age_confirmation: { at_least: number; confirmed_at: string } | null;
   };
   expect(data.account).toMatchObject({ id: userId, email: reader.email });
   expect(data.profile.display_name).toBe(renamed);
+  // Confirmed in the form, with the time; no birth date anywhere.
+  expect(data.age_confirmation?.at_least).toBe(13);
+  expect(text).not.toMatch(/birth/i);
   expect(data.settings.preferred_locale).toBe("ne");
   expect(data.comments.map((comment) => comment.body)).toEqual([COMMENT]);
   expect(data.reactions.map((reaction) => reaction.kind)).toEqual(["loved"]);
@@ -773,23 +798,29 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   // C2b: the account page's picture upload. The server stores only its own 256 px WebP (never
   // the uploaded bytes) and removes the older file; a file that is not an image is refused.
   await page.goto("/en/account");
-  const avatarForm = page.locator('[data-testid="avatar-form"][data-ready]');
-  await avatarForm.locator('input[name="avatar"]').setInputFiles({
+  const editor = page.locator('[data-testid="profile-form"][data-ready]');
+  const said = page.getByTestId("profile-message");
+  await editor.locator('input[name="avatar"]').setInputFiles({
     name: "not-an-image.png",
     mimeType: "image/png",
     buffer: Buffer.from("text"),
   });
-  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText(/could not be used/);
-  await avatarForm
+  await expect(said).toHaveText(/could not be used/);
+  // The server refuses it too, whatever a browser sends: the action itself is unit-tested.
+  await editor
     .locator('input[name="avatar"]')
     .setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
-  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
+  await expect(page.getByTestId("avatar-preview")).toBeVisible();
+  // Only shown so far: nothing is stored before the reader saves.
+  expect(
+    sql(`select coalesce(avatar_path, '') from public.profiles where id = ${quote(userId)}`),
+  ).toBe("");
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(said).toHaveText("Saved.");
   await expect(page.getByTestId("avatar-image")).toBeVisible();
   // The header shows it at once, by an address without the account's number.
   const own = page.getByTestId("account-link").locator("img");
-  await expect(own).toHaveAttribute("src", "/api/avatar");
+  await expect(own).toHaveAttribute("src", /^\/api\/avatar\?\d+$/);
   await expect.poll(() => own.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256);
   expect(await page.content()).not.toContain(userId);
   expect(
@@ -829,40 +860,62 @@ test("C2: profile, preferences, export, and deleting the account leaves nothing 
   expect((await anyone.get("/api/avatar")).status()).toBe(404);
   await anyone.dispose();
   // Removed: the letter again, here, in the header and beside the comment.
-  await avatarForm.getByRole("button", { name: "Remove picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText("Picture removed.");
+  await editor.getByRole("button", { name: "Remove", exact: true }).click();
+  await answer(page);
+  await expect(said).toHaveText("Picture removed.");
   await expect(page.getByTestId("avatar-initial")).toBeVisible();
   await expect(own).toHaveCount(0);
   expect(await visitorPage()).not.toContain("/api/avatar/");
   // And once more, so that the deletion has a file to remove.
-  await avatarForm
+  await editor
     .locator('input[name="avatar"]')
     .setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
-  await avatarForm.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByTestId("avatar-message")).toHaveText("Picture saved.");
+  await expect(page.getByTestId("avatar-preview")).toBeVisible();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(said).toHaveText("Saved.");
+  await expect(page.getByTestId("avatar-image")).toBeVisible();
 
   // Deletion: opened on purpose, refused with a wrong password, then done with the right one.
   await page.goto("/en/account/privacy");
-  await expect(page.locator('[data-testid="delete-account-form"]')).toBeHidden();
+  await expect(page.getByTestId("delete-account-form")).toHaveCount(0);
   await page.getByTestId("delete-open").click();
+  await expect(page).toHaveURL(/\/en\/account\/delete$/);
   await axe(page);
-  if (!(await page.getByTestId("delete-account-form").isVisible()))
-    await page.getByTestId("delete-open").click(); // Firefox: the scan loaded the page afresh
-  let remove = page.locator('[data-testid="delete-account-form"][data-ready]');
+  // Another reader answers this reader's comment: that reply is not theirs to take away.
+  const reply = "Placeholder reply that stays";
+  const other = `e2e-stays-${stamp}@example.com`;
+  const otherId = sql(
+    `with u as (insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+                values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
+                        'authenticated', ${quote(other)}, '{"display_name":"Placeholder other","age_declared":13}')
+                returning id)
+     select id from u`,
+  );
+  sql(
+    `insert into public.comments (work_id, user_id, parent_id, body, status)
+     select work_id, ${quote(otherId)}, id, ${quote(reply)}, 'approved'
+     from public.comments where id = ${quote(commentId)}`,
+  );
+  const remove = page.locator('[data-testid="delete-account-form"][data-ready]');
   await remove.locator('input[name="password"]').fill(`${reader.newPassword}-wrong`);
-  await remove.locator('input[name="confirm"]').check();
   await remove.locator('button[type="submit"]').click();
-  await expect(page.getByTestId("delete-message")).toHaveText(/not correct/);
+  await expect(page.getByTestId("delete-message")).toHaveText(
+    "Incorrect password. Nothing was deleted.",
+  );
+  await expect(remove.locator('input[name="password"]')).toHaveValue("");
   expect(sql(`select count(*) from auth.users where id = ${quote(userId)}`)).toBe("1");
+  expect(sql(`select count(*) from public.comments where id = ${quote(commentId)}`)).toBe("1");
 
-  remove = page.locator('[data-testid="delete-account-form"][data-ready]');
   await remove.locator('input[name="password"]').fill(reader.newPassword);
-  await remove.locator('input[name="confirm"]').check();
   await remove.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/en\/account\/sign-in\?deleted=1$/);
-  await expect(page.getByTestId("account-deleted")).toBeVisible();
+  await expect(page).toHaveURL(/\/en#account-deleted$/);
+  await expect(page.getByText("Your account has been deleted.", { exact: true })).toBeVisible();
+  expect(sql(`select count(*) from public.comments where body = ${quote(reply)}`)).toBe("1");
+  sql(`delete from auth.users where id = ${quote(otherId)}`);
   // The deleted reader's comment is gone from the public page at once (cache expired).
   expect(await visitorPage()).not.toContain(COMMENT);
+  // The other reader left as well: no reply, so no sentence about a missing comment either.
+  expect(sql("select count(*) from private.comment_gaps")).toBe("0");
   expect(await accessTokenFromCookies(page.context())).toBeNull();
 
   const id = quote(userId);

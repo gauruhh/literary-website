@@ -1,4 +1,5 @@
 import "server-only";
+import { waiting } from "@/features/moderation/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -12,6 +13,8 @@ export type ModerationComment = {
   workTitle: string;
   workSlug: string;
   author: string;
+  /** For the reader's page in Moderation; null before migration 24. */
+  userId: string | null;
   body: string;
   status: "pending" | "approved" | "hidden" | "spam";
   createdAt: string;
@@ -22,13 +25,15 @@ export type ModerationComment = {
 const RECENT = 100;
 
 export async function listModeration(): Promise<{
-  reported: ModerationComment[];
+  /** Null: they are in Moderation (migration 24). */
+  reported: ModerationComment[] | null;
   recent: ModerationComment[];
 }> {
   const supabase = await createSupabaseServerClient();
   const select =
-    "id, work_id, body, status, created_at, edited_at, works(title, slug), profiles!comments_user_id_fkey(display_name), comment_reports(reason, created_at)";
-  const [reported, recent] = await Promise.all([
+    "id, work_id, user_id, body, status, created_at, edited_at, works(title, slug), profiles!comments_user_id_fkey(display_name), comment_reports(reason, created_at)";
+  const [{ moderation }, reported, recent] = await Promise.all([
+    waiting(),
     supabase
       .from("comments")
       .select(select.replace("comment_reports(", "comment_reports!inner("))
@@ -42,19 +47,27 @@ export async function listModeration(): Promise<{
   if (reported.error || recent.error) {
     throw new Error(`Could not load the comments (${(reported.error ?? recent.error)?.code})`);
   }
-  return { reported: reported.data.map(toComment), recent: recent.data.map(toComment) };
+  const all = recent.data.map(toComment);
+  // From migration 24 a report stays after its case is closed; the open ones are in Moderation.
+  return moderation
+    ? { reported: null, recent: all.map((comment) => ({ ...comment, reports: [] })) }
+    : {
+        reported: reported.data.map(toComment).map((comment) => ({ ...comment, userId: null })),
+        recent: all.map((comment) => ({ ...comment, userId: null })),
+      };
 }
 
 type Row = {
   id: string;
   work_id: string;
+  user_id: string;
   body: string;
   status: ModerationComment["status"];
   created_at: string;
   edited_at: string | null;
   works: { title: string | null; slug: string } | null;
   profiles: { display_name: string } | null;
-  comment_reports: { reason: string; created_at: string }[];
+  comment_reports: { reason: string | null; created_at: string }[];
 };
 
 function toComment(value: unknown): ModerationComment {
@@ -66,12 +79,13 @@ function toComment(value: unknown): ModerationComment {
     workTitle: row.works?.title ?? row.works?.slug ?? "",
     workSlug: row.works?.slug ?? "",
     author: row.profiles?.display_name ?? "",
+    userId: row.user_id,
     body: row.body,
     status: row.status,
     createdAt: row.created_at,
     editedAt: row.edited_at,
     reports: row.comment_reports.map((report) => ({
-      reason: report.reason,
+      reason: report.reason ?? "",
       createdAt: report.created_at,
     })),
   };

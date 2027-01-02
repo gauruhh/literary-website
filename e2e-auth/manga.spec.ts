@@ -15,7 +15,17 @@ import {
   standaloneSvg,
 } from "../tests/support/manga-fixtures";
 import { buildPdf } from "../tests/support/media-fixtures";
-import { publishableKey, quote, signInWithCode, sql, supabaseUrl } from "./support";
+import { ANSWERED } from "./answered";
+import {
+  answer,
+  createWork,
+  openTab,
+  publishableKey,
+  quote,
+  signInWithCode,
+  sql,
+  supabaseUrl,
+} from "./support";
 import { captureBaseline } from "./design-baseline";
 
 /**
@@ -27,7 +37,7 @@ import { captureBaseline } from "./design-baseline";
  */
 
 const run = Date.now();
-const work = { slug: `e2e-manga-${run}`, title: "नमुना मङ्गा (placeholder manga)", id: "" };
+const work = { slug: `e2e-manga-${run}`, title: "नमुना चित्रकथा (placeholder manga)", id: "" };
 const chapters: Record<string, string> = {};
 const STORAGE = "test-results/e2e-auth-manga-session.json";
 const BASE = `http://127.0.0.1:${process.env.E2E_PORT ?? 3200}`;
@@ -138,7 +148,10 @@ async function importInto(page: Page, slug: string, upload: ReturnType<typeof fi
   await expect(importer.getByLabel("HTML or SVG manga file")).toBeEnabled();
   await importer.getByLabel("HTML or SVG manga file").setInputFiles(upload);
   await expect(importer.getByTestId("import-result")).toBeVisible();
+  const replaces = (draft(chapters[slug]!).doc?.pages.length ?? 0) > 0;
   await importer.getByRole("button", { name: /^Import \d+ pages? into this chapter$/ }).click();
+  // Replacing pages asks first; a first import does not.
+  if (replaces) await answer(page);
   const outcome = importer.locator("[data-testid=import-done], [data-testid=import-failed]");
   await expect(outcome).toBeVisible({ timeout: 120_000 });
   return {
@@ -150,18 +163,11 @@ async function importInto(page: Page, slug: string, upload: ReturnType<typeof fi
 /* ── Setup ─────────────────────────────────────────────────────────────────────────────── */
 
 test("set up: a placeholder manga work with chapters", async ({ page, context }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
   await page.goto("/admin/works/new");
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("manga");
-  await page.getByLabel("Language of the text").selectOption("mixed");
-  await page.getByLabel("Title", { exact: true }).fill(work.title);
-  await page.getByLabel("Web address").fill(work.slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
-  work.id = new URL(page.url()).pathname.split("/").pop()!;
-  await expect(page.getByText("This work is made of chapters.")).toBeVisible();
+  work.id = await createWork(page, { ...work, kind: "manga", lang: "mixed" });
+  // A manga work has no text of its own: its page opens on the chapters.
+  await expect(page.getByTestId("chapters-panel")).toBeVisible();
   for (const slug of ["one", "two", "three"]) await addChapter(page, slug);
   if (!existsSync("test-results")) mkdirSync("test-results");
   await context.storageState({ path: STORAGE });
@@ -169,9 +175,6 @@ test("set up: a placeholder manga work with chapters", async ({ page, context })
 
 test.describe("with the admin session", () => {
   test.use({ storageState: STORAGE, viewport: { width: 1600, height: 1100 } });
-  test.beforeEach(({ page }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
-  });
 
   test("dry run: converts in the browser, reports without the work's text, sends nothing", async ({
     page,
@@ -561,7 +564,7 @@ test.describe("with the admin session", () => {
       404,
     );
     expect((await page.request.get(`/admin/media/${randomUUID()}/sandbox`)).status()).toBe(404);
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     const anonymous = await visitor.request.get(path, { maxRedirects: 0 });
     expect(anonymous.status()).toBe(303);
     expect(anonymous.headers().location).toMatch(/\/admin\/login$/);
@@ -679,12 +682,12 @@ test.describe("with the admin session", () => {
     expect(outcome.ok, outcome.message).toBe(true);
     const d = draft(chapters.four!);
     const trees = d.doc.pages.map((p) => p.tree);
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     // Its own connection each time: a pooled one that has been idle for about 5 s can be closed by
     // the server at that very moment (OI-S2: Admin auth 49960576415 and 51704296990, idle 5,994
     // and 5,414 ms). What is checked is unchanged: the status a visitor gets.
     const visitorStatus = async (id: string) => {
-      const fresh = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const fresh = await browser.newContext({ storageState: ANSWERED });
       const status = (await fresh.request.get(`/media/${id}`)).status();
       await fresh.close();
       return status;
@@ -834,7 +837,7 @@ test.describe("with the admin session", () => {
     // the bubbles look as they do in the light theme, and the reader page is axe-clean.
     const bubbleColours = async (scheme: "light" | "dark") => {
       const context = await browser.newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         colorScheme: scheme,
       });
       const themed = await context.newPage();
@@ -972,7 +975,7 @@ test.describe("with the admin session", () => {
     // CPU). JS (the reader) and fonts (the work's own approved fonts, D6) are this page's
     // content: reported, as on the PDF page.
     const measureContext = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       viewport: { width: 412, height: 823 },
     });
     const result = await measure(await measureContext.newPage(), `/en/works/${work.slug}/four`);
@@ -984,7 +987,9 @@ test.describe("with the admin session", () => {
 
     // Unpublishing the chapter revokes the pages on the next request (route and Storage).
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish chapter" }).click();
+    await answer(page);
     await expect
       .poll(() =>
         sql(`select status from public.work_sections where id = ${quote(chapters.four!)}`),
@@ -994,7 +999,7 @@ test.describe("with the admin session", () => {
     // idle since the measurement, and Node closes an idle connection after 6 s (5 s keep-alive
     // plus 1 s buffer). Reusing it at that moment reset it (Admin auth 49960576415, idle
     // 5,993.8 ms). The check itself is unchanged: every page file must answer 404.
-    const after = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const after = await browser.newContext({ storageState: ANSWERED });
     for (const id of [...trees, d.doc.style]) {
       expect((await after.request.get(`/media/${id}`)).status()).toBe(404);
       expect(await direct(id)).toBeGreaterThanOrEqual(400);
@@ -1062,6 +1067,7 @@ test.describe("with the admin session", () => {
 
     // The chapter's part and cover.
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    await openTab(page, "Details");
     const details = page.getByTestId("chapter-details");
     await expect(details.getByRole("button", { name: "Save part and cover" })).toBeEnabled();
     await details.getByLabel("Part").selectOption({ label: "Placeholder part two" });
@@ -1083,6 +1089,7 @@ test.describe("with the admin session", () => {
 
     // Page order: the draft changes (audited), the published edition does not until republished.
     const before = draft(chapters.four!);
+    await openTab(page, "Pages");
     const pageList = page.getByTestId("page-order");
     await expect(page.locator('[data-testid="page-list"][data-ready]')).toBeVisible();
     await pageList.getByRole("button", { name: "Move “Page 1” down" }).click();
@@ -1120,6 +1127,7 @@ test.describe("with the admin session", () => {
 
     // Reading direction (M6-2): the work sets where readers start (audited).
     await page.goto(`/admin/works/${work.id}`);
+    await openTab(page, "Details");
     const direction = page.getByTestId("reading-direction");
     await expect(direction.getByRole("button", { name: "Save reading direction" })).toBeEnabled();
     await direction.getByLabel("Reading direction").selectOption("rtl");
@@ -1134,7 +1142,7 @@ test.describe("with the admin session", () => {
       ),
     ).toBe("1");
 
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     const reading = await visitor.newPage();
     await reading.goto(`/en/works/${work.slug}`);
     await expect(reading.getByTestId("part-heading")).toHaveText(["Placeholder part two"]);
@@ -1153,7 +1161,9 @@ test.describe("with the admin session", () => {
 
     // Unpublishing the chapter also withdraws its cover.
     await page.goto(`/admin/works/${work.id}/chapters/${chapters.four}`);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish chapter" }).click();
+    await answer(page);
     await expect
       .poll(() =>
         sql(`select status from public.work_sections where id = ${quote(chapters.four!)}`),
@@ -1167,6 +1177,7 @@ test.describe("with the admin session", () => {
     const remove = page.getByRole("button", { name: "Remove part “Placeholder part two”" });
     await expect(remove).toBeEnabled();
     await remove.click();
+    await answer(page);
     await expect.poll(order).toBe("part-one");
     expect(
       sql(
@@ -1227,6 +1238,21 @@ test.describe("with the admin session", () => {
       .selectOption({ label: "placeholder.pdf (2 pages)" });
     await pdfForm.getByRole("button", { name: "Add every page of the PDF" }).click();
     await expect(pdfForm.getByRole("status")).toHaveText("2 PDF pages added.");
+
+    // The library knows these files are in use, though the pages name only their prepared copies.
+    const library = await page.context().newPage();
+    for (const name of ["page-10.png", "placeholder.pdf"]) {
+      const id = sql(
+        `select id from public.media where filename = ${quote(name)} and work_id = ${quote(work.id)} and role = 'original'`,
+      );
+      await library.goto(`/admin/media/${id}`);
+      await expect(library.getByTestId("media-uses")).toContainText("manga page of a draft");
+      await expect(library.getByRole("button", { name: "Delete this file" })).toHaveCount(0);
+      await library.goto("/admin/media?show=unused");
+      await expect(library.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(library.locator(`a[href="/admin/media/${id}"]`)).toHaveCount(0);
+    }
+    await library.close();
     expect(draft(chapters.five!).doc.pages.map((p) => p.id)).toEqual([
       "img1",
       "img2",
@@ -1236,6 +1262,7 @@ test.describe("with the admin session", () => {
     ]);
     await expect(page.locator('[data-testid="page-list"][data-ready]')).toBeVisible();
     await page.getByRole("button", { name: "Remove “Page 5”" }).click();
+    await answer(page);
     await expect.poll(() => draft(chapters.five!).doc.pages.length).toBe(4);
     // Only derived files are listed (never an original), built on the server.
     const doc = draft(chapters.five!).doc;
@@ -1272,7 +1299,7 @@ test.describe("with the admin session", () => {
     const variant = pages[0]!.img![0]!.id;
     const pdfCopy = pages[3]!.pdf!;
     const original = sql(`select original_id from public.media where id = ${quote(variant)}`);
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await browser.newContext({ storageState: ANSWERED });
     const reading = await visitor.newPage();
     const outside = watchOutside(reading);
     await reading.goto(`/en/works/${work.slug}/five`);
@@ -1377,7 +1404,9 @@ test.describe("with the admin session", () => {
 
     // Unpublishing revokes the image and PDF files on the next request.
     await page.goto(chapterUrl);
+    await openTab(page, "Details");
     await page.getByRole("button", { name: "Unpublish chapter" }).click();
+    await answer(page);
     await expect
       .poll(() =>
         sql(`select status from public.work_sections where id = ${quote(chapters.five!)}`),
@@ -1390,11 +1419,13 @@ test.describe("with the admin session", () => {
 
     // History: restore the version with five pages (before the removal) into the draft.
     await page.goto(chapterUrl);
+    await openTab(page, "History");
     const history = page.getByTestId("manga-history");
     const before = draft(chapters.five!);
     const row = history.locator("li", { hasText: "· 5 pages" }).first();
     await expect(row.getByRole("button", { name: /^Restore: / })).toBeEnabled();
     await row.getByRole("button", { name: /^Restore: / }).click();
+    await answer(page);
     await expect.poll(() => draft(chapters.five!).doc.pages.length).toBe(5);
     const restored = draft(chapters.five!);
     expect(restored.version).toBe(before.version + 1);
@@ -1410,6 +1441,7 @@ test.describe("with the admin session", () => {
     page,
   }, testInfo) => {
     await page.goto(`/admin/works/${work.id}`);
+    await openTab(page, "Details");
     const exporter = page.getByTestId("export-with-media");
     const button = exporter.getByRole("button", { name: "Export with media files (ZIP)" });
     await expect(button).toBeEnabled();

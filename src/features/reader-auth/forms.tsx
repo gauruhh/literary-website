@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -10,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { Glyph } from "@/components/ui/Glyph";
-import { lock, mail, user } from "@/components/ui/icon-paths";
+import { lock, mail } from "@/components/ui/icon-paths";
 import type { ConnectionLabels } from "@/lib/react/use-connection";
 import { useFormAction } from "@/lib/react/use-form-action";
 import {
@@ -89,6 +90,28 @@ function isWrong(state: AccountFormState, field: AccountField): boolean {
   );
 }
 
+/**
+ * When the answer to a form is another page, the keyboard goes on from the top of it, as after any page is
+ * opened. Otherwise the browser goes on from the form, which is hidden by then and lies behind the new
+ * page: the next Tab landed in the footer (OI-S28, Chromium and Firefox).
+ */
+function useTopOfNextPage(form: RefObject<HTMLFormElement | null>, pending: boolean) {
+  const sent = useRef(false);
+  useEffect(() => {
+    sent.current = pending;
+  }, [pending]);
+  useLayoutEffect(
+    () => () => {
+      const now = document.activeElement;
+      // Somebody who has gone somewhere else meanwhile stays there.
+      if (!sent.current || (now !== document.body && !form.current?.contains(now))) return;
+      // Where Back to top puts it, too; no ring there (src/styles/interaction.css).
+      document.getElementById("top")?.focus({ preventScroll: true });
+    },
+    [form],
+  );
+}
+
 /** A form with its hidden language, message line and button; `children` are its fields. */
 function AccountForm({
   form,
@@ -97,6 +120,7 @@ function AccountForm({
   next,
   labels,
   onSubmit,
+  check = () => true,
   shown = form.state,
   children,
 }: {
@@ -106,17 +130,24 @@ function AccountForm({
   next?: string | undefined;
   labels: AccountFormLabels;
   onSubmit?: (data: FormData) => void;
+  /** A last look before anything is sent; false keeps the form as it is, passwords included. */
+  check?: () => boolean;
   /** The answer to show: the last one, unless the reader went back from it. */
   shown?: AccountFormState;
   children: ReactNode;
 }) {
   const statusId = useId();
   useCorrection(formRef, shown, shown.message !== undefined && !shown.ok);
+  useTopOfNextPage(formRef, form.pending);
   return (
     <form
       ref={formRef}
       action={form.action}
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        if (!check()) {
+          event.preventDefault();
+          return;
+        }
         onSubmit?.(new FormData(event.currentTarget));
         form.onSubmit(event);
       }}
@@ -132,7 +163,11 @@ function AccountForm({
         testId="account-message"
         labels={labels}
         said={{
-          message: shown.message && !form.pending ? labels.messages[shown.message] : undefined,
+          // The age reminder has its place beside the box.
+          message:
+            shown.message && shown.message !== "ageMissing" && !form.pending
+              ? labels.messages[shown.message]
+              : undefined,
           ok: shown.ok,
           connection: form.connection,
         }}
@@ -153,17 +188,30 @@ export function SignUpForm({
   locale,
   next,
   labels,
+  age,
+  agreement,
+  terms,
 }: {
   locale: string;
   /** The reading page to return to after confirming (checked again on the server). */
   next?: string | undefined;
   labels: EmailSentLabels;
+  /** The words of the age confirmation. */
+  age: { label: string; hint: string };
+  /** What creating an account agrees to, with links to both texts. */
+  agreement: ReactNode;
+  /** The version of the Terms in force when the form was shown; none before the first. */
+  terms?: string | undefined;
 }) {
   const form = useFormAction<AccountFormState>(signUp, FAILED);
   const { state } = form;
   const formRef = useRef<HTMLFormElement>(null);
   const [entered, setEntered] = useState({ displayName: "", email: "" });
   const [password, setPassword] = useState("");
+  // OI-S8: whether the box was ticked stays through a refused attempt, like the name and address.
+  const [confirmed, setConfirmed] = useState(false);
+  const [reminded, setReminded] = useState(false);
+  const ageId = useId();
   // AUTH-03: the answer the reader went back from; the next answer is a new one.
   const [left, setLeft] = useState<AccountFormState | null>(null);
   const shown = state === left ? {} : state;
@@ -193,6 +241,7 @@ export function SignUpForm({
       </EmailSent>
     );
   }
+  const wrongAge = !confirmed && (reminded || isWrong(shown, "age"));
   return (
     <AccountForm
       form={form}
@@ -205,10 +254,17 @@ export function SignUpForm({
         setEntered({ displayName: entry(data, "displayName"), email: entry(data, "email") });
         setPassword("");
       }}
+      check={() => {
+        const box = formRef.current?.querySelector<HTMLInputElement>('input[name="age"]');
+        if (!box || box.checked) return true;
+        setReminded(true);
+        box.focus();
+        return false;
+      }}
     >
+      {terms && <input type="hidden" name="terms" value={terms} />}
       <Field
         label={labels.displayName}
-        icon={user}
         hint={labels.displayNameHint}
         name="displayName"
         autoComplete="nickname"
@@ -219,7 +275,6 @@ export function SignUpForm({
       />
       <Field
         label={labels.email}
-        icon={mail}
         type="email"
         name="email"
         autoComplete="email"
@@ -232,7 +287,6 @@ export function SignUpForm({
       <PasswordField
         label={labels.password}
         labels={labels}
-        icon={lock}
         name="password"
         autoComplete="new-password"
         minLength={12}
@@ -240,6 +294,30 @@ export function SignUpForm({
         hint={<PasswordRules value={password} rules={labels.passwordRules} />}
         invalid={isWrong(shown, "password")}
       />
+      <div className="age">
+        <label className="tick">
+          <input
+            type="checkbox"
+            name="age"
+            value="confirmed"
+            // Until the script is there the browser asks for it; then the words below do.
+            required={!form.hydrated}
+            aria-required="true"
+            defaultChecked={confirmed}
+            onChange={(event) => setConfirmed(event.currentTarget.checked)}
+            aria-invalid={wrongAge || undefined}
+            aria-describedby={`${ageId}-hint ${ageId}-message`}
+          />
+          <span>{age.label}</span>
+        </label>
+        <p id={`${ageId}-hint`} className="field-hint">
+          {age.hint}
+        </p>
+        <p id={`${ageId}-message`} role="alert" className="age-message" data-testid="age-message">
+          {wrongAge ? labels.messages.ageMissing : null}
+        </p>
+      </div>
+      <p className="sign-up-agreement">{agreement}</p>
       <Honeypot label={labels.website} />
     </AccountForm>
   );
@@ -517,15 +595,18 @@ export function NewPasswordForm({
   locale,
   next,
   labels,
+  open,
 }: {
   locale: string;
   next?: string | undefined;
   labels: AccountFormLabels;
+  /** On the account's security page the form waits behind a button with these words. */
+  open?: string | undefined;
 }) {
   const form = useFormAction<AccountFormState>(setNewPassword, FAILED);
   const formRef = useRef<HTMLFormElement>(null);
   const [password, setPassword] = useState("");
-  return (
+  const fields = (
     <AccountForm
       form={form}
       formRef={formRef}
@@ -555,5 +636,15 @@ export function NewPasswordForm({
         invalid={isWrong(form.state, "confirm")}
       />
     </AccountForm>
+  );
+  if (!open) return fields;
+  return (
+    // An answer keeps it open, also when the page came back without script.
+    <details className="disclosure" open={form.state.message ? true : undefined}>
+      <summary className="button button-quiet" data-testid="password-open">
+        {open}
+      </summary>
+      {fields}
+    </details>
   );
 }

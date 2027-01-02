@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { captureBaseline } from "./design-baseline";
+import { ANSWERED } from "./answered";
 import { quote, sql } from "./support";
 
 /*
@@ -72,7 +73,7 @@ function insertUser(email: string, name: string, password?: string) {
               'authenticated', ${quote(email)},
               ${password ? `extensions.crypt(${quote(password)}, extensions.gen_salt('bf'))` : "''"},
               '{"provider": "email", "providers": ["email"]}',
-              ${quote(JSON.stringify({ display_name: name }))}, now(), now(), now(), '', '', '', '')
+              ${quote(JSON.stringify({ display_name: name, age_declared: 13 }))}, now(), now(), now(), '', '', '', '')
       returning id, email),
     i as (
       insert into auth.identities (id, user_id, provider_id, identity_data, provider,
@@ -86,7 +87,7 @@ function insertUser(email: string, name: string, password?: string) {
 
 async function visit(browser: Browser, path: string, options: { javaScript?: boolean } = {}) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     javaScriptEnabled: options.javaScript ?? true,
   });
   const page = await context.newPage();
@@ -168,14 +169,16 @@ test("0, 1 and 3 comments: no disclosure; replies under their comment, oldest fi
   browser,
 }) => {
   const none = await visit(browser, `/en/works/${works.none.slug}`);
-  await expect(none.page.getByTestId("comments")).toContainText("No comments yet.");
+  // Nothing empty is announced (owner, 2026-12-27).
+  await expect(none.page.getByTestId("comments")).toBeVisible();
+  await expect(none.page.getByTestId("comment-list")).toHaveCount(0);
   await expect(none.page.getByTestId("comments-count")).toHaveCount(0);
   await expect(none.page.getByTestId("comments-more")).toHaveCount(0);
   await none.close();
 
   const one = await visit(browser, `/en/works/${works.one.slug}`);
   expect(await threadLabels(one.page)).toEqual([["only"]]);
-  await expect(one.page.getByTestId("comments-count")).toHaveText("1");
+  await expect(one.page.getByTestId("comments-count")).toHaveText("1 comment");
   await expect(one.page.getByTestId("comments-more")).toHaveCount(0);
   await one.close();
 
@@ -185,7 +188,7 @@ test("0, 1 and 3 comments: no disclosure; replies under their comment, oldest fi
     ["t2", "t2-reply-old", "t2-reply-new"],
     ["t1"],
   ]);
-  await expect(three.page.getByTestId("comments-count")).toHaveText("5");
+  await expect(three.page.getByTestId("comments-count")).toHaveText("5 comments");
   await expect(three.page.getByTestId("comments-more")).toHaveCount(0);
   // The writing box comes before the comments.
   const order = await three.page.evaluate(() => {
@@ -204,7 +207,7 @@ test("4 comments: the newest three, the rest behind Show all comments (keyboard,
 }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       colorScheme,
     });
     const page = await context.newPage();
@@ -213,19 +216,21 @@ test("4 comments: the newest three, the rest behind Show all comments (keyboard,
     const more = page.getByTestId("comments-more");
     const toggle = more.locator("summary");
     await expect(toggle).toHaveText("Show all comments (5)");
-    await expect(page.getByTestId("comments-count")).toHaveText("5");
+    await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
     await expect(more.getByText(body("f1"))).toBeHidden();
     // 24 px target at least; clean before and after opening.
     expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(24);
     expect(
-      (await new AxeBuilder({ page }).include(".comments").withTags(AXE_TAGS).analyze()).violations,
+      (await new AxeBuilder({ page }).include(".engagement").withTags(AXE_TAGS).analyze())
+        .violations,
     ).toEqual([]);
     await toggle.focus();
     await page.keyboard.press("Enter");
     await expect(more).toHaveAttribute("open", "");
     expect(await threadLabels(page)).toEqual([["f4"], ["f3"], ["f2"], ["f1", "f1-reply"]]);
     expect(
-      (await new AxeBuilder({ page }).include(".comments").withTags(AXE_TAGS).analyze()).violations,
+      (await new AxeBuilder({ page }).include(".engagement").withTags(AXE_TAGS).analyze())
+        .violations,
     ).toEqual([]);
     await page.keyboard.press("Enter");
     await expect(more).not.toHaveAttribute("open", "");
@@ -236,7 +241,7 @@ test("4 comments: the newest three, the rest behind Show all comments (keyboard,
   await expect(nepali.page.getByTestId("comments-more").locator("summary")).toHaveText(
     "सबै टिप्पणी देखाउनुहोस् (५)",
   );
-  await expect(nepali.page.getByTestId("comments-count")).toHaveText("५");
+  await expect(nepali.page.getByTestId("comments-count")).toHaveText("५ टिप्पणी");
   await nepali.close();
   await captureBaseline(browser, "comments-four", `/ne/works/${works.four.slug}`);
   await captureBaseline(browser, "comments-open", `/ne/works/${works.four.slug}`, {
@@ -270,7 +275,7 @@ test("more than 300 comments: the newest are read, a reply keeps its comment, th
 }) => {
   test.setTimeout(90_000);
   const { page, close } = await visit(browser, `/en/works/${works.many.slug}`);
-  await expect(page.getByTestId("comments-count")).toHaveText("307");
+  await expect(page.getByTestId("comments-count")).toHaveText("307 comments");
   const more = page.getByTestId("comments-more");
   await expect(more.locator("summary")).toHaveText("Show all comments (307)");
   await expect(page.getByTestId("comments-older")).toHaveText(
@@ -302,9 +307,24 @@ test("a signed-in reader: writing box first; their new comment, reply and edit s
   // A new account's interface language is Nepali, the site's default.
   await expect(page).toHaveURL(/\/(ne|en)\/account$/);
 
-  await page.goto(`/en/works/${works.reader.slug}`);
   const thread = page.locator('[data-testid="comments"][data-ready]');
   const form = thread.getByTestId("comment-compose").getByTestId("comment-form");
+  // Older comments opened before the reader's own controls have arrived stay open.
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  await page.goto(`/en/works/${works.reader.slug}`, { waitUntil: "commit" });
+  const early = page.locator("[data-testid=comments-more]");
+  await early.locator("summary").click();
+  await expect(early).toHaveAttribute("open", "");
+  await expect(form).toHaveCount(0);
+  await expect(form).toBeVisible({ timeout: 20_000 });
+  await expect(early).toHaveAttribute("open", "");
+  // Scripts still held back are let through first.
+  await page.unrouteAll({ behavior: "wait" });
+
+  await page.goto(`/en/works/${works.reader.slug}`);
   await expect(form).toBeVisible();
   expect(await threadLabels(page)).toEqual([["r4"], ["r3"], ["r2"]]);
   const more = thread.getByTestId("comments-more");

@@ -4,7 +4,22 @@
 @import "./reading.css";
 @import "./account.css";
 @import "./system.css";
+@import "./policies.css";
+@import "./messages.css";
 @import "./interaction.css";
+
+/* The italic of Gelasio's substitute (fonts.ts keeps the substitute when the font comes too late).
+   next/font writes only its upright face, and an artificial slant is never made, so the tagline
+   and every emphasis in the works would stand upright. Sizes as next/font works them out. */
+@font-face {
+  font-family: "Gelasio Fallback";
+  font-style: italic;
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT");
+  ascent-override: 82.32%;
+  descent-override: 30.33%;
+  line-gap-override: 0%;
+  size-adjust: 112.7%;
+}
 
 /* Dark mode is driven by [data-theme] on <html>, set before first paint (see ThemeScript). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -16,6 +31,10 @@
    Colour. The approved palette: paper, ink, a quiet surface, an accessible muted ink, rules and
    the signature scarlet. Scarlet #FF0018 is for rules, icons, indicators and large text only
    (3.63:1 on paper); small scarlet text uses --signature-text (5.50:1 light, 5.95:1 dark).
+   Interactive elements (owner, 2026-12-28) take the bright scarlet itself where it is readable:
+   icons, text from 24 px, and all text on dark paper (4.54:1). Smaller text on light paper takes
+   --interactive, the same hue darkened only until it reaches 4.5:1 (4.57:1); on the quiet
+   surface, where neither is enough, --signature-text (4.91:1 light, 5.22:1 dark).
    The earlier token names stay as aliases so every existing component takes the new palette
    without being rebuilt; P7-3 to P7-7 move components to the semantic names.
    The manga reader can take its own theme (P7-5 Batch C): its Light uses these values even when
@@ -34,11 +53,14 @@
   --control-border: #8a8073;
   --signature: #ff0018;
   --signature-text: #c8001a;
+  --interactive: #e00016;
   --night: #141414;
   --on-night: #e9e2d4;
   --danger: #9b1c1c; /* form errors */
   /* Typographic covers of works and collections without artwork (P7-3): artwork colours, the
      same in both themes, so they are not redefined for dark. */
+  /* The cream the owner's logos were drawn on (2026-12-28), the same in both themes. */
+  --logo-cream: #f7f4ec;
   --cover-1: #3f3a33;
   --cover-2: #7a6650;
   --cover-3: #cdbca0;
@@ -64,6 +86,7 @@
   --control-border: #7d756a; /* 3.99:1 on paper */
   --signature: #ff0018;
   --signature-text: #ff5a66;
+  --interactive: #ff0018;
   --danger: #f2a7a7;
   /* Aliases resolve where they are declared; repeated so a nested dark reader follows them. */
   --ink-muted: var(--muted);
@@ -141,6 +164,7 @@
   --color-control-border: var(--control-border);
   --color-signature: var(--signature);
   --color-signature-text: var(--signature-text);
+  --color-interactive: var(--interactive);
   --color-focus: var(--focus);
   --color-night: var(--night);
   --color-on-night: var(--on-night);
@@ -505,6 +529,15 @@
   }
   .literary-text .doc-notes li + li {
     margin-top: 0.5em;
+  }
+  /* A link the author placed inside a text: the words keep their colour and carry a thin line,
+     so the link can be seen without colour (WCAG 1.4.1). Note numbers are marks already. */
+  .literary-text a {
+    color: var(--link-text, currentColor);
+  }
+  .literary-text a:not(.doc-footnote-ref a, .doc-note-back) {
+    text-decoration: underline;
+    text-decoration-color: var(--muted);
   }
   .literary-text .doc-note-back {
     display: inline-block;

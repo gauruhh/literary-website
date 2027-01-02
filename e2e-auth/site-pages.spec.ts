@@ -20,8 +20,8 @@ import { quote, signInWithCode, sql } from "./support";
  *   filters applied. E3: both languages are always searched; an old `lang` parameter is ignored.
  * - Recently published: the home page's "View all" leads to it; every listed work, newest
  *   first; the form filter; a protected work shows only its catalogue fields; in the sitemap.
- * - About (P7-5 Batch C, D8): labelled placeholders only, in both languages; noindex, not in
- *   the sitemap, not linked from the footer; axe-clean in both themes.
+ * - About (branding, 2026-12-28): the signature, the name and one sentence; linked from
+ *   the footer and the sitemap; axe-clean in both themes.
  */
 
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1920];
@@ -85,6 +85,30 @@ test("home: at most four recent works, each with artwork or a type cover", async
   // The collections section links to the new index, and the old bookshelf is gone.
   await expect(page.locator('main a[href="/en/collections"]').first()).toBeVisible();
   await expect(page.locator(".bookshelf, [data-testid=collection-shelf]")).toHaveCount(0);
+});
+
+test("home on narrow phones: the forms' names stay clear of their arrows", async ({ page }) => {
+  for (const locale of ["en", "ne"]) {
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/${locale}`);
+      const forms = page.getByTestId("browse-forms").locator("li");
+      await expect(forms).toHaveCount(4);
+      const gaps = await forms.evaluateAll((items) =>
+        items.map((item) => {
+          const range = document.createRange();
+          const names = [...item.querySelectorAll("span")].map((name) => {
+            range.selectNodeContents(name);
+            return range.getBoundingClientRect().right;
+          });
+          return (
+            item.querySelector(".card-arrow")!.getBoundingClientRect().left - Math.max(...names)
+          );
+        }),
+      );
+      expect(Math.min(...gaps), `${locale}, ${width} px: name and arrow`).toBeGreaterThanOrEqual(0);
+    }
+  }
 });
 
 test("catalogues: one feature; poetry's opening keeps its line breaks", async ({ page }) => {
@@ -368,35 +392,39 @@ test("recently published: from the home page, newest first, filtered, protected 
   expect(sitemap).toMatch(/hreflang="en" href="[^"]*\/en\/latest"/);
 });
 
-test("about: labelled placeholders only; noindex, not in the sitemap or the footer (D8)", async ({
+test("about: the signature, the name and one sentence; linked from the footer, in the sitemap", async ({
   page,
   request,
   browser,
 }) => {
-  for (const [locale, title, notice] of [
-    ["en", "About", /^This page is a placeholder\./],
-    ["ne", "परिचय", /^यो पृष्ठ नमुना मात्र हो।/],
+  for (const [locale, words] of [
+    ["en", "A boy, kinder and dumber than yesterday."],
+    ["ne", "एउटा केटो, हिजोभन्दा दयालु र हिजोभन्दा मूर्ख।"],
   ] as const) {
     const response = await page.goto(`/${locale}/about`);
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByTestId("about-notice")).toHaveText(notice);
-    // Every block is marked as a placeholder; there is no other text.
-    const blocks = page.getByTestId("about-placeholder");
-    await expect(blocks).toHaveCount(2);
-    for (const text of await blocks.allTextContents()) {
-      expect(text).toMatch(locale === "en" ? /^\[Placeholder: / : /^\[नमुना: /);
-    }
+    const about = page.getByTestId("about");
+    await expect(about.getByRole("heading", { level: 1, name: "Gaurab Subedi" })).toBeVisible();
+    // Nothing else is said about the author; below stand the four icons (owner, 2026-12-28).
+    const lines = (await about.innerText()).trim().split(/\n+/);
+    expect(lines.slice(0, 2)).toEqual(["Gaurab Subedi", words]);
+    expect(lines).toHaveLength(6);
+    await expect(about.getByRole("link")).toHaveCount(4);
+    // The preview stays out of search engines, like every page.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(0);
+    await expect(page.locator(`footer a[href="/${locale}/about"]`)).toHaveCount(1);
+    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
       const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(scan.violations.map((v) => `${locale} ${scheme} ${v.id}`)).toEqual([]);
     }
     await page.emulateMedia({ colorScheme: null });
   }
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).not.toContain("/about");
+  expect(sitemap).toContain("/ne/about</loc>");
+  // Their text does not exist yet (D8).
+  expect(sitemap).not.toMatch(/\/(privacy|terms)</);
   await captureBaseline(browser, "about", "/ne/about");
 });

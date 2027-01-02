@@ -208,10 +208,16 @@ select lives_ok(
   'a reader reacts to a published work');
 select lives_ok(
   $$ insert into public.reactions (work_id, kind) values ('00000000-0000-0000-0000-00000000a001', 'thought_provoking') $$,
-  'a reader can give several different reactions');
+  'a reader may choose another reaction');
+select results_eq(
+  $$ select kind::text from public.reactions where work_id = '00000000-0000-0000-0000-00000000a001' $$,
+  array['thought_provoking'], 'the new reaction replaces the earlier one (migration 19)');
 select throws_ok(
+  $$ insert into public.reactions (work_id, kind) values ('00000000-0000-0000-0000-00000000a001', 'thought_provoking') $$,
+  '23505', null, 'the same reaction only once');
+select lives_ok(
   $$ insert into public.reactions (work_id, kind) values ('00000000-0000-0000-0000-00000000a001', 'loved') $$,
-  '23505', null, 'each reaction kind only once per reader');
+  'and back to the first one');
 select throws_ok(
   $$ insert into public.reactions (work_id, kind) values ('00000000-0000-0000-0000-00000000a002', 'loved') $$,
   '42501', null, 'no reactions on unpublished works');
@@ -224,7 +230,7 @@ select tests.as_anon();
 select results_eq(
   $$ select loved, thought_provoking from public.work_engagement
      where work_id = '00000000-0000-0000-0000-00000000a001' $$,
-  $$ values (1, 1) $$, 'anon sees reaction totals');
+  $$ values (1, 0) $$, 'anon sees reaction totals: one per reader');
 select throws_ok($$ select user_id from public.reactions $$, '42501', null,
   'anon cannot see who reacted');
 

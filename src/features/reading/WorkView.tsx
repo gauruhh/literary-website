@@ -179,7 +179,7 @@ export async function WorkView({
         </div>
       ) : null}
       {work.chapters.length > 0 ? (
-        <nav aria-labelledby="chapters" className="border-t border-parchment py-10">
+        <nav aria-labelledby="chapters" className="work-contents">
           <h2 id="chapters" className="text-2xl">
             {t("chapters")}
           </h2>
@@ -205,7 +205,7 @@ export async function WorkView({
                     href={`${basePath}/${work.slug}/${chapter.slug}`}
                     prefetch={false}
                     lang={textLang(work.lang)}
-                    className="inline-flex min-h-6 items-center text-lg underline"
+                    className="accent-link inline-flex min-h-6 items-center text-lg"
                   >
                     {chapter.title}
                   </Link>
@@ -242,7 +242,7 @@ export async function WorkView({
               <a
                 href={`/media/${pdf.id}?download=${work.id}`}
                 download={`${work.slug}.pdf`}
-                className="inline-flex min-h-6 items-center underline"
+                className="accent-link inline-flex min-h-6 items-center"
                 data-testid="pdf-download"
               >
                 {t("downloadPdf")}

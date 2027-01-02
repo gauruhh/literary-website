@@ -2,7 +2,8 @@ import { existsSync, mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { describeMeasure, fontLimitKb, measure, V1_LIMITS } from "../e2e/support/performance";
-import { env, quote, signInWithCode, sql } from "./support";
+import { ANSWERED } from "./answered";
+import { answer, env, openTab, quote, signInWithCode, sql } from "./support";
 
 /*
  * FR-22 basic search, end to end against the LOCAL stack (CI). The administrator publishes
@@ -106,7 +107,7 @@ type Answer = { status: number; headers: Record<string, string>; html: string; m
 async function get(path: string): Promise<Answer> {
   const visitor = await playwrightRequest.newContext({
     baseURL: BASE,
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
   });
   try {
     const started = Date.now();
@@ -187,6 +188,7 @@ test("the administrator publishes placeholder works and protects one", async ({
   }
 
   await page.goto(`/admin/works/${guarded.id}`);
+  await openTab(page, "Access");
   const panel = page.getByTestId("access-panel");
   await panel.getByText("Make this work protected").click();
   const keys = page.getByTestId("protect-key");
@@ -278,7 +280,7 @@ test("a reader with access to the protected work gets exactly a visitor's result
      where u.email = ${quote(env("E2E_READER_EMAIL"))} and k.work_id = ${quote(guarded.id)}
      on conflict (user_id, work_id) do update set key_version = excluded.key_version`,
   );
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const reader = await context.newPage();
   await reader.goto("/en/account/sign-in");
   const form = reader.locator("form[data-ready]");
@@ -311,7 +313,7 @@ test("a reader with access to the protected work gets exactly a visitor's result
 test("works without JavaScript; Back returns to the previous results", async ({ browser }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
   });
   const page = await context.newPage();
   await page.goto("/en/search");
@@ -405,14 +407,15 @@ test("unpublished and Trashed works are never found, from the next request on", 
 
   const context = await browser.newContext({ storageState: STORAGE });
   const page = await context.newPage();
-  page.on("dialog", (dialog) => void dialog.accept());
 
   // Found (and so cached), then unpublished: gone on the next request.
   for (let i = 0; i < 2; i += 1) {
     expect(results((await search("en", `lantern ${run}`)).html)).toEqual([workHref("en", enStory)]);
   }
   await page.goto(`/admin/works/${enStory.id}`);
+  await openTab(page, "Details");
   await page.getByRole("button", { name: "Unpublish" }).click();
+  await answer(page);
   await expect(page.getByTestId("publication-status")).toHaveAttribute("data-status", "draft");
   for (const locale of ["ne", "en"] as const) {
     const after = await search(locale, `lantern ${run}`);
@@ -427,7 +430,9 @@ test("unpublished and Trashed works are never found, from the next request on", 
     ]);
   }
   await page.goto(`/admin/works/${nePoem.id}`);
+  await openTab(page, "Details");
   await page.getByRole("button", { name: "Move to Trash" }).click();
+  await answer(page);
   await expect(page).toHaveURL(/\/admin\/trash$/);
   for (const locale of ["ne", "en"] as const) {
     const after = await search(locale, `प्लेसहोल्डर ${runNe}`);
@@ -464,7 +469,7 @@ test("search pages stay within the V1 performance limits; server time is measure
       .context()
       .browser()!
       .newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         viewport: { width: 412, height: 823 },
       });
     const result = await measure(await context.newPage(), path);

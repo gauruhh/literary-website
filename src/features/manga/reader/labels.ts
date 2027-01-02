@@ -29,6 +29,7 @@ export const READER_LABELS = [
   "nextChapter",
   "loading",
   "failed",
+  "retry",
 ] as const satisfies readonly (keyof ReaderLabels)[];
 
 /**

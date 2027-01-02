@@ -22,6 +22,11 @@ export type PublicComment = {
   body: string;
   createdAt: string;
   editedAt: string | null;
+  /**
+   * Only its place is known: hidden while the author reviews it (migration 24), or deleted by its
+   * writer while others' replies stay (migration 27).
+   */
+  place?: "review" | "gone";
 };
 
 /**
@@ -61,7 +66,7 @@ async function readComments(
   client: SupabaseClient<Database>,
   workId: string,
 ): Promise<WorkComments> {
-  const [work, comments] = await Promise.all([
+  const [work, comments, placeholders] = await Promise.all([
     client.from("works").select("comments_enabled").eq("id", workId).maybeSingle(),
     client
       .from("comments")
@@ -71,12 +76,20 @@ async function readComments(
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(LIMIT),
+    // Before migration 24 there are none.
+    client.rpc("comment_placeholders", { p_work_id: workId }),
   ]);
   // Production shows only a digest; the code identifies the cause in the server log.
   if (work.error || comments.error) {
     throw new Error(`Could not load the comments (${(work.error ?? comments.error)?.code})`);
   }
-  const loaded = new Set(comments.data.map((row) => row.id));
+  const places = placeholders.data ?? [];
+  const hidden = places.filter((row) => !row.replies);
+  // A deleted comment stands only where a reply to it is shown; the reply itself has no comment.
+  const present = new Set([...comments.data, ...hidden].map((row) => row.id));
+  const gone = places.filter((row) => row.replies?.some((id) => present.has(id)));
+  const answers = new Map(gone.flatMap((row) => row.replies.map((id) => [id, row.id] as const)));
+  const loaded = new Set([...comments.data, ...hidden].map((row) => row.id));
   const missing = [
     ...new Set(
       comments.data.flatMap((row) =>
@@ -109,14 +122,26 @@ async function readComments(
   return {
     enabled: work.data?.comments_enabled === true,
     total: comments.count ?? rows.length,
-    comments: rows.map((row) => ({
-      id: row.id,
-      parentId: row.parent_id,
-      author: row.profiles?.display_name ?? "",
-      avatar: pictures.get(row.profiles?.avatar_path ?? "") ?? null,
-      body: row.body,
-      createdAt: row.created_at,
-      editedAt: row.edited_at,
-    })),
+    comments: [
+      ...rows.map((row) => ({
+        id: row.id,
+        parentId: row.parent_id ?? answers.get(row.id) ?? null,
+        author: row.profiles?.display_name ?? "",
+        avatar: pictures.get(row.profiles?.avatar_path ?? "") ?? null,
+        body: row.body,
+        createdAt: row.created_at,
+        editedAt: row.edited_at,
+      })),
+      ...[...hidden, ...gone].map((row) => ({
+        place: row.replies ? ("gone" as const) : ("review" as const),
+        id: row.id,
+        parentId: row.parent_id,
+        author: "",
+        avatar: null,
+        body: "",
+        createdAt: row.created_at,
+        editedAt: null,
+      })),
+    ].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
   };
 }

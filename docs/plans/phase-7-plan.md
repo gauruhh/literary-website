@@ -656,6 +656,65 @@ any literary content:
   - this is not production release approval;
   - temporary branding stays until the owner supplies the logo, the signature and the name.
 
+**Reactions and comments (owner, 2026-12-27, P7-8 A).** Three messages, one refinement:
+
+1. Redesign after three approved pictures: totals line, Like and Comment toolbar, floating choice, one reaction per
+   reader and work, one line to write in, clean comments, guests through the existing prompt.
+2. Who reacted: the totals open a list with filters, for signed-in readers with access only; a notice before reacting;
+   earlier reactions are not named without separate approval; no visible heading; no profile links. The browser's own
+   "Please fill out this field" popup is removed from comments and replies.
+3. Once chosen, only the emoji and the arrow are shown; the name stays for screen readers.
+
+Not authorised with it: applying migrations, touching existing reactions or comments, merging, deployment, Phase 8.
+
+**P7-8 B begun (owner, 2026-12-27).** The P7-8 A report is acknowledged. Protected works is visually reviewed and
+approved. The covers stay 4:3 for the review. The owner reviews the reader-facing pages on the local site and gives
+consolidated feedback; no design change before that. Artistic acceptance is not granted yet.
+
+**One colour feedback for the whole site (owner, 2026-12-28, during P7-8 B; POL-09).** Links, clickable titles and
+icons turn scarlet on hover, touch and press, like the theme and language controls, in 150 ms; standalone links have
+no line, at rest or on hover; links inside sentences keep one; no movement, no stuck colour on touch screens. It
+replaces OD-06 (hover underline). Buttons, destructive actions, disabled and selected states, form controls and the
+emoji reactions stay as they are. A targeted refinement: no redesign, no feature, no migration, no Phase 8.
+
+**Gauruh, the owner's branding (owner, 2026-12-28, during P7-8 B; BRAND-01, D2 and D8 decided).** The name Gauruh and
+the author Gaurab Subedi, in English letters in both languages; the owner's three original logo files, used as they are;
+favicon; tab titles; the two-group footer with configurable social icons; About; Contact with private delivery; search
+wording; sharing cards; bilingual account emails; loading, missing, error and offline screens. The written decisions and
+nine reference pictures are the owner's package (kept on the owner's computer). Exact measurements are followed;
+everything else uses the approved Phase 7 design. The Author Studio is unchanged. Work stays local: no push, merge,
+deployment, migration, provider setting or real email, and P7-8 B continues until the owner's artistic acceptance.
+
+**Four batches (owner, 2026-12-28, during P7-8 B).** One request in four parts, built locally one after another:
+1 design and consistency, 2 privacy, terms, analytics and retention, 3 moderation and notifications, 4 help and support.
+Parts 2 to 4 go beyond the first scope of Phase 7 and are recorded separately (checklist section 3.17; report
+`docs/status/2026-12-28-four-batches-report.md`). Decisions of part 1:
+
+1. The returning header is on every reader page (HDR-02). It replaces "only on listing pages" of P7-5 E2.
+2. The proposed compact footer is cancelled; there is one footer, as it is.
+3. Bright scarlet `#FF0018` for everything interactive; where it is not readable, the closest red that is (DESIGN.md, 7).
+4. One typography on every page (DESIGN.md, 3).
+5. "Reject all" / "सबै अस्वीकार गर्नुहोस्" replaces "Essential only". The 0.6 to 0.8 KB of the cookie choice on reading
+   pages is approved as an exception for that alone.
+
+Not authorised: push, merge, deployment, remote migrations, real email, destructive clean-up, Phase 8, acceptance.
+
+**Decisions after the four batches (owner, 2026-12-29).** Report: `docs/status/2026-12-29-second-round-report.md`.
+
+1. The +1.2 KB of script on reading pages is approved as a specific exception for the four batches. The limits stay, no
+   unrelated script is added, and the exception is no precedent.
+2. Headings in the normal weight on every reader page. The reading typography is unchanged.
+3. Open help requests: 30 days reminder, 60 review, 90 closing decision by the administrator, never closed by time alone.
+   The 12 months count from the final closure. Retention stays switched off against real data.
+4. A consolidated review of wording, policies and design (`docs/status/2026-12-29-consolidated-review.md`). Artistic and
+   legal acceptance stay with the owner.
+
+**Final artistic approval (owner, 2027-01-01).** Master checklist 3.20. The look, the typography, the colours, the
+layouts, the account screens, both themes and the English and Nepali wording of V1 are approved, with the About sentence,
+the two late-deletion messages and the wording of Privacy Policy section 6. The Author Studio gets the Gauruh name, the
+original smile logo and the favicon (D2 is closed). V1 is frozen; creative additions belong to V1.1. One sixth push for
+testing only. Final technical acceptance stays open until the GitHub results and Codex's independent review.
+
 ## 10. Decisions for the owner (as presented; see 9a and 9b for the outcome)
 
 **Recommendations come first.** The impact column uses the same terms as section 5:

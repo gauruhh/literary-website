@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { adminNav, quote, signInWithCode, sql } from "./support";
+import { ANSWERED } from "./answered";
+import { adminNav, createWork, quote, signInWithCode, sql } from "./support";
 
 /**
  * Formatting fidelity of pasted text (M4 live-check investigation 2026-12-03, OI-27, owner
@@ -12,7 +13,7 @@ import { adminNav, quote, signInWithCode, sql } from "./support";
  */
 
 const STORAGE = "test-results/verse-paste-admin.json";
-const NO_SESSION = { cookies: [], origins: [] };
+const NO_SESSION = ANSWERED;
 const CLIPBOARD = ["clipboard-read", "clipboard-write"];
 
 // The live-check text: four spaces, a tab and a blank line.
@@ -80,15 +81,10 @@ const question = (page: Page) =>
 async function createStory(page: Page, slug: string) {
   await page.goto("/admin/works");
   await page.getByRole("link", { name: "New work" }).click();
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("story");
-  await page.getByLabel("Language of the text").selectOption("ne");
-  await page.getByLabel("Title").fill(`Placeholder ${slug}`);
-  await page.getByLabel("Web address").fill(slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
+  const title = `Placeholder ${slug}`;
+  const id = await createWork(page, { kind: "story", lang: "ne", title, slug });
   await expect(page.locator("[data-ready] .literary-editor-content:visible")).toBeVisible();
-  return new URL(page.url()).pathname.split("/").pop()!;
+  return id;
 }
 
 /** A real paste: the system clipboard holds the text (and HTML), then Ctrl+V. */

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { Icon } from "@/components/ui/Icon";
 import { MangaImporter } from "@/features/manga/MangaImporter";
 import { requireAdminPage } from "@/lib/auth/session";
 import { mangaFontVariables } from "@/styles/manga-fonts";
@@ -17,14 +18,16 @@ export default async function MangaCheckPage() {
   return (
     <>
       <AdminNav current="/admin/media" userId={viewer.userId} />
-      <div className="space-y-4">
-        <p className="text-sm text-ink-muted">
-          <Link href="/admin/media" className="underline underline-offset-4">
+      <div className="studio-page">
+        <header>
+          <Link href="/admin/media" className="studio-back">
+            <Icon name="left" className="site-icon" />
             Media
-          </Link>{" "}
-          / check a manga file
-        </p>
-        <h1 className="font-display text-3xl">Check an HTML or SVG manga file</h1>
+          </Link>
+          <div className="studio-head">
+            <h1>Check an HTML or SVG manga file</h1>
+          </div>
+        </header>
         <MangaImporter mode="check" fontClass={mangaFontVariables} />
       </div>
     </>

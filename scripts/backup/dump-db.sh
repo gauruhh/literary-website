@@ -10,8 +10,12 @@ url="$1"; out="$2"; cli="${SUPABASE_CLI:-supabase@3.5.0}"
 # (vector buckets, Vault). They are left out of the data dump so a restore can succeed, but
 # only while they are empty: a backup must never silently drop data.
 platform_only="storage.buckets_vectors,storage.vector_indexes,vault.secrets"
+# One secret is expected (migration 28): the key that makes a mark from an email address. It is never
+# in a backup, or a backup alone would be enough to try addresses against the marks; the owner keeps
+# it apart (docs/runbooks/regular-jobs.md). Any other secret stops the backup, as before.
 for t in ${platform_only//,/ }; do
-  rows=$(psql "$url" -v ON_ERROR_STOP=1 -At -c "select count(*) from $t")
+  but=""; [[ "$t" == vault.secrets ]] && but="where name is distinct from 'email_mark_key'"
+  rows=$(psql "$url" -v ON_ERROR_STOP=1 -At -c "select count(*) from $t $but")
   [[ "$rows" == 0 ]] || { echo "::error::$t has $rows row(s); it cannot be left out of the backup"; exit 1; }
 done
 
@@ -20,14 +24,21 @@ done
 # never hold them. Their tables (structure) are in schema.sql; their rows are left out.
 analytics_short_lived="private.analytics_salts,private.analytics_visitors,private.analytics_visitor_works"
 
+# The list of deletions (migration 29) has a sealed file of its own (deletion-list.sh): after a
+# restore the newest list counts, never the one of the backup.
+separate="private.deletion_records"
+
 mkdir -p "$out"
 # --remote=<url> replaces the deprecated --db-url, whose warning printed the project reference
 # into public logs (OI-35). check-db-url.sh also masks the reference.
 npx -y "$cli" db dump --remote="$url" --role-only -f "$out/roles.sql"
 npx -y "$cli" db dump --remote="$url" -f "$out/schema.sql"
-npx -y "$cli" db dump --remote="$url" --data-only --use-copy -x "$platform_only,$analytics_short_lived" -f "$out/data.sql"
+npx -y "$cli" db dump --remote="$url" --data-only --use-copy -x "$platform_only,$analytics_short_lived,$separate" -f "$out/data.sql"
 if grep -Eq '^COPY "?private"?\."?analytics_(salts|visitors|visitor_works)"? ' "$out/data.sql"; then
   echo "::error::the dump contains analytics salts or visitor identifiers"; exit 1
+fi
+if grep -Eq '^COPY ("?vault"?\."?secrets"?|"?private"?\."?deletion_records"?) ' "$out/data.sql"; then
+  echo "::error::the dump contains the list of deletions or a secret"; exit 1
 fi
 # `supabase db dump` leaves out the platform-managed storage schema, including the policies
 # our migrations create on storage.objects. Save them as SQL (names fully qualified: empty

@@ -1,0 +1,64 @@
+name: List of deletions
+
+# Between two nightly backups, a sealed copy of the small list of what readers have deleted and chosen
+# (docs/runbooks/backup-restore.md, section 5 E): random numbers, times and codes only, no name, address
+# or text. If the database is lost, the newest list says what must not come back with an older backup.
+#
+# OFF until the owner sets the repository variable DELETION_LIST_HOURLY to "on" (Phase 8). It needs
+# nothing new: the secrets of the nightly backup, and migration 29. GitHub may start a scheduled run
+# late or leave one out, so this makes the gap smaller; it does not close it. The copy that the site
+# itself sends (RECOVERY_COPY_URL) is newer, but needs a private place outside the project.
+#
+# Kept 3 days: the nightly list, which goes with the backup, is kept 30.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # storage guard: read the size of existing artifacts
+
+concurrency:
+  group: deletion-list
+  cancel-in-progress: false
+
+jobs:
+  list:
+    if: vars.DELETION_LIST_HOURLY == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      # Masks the password and refuses an address of the wrong form before any tool sees it.
+      - run: scripts/backup/check-db-url.sh
+      - run: scripts/backup/install-age.sh
+      - name: Write and seal the list
+        id: list
+        run: |
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          scripts/backup/deletion-list.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/list"
+          [ -d "$RUNNER_TEMP/list" ] || exit 0
+          scripts/backup/seal.sh "$RUNNER_TEMP/list" "deletion-list-$stamp.tar.gz.age" "$BACKUP_AGE_RECIPIENT" > /dev/null
+          scripts/backup/storage-guard.sh "deletion-list-$stamp.tar.gz.age"
+          echo "file=deletion-list-$stamp.tar.gz.age" >> "$GITHUB_OUTPUT"
+      - if: steps.list.outputs.file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.list.outputs.file }}
+          path: ${{ steps.list.outputs.file }}
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+      - name: No plaintext left behind
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/list" ]; then
+            find "$RUNNER_TEMP/list" -type f -exec shred -u {} +
+            rm -rf "$RUNNER_TEMP/list"
+          fi

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { storageBudget } from "@/config/media";
 import { listObjects } from "@/lib/media/storage-rest";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -35,26 +36,65 @@ export type MediaItem = {
   usedAs: string[];
   /** The works that have this image as their cover (a shared image can have several). */
   coverOf: string[];
+  /** The works whose PDF edition this is. */
+  pdfOf: string[];
   /** For a work's PDF: whether readers may download it (FR-11). */
   downloadAllowed?: boolean;
 };
 
-export async function listMedia(): Promise<MediaItem[]> {
+/** One answer of the database holds at most this many rows (`max_rows`); a picture has several. */
+const PAGE = 1000;
+
+/** Every row of an ordered query, page by page; null when one page fails. */
+async function everyRow<Row>(
+  read: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: unknown }>,
+): Promise<Row[] | null> {
+  const all: Row[] = [];
+  for (;;) {
+    const { data, error } = await read(all.length, all.length + PAGE - 1);
+    if (error || !data) return null;
+    all.push(...data);
+    if (data.length < PAGE) return all;
+  }
+}
+
+/** File location, name and owner of the given rows, page by page; null when one page fails. */
+async function detailsOf(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  ids: string[],
+) {
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil(ids.length / PAGE) }, (_, page) =>
+      supabase.rpc("admin_media_details", {
+        p_ids: ids.slice(page * PAGE, (page + 1) * PAGE),
+      }),
+    ),
+  );
+  if (pages.some((page) => page.error)) return null;
+  return pages.flatMap((page) => page.data ?? []);
+}
+
+/** Every file of the library, newest first. Read once per request, however many panels ask. */
+export const listMedia = cache(async (): Promise<MediaItem[]> => {
   const supabase = await createSupabaseServerClient();
-  const { data: rows, error } = await supabase
-    .from("media")
-    .select(
-      "id, kind, role, mime, bytes, width, height, pages, alt_text_ne, alt_text_en, created_at",
-    )
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) throw new Error("Could not load media");
+  const rows = await everyRow((from, to) =>
+    supabase
+      .from("media")
+      .select(
+        "id, kind, role, mime, bytes, width, height, pages, alt_text_ne, alt_text_en, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (!rows) throw new Error("Could not load media");
   if (rows.length === 0) return [];
 
-  const { data: details, error: detailsError } = await supabase.rpc("admin_media_details", {
-    p_ids: rows.map((row) => row.id),
-  });
-  if (detailsError) throw new Error("Could not load media details");
+  const details = await detailsOf(
+    supabase,
+    rows.map((row) => row.id),
+  );
+  if (!details) throw new Error("Could not load media details");
   const detail = new Map(details.map((row) => [row.id, row]));
 
   const { data: works } = await supabase
@@ -84,6 +124,7 @@ export async function listMedia(): Promise<MediaItem[]> {
       derivedBytes: 0,
       usedAs: [],
       coverOf: [],
+      pdfOf: [],
     });
   }
   for (const row of rows) {
@@ -102,12 +143,13 @@ export async function listMedia(): Promise<MediaItem[]> {
     const pdf = work.pdf_media_id ? items.get(work.pdf_media_id) : undefined;
     if (pdf) {
       pdf.usedAs.push(`PDF of ${work.slug}`);
+      pdf.pdfOf.push(work.id);
       pdf.downloadAllowed = work.pdf_download_allowed;
     }
   }
   for (const item of items.values()) item.derived.sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
   return [...items.values()];
-}
+});
 
 /**
  * FR-07: an image a figure of this work may show: an image of the work itself, or a shared
@@ -123,6 +165,12 @@ export type FigureImage = {
   copies: { id: string; width: number; height: number }[];
 };
 
+/** An image's served copies, smallest first. */
+export const copiesOf = (item: MediaItem) =>
+  item.derived.flatMap((copy) =>
+    copy.width && copy.height ? [{ id: copy.id, width: copy.width, height: copy.height }] : [],
+  );
+
 export async function listFigureImages(workId: string): Promise<FigureImage[]> {
   const items = await listMedia();
   return items
@@ -133,10 +181,18 @@ export async function listFigureImages(workId: string): Promise<FigureImage[]> {
       shared: item.workId === null,
       altNe: item.altNe,
       altEn: item.altEn,
-      copies: item.derived.flatMap((copy) =>
-        copy.width && copy.height ? [{ id: copy.id, width: copy.width, height: copy.height }] : [],
-      ),
+      copies: copiesOf(item),
     }));
+}
+
+/** What a work's own page shows of the library: its pictures to choose from, cover and PDF. */
+export async function workMedia(workId: string) {
+  const items = await listMedia();
+  return {
+    images: await listFigureImages(workId),
+    coverId: items.find((item) => item.coverOf.includes(workId))?.id ?? null,
+    pdf: items.find((item) => item.pdfOf.includes(workId)) ?? null,
+  };
 }
 
 export type StorageUse = {
@@ -179,12 +235,17 @@ export async function listOrphans(): Promise<Orphan[] | null> {
       ...(await listObjects(token, "derived")),
     ];
     if (objects.length === 0) return [];
-    const { data: rows } = await supabase.from("media").select("id").limit(5000);
-    const ids = (rows ?? []).map((row) => row.id);
-    const { data: details } = ids.length
-      ? await supabase.rpc("admin_media_details", { p_ids: ids })
-      : { data: [] };
-    const known = new Set((details ?? []).map((row) => row.private_path));
+    const rows = await everyRow((from, to) =>
+      supabase.from("media").select("id").order("id").range(from, to),
+    );
+    const details =
+      rows &&
+      (await detailsOf(
+        supabase,
+        rows.map((row) => row.id),
+      ));
+    if (!details) return null; // never a file "without a record" only because one was not read
+    const known = new Set(details.map((row) => row.private_path));
     return objects.filter((object) => !known.has(object.name));
   } catch {
     return null;

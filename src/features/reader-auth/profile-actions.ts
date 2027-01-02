@@ -1,13 +1,16 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
+import { refresh, revalidateTag, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { mediaLimits } from "@/config/media";
 import { makeAvatar } from "@/lib/media/image";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { cacheTags } from "@/lib/cache-tags";
 import { hasSupabaseEnv } from "@/lib/env";
+import { recordDeletion, recordSoon } from "@/lib/recovery/notes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { readerState } from "./account-data";
 import {
   avatarObjectPaths,
   avatarPath,
@@ -58,7 +61,18 @@ async function refreshComments({ supabase, viewer }: NonNullable<Session>) {
 
 const signInPath = (locale: string) => `/${locale}/account/sign-in`;
 
-export async function updateProfile(
+const AVATAR_TYPES: readonly string[] = mediaLimits.avatar.types;
+
+/**
+ * The reader's name and, when they chose a new one, their picture: one answer for both, so
+ * nothing changes before the reader saves (the account's edit page).
+ *
+ * The server never stores the picture that was uploaded: it validates the image (whole decode,
+ * avatar size limits) and stores its own 256 × 256 WebP without metadata in the reader's own
+ * folder, with the reader's session (Storage policy: own folder only). Everything is checked
+ * before anything is written, so a refused picture leaves the name as it was too.
+ */
+export async function saveProfile(
   _previous: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
@@ -68,13 +82,41 @@ export async function updateProfile(
     displayName: field(formData, "displayName"),
   });
   if (!input.success) return { message: "invalidInput" };
+  const sent = formData.get("avatar");
+  // A form without a chosen file sends an empty one.
+  const file = sent instanceof File && sent.size > 0 ? sent : null;
+  if (file && (!AVATAR_TYPES.includes(file.type) || file.size > mediaLimits.avatar.maxBytes)) {
+    return { message: "avatarInvalid" };
+  }
   const session = await readerSession();
   if (!session) redirect(signInPath(input.data.locale));
+  const { supabase, viewer } = session;
+  // The database refuses it as well; here nothing is uploaded first.
+  if ((await readerState(supabase)).age) redirect(`/${input.data.locale}/account/terms`);
 
-  const { data, error } = await session.supabase
+  let path: string | null = null;
+  if (file) {
+    const avatar = await makeAvatar(
+      Buffer.from(await file.arrayBuffer()),
+      file.type as (typeof mediaLimits.avatar.types)[number],
+    );
+    if (!avatar.ok) return { message: "avatarInvalid" };
+    path = avatarPath(viewer.userId);
+    const { error } = await supabase.storage.from("avatars").upload(path, avatar.bytes, {
+      contentType: "image/webp",
+      upsert: true,
+      cacheControl: "no-cache",
+    });
+    if (error) return { message: "failed" };
+    // Files of an older format, if any, go: one avatar per reader.
+    await supabase.storage
+      .from("avatars")
+      .remove(avatarObjectPaths(viewer.userId).filter((other) => other !== path));
+  }
+  const { data, error } = await supabase
     .from("profiles")
-    .update({ display_name: input.data.displayName })
-    .eq("id", session.viewer.userId)
+    .update({ display_name: input.data.displayName, ...(path ? { avatar_path: path } : {}) })
+    .eq("id", viewer.userId)
     .select("id");
   if (error || data.length !== 1) return { message: "failed" };
   await refreshComments(session);
@@ -91,6 +133,10 @@ export async function updatePreferences(
     locale: field(formData, "locale"),
     preferredLocale: field(formData, "preferredLocale"),
     preferredTheme: field(formData, "preferredTheme"),
+    // An empty box sends nothing, so the form says that it asked.
+    ...(field(formData, "replyEmailsAsked") === "1"
+      ? { replyEmails: field(formData, "replyEmails") === "on" ? "on" : "off" }
+      : {}),
   });
   if (!input.success) return { message: "invalidInput" };
   const session = await readerSession();
@@ -101,6 +147,7 @@ export async function updatePreferences(
     .update({
       preferred_locale: input.data.preferredLocale,
       preferred_theme: input.data.preferredTheme,
+      ...(input.data.replyEmails ? { reply_emails: input.data.replyEmails === "on" } : {}),
     })
     .eq("user_id", session.viewer.userId)
     .select("user_id");
@@ -112,54 +159,7 @@ export async function updatePreferences(
   return { ok: true, message: "saved", theme: input.data.preferredTheme };
 }
 
-const AVATAR_TYPES: readonly string[] = mediaLimits.avatar.types;
-
-/**
- * Optional avatar (Phase 5 C2b). The server never stores what was uploaded: it validates the
- * image (whole decode, avatar size limits) and stores its own 256 × 256 WebP without metadata
- * in the reader's own folder, with the reader's session (Storage policy: own folder only).
- */
-export async function uploadAvatar(
-  _previous: ProfileFormState,
-  formData: FormData,
-): Promise<ProfileFormState> {
-  if (!hasSupabaseEnv()) return { message: "unavailable" };
-  const locale = localeOf(formData);
-  const file = formData.get("avatar");
-  if (!(file instanceof File) || file.size === 0 || !AVATAR_TYPES.includes(file.type)) {
-    return { message: "avatarInvalid" };
-  }
-  if (file.size > mediaLimits.avatar.maxBytes) return { message: "avatarInvalid" };
-  const session = await readerSession();
-  if (!session) redirect(signInPath(locale));
-  const { supabase, viewer } = session;
-
-  const avatar = await makeAvatar(
-    Buffer.from(await file.arrayBuffer()),
-    file.type as (typeof mediaLimits.avatar.types)[number],
-  );
-  if (!avatar.ok) return { message: "avatarInvalid" };
-  const path = avatarPath(viewer.userId);
-  const { error: uploadError } = await supabase.storage.from("avatars").upload(path, avatar.bytes, {
-    contentType: "image/webp",
-    upsert: true,
-    cacheControl: "no-cache",
-  });
-  if (uploadError) return { message: "failed" };
-  // Files of an older format, if any, go: one avatar per reader.
-  await supabase.storage
-    .from("avatars")
-    .remove(avatarObjectPaths(viewer.userId).filter((other) => other !== path));
-  const { error } = await supabase
-    .from("profiles")
-    .update({ avatar_path: path })
-    .eq("id", viewer.userId);
-  if (error) return { message: "failed" };
-  await refreshComments(session);
-  refresh();
-  return { ok: true, message: "avatarSaved" };
-}
-
+/** Removes the picture at once: the page has asked first. */
 export async function removeAvatar(
   _previous: ProfileFormState,
   formData: FormData,
@@ -188,15 +188,19 @@ function localeOf(formData: FormData): "ne" | "en" {
 }
 
 /**
- * Deletes the reader's own account (FR-13, owner decision 3):
+ * Deletes the reader's own account (FR-13, owner decision 3; the owner's design of 2026-12-28):
  * 1. the password is checked again with a real sign-in, which also gives the session the fresh
  *    password `amr` entry that `delete_own_account()` requires (at most five minutes old);
- * 2. the reader's avatar file is removed with their own session (storage policy), before the
+ * 2. the works whose public pages show this reader are noted;
+ * 3. the reader's avatar file is removed with their own session (storage policy), before the
  *    account, so no file outlives it;
- * 3. `delete_own_account()` deletes only the caller's auth user; the cascade removes profile,
- *    settings, comments, reactions, reports, limiter events and every session;
- * 4. the cached comment lists and reaction totals of the works they engaged with are expired;
- * 5. the cookies are cleared and the reader lands on the sign-in page with a notice.
+ * 4. `delete_own_account()` deletes only the caller's auth user; the cascade removes profile,
+ *    settings, comments, reactions, reports, limiter events, access and every session. Other
+ *    readers' replies stay;
+ * 5. the cached comment lists and reaction totals of those works are expired, the cookies are
+ *    cleared, and the reader lands on the home page, which says that it is done.
+ *
+ * Every answer says what is known and no more. "Nothing was deleted" is said only before step 3.
  */
 export async function deleteAccount(
   _previous: ProfileFormState,
@@ -206,19 +210,16 @@ export async function deleteAccount(
   const input = deleteAccountFormSchema.safeParse({
     locale: field(formData, "locale"),
     password: field(formData, "password"),
-    confirm: field(formData, "confirm"),
   });
-  if (!input.success) {
-    const confirmMissing = input.error.issues.some((issue) => issue.path[0] === "confirm");
-    return { message: confirmMissing ? "deleteConfirmMissing" : "invalidInput" };
-  }
+  if (!input.success) return { message: "invalidInput" };
   const { locale, password } = input.data;
   const session = await readerSession();
   if (!session) redirect(signInPath(locale));
   const { supabase, viewer } = session;
 
   // getUser() asks Auth for the current address; never a value from the form.
-  const { data: current } = await supabase.auth.getUser();
+  const { data: current, error: userError } = await supabase.auth.getUser();
+  if (userError && !isRefusal(userError)) return { message: "deleteNotDone" };
   const email = current.user?.email;
   if (!email || current.user?.id !== viewer.userId) redirect(signInPath(locale));
 
@@ -227,14 +228,11 @@ export async function deleteAccount(
     password,
   });
   if (authError || again.user?.id !== viewer.userId) {
-    const limited = authError?.status === 429 || authError?.code === "over_request_rate_limit";
-    return { message: limited ? "rateLimited" : "deletePasswordWrong" };
+    if (authError?.status === 429 || authError?.code === "over_request_rate_limit") {
+      return { message: "deleteLimited" };
+    }
+    return { message: isRefusal(authError) ? "deletePasswordWrong" : "deleteNotDone" };
   }
-
-  const { error: storageError } = await supabase.storage
-    .from("avatars")
-    .remove(avatarObjectPaths(viewer.userId));
-  if (storageError) return { message: "failed" };
 
   // The works whose public comment lists and reaction totals include this reader: their cached
   // entries are expired after the deletion, so nothing of the reader stays on public pages.
@@ -242,14 +240,49 @@ export async function deleteAccount(
     supabase.from("comments").select("work_id").eq("user_id", viewer.userId),
     supabase.from("reactions").select("work_id").eq("user_id", viewer.userId),
   ]);
-  if (ownComments.error || ownReactions.error) return { message: "failed" };
+  if (ownComments.error || ownReactions.error) return { message: "deleteNotDone" };
   const works = new Set([...ownComments.data, ...ownReactions.data].map((row) => row.work_id));
 
+  const { error: storageError } = await supabase.storage
+    .from("avatars")
+    .remove(avatarObjectPaths(viewer.userId));
+  // Whether the file went is not certain; the account did not.
+  if (storageError) return { message: "deletePartly" };
+
   const { error } = await supabase.rpc("delete_own_account");
-  if (error) return { message: "failed" };
+  if (error) {
+    // Either the database said no, or its answer was lost on the way, which says nothing about the account. Only
+    // Auth's own word that the account of this very session does not exist proves that it is gone: no session,
+    // too many requests or any other refusal does not (fifth independent review, finding 1).
+    const { error: gone } = await supabase.auth.getUser();
+    if (gone?.code !== "user_not_found") {
+      if (isRolledBack(error)) return { message: "deletePartly" };
+      // If it is gone after all, neither the public pages nor the recovery system wait for the next look.
+      after(() => {
+        for (const workId of works) revalidateTag(cacheTags.engagement(workId), { expire: 0 });
+      });
+      recordSoon();
+      return { message: "deleteUnknown" };
+    }
+  }
   for (const workId of works) updateTag(cacheTags.engagement(workId));
+  // The account is gone. This only decides what may truthfully be said about the recovery system.
+  const late = (await recordDeletion()) === "late";
 
   // The sessions are already gone with the account; this clears the cookies in this browser.
   await supabase.auth.signOut({ scope: "local" });
-  redirect(`/${locale}/account/sign-in?deleted=1`);
+  redirect(`/${locale}#account-deleted${late ? "-late" : ""}`);
 }
+
+/**
+ * The database's own codes for a statement it certainly did not carry out: a value or a rule that does not fit (22, 23,
+ * 42, 55, P0), no right to it (28, 42), a database that only reads (25006), a transaction it took back (40001, 40P01)
+ * or a time limit (57014). Everything else is not certain: 40003 says itself that the outcome is not known, and after
+ * 08… or 57P01 the connection was gone, perhaps after the commit (sixth independent review, R4).
+ */
+const isRolledBack = ({ code }: { code?: string | undefined }) =>
+  /^((22|23|28|42|55|P0)[0-9A-Z]{3}|25006|40001|40P01|57014)$/.test(code ?? "");
+
+/** Auth answered and said no, which is not the same as no answer or a fault of its own. */
+const isRefusal = (error: { status?: number | undefined } | null) =>
+  error?.status !== undefined && error.status >= 400 && error.status < 500;

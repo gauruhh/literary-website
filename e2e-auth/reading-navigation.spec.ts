@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { captureBaseline } from "./design-baseline";
 import { env, quote, signInWithCode, sql } from "./support";
 
@@ -95,7 +96,7 @@ function insertCollection(item: Item, kind: "series" | "collection", works: Item
 
 async function visit(browser: Browser, path: string, viewport = DESKTOP) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport,
   });
   const page = await context.newPage();
@@ -220,6 +221,40 @@ for (const [name, viewport] of [
   });
 }
 
+test("a very long word in a title never makes a page wider than a phone", async ({ browser }) => {
+  const { page, close } = await visit(browser, "/en/stories", { width: 320, height: 800 });
+  for (const path of [
+    "/en",
+    "/en/stories",
+    "/en/latest",
+    `/en/works/${story.slug}`,
+    `/en/works/${story.slug}/c-2`,
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
+    // Every visible title becomes one long word (nothing is stored), except in the works' own texts.
+    // Parts of the page may still be arriving.
+    const lengthen = () =>
+      page.evaluate(() => {
+        const walker = document.createTreeWalker(
+          document.querySelector("main")!,
+          NodeFilter.SHOW_TEXT,
+        );
+        const titles: Text[] = [];
+        while (walker.nextNode()) {
+          const text = walker.currentNode as Text;
+          const title = /placeholder|नमुना/i.test(text.data) && text.data.length <= 90;
+          if (title && !text.parentElement!.closest("script, .literary-text")) titles.push(text);
+        }
+        for (const title of titles) title.data = "अन्तर्राष्ट्रियकरणसम्बन्धी".repeat(4);
+        return titles.length;
+      });
+    await expect.poll(lengthen, { message: path }).toBeGreaterThan(0);
+    await noSidewaysScroll(page);
+  }
+  await close();
+});
+
 test("the chapter list: beside the text on wide screens, folded above it on phones", async ({
   browser,
 }) => {
@@ -280,7 +315,7 @@ test("sixty chapters: the near ones shown, every one reachable, none fetched ahe
 }) => {
   for (const viewport of [DESKTOP, PHONE]) {
     const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
       viewport,
     });
     const page = await context.newPage();
@@ -522,7 +557,7 @@ test("every new page state is accessible, on desktop and phone", async ({ browse
       const state = `${name}, ${viewport.width} px`;
       await test.step(state, async () => {
         const context = await browser.newContext({
-          storageState: { cookies: [], origins: [] },
+          storageState: ANSWERED,
           viewport,
         });
         try {

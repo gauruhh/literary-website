@@ -14,15 +14,9 @@ export function PartsPanel({
   covers: CoverOption[];
 }) {
   return (
-    <section
-      aria-labelledby="parts"
-      data-testid="parts-panel"
-      className="space-y-4 rounded border border-parchment p-4"
-    >
-      <h2 id="parts" className="font-semibold">
-        Parts
-      </h2>
-      <p className="text-sm text-ink-muted">
+    <section aria-labelledby="parts" data-testid="parts-panel" className="studio-section">
+      <h2 id="parts">Parts</h2>
+      <p className="studio-note">
         Optional: group chapters into parts (for example volumes). Choose a chapter&apos;s part on
         the chapter&apos;s page. Readers see a part once one of its chapters is published.
       </p>

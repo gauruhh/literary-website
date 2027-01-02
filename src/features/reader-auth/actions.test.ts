@@ -48,6 +48,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth, from }),
 }));
 
+let site: { rpc: ReturnType<typeof vi.fn> } | null = null;
+vi.mock("@/lib/supabase/site", () => ({ createSupabaseSiteClient: () => site }));
+const mailSoon = vi.fn();
+vi.mock("@/lib/mail/soon", () => ({ mailSoon }));
+
 const { requestPasswordReset, resendConfirmation, setNewPassword, signIn, signOut, signUp } =
   await import("./actions");
 
@@ -66,6 +71,7 @@ beforeEach(() => {
   viewer = null;
   settings = null;
   authError = null;
+  site = null;
 });
 
 describe("signUp", () => {
@@ -75,13 +81,77 @@ describe("signUp", () => {
       email: "new@example.com",
       password,
       displayName: "Placeholder Reader",
+      age: "confirmed",
       ...extra,
     });
+
+  it("keeps the confirmed age, never a birth date", async () => {
+    await signUp({}, signUpForm());
+    expect(auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          data: { display_name: "Placeholder Reader", locale: "en", age_declared: 13 },
+        }),
+      }),
+    );
+  });
+
+  it("says which Terms the form showed, and nothing when it is not a version", async () => {
+    const data = async (extra: Record<string, string>) => {
+      auth.signUp.mockClear();
+      await signUp({}, signUpForm(extra));
+      expect(auth.signUp).toHaveBeenCalledTimes(1);
+      const [[sent]] = auth.signUp.mock.calls as unknown as [
+        [{ options: { data: Record<string, unknown> } }],
+      ];
+      return sent.options.data;
+    };
+    expect(await data({ terms: "1.0" })).toMatchObject({ terms_version: "1.0", age_declared: 13 });
+    for (const terms of ["", "latest", "0.1", "1", "1.0 ", "<b>1.0</b>"]) {
+      expect(await data({ terms }), terms).not.toHaveProperty("terms_version");
+    }
+  });
+
+  it("answers as always for a suspended address and registers nothing", async () => {
+    site = { rpc: vi.fn(async () => ({ data: true })) };
+    const usual = await signUp({}, signUpForm({ email: "other@example.com" }));
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(site.rpc).toHaveBeenCalledWith("refuse_registration", {
+      p_email: "other@example.com",
+      p_locale: "en",
+    });
+    expect(mailSoon).toHaveBeenCalledTimes(1);
+    site = { rpc: vi.fn(async () => ({ data: false })) };
+    expect(await signUp({}, signUpForm())).toEqual(usual);
+    expect(auth.signUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on when the list cannot be asked: the database marks such an account itself", async () => {
+    site = { rpc: vi.fn(async () => ({ data: null, error: { code: "PGRST202" } })) };
+    await signUp({}, signUpForm());
+    expect(auth.signUp).toHaveBeenCalledTimes(1);
+    expect(mailSoon).not.toHaveBeenCalled();
+  });
 
   it("a filled honeypot gets the normal answer and nothing is sent", async () => {
     expect(await signUp({}, signUpForm({ website: "x" }))).toEqual({
       ok: true,
       message: "checkEmail",
+    });
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("without the age confirmation there is no account, and the reader is told why", async () => {
+    for (const age of ["", "on", "12"]) {
+      expect(await signUp({}, signUpForm({ age }))).toEqual({
+        message: "ageMissing",
+        fields: ["age"],
+      });
+    }
+    // Something else wrong too: both are marked.
+    expect(await signUp({}, signUpForm({ age: "", email: "x" }))).toEqual({
+      message: "invalidInput",
+      fields: ["email", "age"],
     });
     expect(auth.signUp).not.toHaveBeenCalled();
   });

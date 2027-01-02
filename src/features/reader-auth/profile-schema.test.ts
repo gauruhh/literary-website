@@ -22,11 +22,9 @@ describe("profile and data-rights inputs (Phase 5 C2)", () => {
     expect(preferencesFormSchema.safeParse({ ...ok, preferredTheme: "sepia" }).success).toBe(false);
   });
 
-  it("deletes only with a password and the explicit confirmation", () => {
-    const ok = { locale: "en", password: "x", confirm: "delete" };
+  it("deletes only with a password", () => {
+    const ok = { locale: "en", password: "x" };
     expect(deleteAccountFormSchema.safeParse(ok).success).toBe(true);
-    expect(deleteAccountFormSchema.safeParse({ ...ok, confirm: undefined }).success).toBe(false);
-    expect(deleteAccountFormSchema.safeParse({ ...ok, confirm: "on" }).success).toBe(false);
     expect(deleteAccountFormSchema.safeParse({ ...ok, password: "" }).success).toBe(false);
   });
 

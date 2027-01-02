@@ -7,6 +7,10 @@ on:
     paths:
       - "supabase/**"
       - "scripts/db/**"
+      - "scripts/backup/open-list-copy.mjs"
+      - "src/lib/recovery/**"
+      - "tests/db/**"
+      - "tests/support/b2.ts"
       - "src/lib/supabase/database.types.ts"
       - ".github/workflows/database.yml"
   push:
@@ -14,6 +18,10 @@ on:
     paths:
       - "supabase/**"
       - "scripts/db/**"
+      - "scripts/backup/open-list-copy.mjs"
+      - "src/lib/recovery/**"
+      - "tests/db/**"
+      - "tests/support/b2.ts"
       - "src/lib/supabase/database.types.ts"
       - ".github/workflows/database.yml"
   workflow_dispatch:
@@ -39,10 +47,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Start local Supabase and apply migrations
         run: npx -y "$SUPABASE_CLI" start
       - name: pgTAP security tests (ST-01 to ST-07, ST-13)
         run: npx -y "$SUPABASE_CLI" test db
+      # The checks themselves, and that they touch nobody else's rows: done, stopped halfway, or killed.
+      - name: Two things at the same moment (two connections)
+        run: |
+          db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          scripts/db/throwaway.sh mark "$db"
+          scripts/db/race-checks-test.sh "$db"
       - name: Lint database functions
         run: npx -y "$SUPABASE_CLI" db lint --local --level warning --fail-on warning
       - name: Generate TypeScript types from the migrated schema
@@ -57,7 +73,18 @@ jobs:
         with:
           name: database-types
           path: database.types.generated.ts
-          retention-days: 3
+          retention-days: ${{ job.status == 'success' && 1 || 3 }}
+      # Last, because it empties this throwaway stack: a database that already has an administrator and
+      # readers is brought up to the newest migration, and its list goes the whole way (second
+      # independent review, finding A).
+      - name: The list of deletions, from an upgraded database to a copy outside and back
+        run: |
+          db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          npx -y "$SUPABASE_CLI" db reset --local --no-seed --version 20261230160000 > /dev/null
+          scripts/db/throwaway.sh mark "$db"
+          scripts/db/copy-chain.sh before "$db"
+          npx -y "$SUPABASE_CLI" migration up --local > /dev/null
+          scripts/db/copy-chain.sh run "$db"
       - name: Stop Supabase
         if: always()
         run: npx -y "$SUPABASE_CLI" stop --no-backup

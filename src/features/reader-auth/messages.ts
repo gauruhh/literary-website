@@ -13,10 +13,11 @@ export type AccountMessageKey =
   | "unavailable"
   | "checkEmail"
   | "resetSent"
+  | "ageMissing"
   | "failed";
 
 /** The fields a refused form can point at. */
-export type AccountField = "displayName" | "email" | "password" | "confirm";
+export type AccountField = "displayName" | "email" | "password" | "confirm" | "age";
 
 /** An account page's address with the reading page to return to, if there is one. */
 export function withReturn(href: string, next: string | undefined): string {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SOCIAL } from "@/config/site";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { isSlug } from "@/lib/reading/public-address";
 import { withReturn, type AccountMessageKey } from "./messages";
@@ -53,14 +54,28 @@ export function withLocale(path: string, locale: AppLocale): string {
  * AUTH-01 (P7-6 B): the reading page a new reader came from, which registration carries through the
  * confirmation email. Stricter than `nextPathSchema`: only a work or a chapter, on its public
  * address or its protected reading address, with no query at all, so nothing else (a key, an
- * email address, another page or site) can travel with it. Anything else is dropped.
+ * email address, another page or site) can travel with it. Two more places need an account since
+ * 2026-12-28 (owner) and are fixed names: the contact page, and this site's own way to one of the
+ * author's four pages elsewhere. So are the account pages that emails lead to: the notices, a
+ * reply, a decision and a request for help, named by an identifier that opens nothing by itself.
+ * Anything else is dropped.
  */
 export function readingReturn(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
+  if (MEMBERS.test(value)) return value;
   const match = /^\/(?:ne|en)\/(?:works|account\/read)\/([^/]+)(?:\/([^/]+))?$/.exec(value);
   if (!match || !isSlug(match[1]!)) return undefined;
   return match[2] === undefined || isSlug(match[2]) ? value : undefined;
 }
+
+const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const MEMBERS = new RegExp(
+  `^/(?:ne|en)/(?:contact|go/(?:${SOCIAL.join("|")})|` +
+    `account/(?:notifications(?:/reply/${UUID})?|notices/${UUID}|support(?:/${UUID})?))$`,
+);
+
+/** Whether the way back leads to one of these pages, not to a work or chapter. */
+export const isMembersPage = (path: string | undefined) => path !== undefined && MEMBERS.test(path);
 
 /** Whether a reading page is the private address of a protected work. */
 export const isProtectedReading = (path: string | undefined) =>
@@ -106,6 +121,16 @@ export const signUpSchema = z.object({
   email: emailSchema,
   password: newPasswordSchema,
   displayName: displayNameSchema,
+  // At least 13 (owner, decision 2, 2026-12-28): the reader says so. No birth date, no proof, and
+  // the answer is not kept: without it there is no account.
+  age: z.literal("confirmed"),
+  // The version of the Terms the form named. The database notes the agreement only if it is the one
+  // in force (migration 32); without it, or with another, the reader is asked after signing in.
+  terms: z
+    .string()
+    .regex(/^[1-9][0-9]{0,2}[.][0-9]{1,3}$/)
+    .optional()
+    .catch(undefined),
   website: honeypotSchema,
   /** Dropped, not refused, when it is not a reading page. */
   next: z.unknown().optional().transform(readingReturn),

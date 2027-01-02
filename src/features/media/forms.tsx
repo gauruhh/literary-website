@@ -1,22 +1,31 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
+import { publicChange, question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { useHydrated } from "@/lib/react/use-hydrated";
-import { saveAltText, setPdfDownload, setWorkMedia, type MediaActionState } from "./actions";
+import {
+  deleteMedia,
+  saveAltText,
+  setPdfDownload,
+  setWorkMedia,
+  type MediaActionState,
+} from "./actions";
 
 /* Small forms of the media panel. Outcomes are announced; the server re-checks everything. */
 
 function Outcome({ state }: { state: MediaActionState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-sm font-medium text-danger">
+      <p role="alert" className="studio-error">
         {state.error}
       </p>
     );
   }
   return (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -24,12 +33,12 @@ function Outcome({ state }: { state: MediaActionState }) {
 
 /** Alternative text in Nepali and English (each field keeps its own `lang`). */
 export function AltTextForm({ id, altNe, altEn }: { id: string; altNe: string; altEn: string }) {
-  const [state, action, pending] = useActionState(saveAltText, {});
+  const [state, action, pending, keep] = useStudioAction(saveAltText);
   const hydrated = useHydrated();
   const ne = useId();
   const en = useId();
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} ref={keep} className="space-y-2">
       <input type="hidden" name="id" value={id} />
       <div>
         <label htmlFor={ne} className="text-sm font-medium">
@@ -67,10 +76,6 @@ export function AltTextForm({ id, altNe, altEn }: { id: string; altNe: string; a
   );
 }
 
-/**
- * Sets this file as a work's cover or PDF, or clears it. On a published work the change is
- * public at once, so the button asks first.
- */
 /** FR-11: turns readers' PDF downloads on or off for the work (default off). */
 export function PdfDownloadButton({
   workId,
@@ -81,34 +86,31 @@ export function PdfDownloadButton({
   allowed: boolean;
   published: boolean;
 }) {
-  const [state, action, pending] = useActionState(setPdfDownload, {});
+  const [state, action, pending] = useStudioAction(setPdfDownload);
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    published ? publicChange(allowed ? "Turn off downloads" : "Allow downloads") : null,
+  );
   const hydrated = useHydrated();
   return (
-    <form
-      action={action}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (
-          published &&
-          !window.confirm("This work is published: readers will see the change at once. Continue?")
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="allowed" value={allowed ? "false" : "true"} />
-      <p className="text-sm text-ink-muted" data-testid="pdf-download-state">
+      <p className="studio-note" data-testid="pdf-download-state">
         {allowed ? "Readers may download this PDF." : "Readers cannot download this PDF."}
       </p>
       <button type="submit" className={adminStyles.small} disabled={pending || !hydrated}>
         {pending ? "Working…" : allowed ? "Turn off PDF downloads" : "Allow PDF downloads"}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
 
+/**
+ * Sets this file as a work's cover or PDF, or clears it. On a published work the change is
+ * public at once, so the button asks first.
+ */
 export function AttachButton({
   workId,
   slot,
@@ -125,21 +127,13 @@ export function AttachButton({
   filename: string;
   published: boolean;
 }) {
-  const [state, action, pending] = useActionState(setWorkMedia, {});
+  const [state, action, pending] = useStudioAction(setWorkMedia);
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    published ? publicChange(mediaId ? "Use it" : "Remove it") : null,
+  );
   const hydrated = useHydrated();
   return (
-    <form
-      action={action}
-      className="inline-flex flex-col gap-1"
-      onSubmit={(event) => {
-        if (
-          published &&
-          !window.confirm("This work is published: readers will see the change at once. Continue?")
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="inline-flex flex-col gap-1" onSubmit={onSubmit}>
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="slot" value={slot} />
       <input type="hidden" name="mediaId" value={mediaId} />
@@ -152,6 +146,7 @@ export function AttachButton({
         {pending ? "Working…" : label}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }
@@ -180,7 +175,7 @@ export function SharedCoverForm({
   filename: string;
   works: CoverWork[];
 }) {
-  const [state, action, pending] = useActionState(setWorkMedia, {});
+  const [state, action, pending, keep] = useStudioAction(setWorkMedia);
   const [workId, setWorkId] = useState("");
   const hydrated = useHydrated();
   const id = useId();
@@ -196,20 +191,18 @@ export function SharedCoverForm({
         .filter(Boolean)
         .join(" ")
     : "";
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    work && (work.published || work.cover)
+      ? question(`Use ${filename} as the cover of “${work.title}”? ${effect}`, "Use as cover")
+      : null,
+  );
   return (
     <form
       action={action}
+      ref={keep}
       className="space-y-2"
       data-testid="shared-cover-form"
-      onSubmit={(event) => {
-        if (!work) event.preventDefault();
-        else if (
-          (work.published || work.cover) &&
-          !window.confirm(`Use ${filename} as the cover of “${work.title}”? ${effect}`)
-        ) {
-          event.preventDefault();
-        }
-      }}
+      onSubmit={onSubmit}
     >
       <input type="hidden" name="slot" value="cover" />
       <input type="hidden" name="mediaId" value={mediaId} />
@@ -234,7 +227,7 @@ export function SharedCoverForm({
           </option>
         ))}
       </select>
-      <p id={`${id}-effect`} className="text-sm text-ink-muted" data-testid="shared-cover-effect">
+      <p id={`${id}-effect`} className="studio-note" data-testid="shared-cover-effect">
         {effect}
       </p>
       <button
@@ -246,6 +239,30 @@ export function SharedCoverForm({
         {pending ? "Working…" : "Use as cover"}
       </button>
       <Outcome state={state} />
+      {confirmDialog}
+    </form>
+  );
+}
+
+/** Deletes a file that nothing uses, for good. The server checks again before it does. */
+export function DeleteMediaForm({ id, filename }: { id: string; filename: string }) {
+  const [state, action, pending] = useStudioAction(deleteMedia);
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(
+      `Delete ${filename}? The file and its copies are removed for good. This cannot be undone.`,
+      "Delete the file",
+      true,
+    ),
+  );
+  const hydrated = useHydrated();
+  return (
+    <form action={action} onSubmit={onSubmit}>
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" className={adminStyles.danger} disabled={pending || !hydrated}>
+        {pending ? "Deleting…" : "Delete this file"}
+      </button>
+      <Outcome state={state} />
+      {confirmDialog}
     </form>
   );
 }

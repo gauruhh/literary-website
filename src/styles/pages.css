@@ -36,11 +36,11 @@
     min-block-size: var(--target);
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     text-decoration: none;
   }
   .text-link:focus-visible {
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     text-decoration: underline;
   }
   .text-link .site-icon {
@@ -86,12 +86,36 @@
     block-size: 1.15rem;
   }
   /* About (P7-5 Batch C): a placeholder is marked as one until the owner's text exists. */
-  .about-placeholder {
-    padding: 1rem 1.25rem;
-    border: 1px dashed var(--rule);
-    border-radius: 0.5rem;
+  /* About: the signature, the name and one sentence, centred like the home introduction. */
+  .about {
+    display: grid;
+    justify-items: center;
+    padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+    text-align: center;
+  }
+  .about-signature {
+    inline-size: 9.375rem;
+    block-size: 9.375rem;
+  }
+  .about-name {
+    margin-block-start: 1.25rem;
+    font-family: var(--font-display);
+    font-size: var(--fs-display-1);
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .about-words {
+    margin-block-start: 0.5rem;
+    font-family: var(--font-display);
+    font-size: var(--fs-browse);
     color: var(--muted);
-    font-style: normal;
+    text-wrap: balance;
+  }
+  .about-words:lang(en) {
+    font-style: italic;
+  }
+  .about .social-links {
+    margin-block-start: 1.5rem;
   }
   .empty-state {
     padding-block: 1rem;
@@ -171,7 +195,7 @@
     block-size: var(--target);
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     cursor: pointer;
   }
   .row-controls button:disabled {
@@ -433,17 +457,35 @@
     grid-row: span 2;
     inline-size: 1.75rem;
     block-size: 1.75rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .browse-name {
     font-family: var(--font-display);
     font-size: var(--fs-browse);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .browse-other {
     font-family: var(--font-display);
     font-size: 1rem;
     color: var(--muted);
+  }
+  /* The narrowest phones: the longest Nepali name still leaves the arrow its own place. */
+  @media (max-width: 22.5rem) {
+    .browse-list li {
+      gap: 0.25rem;
+      padding-inline: 0.5rem;
+    }
+    .browse-list a {
+      column-gap: 0.5rem;
+    }
+    .browse-icon {
+      inline-size: 1.375rem;
+      block-size: 1.375rem;
+    }
+    .browse-list .card-arrow {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
   }
   @media (min-width: 64rem) {
     .browse-list {
@@ -508,6 +550,11 @@
   .collection-bar .card-title {
     font-size: var(--fs-tile);
     color: inherit;
+  }
+  /* No approved scarlet is readable on the cover colours (1.1 to 3.7:1), so the title keeps its
+     colour and the feedback stands on the paper, at the bar's edge. */
+  .collection-bar:has(.card-link) {
+    box-shadow: -3px 0 0 color-mix(in srgb, var(--signature) var(--tint, 0%), transparent);
   }
   .collection-bar .card-link:focus-visible::after {
     outline-color: var(--cover-ink);
@@ -815,7 +862,7 @@
     border: 0;
     border-radius: 50%;
     background: none;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     cursor: pointer;
   }
   /* Only while there is text (it stays while it has focus, so the keyboard never loses its
@@ -852,7 +899,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--signature-text);
+    background: var(--signature);
     color: var(--paper);
     cursor: pointer;
   }
@@ -873,7 +920,7 @@
     padding: 0 1rem;
     border-radius: 999px;
     background: var(--surface);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     font-family: var(--font-sans);
     font-size: 0.875rem;
     text-decoration: none;
@@ -926,8 +973,10 @@
     gap: 0.4rem;
     min-block-size: var(--target);
     cursor: pointer;
+    color: var(--link-muted, var(--muted));
   }
   .search-tips p {
+    font-family: var(--font-body);
     max-inline-size: 40rem;
     padding-block-end: 0.5rem;
   }
@@ -944,7 +993,7 @@
     margin-block-start: 0.5rem;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .search-see-all .site-icon {
     inline-size: 1.1rem;
@@ -962,11 +1011,6 @@
   .section-head-small {
     margin-block-end: 0.5rem;
   }
-  .section-head-small h2 {
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    font-weight: 600;
-  }
   .result-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -982,7 +1026,7 @@
     block-size: var(--target);
     border-radius: 6px;
     background: var(--surface);
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   /* A permitted cover, shown whole (never cropped or recoloured) on the same small tile. */
   .result-cover {

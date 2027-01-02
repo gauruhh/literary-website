@@ -31,6 +31,13 @@ backups are the safety net.
    (free plan: 500 MB, shared with CI reports and Packages). The run then fails visibly; nothing
    is charged.
 4. The job summary records each backup's size, file count and SHA-256.
+5. **The list of deletions** (owner, 2026-12-30, decision 13; from migration 29 on): `deletion-list.sh` writes a small
+   file of its own, sealed the same way and kept as long (`deletion-list-…`). It holds what readers have deleted as
+   numbers and times, and the coded marks of addresses that may not register again: no name, address or text. The
+   database backup itself leaves the list out, because after a restore the **newest** list counts.
+6. Only when everything was uploaded does the job note the backup in the database. The Studio's dashboard warns when
+   the last note is more than two days old, or when there is none (a failed run, a missing secret, a paused schedule).
+   GitHub also emails the owner about a failed run.
 
 The private key never touches GitHub, so a GitHub compromise cannot read old backups.
 
@@ -38,7 +45,7 @@ The private key never touches GitHub, so a GitHub compromise cannot read old bac
 
 | Limit | Allowance | Our use |
 |---|---|---|
-| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. CI reports and design screenshots kept 2 days; the large ones are skipped above 300 MB in total. Leaves ≈ 100 MB for backups |
+| Artifact storage | 500 MB (private repos; free for public) | Cap 400 MB. DB backups ≈ 1 MB × 30. Test artifacts: 1 day after success, 3 days after a failure, at most 200 MB (and 300 MB with the backups). Leaves at least 200 MB of the cap for backups |
 | Actions minutes | 2,000 min/month for private repos (≈ $12 credit); unlimited for public | ≈ 340 billable min in the first two (setup-heavy) days; backups add ≈ 60 min/month |
 | Charges | None without a payment method; with one, only above the allowance unless a budget stops usage | See section 4, step 1 |
 
@@ -67,6 +74,24 @@ storage to about 1.8 GB. Since then:
 - when an Admin auth report does not fit, `scripts/ci/failure-diagnostics.sh` uploads at most 2 MB for
   each job instead: every failure's error details, then pictures, then recordings, smallest first.
   `INDEX.txt` lists what was left out.
+
+**Small by default (owner, 2026-12-27; replaces the retention times and default uploads above).** The storage had
+reached 295 MB, 258 MB of it test output, mostly full Firefox reports of older builds. Since then:
+
+| What | Uploaded | Kept |
+|---|---|---|
+| Suite that passes | Nothing but the coverage figures, the generated types and the design findings (under 0.1 MB) | 1 day |
+| Suite that fails | One bundle: each failure's details, picture and recording, first attempt only. At most 5 MB; 2 MB for Firefox, for the design review, and when storage is short | 3 days |
+| Full test report, placeholder pictures | Only on request: *Run workflow*, tick **full_reports** (CI, Admin auth) | 1 or 3 days |
+| Design pictures | Only on request: *Run workflow*, **pictures** = batch or full | 1 or 3 days |
+| Database and originals Backups | As before | 30 and 15 days, unchanged |
+
+- No test, browser, check or picture taken in a run was removed. Only uploads changed.
+- `artifact-headroom.sh` now has two limits: 300 MB in total (unchanged) and **200 MB for test artifacts alone**.
+  Backups stop at 400 MB (unchanged), so test output can never leave them less than 200 MB.
+- `scripts/ci/push-check.sh` reads the real storage, adds the most a push can bring (24 MB) and checks the last
+  Backup. Run it before every push.
+- Open a recording with `npx playwright show-trace <trace.zip>`.
 
 **Before a push (owner, 2026-12-25; replaces waiting for the next scheduled Backup):**
 - a successful Backup less than 24 hours old, scheduled or started by hand;
@@ -225,6 +250,215 @@ never names, hashes, definitions or data. No caches; permissions `contents: read
 `actions: read`. Limit: pg_dump's snapshot is consistent within each dump file, and the
 before/after fingerprints confirm the data did not change between them.
 
+### E. Before a restored copy opens: what readers deleted and chose still holds (owner, 2026-12-30)
+
+A backup still holds what readers deleted after it was made, and does not know what they chose, or what was decided,
+since then. So `restore-db.sh` leaves the restored database **closed**: every visitor, reader and administrator is
+refused until the newest list has been applied **and checked**. A second list, not the backup, knows what changed: the
+kinds, random numbers, states, times and codes of deletions, decisions, hidden comments, reply emails switched off,
+accepted Terms, which works are public, access to protected works, and how far help requests were, with the days their periods
+are counted from. No name, title, address or text. Beside every list from GitHub lies `policies.json`: the published versions of the
+policies, word for word, which are public anyway.
+
+The closing is part of the same transaction as the restore, **in every mode and for every backup**, however old. What has
+to be compared with the source is read inside that transaction, before the closing, so a copy is never there and open:
+not for a moment, not when a comparison fails and not when the runner disappears. `close-restored.sh check` then says what is true and
+fails (exit 1) if anybody could get in. (Independent review of 2026-12-30, findings 1 and 10. Before that, a
+rehearsal's copy was open while it was compared. No real restore was affected.)
+
+**Migrations 29 to 33 belong together: apply them in one go, never 29, 30 or 31 alone** (33 adds the notes below; a list or a
+backup without it is still accepted)**.** The lists that 29, 30 and 31 write are
+**refused** after migration 32, because they lack what a safe restore needs. A backup from before migration 32 is restored and closed
+like any other; `check` then says "closed, but from before migration 32". Then, **while it is closed**: apply the missing
+migrations, run `close-restored.sh close "<new URL>"` once more, and go on with the newest list. The
+server's key is that of the backup: look at it before it is used. **Retention is always off in a restored copy** ("Before periods
+end again", below), from the restore itself on, whatever the backup's age, and also if a step was forgotten: the closing, the migration, the
+list and the opening each switch it off. `check` fails if it is on. The old database keeps its own switch. **Do not connect the regular job or the
+website to a copy before step 5 below.**
+
+**Who could use the database before it was closed** is written down by the closing itself and given back exactly when it opens, also if
+that was nobody. If the rights were already gone when the backup was made (a backup of a *closed* database from before migration 32),
+the scripts stop with "nobody wrote down who could use the schema". Nothing is guessed. Look it up in `schema.sql` of an older opened
+backup (`grep 'ON SCHEMA "public"' db/schema.sql`), then say it once:
+`psql "<new URL>" -c "select private.recovery_usage(array['public', 'anon', 'authenticated']);"`. Those three are what the project has today
+(looked up on 2026-12-31).
+
+ A backup from before the site had an administrator cannot be matched to a list and is refused; use a later one.
+
+**Never use a "restore" button of the platform on the live project, and never load a backup by hand.** Both would open
+an old state at once. If it has happened, or if migration 29 is not in the backup: apply the missing migrations, then
+`select private.recovery_close();` in the SQL Editor before anything else; `close-restored.sh check` says whether it worked.
+
+**First: does the old database still answer?**
+
+| | It answers (a move, a damaged table) | It is lost |
+|---|---|---|
+| The list | Close it and write its **last** list: `CLOSE_THE_SOURCE=1 scripts/backup/deletion-list.sh "<old URL>" list`. Nobody can use the old database afterwards | The newest copy, from any of the three places below |
+| What is known | Everything until that moment | Everything until that copy was made |
+| Reply emails | Exactly as each reader chose | **Off for everybody**; a notice tells those who had them on how to switch them on again |
+| The command | `scripts/backup/reconcile-deletions.sh list "<new URL>"` | the same, with `--source-lost` at the end |
+
+**Where the newest list is**, from the newest to the oldest:
+
+1. The site's own sealed copies outside the project (below): a list that is normally a minute old, and a note for every deletion since.
+   **Open the newest list from GitHub first**
+   (2 or 3, into `github-list`): it was written by the running database and does not depend on that place, so it says which
+   database was in use and which copies must be there.
+   `RECOVERY_COPY_URL=https://api.backblazeb2.com RECOVERY_COPY_BUCKET=… RECOVERY_READ_TOKEN_ID=… RECOVERY_READ_TOKEN=… RECOVERY_COPY_KEY=… node scripts/backup/open-list-copy.mjs list --known github-list/deletions.json`
+   (The two `RECOVERY_READ_…` are the "Read Only" key: yours, kept apart from the server, whose own key can only add files.) It writes the newer of the
+   two, with every deletion that a later note says, and tells how many those were and when the last note was made. If it stops, it could not be sure, and says why:
+   - *a copy had arrived and is not named*: the place did not name all its files. Try again; look at the place itself.
+   - *two databases both went on after a restore*: each may know a deletion that the other does not, so **the time decides
+     nothing**. Find out which one the website used (its address in the hosting settings), then say so with
+     `--database <code>` and check by hand what the other one knew. Only then: when one database clearly followed the others,
+     `--database` is refused, because it could only choose an older list.
+   - *a copy had arrived and is not named*, of a database that a later one has **followed**: after 30 days that is normal and does not
+     stop it. If that list is younger, look in the place why the copy is gone; if it was the 30-day rule, say so with the
+     `--expired <code>:<number>` that the message names. It never works for the database in use.
+   - *deletions are on no list and in no note, although later ones are*: a note is missing. Look in the place. Only if you accept that
+     those can come back: the `--missing-notes <code>:<how many>` that the message names; tell readers.
+   - *no list* beside one of the two databases: that one was lost before it had written a list and has left only notes. It counts like the
+     other, and `--database <code>` can choose it, too: its deletions are then added to the last list from before it. Notes of the one that
+     was not chosen are left out, and it says how many.
+   - *One of them comes from the other*: a restored database and the one it was restored from both went on. If you choose the restored one,
+     it also gets what the other had noted **before** the list number at which the restored one began, and what it noted until its own next
+     list. Of the second group nobody can know whether it was before or after the restore; a reader wanted it gone, so it is taken, and the
+     message says how many (*Taken, too*). Notes from after that are left out (*Left out*): check them by hand.
+   - *database … began with list number …* or *had given out list number …, and the newest one here is number …*: a list is missing. That a note
+     speaks of a list does not put it here (since 2 January 2027; before, an older list could be taken for it).
+     Give the newer one from GitHub with `--known`. Only if there is none and you accept that what it said is not known: the
+     `--missing-list <code>:<number>` that the message names.
+     Since 2 January 2027 (S7-1) the script also takes this from a note whose *deletions* the newest list knows already: a note that was sent
+     again may be all that is left of a newer list. **Do not accept it lightly:** whatever was changed after the list that is here, a work
+     that was withdrawn for example, would be public again. If you have to, compare the works in the Studio before the site is used.
+   - *note(s) … cannot be read*, whose deletions are on the list: nobody can say whether one of them spoke of a newer list. Each is named with the
+     reason. Try again first (*Not reachable*, *Refused*); then look at the file in the place. Only if it stays so and you accept that it is not known: the
+     `--unread-notes <code>:<how many>` that the message names. What the readable notes say still counts. A note whose deletion is
+     **not** on the list is never excused this way.
+   - *different things under number …*, or *where it began*: two files of one database contradict each other. That must not happen. Stop, keep all
+     files, and find out why before anything is opened. Notes about deletions that a list knows already are compared, too.
+   - *not a whole list*: something is missing or was changed. Take the newest list from GitHub (2 or 3) instead.
+
+   It opens every note and the newest copies of each database, and says so. About older copies it says nothing.
+
+   Without any list from GitHub: `--nothing-to-compare`. Then nobody can say whether the place named everything; write that
+   down as a decision. **What it cannot notice even with one:** the very last copies and notes, if the place leaves out
+   just those, or everything of a database that no list here knows of: only the lost database knew them. Older lists are looked at by
+   name only; the newest list of each database and every note are opened.
+2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
+3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
+   `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`
+
+**Then:**
+
+1. Pictures of readers and of help requests are in no backup (section 10). If their files are gone, run
+   `select private.recovery_files_lost();` now, while the database is closed: the site then shows the first letter
+   instead of a picture, and the answer lists the numbers of open help requests whose senders you may ask to send the
+   picture again.
+2. Run the command. It says how much had come back or changed and puts it right, ends every sign-in, drops emails that
+   were waiting in the backup, checks that nothing on the list is left, and only then opens the database.
+3. It refuses, and the database stays closed, if the database is in use, if the list is damaged, of an earlier version, of
+   another project or older than the backup, if it is not the last list and `--source-lost` was not said, or if
+   anything on it is still there. Every list has a number that only goes up, and every database knows which one it
+   descends from; clocks alone do not decide. Running it twice does no harm.
+   **A last list is only the last one while the old database stays closed.** If you opened the old one again, write a new last
+   list. If it was lost after that, use the newest copy and say `--source-lost`.
+   **It stays closed while a version of the policies is missing** that was published after the backup, or while any word, day, summary
+   or urgent reason is not the published one, or one is there that is not on the list. With `policies.json` beside `deletions.json` the
+   command puts missing ones back by itself, letter for letter; `open-list-copy.mjs` copies the file from the folder of the GitHub
+   list. Nobody is told again and no acceptance is made up. If a version is newer than the newest GitHub list, its words are in no
+   file yet: write a `policies.json` of the same form (`policy`, `version`, `summary_en`, `summary_ne`, `text_en`, `text_ne`, `urgent_reason`
+   or `null`) from the texts in the project's history at the commit that was on the site, and the summaries readers were shown. In JSON
+   every line ending is written out, so nothing is lost on the way. The database compares it with the sum on the list; until it fits,
+   the copy stays closed. **To never need this: start the Backup workflow by hand right after publishing a version, before anything else.** It
+   keeps `policies.json`: both texts, both summaries, the urgent reason and every line ending, as they were published.
+   A version that had been announced and was withdrawn since the backup goes again, with its notices.
+   One warning does not stop it, and is yours to follow up before the site is used:
+   - *works published again after the backup*: their older text is public. Look at them in the Studio.
+   **If the wrong list was applied**, do not try to correct that copy: it now counts as a descendant of the other database. Keep
+   the backup file untouched, restore it once more, and begin again with the right list.
+4. Set the key for the marks again (`docs/runbooks/regular-jobs.md`, "Addresses that may not register again"); without
+   the same key they cannot be recognised.
+5. Only now point the site at the new project.
+
+**What is put right, and what is not:**
+
+| | After a restore |
+|---|---|
+| Deleted accounts, comments, reactions (also those from before names were shown), requests (also those a period ended) | Deleted again |
+| Works, chapters and collections that were withdrawn, put in the Trash or protected | The same again. What the backup keeps closed stays closed, also if the list calls it public |
+| Works that were to appear by themselves | Drafts. The list does not say when they were due; set the time again |
+| A collection that a work was taken out of | The work is in it again. A visitor never sees one there that is not public |
+| Works deleted for good | **In the Trash, not deleted:** no manuscript is ever deleted by a restore. What readers wrote there is deleted. Decide in the Studio |
+| Accounts and requests that a retention period had ended | Deleted again: they are on the list |
+| Other things a period had ended (notices, reports, evidence, email records …) | **Back until you switch the periods on again** (below). A restore makes no new decision to delete |
+| Registrations and guests' requests that were confirmed since the backup | Still unconfirmed, and kept: no period ends them. After a complete loss, what was confirmed after the list is unknown; all unconfirmed ones then have their 30 days (requests: 2 days) once more from the restore |
+| Help requests | As they stood last: opened again, resolved or closed, with the very days. The 12 months run from the **final** closure, also if the backup knows an earlier one |
+| Policies announced and withdrawn since the backup | Withdrawn again, with their notices |
+| Policies published since the backup | Put back from `policies.json`, word for word; without it the copy stays closed |
+| Suspensions, pauses, warnings; their end or reversal | Put back with level, kind and dates. The **written reason** and the text of an appeal made after the backup are lost; the reader is told so and asked to use Help & Support |
+| Comments that were hidden | Hidden again |
+| Reply emails | The last list: as chosen. A lost database: off for everybody until each reader switches them on |
+| Language and theme in the account | As in the backup. They decide nothing about privacy |
+| The answer about statistics | Kept in the reader's browser, never in the database; not affected |
+| Accepted Terms | Only acceptances that are really on the list are put back, with their real time. Whoever is missing is asked again |
+| Age confirmations | As in the backup. An account made after the backup does not exist any more and registers again |
+| Access to protected works | Ended access and withdrawn keys end again. **New** access given since the backup is not made up: unlock again |
+| New comments, reactions, accounts, help requests since the backup | Lost. No list can bring them back |
+
+**Before periods end again.** The switch for retention is off in every restored copy, whatever the backup or the old database
+says; the command tells you whether it was on. A backup may call something finished or unconfirmed that was not, and a deletion
+cannot be taken back. So, after opening:
+
+1. `select * from private.retention_due();` counts what would go. `select * from private.recovery_doubts;` names what is kept back:
+   an *account* or a guest's *request* that the list shows as confirmed, or that may have been; a *case*: an account about
+   which a report or an appeal was open.
+2. Look at each one that has no `until`. A *case* is settled when nothing about that account is open any more; an *account* or a
+   *request* when its owner has confirmed it, or when you have decided that it may go. Confirmed: its line goes when the next list is
+   written (every minute with the regular job, else with the next Backup; at once with `select private.settle_doubts();`). An
+   older backup, where it is still unconfirmed, is protected anew. A *case* never goes by itself, also not when that account
+   confirms. For what you have decided yourself:
+   `delete from private.recovery_doubts where kind = '…' and id = '…';` Lines with an `until` end by themselves on that day.
+   **What is kept back goes with every later list**, so another restore, also of an older backup, keeps it, too. A line you
+   have deleted is missing on the next list, and no older backup brings it back.
+3. Then switch on as in `docs/runbooks/regular-jobs.md`. Do not leave it for long: until then, things stay whose period is over.
+
+**The one gap that is left (RECOVER-03).** If the database is destroyed, what was deleted or chosen after the newest list is unknown:
+about an hour with the hourly workflow (GitHub may run late or leave one out), **up to a day with the nightly list alone, which is all that
+exists today.** With the place outside, a deletion is noted there before the reader is told. Then only a deletion can come back
+that the reader was told about with "It may take a few minutes …", and only if the database is lost before the next try, a minute later. Other changes (a
+comment hidden by the author, ended access, an email choice) are on the list, so up to about a minute of them. Nothing makes it zero. After such a
+restore say so on the site and ask readers to tell you when something they deleted appears again.
+
+**The place outside: built and tested with a stand-in, off until the five settings exist in the hosting place:** `RECOVERY_COPY_URL`,
+`RECOVERY_COPY_BUCKET`, `RECOVERY_COPY_TOKEN_ID`, `RECOVERY_COPY_TOKEN`, `RECOVERY_COPY_KEY` (`.env.example`). It is written for Backblaze B2 (`src/lib/recovery/place.ts`;
+owner, 2026-12-31: for development and tests; the account is opened in Phase 8). Setup, step by step: `docs/plans/recovery-gap-solution.md`.
+
+- **A note for each deletion:** after a comment, reaction or account is deleted, the server writes one sealed note (kind, random number, time)
+  and waits at most 2 seconds. The deletion is done before that and is never undone or refused. Each note also holds every earlier
+  deletion that is not known to have arrived. The regular job repeats it every minute. Without a regular job nothing is repeated.
+- **The list of everything:** when it changed, looked at every minute, and at least once a day.
+- Everything is sealed with AES-256-GCM; the place sees only sealed files, their numbers, times and sizes. **Every file is new; none is ever
+  written over.** It counts as arrived only when the place names the very file, its bucket and its sum.
+- **The server refuses a key that can do anything but add files**, one that is not for exactly the bucket in `RECOVERY_COPY_BUCKET`, and one outside
+  the region EU Central. Then nothing is sent and the Studio says so.
+- **Something missing is an error, not "off".** With one of the settings, or with `RECOVERY_COPY_REQUIRED=yes`, a missing setting or a missing
+  migration means: readers are told "It may take a few minutes", the Studio warns, and `/api/jobs` answers 503. The deletion itself is always done.
+- **The place itself has to delete the files within 30 days:** without that rule nothing may be switched on, because the policy says 30 days.
+- **Keep `RECOVERY_COPY_KEY` apart from the server and from that place** (password manager): without it nothing can be opened.
+- The Studio's backup panel warns when a deletion has not been recorded for 15 minutes, and when the list has not been up to date for an hour.
+
+**The hourly workflow needs nothing new:** set the repository variable `DELETION_LIST_HOURLY` to `on` after migration 29
+is applied. It is off until you do.
+
+While the database is closed, the sign-in service and the file storage of the new project still answer. "Closed" is only proven for the
+database's own API: do not publish the new address before the last step.
+
+Tested with fabricated readers in `backup-restore-test.yml` (every week, once pushed), in
+`supabase/tests/290_recovery.test.sql`, `310_final_corrections.test.sql`, `320_review_corrections.test.sql` and `330_recovery_notes.test.sql`, with a lost database and a stand-in for the place in
+`tests/db/copy-chain.test.ts`, and on the laptop with real copies of the
+database files, for both columns of the first table, also two and three restores one after the other (2026-12-30).
+
 ### Three different checks: do not confuse them
 | Check | What it uses | What it proves | Status |
 |---|---|---|---|
@@ -241,6 +475,19 @@ with originals the same day (section 9).
 ## 6. Local copies (owner, monthly and after important changes)
 - Download the newest backup artifacts to an external drive (they are encrypted; safe to keep
   anywhere). Artifacts expire after 30 or 15 days, so the local drive keeps the history.
+- **How long (owner, 2026-12-28 and 2026-12-30, decision 5; the Privacy Policy says the same).** Automatic backups: 30
+  days. Your own encrypted copies: 90 days, because they hold readers' data too. **Always keep the newest one that
+  opened successfully, even when it is older.** Once a month:
+  1. download the newest `db-backup-…`, `media-backup-…` and `deletion-list-…`, and check them (section 5 B);
+  2. Studio → Dashboard → **Backups**: enter the day the backup was made, tick that it opened and that every checksum
+     matched, and press *Record this copy*;
+  3. the list there says which older copies are past 90 days. Delete those files from the external drive yourself, then
+     press *I have deleted this copy*. The newest one has no such button.
+  The Studio deletes no file. No existing copy has been deleted or shortened for this rule.
+- Your literature is not limited to 90 days: manuscripts, artwork and the **Export (ZIP)** files hold none of your
+  readers' data. Keep them apart from the database copies, as long as you like.
+- After a restore, readers who had deleted their account since that backup would be back: section 5 E deletes them again
+  before the site opens.
 - Use each work's **Export (ZIP)** for a readable copy of your texts (and, from M5, of your
   original files, byte-for-byte). Keep those on the external drive too.
 - Keep your own manuscripts and the source files of your artwork, as always.
@@ -252,7 +499,7 @@ with originals the same day (section 9).
 | A work moved to Trash | Trash → Restore |
 | A work deleted permanently | Restore its rows from the latest dump into a scratch project and copy them back |
 | An original file damaged or deleted | Take it from the latest media backup or a local copy; check its SHA-256 against `media.sha256` |
-| Project lost or corrupted | New project → restore (C) → `restore-media.sh` (originals and derived files, recorded types) |
+| Project lost or corrupted | New project → restore (C) → the list of deletions (E) → `restore-media.sh` (originals and derived files, recorded types) |
 | Leaked database password or S3 key | Reset or revoke it in the dashboard, update the GitHub secret, review `audit_log` |
 | Lost backup key | Old backups are unreadable: create a new key at once, update `BACKUP_AGE_RECIPIENT`, run a backup |
 
@@ -291,6 +538,7 @@ ehearsal` (`Test-Path` `False`), the restore project and the saved temporary cre
   again. The administrator's MFA factor is restored.
 - **Data loss windows (RPO).**
   - Database: up to a day (nightly at 02:15 Nepal time).
+  - What readers deleted and chose: section 5 E (a minute, an hour or a day, depending on what is switched on).
   - Media originals: up to a week (weekly). After uploading valuable originals, run Backup
     manually with originals the same day.
   - Retention: database backups 30 days, media 15 days. The owner's monthly local copies
@@ -308,3 +556,28 @@ ehearsal` (`Test-Path` `False`), the restore project and the saved temporary cre
   - before launch, if the schema or backup scripts change materially;
   - then yearly;
   - after any change to the backup format, the key or the hosting platform.
+
+## 10. Pictures of readers and of help requests (owner, 2026-12-30, final corrections, section 7)
+
+**They are in no backup, on purpose.** Only the works' own files (originals) are backed up. Looked at again:
+
+| | Profile pictures | Pictures in help requests |
+|---|---|---|
+| What they are | 256 × 256, one for each reader | Up to three with a message: often screenshots of private pages |
+| Worth after a loss | Small. The site shows the first letter; the reader uploads one again | Only while the request is open. The **words** of the request are in the database backup |
+| Risk of keeping copies | A deleted face stays in copies for up to 90 days | Private screenshots of other people's pages in more places, for longer than the reader was promised |
+| Cost | Small | Grows with use; the free backup space (500 MB, limit 400) is needed for the works |
+
+**So:** profile pictures fall back to the letter. For help requests the words are recovered, and the sender of an
+**open** request is asked to send the picture again: `private.recovery_files_lost()` lists their numbers
+(section 5 E, step 1). Pictures of closed requests are not replaced. The Privacy Policy says that both kinds are not
+part of the backups.
+
+**What may be lost:** a picture that was the only evidence in an open safety or copyright case. When such a case matters,
+save the picture from the Studio to your own encrypted drive on the day it arrives, note the request's number in your
+monthly list, and delete the picture when the request ends. That is a decision for one case, not a second store of everybody's
+pictures.
+
+**When to look again:** when open safety or copyright cases are frequent, or a professional asks for evidence to be kept.
+Then a private second place with encryption, the same deletion periods and its own cost would be needed; it is not
+prepared, because nothing today asks for it.

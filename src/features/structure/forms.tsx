@@ -1,7 +1,10 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useId } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import type { ActionState } from "@/features/publishing/actions";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import {
@@ -17,11 +20,11 @@ import type { Completion } from "@/features/completion/completion";
 
 function Outcome({ state }: { state: ActionState }) {
   return state.error ? (
-    <p role="alert" className="text-sm font-medium text-danger">
+    <p role="alert" className="studio-error">
       {state.error}
     </p>
   ) : (
-    <p role="status" className="text-sm text-ink-muted">
+    <p role="status" className="studio-note">
       {state.done ?? ""}
     </p>
   );
@@ -57,11 +60,11 @@ function CoverSelect({
 }
 
 export function NewPartForm({ workId }: { workId: string }) {
-  const [state, action, pending] = useActionState(createPart, {});
+  const [state, action, pending, keep] = useStudioAction(createPart);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form action={action} className="space-y-2" data-testid="new-part">
+    <form action={action} ref={keep} className="space-y-2" data-testid="new-part">
       <input type="hidden" name="workId" value={workId} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1 text-sm">
@@ -108,13 +111,16 @@ export function PartForm({
   part: PartRow;
   covers: CoverOption[];
 }) {
-  const [state, action, pending] = useActionState(updatePart, {});
-  const [removed, remove, removing] = useActionState(deletePart, {});
+  const [state, action, pending, keep] = useStudioAction(updatePart);
+  const [removed, remove, removing] = useStudioAction(deletePart);
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question("Remove this part? Its chapters are kept and no longer belong to it.", "Remove part"),
+  );
   const hydrated = useHydrated();
   const id = useId();
   return (
     <div className="space-y-2" data-testid="part" data-part={part.slug}>
-      <form action={action} className="space-y-2">
+      <form action={action} ref={keep} className="space-y-2">
         <input type="hidden" name="workId" value={workId} />
         <input type="hidden" name="partId" value={part.id} />
         <div className="grid gap-3 sm:grid-cols-3">
@@ -158,22 +164,14 @@ export function PartForm({
         </button>
         <Outcome state={state} />
       </form>
-      <form
-        action={remove}
-        onSubmit={(event) => {
-          if (
-            !window.confirm("Remove this part? Its chapters are kept and no longer belong to it.")
-          ) {
-            event.preventDefault();
-          }
-        }}
-      >
+      <form action={remove} onSubmit={onSubmit}>
         <input type="hidden" name="workId" value={workId} />
         <input type="hidden" name="partId" value={part.id} />
         <button type="submit" className={adminStyles.small} disabled={removing || !hydrated}>
           Remove part “{part.title}”
         </button>
         <Outcome state={removed} />
+        {confirmDialog}
       </form>
     </div>
   );
@@ -195,11 +193,11 @@ export function ChapterDetailsForm({
   covers: CoverOption[];
   coverId: string | null;
 }) {
-  const [state, action, pending] = useActionState(setChapterDetails, {});
+  const [state, action, pending, keep] = useStudioAction(setChapterDetails);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form action={action} className="space-y-2" data-testid="chapter-details">
+    <form action={action} ref={keep} className="space-y-2" data-testid="chapter-details">
       <input type="hidden" name="workId" value={workId} />
       <input type="hidden" name="sectionId" value={sectionId} />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -239,15 +237,11 @@ export function ReadingDirectionForm({
   workId: string;
   direction: "ltr" | "rtl";
 }) {
-  const [state, action, pending] = useActionState(setReadingDirection, {});
+  const [state, action, pending, keep] = useStudioAction(setReadingDirection);
   const hydrated = useHydrated();
   const id = useId();
   return (
-    <form
-      action={action}
-      className="space-y-2 rounded border border-parchment p-4"
-      data-testid="reading-direction"
-    >
+    <form action={action} ref={keep} className="studio-section" data-testid="reading-direction">
       <input type="hidden" name="workId" value={workId} />
       <div className="flex flex-col gap-1 text-sm">
         <label htmlFor={id} className="font-medium">
@@ -283,25 +277,18 @@ export function CompletionForm({
   state: Completion | null;
   available: boolean;
 }) {
-  const [result, action, pending] = useActionState(setWorkCompletion, {});
+  const [result, action, pending, keep] = useStudioAction(setWorkCompletion);
   const hydrated = useHydrated();
   const id = useId();
   if (!available) {
     return (
-      <p
-        className="rounded border border-parchment p-4 text-sm text-ink-muted"
-        data-testid="completion"
-      >
+      <p className="studio-section studio-note" data-testid="completion">
         Completion status (ongoing or complete) becomes available once migration 18 is applied.
       </p>
     );
   }
   return (
-    <form
-      action={action}
-      className="space-y-2 rounded border border-parchment p-4"
-      data-testid="completion"
-    >
+    <form action={action} ref={keep} className="studio-section" data-testid="completion">
       <input type="hidden" name="workId" value={workId} />
       <div className="flex flex-col gap-1 text-sm">
         <label htmlFor={id} className="font-medium">

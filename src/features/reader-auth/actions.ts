@@ -2,10 +2,13 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { policyValues } from "@/config/policy-values";
 import { siteConfig } from "@/config/site";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
+import { mailSoon } from "@/lib/mail/soon";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseSiteClient } from "@/lib/supabase/site";
 import {
   forgotPasswordSchema,
   messageForAuthError,
@@ -45,7 +48,9 @@ const field = (formData: FormData, name: string) => {
 /** A form that does not have what was asked for, naming the fields to correct. */
 function incomplete(issues: readonly { path: PropertyKey[] }[]): AccountFormState {
   const named = issues.map((issue) => issue.path[0]);
-  const fields = (["displayName", "email", "password"] as const).filter((f) => named.includes(f));
+  const fields = (["displayName", "email", "password", "age"] as const).filter((f) =>
+    named.includes(f),
+  );
   return { message: "invalidInput", ...(fields.length > 0 ? { fields } : {}) };
 }
 
@@ -65,6 +70,8 @@ export async function signUp(
     email: field(formData, "email"),
     password: field(formData, "password"),
     displayName: field(formData, "displayName"),
+    age: field(formData, "age"),
+    terms: field(formData, "terms"),
     website: field(formData, "website"),
     next: field(formData, "next"),
   });
@@ -73,10 +80,13 @@ export async function signUp(
     // A filled honeypot gets the normal answer, so a script learns nothing.
     const honeypot = input.error.issues.some((issue) => issue.path[0] === "website");
     if (honeypot) return { ok: true, message: "checkEmail" };
-    return passwordIssue ? { message: "passwordRule" } : incomplete(input.error.issues);
+    if (passwordIssue) return { message: "passwordRule" };
+    const only = input.error.issues.every((issue) => issue.path[0] === "age");
+    return only ? { message: "ageMissing", fields: ["age"] } : incomplete(input.error.issues);
   }
-  const { locale, email, password, displayName, next } = input.data;
+  const { locale, email, password, displayName, next, terms } = input.data;
 
+  if (await refused(email, locale)) return { ok: true, message: "checkEmail" };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signUp({
     email,
@@ -85,11 +95,38 @@ export async function signUp(
       // The reading page travels inside the account address: the hosted project lets email
       // links lead to account pages only. /auth/confirm checks it again and opens it (AUTH-01).
       emailRedirectTo: destination(withReturn(`/${locale}/account?welcome=1`, next)),
-      data: { display_name: displayName, locale },
+      // The age as it was confirmed, not a birth date; the database adds when (migration 27).
+      data: {
+        display_name: displayName,
+        locale,
+        age_declared: policyValues.minimumAge,
+        // What this form showed, never what happens to apply when it arrives.
+        ...(terms ? { terms_version: terms } : {}),
+      },
     },
   });
   // An existing or just-used address gets the same answer as a new one (no enumeration).
   return emailAnswer(error, "checkEmail");
+}
+
+/**
+ * An address whose account was suspended for good and then deleted (migration 28). The database
+ * keeps only a protected mark of it and tells the owner of the mailbox; here the answer is the
+ * usual one, so nobody learns anything about an address. Without the site's key, before the
+ * migration or when it cannot be asked, registration goes on: the database marks such an account
+ * itself.
+ */
+async function refused(email: string, locale: string): Promise<boolean> {
+  const { data } =
+    (await createSupabaseSiteClient()?.rpc("refuse_registration", {
+      p_email: email,
+      p_locale: locale,
+    })) ?? {};
+  if (data !== true) return false;
+  mailSoon();
+  // An ordinary registration takes a moment as well.
+  await new Promise((resolve) => setTimeout(resolve, 400 + Math.random() * 600));
+  return true;
 }
 
 /**

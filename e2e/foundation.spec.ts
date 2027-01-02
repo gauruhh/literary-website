@@ -32,9 +32,7 @@ test.describe("locale routing (FR-19, ADR-017)", () => {
   test("unknown pages return a localised 404", async ({ page }) => {
     const response = await page.goto("/en/no-such-page");
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "This page is not in the catalogue",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
   });
 });
 
@@ -231,7 +229,7 @@ test.describe("header (P7-3)", () => {
         await page.goto(path);
         const header = page.getByRole("banner");
         const wide = width >= 1024;
-        await expect(header.getByRole("link", { name: /Untitled|शीर्षक बाँकी/ })).toBeVisible();
+        await expect(header.getByRole("link", { name: /^Gauruh, (गृहपृष्ठ|Home)$/ })).toBeVisible();
         // E3 (SEARCH-08): the same link to the search page everywhere; from 64rem it is drawn as
         // a pill with the word (owner 2026-12-18: no panel).
         await expect(page.getByTestId("search-link")).toBeVisible();
@@ -379,12 +377,12 @@ test.describe("search metadata (Phase 4 R5)", () => {
       );
       // The preview stays out of search engines.
       await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-      // One static sharing image for V1 (owner decision 2026-12-10; final image in Phase 7).
+      // The site's own sharing card, in the page's language (owner, 2026-12-28).
       const image = await head.locator('meta[property="og:image"]').getAttribute("content");
-      expect(image).toMatch(/\/opengraph-image\.png/);
+      expect(image).toMatch(new RegExp(`/share/${path!.slice(1, 3)}\\.jpg$`));
       const served = await page.request.get(new URL(image!, page.url()).pathname);
       expect(served.status()).toBe(200);
-      expect(served.headers()["content-type"]).toBe("image/png");
+      expect(served.headers()["content-type"]).toBe("image/jpeg");
     }
   });
 

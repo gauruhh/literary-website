@@ -19,11 +19,11 @@
     margin-block-end: 0.5rem;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     text-decoration: none;
   }
   .reading-back:focus-visible {
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     text-decoration: underline;
   }
   .reading-back .site-icon {
@@ -54,21 +54,24 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem 0;
+    gap: 0.35rem 1.15rem;
+    /* The dots as in .card-meta: none at the start of a line. */
+    clip-path: inset(-0.25rem -0.25rem -0.25rem -0.15rem);
     margin-block-start: 0.75rem;
     font-family: var(--font-sans);
     font-size: 0.875rem;
     color: var(--muted);
   }
-  /* Each fact is one flex item, so its separator keeps its spacing (a flex item drops the
-     leading space of its text). */
   .reading-fact {
-    display: inline-flex;
-    gap: 0.45rem;
-    margin-inline-end: 0.45rem;
+    position: relative;
+  }
+  .reading-fact > [aria-hidden] {
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: 1.15rem;
+    text-align: center;
   }
   .reading-status {
-    margin-inline-start: 0.3rem;
     padding: 0.05rem 0.55rem;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
@@ -108,10 +111,8 @@
     min-block-size: var(--target-min);
     font-family: var(--font-display);
     font-size: 1.0625rem;
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--rule-strong);
-    text-underline-offset: 0.2em;
+    color: var(--link-ink, var(--ink));
+    text-decoration: none;
   }
 
   /* ── The quiet reading area and the closing mark ──────────────────────────────────────── */
@@ -154,7 +155,7 @@
     align-items: center;
     gap: 0.5rem;
     min-block-size: var(--target);
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     text-decoration: none;
   }
   .chapter-nav-previous > span {
@@ -162,7 +163,7 @@
   }
   .chapter-nav-title {
     font-family: var(--font-display);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .chapter-nav-previous:focus-visible .chapter-nav-title {
     text-decoration: underline;
@@ -217,21 +218,50 @@
   .work-resume {
     grid-area: 1 / 1;
   }
+  /* The same height with one line or two, so nothing moves when one replaces the other. */
   .work-actions .button {
     inline-size: 100%;
+    block-size: 3.5rem;
   }
+  /* "Continue reading:" above the chapter's title, which so has the button's whole width. */
   .work-resume .button {
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    padding-block: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
     white-space: nowrap;
   }
   .work-resume .button > span {
-    min-inline-size: 0;
+    flex: none;
+    max-inline-size: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-size: 1rem;
   }
+  /* On phones the room kept for it is mostly the page's own space before the next part. */
   .work-restart {
     justify-self: center;
     visibility: hidden;
+  }
+  .work-landing:has(.work-actions),
+  .reading-head + .work-actions {
+    padding-block-end: 0.75rem;
+  }
+  /* A story without a cover: the button belongs to the opening, so no line stands between. */
+  .reading-head:has(+ .work-actions) {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+  .work-contents {
+    padding-block: 2rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  /* The opening beside a cover has its own line. */
+  .work-landing + .work-contents {
+    border-block-start: 0;
   }
   .work-actions:has(.work-resume) .work-start {
     display: none;
@@ -256,10 +286,8 @@
     block-size: 1rem;
   }
   .work-membership a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--rule-strong);
-    text-underline-offset: 0.2em;
+    color: var(--link-ink, var(--ink));
+    text-decoration: none;
   }
   @media (min-width: 40rem) {
     .work-landing {
@@ -279,8 +307,16 @@
     .work-landing-body {
       grid-area: 2 / 2;
     }
+    .work-landing:has(.work-actions),
+    .reading-head + .work-actions {
+      padding-block-end: 1.75rem;
+    }
+    .work-contents {
+      padding-block: 2.5rem;
+    }
     .work-actions {
       grid-template-columns: minmax(0, max-content) max-content;
+      align-items: center;
     }
     .work-actions .button {
       inline-size: auto;
@@ -342,16 +378,20 @@
     padding: 0.4rem 0.9rem;
     border-inline-start: 3px solid transparent;
     font-family: var(--font-display);
-    font-size: 1rem;
-    line-height: 1.35;
-    color: var(--ink);
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    color: var(--link-ink, var(--ink));
     text-decoration: none;
     overflow-wrap: anywhere;
   }
+  .chapter-link:lang(ne),
+  .chapter-link :lang(ne) {
+    line-height: 1.55;
+  }
   .chapter-link-n {
     font-family: var(--font-sans);
-    font-size: 0.75rem;
-    color: var(--muted);
+    font-size: 0.875rem;
+    color: var(--link-muted, var(--muted));
   }
   .chapter-link[aria-current="page"] {
     background: var(--surface);
@@ -369,7 +409,7 @@
     min-block-size: 2.75rem;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     cursor: pointer;
     list-style: none;
   }
@@ -380,7 +420,7 @@
   .chapter-more summary {
     padding-inline: 0.9rem;
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
   }
   .chapter-fold .site-icon,
   .chapter-more .site-icon {
@@ -428,8 +468,8 @@
     }
     .chapter-side-inner {
       position: sticky;
-      inset-block-start: 1rem;
-      max-block-size: calc(100dvh - 2rem);
+      inset-block-start: calc(1rem + var(--header-now, 0px));
+      max-block-size: calc(100dvh - 2rem - var(--returning-header, 0px));
       padding-block: 1.5rem;
       padding-inline-end: 1rem;
       overflow-y: auto;
@@ -443,7 +483,7 @@
   }
   @media (min-width: 90rem) {
     .chapter-side {
-      inline-size: 16rem;
+      inline-size: 17.5rem;
     }
   }
 
@@ -486,7 +526,7 @@
     font-family: var(--font-display);
     font-size: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
     line-height: 1.3;
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
   }
   .read-next-arrow {
     position: absolute;
@@ -530,165 +570,696 @@
     }
   }
 
-  /* Reactions (D4): the emoji and its count; the label is the accessible name. */
-  .reactions {
-    padding-block: 1.25rem;
-    border-block-start: 1px solid var(--rule);
-  }
-  .reactions-heading {
-    color: var(--muted);
-  }
-  .reaction-list {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.25rem;
-    margin-block-start: 0.5rem;
-    max-inline-size: 28rem;
-  }
-  .reaction {
-    display: grid;
-    justify-items: center;
-    gap: 0.15rem;
-    inline-size: 100%;
-    min-block-size: 3.5rem;
-    padding: 0.4rem 0;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--muted);
+  /* ── Reactions and comments (the owner's approved pictures, 2026-12-27) ───────────────── */
+  .engagement {
+    padding-block-end: 1.5rem;
     font-family: var(--font-sans);
-    font-size: 0.875rem;
-    cursor: pointer;
-  }
-  .reaction:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .reaction[aria-pressed="true"] {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: inset 0 -2px 0 var(--signature);
-  }
-  .reaction:disabled {
-    cursor: default;
+    scroll-margin-block-start: 1rem;
   }
   .reaction-emoji {
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-    font-size: 1.6rem;
+    font-size: 1.35rem;
     line-height: 1.2;
   }
-  .reaction-count {
+
+  /* The totals: a few emojis one over the other, and the comments on the other side. */
+  .engage-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-block-size: 2.75rem;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
+  .engage-total {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 2.75rem;
+    margin-inline: -0.4rem;
+    padding-inline: 0.4rem;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--link-ink, var(--ink));
+    font: inherit;
+    cursor: pointer;
+  }
+  .engage-total:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .engage-emojis {
+    display: inline-flex;
+  }
+  .engage-emojis .reaction-emoji {
+    display: grid;
+    place-items: center;
+    inline-size: 1.65rem;
+    block-size: 1.65rem;
+    border-radius: 50%;
+    background: var(--paper);
+    font-size: 1.2rem;
+  }
+  .engage-emojis .reaction-emoji + .reaction-emoji {
+    margin-inline-start: -0.4rem;
+  }
+  .engage-comments {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-inline-start: auto;
+    color: var(--link-ink, var(--ink));
+  }
+
+  /* Like and Comment: two equal halves between two lines, each pressable everywhere. */
+  .engage-bar {
+    position: relative;
+    display: flex;
+    border-block: 1px solid var(--rule);
+  }
+  .engage-half {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    min-inline-size: 0;
+    min-block-size: 3.5rem;
+  }
+  /* Narrow phones: the longest Nepali names take two lines, clear of the middle line. */
+  @media (max-width: 26rem) {
+    .engage-half {
+      padding-inline-end: 0.5rem;
+    }
+    .engage-half .engage-button {
+      padding-inline-start: 0;
+    }
+    .engage-half .engage-face {
+      gap: 0.45rem;
+    }
+  }
+  .engage-half + .engage-half::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.75rem;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    background: var(--rule-strong);
+  }
+  .engage-button {
+    display: flex;
+    align-items: center;
+    padding: 0.4rem;
+    border: 0;
+    background: none;
+    color: var(--link-ink, var(--ink));
+    font-size: 1.0625rem;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .engage-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .engage-button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -4px;
+    border-radius: 8px;
+  }
+  .engage-button:disabled {
+    cursor: default;
+  }
+  /* A long press opens the choice: no text selection and no system menu over it. */
+  .engage-like {
+    min-inline-size: 0;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .engage-face {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-inline-size: 0;
+  }
+  .engage-icon {
+    inline-size: 1.65rem;
+    block-size: 1.65rem;
+  }
+  .engage-face .reaction-emoji {
+    inline-size: 2.1rem;
+    font-size: 1.7rem;
+    line-height: 1;
+    text-align: center;
+  }
+  .engage-label {
+    min-inline-size: 0;
+    text-align: start;
+  }
+  .engage-chevron {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+  /* The arrow is its own button, above the half that belongs to Like. */
+  .engage-arrow {
+    position: relative;
+    z-index: 1;
+    justify-content: flex-start;
+    flex: none;
+    inline-size: 2.75rem;
+    margin-inline-end: -1.6rem;
+    padding-inline: 0.2rem 0;
+  }
+  .engage-button[data-kind] {
+    color: var(--signature-text);
+  }
+
+  /* The five, floating over the page: they never move it. */
+  .reaction-picker {
+    --picker: min(20rem, 200%);
+    position: absolute;
+    z-index: 30;
+    inset-block-end: calc(100% + 0.6rem);
+    inset-inline-start: calc((200% - var(--picker)) / 2);
+    display: flex;
+    justify-content: space-between;
+    inline-size: var(--picker);
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+    box-shadow: 0 0.35rem 1.1rem rgb(0 0 0 / 0.16);
+    animation: picker-in 140ms ease-out;
+  }
+  .engage-half:only-child .reaction-picker {
+    --picker: min(20rem, 100%);
+    inset-inline-start: calc((100% - var(--picker)) / 2);
+  }
+  .reaction-picker[data-below] {
+    inset-block: calc(100% + 0.6rem) auto;
+  }
+  /* The small gap to the toolbar belongs to the choice, so the mouse can cross it. */
+  .reaction-picker::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: 100% -0.7rem;
+  }
+  .reaction-picker[data-below]::before {
+    inset-block: -0.7rem 100%;
+  }
+  .reaction {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    padding: 0;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+  .reaction .reaction-emoji {
+    font-size: 1.75rem;
+  }
+  .reaction:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .reaction[aria-pressed="true"] {
+    border-color: var(--signature-text);
+    background: color-mix(in oklab, var(--signature) 10%, var(--paper));
+  }
+  @keyframes picker-in {
+    from {
+      opacity: 0;
+      translate: 0 0.35rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reaction-picker {
+      animation: none;
+    }
+  }
+  /* From tablets on it begins at the toolbar's edge and points at Like. */
+  @media (min-width: 40rem) {
+    .engage-half:not(:only-child) .reaction-picker {
+      inset-inline-start: 0.5rem;
+    }
+    .reaction-picker::after {
+      content: "";
+      position: absolute;
+      inset-block-end: -0.42rem;
+      inset-inline-start: calc(50% - 0.4rem);
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+      border: solid var(--rule);
+      border-width: 0 1px 1px 0;
+      background: var(--paper);
+      rotate: 45deg;
+    }
+    .reaction-picker[data-below]::after {
+      inset-block: -0.42rem auto;
+      rotate: 225deg;
+    }
+  }
   .reaction-error {
-    min-block-size: 1.5rem;
-    margin-block-start: 0.25rem;
-    font-size: 0.875rem;
+    padding-block-start: 0.6rem;
+    font-size: 0.9375rem;
     color: var(--danger);
   }
-  /* Offline, or connected again: a calm note, not a fault. */
+  .reaction-error:empty {
+    padding: 0;
+  }
+  /* Offline, connected again, or not yet recorded: a calm note, not a fault. */
   .reaction-error[data-kind] {
     color: var(--ink);
   }
 
-  /* Comments: compact. */
-  .comments {
-    padding-block: 1.25rem 1.5rem;
-    border-block-start: 1px solid var(--rule);
+  /* Who can see it, said before anyone reacts. */
+  .engage-notice {
+    padding-block-start: 0.6rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
   }
-  .comments-heading {
+
+  /* Who reacted: a sheet from the bottom on phones, a box in the middle on wider screens. */
+  .people {
+    inset: 0;
+    margin: auto auto 0;
+    inline-size: 100%;
+    max-inline-size: 36rem;
+    max-block-size: min(80dvh, 44rem);
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    animation: people-in 180ms ease-out;
+  }
+  .people::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  @media (max-width: 39.99rem) {
+    html:has(.people[open]) {
+      overflow: hidden;
+    }
+  }
+  .people-box {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    min-block-size: min(60dvh, 26rem);
+    max-block-size: inherit;
+    padding: 0 1.25rem;
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+  .people-grip {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    padding-block-start: 0.6rem;
+    margin-inline-end: -0.6rem;
+    touch-action: none;
+  }
+  .people-handle {
+    position: absolute;
+    inset-block-start: 0.6rem;
+    inset-inline-start: calc(50% - 1.35rem);
+    inline-size: 3.25rem;
+    block-size: 0.3rem;
+    border-radius: 999px;
+    background: var(--rule-strong);
+  }
+  .people-close {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--link-ink, var(--ink));
+    cursor: pointer;
+  }
+  .people-close svg {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+  .people-close:focus-visible,
+  .people-filter:focus-visible,
+  .people-more:focus-visible,
+  .people-panel:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -3px;
+    border-radius: 6px;
+  }
+  /* The filters: one row that can be moved sideways; the line below belongs to all of them. */
+  .people-filters {
+    display: flex;
+    gap: 0.1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-block-end: 1px solid var(--rule);
+    scrollbar-width: none;
+  }
+  .people-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .people-filter {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.45rem;
+    border: 0;
+    border-block-end: 2.5px solid transparent;
+    background: none;
+    color: var(--link-ink, var(--ink));
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .people-filter[aria-selected="true"] {
+    border-color: var(--signature);
+    font-weight: 600;
+  }
+  .people-filter .reaction-emoji {
+    font-size: 1.25rem;
+  }
+  .people-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-block-end: 1rem;
+  }
+  .people-person {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+    padding: 0.55rem 0.25rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .people .avatar {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    font-size: 1.125rem;
+  }
+  .people-name {
+    overflow-wrap: anywhere;
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .people-person .reaction-emoji {
+    font-size: 1.6rem;
+  }
+  .people-note {
+    padding: 1rem 0.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .people-note:empty {
+    padding: 0;
+  }
+  .people-more {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-display);
-    font-size: 1.375rem;
-    line-height: 1.3;
+    gap: 0.4rem;
+    min-block-size: 2.75rem;
+    margin-inline: auto;
+    padding-inline: 0.9rem;
+    border: 0;
+    background: none;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
   }
-  .comments-heading .site-icon {
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
-    color: var(--muted);
+  @keyframes people-in {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
   }
-  .comments-count {
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    color: var(--muted);
+  @media (min-width: 40rem) {
+    .people {
+      margin: auto;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
+    }
+    /* Without a handle, Close stands at the end of the filters' row. */
+    .people-box {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+      padding: 0.75rem 1.75rem 0.5rem;
+    }
+    .people-handle {
+      display: none;
+    }
+    .people-grip {
+      grid-area: 1 / 2;
+      margin: 0;
+      padding-block-start: 0;
+      border-block-end: 1px solid var(--rule);
+    }
+    .people-filters {
+      grid-area: 1 / 1;
+      gap: 0.5rem;
+    }
+    .people-panel {
+      grid-area: 2 / 1 / auto / span 2;
+    }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .people {
+      animation: none;
+    }
+  }
+
+  /* Writing: one line beside the reader's picture, a comfortable area once entered. */
   .comment-thread {
     display: grid;
-    gap: 1rem;
-    margin-block-start: 0.75rem;
+    padding-block-start: 1.1rem;
+  }
+  .engagement .avatar {
+    inline-size: 2.35rem;
+    block-size: 2.35rem;
+    font-size: 1rem;
+  }
+  .avatar-none {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    color: var(--muted);
+  }
+  .compose {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.8rem;
+  }
+  .compose > .avatar {
+    margin-block-start: 0.25rem;
+  }
+  .comment-start,
+  .comment-field {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 2.85rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: start;
+  }
+  .comment-start {
+    color: var(--muted);
+    cursor: text;
+  }
+  .comment-field {
+    color: var(--ink);
+    resize: none;
+  }
+  .comment-field::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .comment-start:focus-visible,
+  .comment-field:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -1px;
+  }
+  .comment-form {
+    position: relative;
+    display: grid;
+    gap: 0.6rem;
+    scroll-margin-block: 1rem;
+  }
+  .comment-form:focus {
+    outline: none;
+  }
+  /* The area follows the words where the browser can, up to a limit; elsewhere it scrolls. */
+  .comment-form[data-open] textarea.comment-field {
+    field-sizing: content;
+    min-block-size: 7.25rem;
+    max-block-size: 24rem;
+    resize: vertical;
+  }
+  .comment-form-label,
+  .comment-counter,
+  .comment-rules,
+  .comments-note,
+  .comment-status,
+  .comment-problem {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .comment-counter,
+  .comments-note,
+  .comment-rules {
+    color: var(--muted);
+  }
+  .comment-counter {
+    justify-self: end;
+    margin-block-start: -0.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .comment-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .comment-rules summary {
+    inline-size: fit-content;
+    min-block-size: var(--target);
+    cursor: pointer;
+    color: var(--link-text, currentColor);
+  }
+  .comment-rules summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .comment-status,
+  .comment-problem {
+    font-weight: 500;
+  }
+  .comment-serious {
+    display: flex;
+    align-items: start;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .comment-serious input {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    accent-color: var(--ink);
+  }
+  .comment-status:focus {
+    outline: none;
+  }
+  .comment-status:not(:empty) {
+    padding-block-start: 0.6rem;
+  }
+
+  /* The comments: the picture, then the name, the words and the quiet actions. No lines. */
+  .comment-list,
+  .comment-replies {
+    display: grid;
+    gap: 1.25rem;
   }
   .comment-list {
-    display: grid;
+    padding-block-start: 1.5rem;
   }
   .comment-item {
     display: grid;
-    gap: 0.75rem;
-    padding-block: 0.85rem;
-    border-block-end: 1px solid var(--rule);
+    gap: 0.9rem;
   }
   .comment-replies {
-    display: grid;
-    gap: 0.75rem;
-    padding-inline-start: 1rem;
-    border-inline-start: 1px solid var(--rule-strong);
+    gap: 0.9rem;
+    padding-inline-start: 3.15rem;
+  }
+  .comment-replies .avatar {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    font-size: 0.8125rem;
   }
   .comment {
     display: grid;
-    gap: 0.25rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.8rem;
+  }
+  .comment-main {
+    display: grid;
+    gap: 0.15rem;
   }
   .comment-by {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.6rem;
-    font-family: var(--font-sans);
+    align-items: baseline;
+    gap: 0 0.6rem;
     font-size: 0.875rem;
   }
   .comment-author {
     overflow-wrap: anywhere;
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
     font-weight: 600;
     color: var(--ink);
   }
   .comment-date {
     color: var(--muted);
   }
-  /* A visitor's "Write a comment": looks like the field it leads to. */
-  .comment-start {
-    display: block;
-    inline-size: 100%;
-    min-block-size: 3rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--paper);
+  .comment-text {
+    font-family: var(--font-body);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.1rem;
+    font-size: 0.9375rem;
     color: var(--muted);
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    text-align: start;
-    cursor: text;
   }
-  .comment-start-placeholder {
-    min-block-size: 3rem;
+  .comment-actions button {
+    min-block-size: 2rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link-muted, var(--muted));
+    cursor: pointer;
   }
-  .comment-start:focus-visible {
+  .comment-actions button:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  .comment-main > .comment-form {
+    padding-block-start: 0.5rem;
+  }
+
   /* "Show all comments": a native disclosure (works without script); the older threads follow. */
   .comments-more-toggle {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     min-block-size: 2.75rem;
-    margin-block-start: 0.25rem;
+    margin-block-start: 0.75rem;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    color: var(--link-ink, var(--ink));
     cursor: pointer;
     list-style: none;
   }
@@ -710,11 +1281,8 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .comments-note {
-    margin-block-start: 0.75rem;
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    color: var(--muted);
+  p.comments-note + * {
+    padding-block-start: 0.6rem;
   }
 
   .explore-links {
@@ -723,7 +1291,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem 1.75rem;
-    padding-block: 1.5rem 2.5rem;
+    padding-block-start: 1.5rem;
     border-block-start: 1px solid var(--rule);
   }
 
@@ -860,7 +1428,7 @@
     inline-size: var(--target);
     block-size: var(--target);
     margin-block-start: calc(var(--target) / -2);
-    color: var(--muted);
+    color: var(--link-muted, var(--muted));
     cursor: pointer;
   }
   .key-message {
@@ -1005,6 +1573,27 @@
     width: 100%;
     aspect-ratio: 0.7071;
   }
+  /* A page that could not be shown, in the place it would have. */
+  .reader-failed {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: min(20%, 8rem) 1rem 1rem;
+    border: 1px dashed currentColor;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+  .reader-failed button {
+    min-block-size: var(--target);
+    padding-inline: 1.25rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
   /* The backup for full screen: the reader fills the browser window. */
   .reader-window {
     position: fixed;
@@ -1066,11 +1655,13 @@
     border: 1px solid var(--parchment);
     border-radius: 999px;
     background: var(--paper);
-    color: var(--ink);
+    color: var(--link-ink, var(--ink));
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     opacity: 0;
-    transition: opacity 200ms ease;
+    transition:
+      opacity 200ms ease,
+      --tint 150ms ease-out;
   }
   .reader-position > button:is([data-visible], [data-docked], :focus-visible, :hover) {
     opacity: 1;
@@ -1085,7 +1676,7 @@
      below them, so the pages do not move. */
   .reader-toolbar[data-docked] {
     position: sticky;
-    inset-block-start: 0.5rem;
+    inset-block-start: calc(0.5rem + var(--header-now, 0px));
     z-index: 102;
     background: var(--paper);
     box-shadow:

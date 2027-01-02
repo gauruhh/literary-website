@@ -1,88 +1,140 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState, type ReactNode } from "react";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { createWork, type CreateWorkState } from "./actions";
 import { CREATABLE_KINDS, KIND_LABELS, LANGS, LANG_LABELS } from "./schema";
+import { suggestSlug } from "./slug";
 
-const field =
-  "mt-1 block w-full rounded border border-parchment bg-paper px-3 py-2 text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text";
+type Kind = (typeof CREATABLE_KINDS)[number];
 
-function FieldError({ id, message }: { id: string; message?: string | undefined }) {
-  return message ? (
-    <p id={id} className="mt-1 text-sm font-medium text-danger">
-      {message}
-    </p>
-  ) : null;
-}
+/** The site's own Nepali names of the forms. */
+const KIND_NE: Record<Kind, string> = {
+  poem: "कविता",
+  story: "कथा",
+  essay: "लेखन",
+  manga: "चित्रकथा",
+  illustrated: "",
+};
 
-export function NewWorkForm() {
+/**
+ * Starting a work (P7-7 D). Every answer is kept in state, so a refused address or title never
+ * empties the form. The web address is suggested from a Latin title until the author writes
+ * their own.
+ */
+export function NewWorkForm({
+  initialKind,
+  icons,
+}: {
+  initialKind: Kind;
+  icons: Record<Kind, ReactNode>;
+}) {
   const [state, action, pending] = useActionState<CreateWorkState, FormData>(createWork, {});
   const hydrated = useHydrated();
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [lang, setLang] = useState<(typeof LANGS)[number]>("ne");
+  const [title, setTitle] = useState("");
+  const [ownSlug, setOwnSlug] = useState<string | null>(null);
+  const slug = ownSlug ?? suggestSlug(title);
   const id = useId();
   const errors = state.fieldErrors ?? {};
+  const error = (name: keyof typeof errors) =>
+    errors[name] ? (
+      <p id={`${id}-${name}-error`} role="alert" className="studio-error">
+        {errors[name]}
+      </p>
+    ) : null;
+  const described = (name: keyof typeof errors, hint = "") =>
+    [hint, errors[name] ? `${id}-${name}-error` : ""].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form action={action} className="max-w-xl space-y-5" data-ready={hydrated ? "" : undefined}>
-      <label className="block">
-        <span className="font-medium">Form</span>
-        <select name="kind" className={field} defaultValue="poem" aria-describedby={`${id}-kind`}>
-          {CREATABLE_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {KIND_LABELS[kind]}
-            </option>
+    <form action={action} className="new-work" data-ready={hydrated ? "" : undefined}>
+      <fieldset>
+        <legend>What are you creating?</legend>
+        <div className="kind-cards">
+          {CREATABLE_KINDS.map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="kind"
+                value={value}
+                checked={kind === value}
+                onChange={() => setKind(value)}
+              />
+              {icons[value]}
+              <span>{KIND_LABELS[value]}</span>
+              {KIND_NE[value] ? <span lang="ne">{KIND_NE[value]}</span> : null}
+            </label>
           ))}
-        </select>
-        <FieldError id={`${id}-kind`} message={errors.kind} />
-      </label>
-      <label className="block">
-        <span className="font-medium">Language of the text</span>
-        <select name="lang" className={field} defaultValue="ne" aria-describedby={`${id}-lang`}>
-          {LANGS.map((lang) => (
-            <option key={lang} value={lang}>
-              {LANG_LABELS[lang]}
-            </option>
+        </div>
+        {error("kind")}
+      </fieldset>
+      <fieldset>
+        <legend>Language of the text</legend>
+        <div className="studio-choices">
+          {LANGS.map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="lang"
+                value={value}
+                checked={lang === value}
+                onChange={() => setLang(value)}
+              />
+              {LANG_LABELS[value]}
+            </label>
           ))}
-        </select>
-        <FieldError id={`${id}-lang`} message={errors.lang} />
-      </label>
-      <label className="block">
-        <span className="font-medium">Title</span>
+        </div>
+        {error("lang")}
+      </fieldset>
+      <div className="studio-field">
+        <label htmlFor={`${id}-title`}>Title</label>
         <input
+          id={`${id}-title`}
           name="title"
           required
           maxLength={300}
-          className={field}
-          aria-describedby={`${id}-title`}
+          lang={lang === "mixed" ? undefined : lang}
+          autoComplete="off"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          aria-invalid={errors.title ? true : undefined}
+          aria-describedby={described("title")}
+          className="new-work-title"
         />
-        <FieldError id={`${id}-title`} message={errors.title} />
-      </label>
-      <label className="block">
-        <span className="font-medium">Web address</span>
-        <span id={`${id}-slug-hint`} className="block text-sm text-ink-muted">
-          Lowercase Latin letters, digits and hyphens, for example <code>first-rain</code>. Used in
-          the public link once published.
-        </span>
+        {error("title")}
+      </div>
+      <div className="studio-field">
+        <label htmlFor={`${id}-slug`}>Web address</label>
         <input
+          id={`${id}-slug`}
           name="slug"
           required
           maxLength={120}
           spellCheck={false}
           autoCapitalize="off"
-          className={field}
-          aria-describedby={`${id}-slug-hint ${id}-slug`}
+          autoComplete="off"
+          value={slug}
+          onChange={(event) => setOwnSlug(event.target.value)}
+          aria-invalid={errors.slug ? true : undefined}
+          aria-describedby={described("slug", `${id}-slug-hint`)}
         />
-        <FieldError id={`${id}-slug`} message={errors.slug} />
-      </label>
-      <p role="alert" className="min-h-6 text-sm font-medium text-danger">
-        {state.error}
+        <p id={`${id}-slug-hint`} className="studio-note">
+          The end of the public link once published, for example <code>first-rain</code>. Lowercase
+          Latin letters, digits and hyphens.
+        </p>
+        {error("slug")}
+      </div>
+      <p className="studio-note">
+        A new work is a private draft: only you can see it until you publish it. Its description,
+        cover and access can be set later.
       </p>
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex min-h-11 items-center rounded bg-ink px-5 font-medium text-paper hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sepia-text"
-      >
+      {state.error ? (
+        <p role="alert" className="studio-error">
+          {state.error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className="button">
         {pending ? "Creating…" : "Create and open the editor"}
       </button>
     </form>

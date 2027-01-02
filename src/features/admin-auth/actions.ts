@@ -94,7 +94,7 @@ export async function startTotpEnrollment(): Promise<EnrollState> {
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
     friendlyName: `Authenticator ${new Date().toISOString()}`,
-    issuer: `${siteConfig.name.en} admin`,
+    issuer: `${siteConfig.name} admin`,
   });
   if (error || !data) return { error: messageForAuthError(error, authMessages.enrollFailed) };
 

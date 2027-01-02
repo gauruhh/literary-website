@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Phase 7 P7-5 E2 (HDR-01, owner 2026-12-18): the returning header on the listing pages only.
+ * The returning header (HDR-01, P7-5 E2; on every reader page since the owner's decision of
+ * 2026-12-28, which replaces "listing pages only").
  * Local pages have no database, so the catalogues are short: each test adds a labelled TEST
  * SPACER (with a few links and an anchor) to the main area to give room to scroll. The same
  * behaviour on real listing pages is checked in e2e-auth/reading.spec.ts.
@@ -161,8 +162,15 @@ test("8: Tab or Shift+Tab into a hidden header shows it at once and the page sta
   page,
 }) => {
   await openListing(page);
+  // The first control below the header, whatever the list shows: works, "Try again" or nothing.
+  await page
+    .locator("#content")
+    .locator("a[href], button, input, summary")
+    .filter({ visible: true })
+    .first()
+    .evaluate((element) => element.setAttribute("data-after-header", ""));
   for (const [key, from] of [
-    ["Shift+Tab", "#spacer-link-1"],
+    ["Shift+Tab", "[data-after-header]"],
     ["Tab", "a[href='#content']"],
   ] as const) {
     await page.evaluate(() => window.scrollTo(0, 900));
@@ -325,6 +333,38 @@ test("10c: after Back to top the header returns to normal: scrolling down hides 
   expect(await headerBottom(page)).toBeGreaterThan(0);
 });
 
+test("10c-2: a long jump down right after Back to top hides it too", async ({ page }) => {
+  // Back to top is a navigation of its own; it was taken for the browser's Back, after which the
+  // header stays (found 2026-12-29).
+  await openListing(page);
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(() => stateOf(page)).toBe("hidden");
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>("[data-testid=back-to-top]")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    window.scrollTo(0, 900);
+  });
+  await expect.poll(() => stateOf(page)).toBe("hidden");
+});
+
+test("10c-3: part-way down, the header's links work by click and by tap, in Safari too", async ({
+  page,
+}, info) => {
+  // Safari focuses the header, not the link, when a link is pressed; the page then jumped to the
+  // top under the finger and the press was lost (found 2026-12-29).
+  for (const how of ["click", "tap"] as const) {
+    if (how === "tap" && !isMobile(info.project.name)) continue;
+    await openListing(page);
+    await glide(page, 600);
+    await expect.poll(() => stateOf(page)).toBe("hidden");
+    await glide(page, -60);
+    await expect.poll(() => stateOf(page)).toBe("shown");
+    await settled(page);
+    await page.getByTestId("site-logo")[how]();
+    await expect(page, how).toHaveURL(/\/en$/);
+  }
+});
+
 test("10d: navigating by header links, footer links and Back to top leaves the header behaving normally", async ({
   page,
 }, info) => {
@@ -435,26 +475,20 @@ test("13: resizing and turning the screen keep a consistent header", async ({ pa
   expect(before).toMatch(/^\d+px$/);
 });
 
-test("14-15: client navigation in and out of listing pages; history and scroll restoration", async ({
-  page,
-}) => {
-  // Excluded page (About): the accepted static header.
+test("14-15: client navigation between pages; history and scroll restoration", async ({ page }) => {
   await page.goto("/en/about");
-  await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-  expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
-  // Client-side to the home page (the logo): the returning header starts.
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  // Hidden on one page, shown when the next one opens (the logo, client-side).
+  await room(page);
+  await glide(page, 600);
+  await expect(header(page)).toHaveAttribute("data-returning", "hidden");
+  await glide(page, -40);
   await page.getByTestId("site-logo").click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(header(page)).toHaveAttribute("data-returning", "shown");
-  // Back to About (client-side history): no attribute, no sticky header, no leftovers.
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/about$/);
-  await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-  expect(
-    await page.evaluate(() =>
-      document.documentElement.style.getPropertyValue("--returning-header"),
-    ),
-  ).toBe("");
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
   // Forward again: shown at opening, whatever the scroll position.
   await page.goForward();
   await expect(header(page)).toHaveAttribute("data-returning", "shown");
@@ -539,103 +573,102 @@ test("without JavaScript the header is the accepted static one and its links wor
   await context.close();
 });
 
-test("18: the returning-header script loads on listing pages only", async ({ page }) => {
-  test.setTimeout(120_000); // nine pages, each fully loaded
-  // Every script the page has downloaded (its own and those prefetched for its links).
-  const downloaded = async () => {
-    const urls = await page.evaluate(() =>
-      performance
-        .getEntriesByType("resource")
-        .map((entry) => entry.name)
-        .filter((name) => /\.m?js($|\?)/.test(new URL(name).pathname)),
-    );
-    const bodies = await Promise.all(
-      urls.map((url) => page.request.get(url).then((response) => response.text())),
-    );
-    return bodies.some((body) => body.includes("--returning-header"));
-  };
-  for (const path of ["/en", "/ne/poetry", "/en/latest", "/en/collections", "/en/search?q=x"]) {
+test("18: every reader page has the returning header: listings, reading, account, policies, help, missing pages", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  for (const path of [
+    "/en",
+    "/ne/latest",
+    "/en/collections",
+    "/en/search?q=x",
+    "/ne/about",
+    "/en/privacy",
+    "/ne/terms",
+    "/en/help",
+    "/ne/help/request",
+    "/en/contact",
+    "/en/account/sign-in",
+    "/ne/account/sign-up",
+    "/en/account/forgot-password",
+    "/en/no-such-page-e2",
+  ]) {
     await page.goto(path);
-    await expect(header(page)).toHaveAttribute("data-returning", "shown");
-    expect(await downloaded(), path).toBe(true);
-  }
-  // Excluded pages: after loading, the same window the performance checks use (1.5 s), then
-  // links hovered (prefetching), the behaviour script is never downloaded.
-  for (const path of ["/en/about", "/ne/about", "/en/account/sign-in", "/en/no-such-page-e2"]) {
-    await page.goto(path, { waitUntil: "load" });
-    await page.waitForTimeout(1500);
-    for (const link of await page.locator(".site-header a").all()) {
-      if (await link.isVisible()) await link.hover().catch(() => {});
-    }
-    await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-    expect(await downloaded(), path).toBe(false);
+    await expect(header(page), path).toHaveAttribute("data-returning", "shown");
+    await expect(page.getByTestId("catalogue-loading")).toHaveCount(0, { timeout: 15_000 });
+    await room(page);
+    await glide(page, 600);
+    await expect(header(page), path).toHaveAttribute("data-returning", "hidden");
+    expect(await headerBottom(page), path).toBeLessThanOrEqual(0);
+    await glide(page, -40);
+    await expect(header(page), path).toHaveAttribute("data-returning", "shown");
+    expect(await headerBottom(page), path).toBeGreaterThan(0);
   }
 });
 
-test("leaving a listing page client-side leaves nothing running on the excluded page", async ({
-  page,
-  browserName,
-}) => {
+test("19: a page with little to scroll keeps its header still", async ({ page }) => {
+  await page.goto("/en/account/sign-in");
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  // A page only a third of a window longer than the window.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>("body > *:not(.site-header)"))
+      el.style.display = "none";
+    const block = document.createElement("div");
+    block.style.cssText = `flex: none; height: ${window.innerHeight * 1.3}px`;
+    document.body.append(block);
+  });
+  await glide(page, 300);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  expect(await stateOf(page)).toBe("shown");
+});
+
+test("20: the header never comes back over a field that is being typed in", async ({ page }) => {
+  await page.goto("/en/account/sign-up");
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  await room(page);
+  const field = page.locator("main input:not([type=hidden])").first();
+  await field.click();
+  await glide(page, 600);
+  await expect(header(page)).toHaveAttribute("data-returning", "hidden");
+  // A phone scrolls a little upwards by itself when its keyboard opens: the field is then at the
+  // top of the window, where the header would lie.
+  await page.evaluate(() => {
+    const field = document.activeElement!;
+    window.scrollTo(0, window.scrollY + field.getBoundingClientRect().top + 30);
+  });
+  await glide(page, -26);
+  const top = await field.evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeLessThan(40);
+  expect(await stateOf(page)).toBe("hidden");
+  // Further up, with the field clear of it, the header is back.
+  await glide(page, -160);
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+});
+
+test("21: moving between pages never starts the behaviour twice", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Listener counts come from the Chrome DevTools protocol");
   const cdp = await page.context().newCDPSession(page);
-  // Every listener on window and document, by type (the returning header used scroll, click
-  // and keydown there).
-  const listeners = async () => {
-    const counts: Record<string, number> = {};
-    for (const expression of ["window", "document"]) {
-      const { result } = await cdp.send("Runtime.evaluate", { expression });
-      const { listeners } = await cdp.send("DOMDebugger.getEventListeners", {
-        objectId: result.objectId!,
-      });
-      for (const listener of listeners) {
-        const key = `${expression}:${listener.type}`;
-        counts[key] = (counts[key] ?? 0) + 1;
-      }
-    }
-    return counts;
-  };
-  const quiet = async () => {
-    // Scrolling and resizing change nothing: no attribute, no measured height.
-    await page.evaluate(() => {
-      const spacer = document.createElement("div");
-      spacer.style.height = "3000px";
-      document.querySelector("#content")!.append(spacer);
+  // The behaviour listens once for scrolling (window) and for clicks on Back to top (document).
+  const scrollListeners = async () => {
+    const { result } = await cdp.send("Runtime.evaluate", { expression: "window" });
+    const { listeners } = await cdp.send("DOMDebugger.getEventListeners", {
+      objectId: result.objectId!,
     });
-    await glide(page, 600);
-    await glide(page, -40);
-    const size = page.viewportSize()!;
-    await page.setViewportSize({ width: size.width - 40, height: size.height });
-    await page.setViewportSize(size);
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-    expect(
-      await page.evaluate(() =>
-        document.documentElement.style.getPropertyValue("--returning-header"),
-      ),
-    ).toBe("");
-    expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
+    return listeners.filter((listener) => listener.type === "scroll").length;
   };
-
-  // About, loaded directly: the reference.
   await page.goto("/en/about");
-  await page.waitForLoadState("networkidle");
-  const direct = await listeners();
-  await quiet();
-
-  // A listing page, then About again by client-side history.
-  await page.goto("/en/poetry");
   await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  const first = await scrollListeners();
+  expect(first).toBeGreaterThan(0);
   await page.getByTestId("site-logo").click();
   await expect(page).toHaveURL(/\/en$/);
-  await expect(header(page)).toHaveAttribute("data-returning", "shown");
-  await page.goto("/en/about");
-  await page.getByTestId("site-logo").click();
-  await expect(header(page)).toHaveAttribute("data-returning", "shown");
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/about$/);
-  await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-  expect(await listeners()).toEqual(direct);
-  await quiet();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(header(page)).toHaveAttribute("data-returning", "shown");
+  expect(await scrollListeners()).toBe(first);
+  await room(page);
+  await glide(page, 600);
+  await expect(header(page)).toHaveAttribute("data-returning", "hidden");
 });

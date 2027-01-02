@@ -32,7 +32,7 @@ async function signedIn(page: Page, name: string, next: string) {
     body: JSON.stringify({
       email,
       password: PASSWORD,
-      data: { display_name: "Placeholder reader (fabricated)" },
+      data: { display_name: "Placeholder reader (fabricated)", age_declared: 13 },
     }),
   });
   expect(response.ok).toBe(true);

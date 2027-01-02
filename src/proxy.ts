@@ -1,6 +1,8 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
+import { SOCIAL } from "./config/site";
 import { routing } from "./i18n/routing";
+import { accountGate } from "./lib/auth/account-gate";
 import { adminGate, isAdminPath } from "./lib/auth/admin-gate";
 import { viewerFromClaims } from "./lib/auth/claims";
 import {
@@ -30,7 +32,9 @@ const handleLocale = createMiddleware(routing);
 export default async function proxy(request: NextRequest) {
   if (isSpecimenPath(request.nextUrl.pathname)) return handleSpecimen();
   if (isAdminPath(request.nextUrl.pathname)) return handleAdmin(request);
-  if (request.nextUrl.pathname === BEACON_PATH) return handleBeacon(request);
+  if (request.nextUrl.pathname === BEACON_PATH) return handleOwnRoute(request);
+  if (GO_PATH.test(request.nextUrl.pathname)) return handleOwnRoute(request);
+  if (UNKNOWN_PATH.test(request.nextUrl.pathname)) return notFoundPage(request);
   if (ACCOUNT_PATH.test(request.nextUrl.pathname)) return handleAccount(request);
   const missing = await missingReadingAddress(request);
   const response = missing ?? handleLocale(request);
@@ -52,8 +56,12 @@ async function missingReadingAddress(request: NextRequest): Promise<NextResponse
     url: env.NEXT_PUBLIC_SUPABASE_URL,
     key: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
-  if (existence !== "missing") return null;
-  const target = new URL(`/${address.locale}/_missing`, request.url);
+  return existence === "missing" ? notFoundPage(request) : null;
+}
+
+function notFoundPage(request: NextRequest): NextResponse {
+  const locale = request.nextUrl.pathname.startsWith("/en/") ? "en" : "ne";
+  const target = new URL(`/${locale}/_missing`, request.url);
   const response = NextResponse.rewrite(target, { status: 404 });
   // Set here, not left to the page: the not-found page may be served from the prerender cache
   // without any Cache-Control, and a 404 without one may be cached heuristically by shared
@@ -114,14 +122,29 @@ async function handleAdmin(request: NextRequest): Promise<NextResponse> {
 }
 
 /**
- * Reader account pages (`/ne/account/...`, `/en/account/...`; Phase 5 C1). Rendered per request
+ * Reader account pages (`/ne/account/...`, `/en/account/...`; Phase 5 C1), and since 2026-12-28
+ * the contact page, the sign-in prompt before the author's pages elsewhere, and Help & Support
+ * (open to everyone; what is typed there must never be cached). Rendered per request
  * by their own root layout, so, like the admin area, they get a strict per-request nonce CSP,
- * are never cached and never indexed (ADR-013). There is no gate here: each page checks the
- * session itself, and RLS decides every read and write.
+ * are never cached and never indexed (ADR-013). Pages opened on the way to somewhere else are
+ * redirected here (accountGate); each page still checks the session itself, and RLS decides every
+ * read and write.
  */
 async function handleAccount(request: NextRequest): Promise<NextResponse> {
   const refreshed = NextResponse.next();
-  await refreshSession(request, refreshed);
+  const claims = await refreshSession(request, refreshed);
+
+  // Never a form being sent: its Server Action answers for itself.
+  if ((request.method === "GET" || request.method === "HEAD") && hasSupabaseEnv()) {
+    const to = accountGate(request.nextUrl, viewerFromClaims(claims));
+    if (to) {
+      const response = NextResponse.redirect(new URL(to, request.url), 303);
+      for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
+      response.headers.set("Cache-Control", PRIVATE);
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return response;
+    }
+  }
 
   const isDev = process.env.NODE_ENV !== "production";
   const supabase = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
@@ -140,18 +163,18 @@ async function handleAccount(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie);
   response.headers.set("Content-Security-Policy", csp);
-  response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0");
+  response.headers.set("Cache-Control", PRIVATE);
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 
 /**
- * The analytics intake (`/v`, Phase 6): no locale routing. A signed-in reader's session is
- * refreshed here, as on any page, so the route can verify it without rotating the refresh token
- * itself; anonymous visitors (no auth cookie) cause no auth work at all. The route adds no
- * cookie of its own.
+ * The analytics intake (`/v`, Phase 6) and the way to the author's pages elsewhere
+ * (`/go/<network>`): no locale routing. A signed-in reader's session is refreshed here, as on any
+ * page, so the route can verify it without rotating the refresh token itself; anonymous visitors
+ * (no auth cookie) cause no auth work at all. The routes add no cookie of their own.
  */
-async function handleBeacon(request: NextRequest): Promise<NextResponse> {
+async function handleOwnRoute(request: NextRequest): Promise<NextResponse> {
   const refreshed = NextResponse.next();
   await refreshSession(request, refreshed);
   // refreshSession has already written any refreshed cookies into the request headers.
@@ -179,7 +202,16 @@ function handleSpecimen(): NextResponse {
   return response;
 }
 
-const ACCOUNT_PATH = /^\/(?:ne|en)\/account(?:\/|$)/;
+const PRIVATE = "private, no-cache, no-store, must-revalidate, max-age=0";
+
+/** The account, the pages for readers with an account (contact, the way elsewhere), and help. */
+const ACCOUNT_PATH = /^\/(?:ne|en)\/(?:(?:account|help)(?:\/|$)|reply-emails\/?$|contact\/?$|go\/)/;
+
+const GO_PATH = new RegExp(`^/go/(?:${SOCIAL.join("|")})/?$`);
+/** Pages with a fixed list of names, asked for another one: a real 404, not a page saying so. */
+const UNKNOWN_PATH = new RegExp(
+  `^/(?:ne|en)/(?:go(?:/(?!(?:${SOCIAL.join("|")})/?$)|$)|help/(?!(?:request(?:/open)?)?/?$))`,
+);
 
 const ORIGINAL_DOWNLOAD = /^\/admin\/media\/[^/]+\/(?:original|sandbox)$/;
 

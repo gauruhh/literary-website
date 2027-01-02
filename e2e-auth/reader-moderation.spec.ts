@@ -1,11 +1,11 @@
 import { expect, request as playwrightRequest, test } from "@playwright/test";
-import { quote, signInWithCode, sql } from "./support";
+import { answer, quote, signInWithCode, sql } from "./support";
 
 /*
  * Phase 5 C4: the administrator moderates comments (post-moderation, ADR-018 revised
  * 2026-12-10). Runs after publishing.spec.ts (files run in name order, one worker), which leaves
  * published placeholder works with comments enabled. A fabricated reader and fabricated placeholder comments are created directly in
- * the LOCAL test database; the administrator acts through /admin/comments (aal2), and visitors
+ * the LOCAL test database; the administrator acts through /admin/comments and /admin/moderation (aal2), and visitors
  * are plain requests with no session. Everything created here is removed at the end.
  */
 
@@ -42,7 +42,7 @@ test.beforeAll(() => {
                               created_at, updated_at, email_confirmed_at)
       values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
               'authenticated', ${quote(`e2e-commenter-${run}@example.com`)},
-              '{"display_name": "Placeholder commenter (fabricated)"}', now(), now(), now())
+              '{"display_name": "Placeholder commenter (fabricated)", "age_declared": 13}', now(), now(), now())
       returning id)
     select id from added`);
   ids.slug = sql(
@@ -75,14 +75,26 @@ test("the administrator hides, restores, marks spam, removes and resolves report
   // The comments were written straight into the database, so visitors' cached lists catch up
   // at the first moderation action (each expires the work's engagement tag, as in real use).
   await signInWithCode(page);
+  // A report is settled in Moderation (owner, 2026-12-28); dismissing it leaves the comment public.
+  await page.goto("/admin/moderation?view=reports");
+  const open = page.getByTestId("comment-case").filter({ hasText: text.reported });
+  await expect(open).toContainText("Placeholder report reason (fabricated)");
+  await open.getByRole("button", { name: "Dismiss the report" }).click();
+  // Only this test's report: an earlier test that stopped half-way may have left its own.
+  await expect(open).toHaveCount(0);
+  expect(
+    sql(`select count(*) from public.comment_reports
+         where comment_id = ${quote(ids.reported)} and resolved_at is null`),
+  ).toBe("0");
+  expect(await visitorHtml()).toContain(text.reported);
+  const before = audits("comment.moderated", ids.reported);
+
   await page.goto("/admin/comments");
-  const reported = page.getByTestId("reported-comments").getByTestId("moderation-comment").filter({
-    hasText: text.reported,
-  });
-  await expect(reported).toContainText("Placeholder report reason (fabricated)");
-  const held = page.getByTestId("recent-comments").getByTestId("moderation-comment").filter({
-    hasText: text.held,
-  });
+  await expect(page.getByRole("link", { name: "Reports are in Moderation" })).toBeVisible();
+  const recent = (body: string) =>
+    page.getByTestId("recent-comments").getByTestId("moderation-comment").filter({ hasText: body });
+  const reported = recent(text.reported);
+  const held = recent(text.held);
   await expect(held.getByTestId("moderation-status")).toHaveText("Held (earlier policy)");
 
   // Hide: gone from the public page at once; restore: back.
@@ -95,24 +107,10 @@ test("the administrator hides, restores, marks spam, removes and resolves report
   expect(html).toContain(text.reported);
   expect(html).toContain(text.other);
   expect(html).not.toContain(text.held);
-  expect(audits("comment.moderated", ids.reported)).toBe(2);
-
-  // Resolve the report: the comment stays public, the report is gone.
-  await reported.getByRole("button", { name: "Resolve reports" }).click();
-  // Only this test's report: an earlier test that stopped half-way may have left its own.
-  await expect(
-    page.getByTestId("reported-comments").getByTestId("moderation-comment").filter({
-      hasText: text.reported,
-    }),
-  ).toHaveCount(0);
-  expect(
-    sql(`select count(*) from public.comment_reports where comment_id = ${quote(ids.reported)}`),
-  ).toBe("0");
+  expect(audits("comment.moderated", ids.reported)).toBe(before + 2);
 
   // Spam: hidden from visitors.
-  const other = page.getByTestId("recent-comments").getByTestId("moderation-comment").filter({
-    hasText: text.other,
-  });
+  const other = recent(text.other);
   await other.getByRole("button", { name: "Mark as spam" }).click();
   await expect(other.getByTestId("moderation-status")).toHaveText("Spam");
   html = await visitorHtml();
@@ -120,13 +118,13 @@ test("the administrator hides, restores, marks spam, removes and resolves report
   expect(sql(`select status from public.comments where id = ${quote(ids.other)}`)).toBe("spam");
 
   // Remove: deleted, and recorded as a moderation removal.
-  page.once("dialog", (dialog) => void dialog.accept());
   await other.getByRole("button", { name: "Remove" }).click();
+  await answer(page);
   await expect(page.getByTestId("recent-comments").getByText(text.other)).toHaveCount(0);
   expect(sql(`select count(*) from public.comments where id = ${quote(ids.other)}`)).toBe("0");
   expect(audits("comment.removed", ids.other)).toBe(1);
 
-  // Phones: the admin navigation (now six links) wraps instead of widening the page.
+  // Phones: the admin navigation wraps instead of widening the page.
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
@@ -137,7 +135,9 @@ test("the administrator hides, restores, marks spam, removes and resolves report
 
 test("readers cannot reach moderation", async ({ page }) => {
   await page.context().clearCookies();
-  const response = await page.goto("/admin/comments");
-  await expect(page).toHaveURL(/\/admin\/login/);
-  expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+  for (const path of ["/admin/comments", "/admin/moderation"]) {
+    const response = await page.goto(path);
+    await expect(page).toHaveURL(/\/admin\/login/);
+    expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+  }
 });

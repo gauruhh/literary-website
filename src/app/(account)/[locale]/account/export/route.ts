@@ -1,13 +1,15 @@
+import { getTranslations } from "next-intl/server";
 import { NextResponse, type NextRequest } from "next/server";
+import { accountFiles, collectAccount } from "@/features/reader-auth/export";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { streamZip } from "@/lib/zip";
 
 /**
- * Self-service data export (Phase 5 C2, FR-13, NFR-08): everything the site stores about the
- * signed-in reader, as JSON. Read with the reader's own session: RLS returns only their rows,
- * and the column grants keep out what readers may not see (who moderated a comment). Private,
- * never cached, never indexed, and downloaded as a file.
+ * Self-service copy of the signed-in reader's personal information (Phase 5 C2, FR-13, NFR-08),
+ * as a ZIP file with their records, their pictures and what is not included. Private, never
+ * cached, never indexed, and downloaded as a file.
  */
 const PRIVATE_HEADERS = {
   "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate",
@@ -20,90 +22,44 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ locale: string }> },
 ) {
-  const { locale } = await params;
-  const signIn = `/${locale === "en" ? "en" : "ne"}/account/sign-in`;
+  const locale = (await params).locale === "en" ? "en" : "ne";
   if (!hasSupabaseEnv()) return new NextResponse(null, { status: 404, headers: PRIVATE_HEADERS });
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient({ bySite: true });
   const { data: claims } = await supabase.auth.getClaims();
   const viewer = claims ? viewerFromClaims(claims.claims) : null;
   if (!viewer || viewer.isAdmin) {
     // Relative, so the browser stays on the host it used (see /auth/confirm).
     return new NextResponse(null, {
       status: 303,
-      headers: { ...PRIVATE_HEADERS, Location: signIn },
+      headers: { ...PRIVATE_HEADERS, Location: `/${locale}/account/sign-in` },
     });
   }
-  const id = viewer.userId;
-
-  const [user, profile, settings, comments, reactions, reports, grants] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select("display_name, avatar_path, created_at")
-      .eq("id", id)
-      .maybeSingle(),
-    supabase
-      .from("profile_settings")
-      .select("preferred_locale, preferred_theme, updated_at")
-      .eq("user_id", id)
-      .maybeSingle(),
-    supabase
-      .from("comments")
-      .select(
-        "id, work_id, section_id, parent_id, body, status, created_at, edited_at, moderated_at",
-      )
-      .eq("user_id", id)
-      .order("created_at"),
-    supabase
-      .from("reactions")
-      .select("work_id, kind, created_at")
-      .eq("user_id", id)
-      .order("created_at"),
-    supabase
-      .from("comment_reports")
-      .select("comment_id, reason, created_at")
-      .eq("reporter_id", id)
-      .order("created_at"),
-    // C7: the protected works this reader unlocked (title, address, date); never keys or hashes.
-    supabase.rpc("my_work_grants"),
-  ]);
-  const failed = [user, profile, settings, comments, reactions, reports, grants].some(
-    (part) => part.error,
-  );
-  if (failed || !user.data.user) {
+  const { data: user } = await supabase.auth.getUser();
+  const copy = user.user?.id === viewer.userId ? await collectAccount(supabase, user.user) : null;
+  if (!copy) {
     return NextResponse.json({ error: "export_failed" }, { status: 500, headers: PRIVATE_HEADERS });
   }
-
-  const body = {
-    format: "reader-account-export",
-    version: 1,
-    exported_at: new Date().toISOString(),
-    account: {
-      id,
-      email: user.data.user.email ?? null,
-      created_at: user.data.user.created_at,
-      email_confirmed_at: user.data.user.email_confirmed_at ?? null,
+  const words = await getTranslations({ locale, namespace: "Export" });
+  const now = new Date();
+  // Sent as it is made: a file with many pictures is never in memory as a whole.
+  const parts = streamZip(accountFiles(supabase, copy, words, locale, now), now);
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { value, done } = await parts.next();
+      if (done) controller.close();
+      else controller.enqueue(value);
     },
-    profile: profile.data,
-    settings: settings.data,
-    comments: comments.data,
-    reactions: reactions.data,
-    reports: reports.data,
-    protected_work_access: (grants.data ?? []).map((grant) => ({
-      work_id: grant.work_id,
-      slug: grant.slug,
-      title: grant.title,
-      granted_at: grant.granted_at,
-      current: grant.current,
-    })),
-  };
-  return new NextResponse(`${JSON.stringify(body, null, 2)}\n`, {
+    async cancel() {
+      await parts.return(undefined);
+    },
+  });
+  return new NextResponse(body, {
     status: 200,
     headers: {
       ...PRIVATE_HEADERS,
-      "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="account-export.json"',
+      "Content-Type": "application/zip",
+      "Content-Disposition": 'attachment; filename="gauruh-my-data.zip"',
     },
   });
 }

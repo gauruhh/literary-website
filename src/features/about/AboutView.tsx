@@ -1,36 +1,23 @@
 import { useTranslations } from "next-intl";
-import { SectionHead } from "@/components/literary/SectionHead";
-import { Icon } from "@/components/ui/Icon";
+import { Logo } from "@/components/layout/Logo";
+import { SocialLinks } from "@/components/layout/SocialLinks";
+import { siteConfig } from "@/config/site";
 
 /**
- * About (P7-5 Batch C, D8): clearly labelled placeholders only, until the owner writes the
- * text. No biography and no invented details. The page is noindex, out of the sitemap and not
- * linked from the footer; static, with no client JavaScript.
+ * About (the owner's branding package, 2026-12-28): the signature, the name and the author's own
+ * sentence; nothing invented. The author's pages elsewhere close the page, and the footer leaves
+ * its own row out here (chrome.css), so they appear once. Static, with no client JavaScript.
  */
 export function AboutView() {
   const t = useTranslations("About");
-  const sections = [
-    { id: "about-author", heading: t("authorHeading"), placeholder: t("authorPlaceholder") },
-    { id: "about-site", heading: t("siteHeading"), placeholder: t("sitePlaceholder") },
-  ];
   return (
-    <div className="page" data-testid="about">
-      <header className="layout-reading form-heading">
-        <Icon name="info" className="form-icon" />
-        <h1>{t("title")}</h1>
-        <p className="page-intro" data-testid="about-notice">
-          {t("notice")}
-        </p>
-        <span aria-hidden="true" className="rule-accent" />
-      </header>
-      {sections.map((section) => (
-        <section key={section.id} aria-labelledby={section.id} className="layout-reading">
-          <SectionHead id={section.id}>{section.heading}</SectionHead>
-          <p className="about-placeholder" data-testid="about-placeholder">
-            {section.placeholder}
-          </p>
-        </section>
-      ))}
-    </div>
+    <section className="layout-reading about" aria-labelledby="about-name" data-testid="about">
+      <Logo name="signature" className="about-signature" />
+      <h1 id="about-name" className="about-name" lang="en">
+        {siteConfig.author}
+      </h1>
+      <p className="about-words">{t("words")}</p>
+      <SocialLinks />
+    </section>
   );
 }

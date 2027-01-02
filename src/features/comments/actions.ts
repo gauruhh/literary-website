@@ -5,14 +5,17 @@ import { z } from "zod";
 import { cacheTags } from "@/lib/cache-tags";
 import { viewerFromClaims } from "@/lib/auth/claims";
 import { hasSupabaseEnv } from "@/lib/env";
+import { mailSoon } from "@/lib/mail/soon";
+import { recordDeletion } from "@/lib/recovery/notes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { initialOf } from "@/features/reader-auth/initial";
+import type { CommentError } from "./text";
 import {
   commentError,
   deleteCommentSchema,
   editCommentSchema,
   postCommentSchema,
   reportCommentSchema,
-  type CommentError,
 } from "./schema";
 
 /*
@@ -22,8 +25,16 @@ import {
  * the same answers. No service-role key. Success expires only the work's engagement tag.
  */
 
-export type MyComments = { signedIn: boolean; own: string[]; reported: string[] };
-export type CommentResult = { ok: true; id?: string } | { ok: false; error: CommentError };
+export type MyComments = {
+  signedIn: boolean;
+  own: string[];
+  reported: string[];
+  /** Beside the reader's own writing field: the letter of their name, and whether to ask for a picture. */
+  me: { initial: string | null; hasPicture: boolean };
+};
+/** late: deleted, but not yet known to be in the recovery system (RECOVER-03). */
+export type CommentResult =
+  { ok: true; id?: string; late?: true } | { ok: false; error: CommentError };
 
 async function signedInReader() {
   const supabase = await createSupabaseServerClient();
@@ -32,13 +43,18 @@ async function signedInReader() {
   return viewer ? { supabase, viewer } : null;
 }
 
-/** Which of a work's comments are the reader's own, and which they have reported. */
+/** Which of a work's comments are the reader's own or reported by them, and their picture. */
 export async function myComments(workId: unknown): Promise<MyComments> {
-  const none: MyComments = { signedIn: false, own: [], reported: [] };
+  const none: MyComments = {
+    signedIn: false,
+    own: [],
+    reported: [],
+    me: { initial: null, hasPicture: false },
+  };
   if (!z.uuid().safeParse(workId).success || !hasSupabaseEnv()) return none;
   const session = await signedInReader();
   if (!session) return none;
-  const [own, reported] = await Promise.all([
+  const [own, reported, profile] = await Promise.all([
     session.supabase
       .from("comments")
       .select("id")
@@ -50,11 +66,20 @@ export async function myComments(workId: unknown): Promise<MyComments> {
       .select("comment_id, comments!inner(work_id)")
       .eq("reporter_id", session.viewer.userId)
       .eq("comments.work_id", workId as string),
+    session.supabase
+      .from("profiles")
+      .select("display_name, avatar_path")
+      .eq("id", session.viewer.userId)
+      .maybeSingle(),
   ]);
   return {
     signedIn: true,
     own: own.data?.map((row) => row.id) ?? [],
     reported: reported.data?.map((row) => row.comment_id) ?? [],
+    me: {
+      initial: initialOf(profile.data?.display_name),
+      hasPicture: Boolean(profile.data?.avatar_path),
+    },
   };
 }
 
@@ -74,8 +99,15 @@ export async function postComment(input: unknown): Promise<CommentResult> {
     .insert({ work_id: workId, parent_id: parentId ?? null, body })
     .select("id, status")
     .single();
-  if (error) return { ok: false, error: commentError(error.code) };
+  if (error) {
+    // It left no row; the attempt still counts for the flags about many or repeated comments.
+    if (["PT429", "23514", "23505"].includes(error.code)) {
+      await session.supabase.rpc("refused_comment", { p_body: body });
+    }
+    return { ok: false, error: commentError(error.code) };
+  }
   updateTag(cacheTags.engagement(workId));
+  mailSoon();
   // Before migration 13 a comment would be held: say so rather than pretend it is public.
   if (data.status !== "approved") return { ok: false, error: "failed" };
   return { ok: true, id: data.id };
@@ -117,7 +149,8 @@ export async function deleteComment(input: unknown): Promise<CommentResult> {
   if (error) return { ok: false, error: commentError(error.code) };
   if (data.length !== 1) return { ok: false, error: "notAllowed" };
   updateTag(cacheTags.engagement(workId));
-  return { ok: true };
+  // It is deleted. What follows only decides what may truthfully be said about the recovery system.
+  return (await recordDeletion()) === "late" ? { ok: true, late: true } : { ok: true };
 }
 
 export async function reportComment(input: unknown): Promise<CommentResult> {
@@ -126,11 +159,22 @@ export async function reportComment(input: unknown): Promise<CommentResult> {
   if (!hasSupabaseEnv()) return { ok: false, error: "failed" };
   const session = await signedInReader();
   if (!session) return { ok: false, error: "signIn" };
-  const { commentId, reason } = parsed.data;
-  const { error } = await session.supabase
-    .from("comment_reports")
-    .insert({ comment_id: commentId, reason });
+  const { workId, commentId, category, serious, reason } = parsed.data;
+  const reports = session.supabase.from("comment_reports");
+  let { error } = await reports.insert({
+    comment_id: commentId,
+    category,
+    serious,
+    reason: reason || null,
+  });
+  // Before migration 24 a report has words only.
+  if (error?.code === "PGRST204") {
+    ({ error } = await reports.insert({ comment_id: commentId, reason: reason || category }));
+  }
   // 23505: already reported by this reader: the wish holds.
   if (error && error.code !== "23505") return { ok: false, error: commentError(error.code) };
+  // A serious report may have hidden the comment for now.
+  if (serious) updateTag(cacheTags.engagement(workId));
+  mailSoon();
   return { ok: true };
 }

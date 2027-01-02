@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { question } from "@/components/admin/question";
+import { useConfirmedSubmit } from "@/components/ui/use-confirmed-submit";
 import { adminStyles } from "@/components/admin/styles";
+import { useStudioAction } from "@/components/admin/use-studio-action";
 import { REVISION_REASON_LABELS } from "@/features/works/schema";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { restoreMangaRevision } from "./page-actions";
@@ -25,13 +27,20 @@ export function MangaHistory({
   version: number;
   revisions: MangaRevision[];
 }) {
-  const [state, action, pending] = useActionState(restoreMangaRevision, {});
+  const [state, action, pending] = useStudioAction(restoreMangaRevision);
+  const { onSubmit, confirmDialog } = useConfirmedSubmit(() =>
+    question(
+      "Restore this version into the draft? The current pages are kept in the history first.",
+      "Restore this version",
+    ),
+  );
   const hydrated = useHydrated();
   if (revisions.length === 0) {
-    return <p className="text-sm text-ink-muted">No earlier versions yet.</p>;
+    return <p className="studio-note">No earlier versions yet.</p>;
   }
   return (
     <div className="space-y-2">
+      {confirmDialog}
       <ol className="divide-y divide-parchment" data-testid="manga-history">
         {revisions.map((revision) => {
           const label = `${REVISION_REASON_LABELS[revision.reason] ?? revision.reason}, ${when.format(new Date(revision.createdAt))} UTC`;
@@ -44,18 +53,7 @@ export function MangaHistory({
               <span>
                 {label} · {revision.pages} page{revision.pages === 1 ? "" : "s"}
               </span>
-              <form
-                action={action}
-                onSubmit={(event) => {
-                  if (
-                    !window.confirm(
-                      "Restore this version into the draft? The current pages are kept in the history first.",
-                    )
-                  ) {
-                    event.preventDefault();
-                  }
-                }}
-              >
+              <form action={action} onSubmit={onSubmit}>
                 <input type="hidden" name="workId" value={workId} />
                 <input type="hidden" name="sectionId" value={sectionId} />
                 <input type="hidden" name="revisionId" value={revision.id} />
@@ -74,11 +72,11 @@ export function MangaHistory({
         })}
       </ol>
       {state.error ? (
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="studio-error">
           {state.error}
         </p>
       ) : (
-        <p role="status" className="text-sm text-ink-muted">
+        <p role="status" className="studio-note">
           {state.done ?? ""}
         </p>
       )}

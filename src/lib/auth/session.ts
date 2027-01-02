@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { hasSupabaseEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ADMIN_LOGIN, ADMIN_MFA } from "./admin-gate";
 import { checkAdmin, viewerFromClaims, type AdminCheck, type Viewer } from "./claims";
@@ -13,6 +14,20 @@ export async function getViewer(): Promise<Viewer | null> {
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data) return null;
   return viewerFromClaims(data.claims);
+}
+
+/**
+ * The signed-in account as Supabase itself knows it at this moment (getUser asks the Auth server,
+ * so an ended session or a deleted account no longer counts, however fresh its token looks); null
+ * for everyone else, and whenever the answer cannot be had. For what must never open to a guest:
+ * the author's pages elsewhere and the contact form.
+ */
+export async function verifiedUser() {
+  if (!hasSupabaseEnv()) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  const user = error ? null : data.user;
+  return user?.email ? { id: user.id, email: user.email, supabase } : null;
 }
 
 /**

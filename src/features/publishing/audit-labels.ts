@@ -1,4 +1,4 @@
-/** Readable names for audit-log actions (written by database triggers, migrations 3–10). */
+/** Readable names for audit-log actions (written by database triggers, migrations 3–25). */
 export const AUDIT_LABELS: Record<string, string> = {
   "work.created": "Work created",
   "work.status": "Work published or unpublished",
@@ -43,6 +43,20 @@ export const AUDIT_LABELS: Record<string, string> = {
   "work.access_grant_revoked": "Reader's access revoked",
   "work.unlock_paused": "New unlocks paused",
   "work.unlock_resumed": "New unlocks resumed",
+  "comment.hidden_for_review": "Comment hidden for now after a serious report",
+  "account.decided": "Decision about a reader's account",
+  "account.decision_changed": "Decision about an account changed",
+  "account.appeal_answered": "Appeal answered",
+  "account.appeal_reopened": "Appeal opened again",
+  "moderation.flag_closed": "Flagged activity checked",
+  "account.email_allowed": "Suspended address allowed to register again",
+  "backup.copy_noted": "Your own backup copy recorded",
+  "backup.copy_gone": "Your own backup copy recorded as deleted",
+  "policy.published": "Policy version published",
+  "policy.withdrawn": "Announced policy version withdrawn",
+  "support.answered": "Help request answered",
+  "support.changed": "Help request changed",
+  "support.deleted": "Help request deleted",
   "work.access_key_attack_suspected": "Alert: many wrong keys tried",
 };
 

@@ -34,6 +34,7 @@ export const ADMIN_READER_LABELS: ReaderLabels = {
   nextChapter: "Next chapter",
   loading: "Loading the page…",
   failed: "This page could not be shown.",
+  retry: "Try again",
 };
 
 /**
@@ -74,7 +75,7 @@ export async function MangaPreview({
   return (
     <div className="space-y-6">
       <p className="text-sm">
-        <Link href={back} className="underline underline-offset-4">
+        <Link href={back} className="accent-link">
           Back to the chapter
         </Link>
       </p>

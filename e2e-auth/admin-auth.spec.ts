@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { msUntilNextStep, totp } from "../tests/support/totp";
 import {
   accessTokenFromCookies,
+  answer,
   decodeJwt,
   env,
   passwordToken,
@@ -90,6 +91,10 @@ test("TOTP enrolment upgrades the session to aal2 and opens the admin area", asy
   page,
   context,
 }) => {
+  // The dashboard lists the newest entries, and earlier files leave many: this one is written now.
+  sql("delete from public.user_roles where role = 'admin'");
+  sql(`insert into public.user_roles (user_id, role)
+       select id, 'admin' from auth.users where email = ${quote(admin.email)}`);
   await signIn(page, admin);
   await expect(page).toHaveURL(/\/admin\/mfa$/);
   await page.getByRole("button", { name: "Set up authenticator" }).click();
@@ -102,6 +107,7 @@ test("TOTP enrolment upgrades the session to aal2 and opens the admin area", asy
   await page.getByRole("button", { name: "Verify and finish" }).click();
 
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveTitle("Dashboard · Author studio · Gauruh");
   await expect(page.getByTestId("session-aal")).toHaveText(/aal2/);
   await expect(page.getByTestId("session-role-claim")).toHaveText("admin");
   await expect(page.getByTestId("session-amr")).toContainText("totp");
@@ -122,11 +128,8 @@ test("signing out ends the session", async ({ page, context }) => {
   await expect(page).toHaveURL(/\/admin$/);
 
   // Signing out asks first: it makes unsaved writing on other devices unrecoverable (OI-43 R1).
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("other devices");
-    void dialog.accept();
-  });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  expect(await answer(page)).toContain("other devices");
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect(await accessTokenFromCookies(context)).toBeNull();
   await page.goto("/admin");

@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { BASELINE, ROOT, captureBaseline } from "./design-baseline";
-import { quote, signInWithCode, sql } from "./support";
+import { openTab, quote, signInWithCode, sql } from "./support";
 
 /**
  * Phase 7 P7-5 Batch A: the reading pages' ending, with fabricated placeholder works created
@@ -96,7 +97,7 @@ async function inOrder(page: Page, selectors: string[]) {
 }
 
 async function visitorPage(browser: Browser, path: string) {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   await page.goto(path);
   return { page, close: () => context.close() };
@@ -104,6 +105,7 @@ async function visitorPage(browser: Browser, path: string) {
 
 async function setCompletion(page: Page, state: "unset" | "ongoing" | "complete") {
   await page.goto(`/admin/works/${story.id}`);
+  await openTab(page, "Details");
   const form = page.locator("[data-testid=completion]");
   await expect(form.getByRole("button", { name: "Save completion status" })).toBeEnabled();
   await form.getByLabel("Completion status").selectOption(state);
@@ -115,8 +117,8 @@ async function setCompletion(page: Page, state: "unset" | "ongoing" | "complete"
 // (the collections' next and previous, then more of the same form), then all of the form and
 // search.
 const AFTER_TEXT = [
-  "#reactions-heading",
-  "#comments-heading",
+  "[data-testid=engagement-toolbar]",
+  "[data-testid=comments]",
   "[data-testid=read-next]",
   "[data-testid=read-next-others]",
   "[data-testid=explore-links]",
@@ -227,8 +229,11 @@ test("a poem ends with the closing mark, reactions, comments, Read next, then ex
       ),
     ).toBe("poem:published:true:true");
   }
-  // Reactions, then the field to write, then the comments (owner, 2026-12-17).
-  await inOrder(page, ["#reactions-heading", ".comment-start", ".comment-list"]);
+  // Reactions, then the field to write (owner, 2026-12-17). A work without comments shows no list
+  // and no empty message (owner, 2026-12-27); field before comments: reader-account.spec.ts, C4.
+  await inOrder(page, ["[data-testid=engagement-toolbar]", ".comment-start"]);
+  const commented = await page.getByTestId("comment").count();
+  await expect(page.locator(".comment-list")).toHaveCount(commented > 0 ? 1 : 0);
 
   // Nothing here knows what a reader has read.
   expect(await page.locator("main").innerText()).not.toMatch(/unread|not read/i);
@@ -312,9 +317,9 @@ test("the guest prompt opens only when a visitor tries to react or comment", asy
     const { page, close } = await visitorPage(browser, path);
     const prompt = page.getByTestId("guest-prompt");
     await expect(prompt).toBeHidden();
-    const loved = page.locator('[data-testid="reactions"][data-ready] button[data-kind="loved"]');
-    await expect(loved.locator(".reaction-emoji")).toHaveText("❤️");
-    await loved.focus();
+    const like = page.locator('[data-testid="reactions"][data-ready]').getByTestId("like");
+    await expect(like).toHaveAccessibleName(locale === "en" ? "Like" : "मन पराउनुहोस्");
+    await like.focus();
     await page.keyboard.press("Enter");
     await expect(prompt).toBeVisible();
     await expect(
@@ -342,7 +347,7 @@ test("the guest prompt opens only when a visitor tries to react or comment", asy
   await captureBaseline(browser, "reading-poem-series", `/ne/works/${poems.a.slug}`);
 });
 
-test("P7-5 E1: cards and Read next move a little on hover; a reaction moves only when pressed", async ({
+test("P7-5 E1: cards and Read next move a little on hover; the toolbar stays still", async ({
   browser,
 }) => {
   const translate = (page: Page, selector: string) =>
@@ -361,51 +366,117 @@ test("P7-5 E1: cards and Read next move a little on hover; a reaction moves only
     });
   };
 
-  // A card (Recently published): the cover rises 2 px; the title is underlined.
+  // A card (Recently published): the cover rises 2 px; the title turns scarlet, with no line.
   const catalogue = await visitorPage(browser, "/en/latest");
   await catalogue.page.setViewportSize({ width: 1440, height: 900 });
   const card = catalogue.page.locator(".card:has(.card-art)").first();
   await expect(card).toBeVisible();
   await card.hover();
   await expect.poll(() => translate(catalogue.page, ".card:hover .card-art")).toBe("0px -2px");
-  await expect
-    .poll(() =>
-      card.locator(".card-link").evaluate((el) => getComputedStyle(el).textDecorationColor),
-    )
-    .toBe("rgb(255, 0, 24)");
+  await expect.poll(() => ink(card.locator(".card-link"))).toBe(ACCENT);
   await shots(catalogue.page, "card-hover");
   await catalogue.close();
 
-  // Read next: the arrow moves 3 px. The reactions: nothing moves when the page loads, or when
-  // the saved reactions arrive; pressing one gives the short movement.
+  // Read next: the arrow moves 3 px. The toolbar: nothing moves when the page loads, and its
+  // buttons keep their size when pressed (the choice of reactions: engagement.spec.ts).
   const { page, close } = await visitorPage(browser, `/en/works/${poems.a.slug}`);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const loved = page.locator('[data-testid="reactions"][data-ready] button[data-kind="loved"]');
-  await expect(loved).toBeEnabled();
+  const like = page.locator('[data-testid="reactions"][data-ready]').getByTestId("like");
+  await expect(like).toBeEnabled();
   expect(
     await page.evaluate(
       () =>
         document
           .getAnimations()
-          .filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.(".reactions"))
+          .filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.(".engagement"))
           .length,
     ),
   ).toBe(0);
-  const emoji = loved.locator(".reaction-emoji");
-  expect(await emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   const next = page.locator(".read-next-primary").first();
   await next.hover();
   await expect
     .poll(() => translate(page, ".read-next-primary:hover .read-next-arrow"))
     .toMatch(/^3px /);
+  await expect.poll(() => ink(page.locator(".read-next-title").first())).toBe(ON_SURFACE);
   await shots(page, "read-next-hover");
-  await loved.hover();
+  await like.hover();
   await page.mouse.down();
-  await expect.poll(() => emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("1.18");
+  await expect.poll(() => like.evaluate((el) => el.matches(":active"))).toBe(true);
+  expect(await like.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   await page.mouse.up();
-  await expect.poll(() => emoji.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
+  await expect(page.getByTestId("guest-prompt")).toBeVisible();
   await page.keyboard.press("Escape");
   await close();
+});
+
+// One colour feedback (owner, P7-8 B, 2026-12-28): scarlet under the pointer and while pressed,
+// back at rest afterwards, no line under a standalone link, no movement.
+// Small text takes the closest readable red (2026-12-28), another one on the quiet surface.
+const ACCENT = "224 0 22";
+const ON_SURFACE = "200 0 26";
+const QUIET = ".read-next-primary, .read-next-card, .chapter-card, .chapter-nav-next";
+/** "r g b": a mixed colour is written color(srgb …), not rgb(…). */
+function ink(target: Locator) {
+  return target.evaluate((el) => {
+    const value = getComputedStyle(el).color;
+    const numbers = value.match(/[\d.]+(?:e-?\d+)?/g)!.slice(0, 3);
+    return numbers
+      .map((n) => Math.round(Number(n) * (value.startsWith("color(") ? 255 : 1)))
+      .join(" ");
+  });
+}
+const line = (target: Locator) =>
+  target.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return s.textDecorationLine === "none" ? "none" : "line";
+  });
+
+test("P7-8 B: work, chapter, series and recommendation links answer in scarlet, without a line", async ({
+  browser,
+}) => {
+  const checks: [string, string[]][] = [
+    [
+      `/en/works/${poems.a.slug}`,
+      [
+        ".work-membership a",
+        ".read-next-title",
+        ".read-next-card .card-link",
+        ".explore-links a",
+        "[data-testid=comment-button]",
+      ],
+    ],
+    [`/en/works/${story.slug}`, ["[data-testid=chapters] a"]],
+    [`/en/works/${story.slug}/two`, [".reading-back", ".chapter-nav-title"]],
+  ];
+  for (const [path, targets] of checks) {
+    const { page, close } = await visitorPage(browser, path);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const selector of targets) {
+      const target = page.locator(selector).first();
+      await expect(target, selector).toBeVisible();
+      await target.scrollIntoViewIfNeeded();
+      const resting = await ink(target);
+      const quiet = await target.evaluate((el, cards) => el.closest(cards) !== null, QUIET);
+      const accent = quiet ? ON_SURFACE : ACCENT;
+      const size = await target.boundingBox();
+      expect(resting, selector).not.toBe(accent);
+      expect(await line(target), selector).toBe("none");
+      await target.hover();
+      await expect.poll(() => ink(target), selector).toBe(accent);
+      await page.mouse.down();
+      await expect.poll(() => ink(target), selector).toBe(accent);
+      expect(await line(target), selector).toBe("none");
+      expect(await target.boundingBox(), selector).toEqual(size);
+      await page.mouse.move(1, 1);
+      await page.mouse.up();
+      await expect.poll(() => ink(target), selector).toBe(resting);
+    }
+    await close();
+  }
+  // A link inside a sentence keeps its line (WCAG 1.4.1).
+  const locked = await visitorPage(browser, `/en/works/${poems.locked.slug}`);
+  expect(await line(locked.page.locator(".access-box-text a").first())).toBe("line");
+  await locked.close();
 });
 
 async function expectNoEnding(page: Page) {

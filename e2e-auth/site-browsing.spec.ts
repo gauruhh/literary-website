@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { ANSWERED } from "./answered";
 import { captureBaseline } from "./design-baseline";
 import { quote, signInWithCode, sql } from "./support";
 
@@ -113,7 +114,7 @@ function insertCollection(
 
 /** A visitor's page (no session) that records every same-origin response body. */
 async function recordedVisitor(browser: Browser) {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   const bodies: Promise<string>[] = [];
   // Same-origin responses only (the site's own documents, page data and scripts).
@@ -310,7 +311,7 @@ test("protected text is in no page, metadata, structured data or response", asyn
 test("collection page: type cover, description, count, Start reading, the author's order", async ({
   browser,
 }) => {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: ANSWERED });
   const page = await context.newPage();
   try {
     await page.goto(`/en/collections/${covered.slug}`);
@@ -441,7 +442,7 @@ test("search on phones: a sideways filter row; the selected filter stays in view
   browser,
 }) => {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport: { width: 320, height: 720 },
   });
   const page = await context.newPage();
@@ -564,7 +565,7 @@ test("returning header: real listing pages hide and return it; a work page keeps
   ]) {
     const context = await browser.newContext({
       viewport,
-      storageState: { cookies: [], origins: [] },
+      storageState: ANSWERED,
     });
     const page = await context.newPage();
     try {
@@ -582,7 +583,8 @@ test("returning header: real listing pages hide and return it; a work page keeps
         const room = await page.evaluate(
           () => document.documentElement.scrollHeight - window.innerHeight,
         );
-        if (room < 400) continue; // A short page: nothing to hide it for.
+        // A page with little to scroll keeps its header still.
+        if (room < Math.max(400, (page.viewportSize()?.height ?? 900) / 2)) continue;
         await scrollBy(page, 360);
         await expect(header(page), path).toHaveAttribute("data-returning", "hidden");
         const hidden = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
@@ -600,28 +602,16 @@ test("returning header: real listing pages hide and return it; a work page keeps
       await page.getByTestId("back-to-top").click();
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await expect(header(page)).toHaveAttribute("data-returning", "shown");
-      // A work page (excluded): the accepted static header, and the behaviour never downloaded,
-      // also after the listing pages' own script was prefetched through the header's links.
-      await page.goto(`/en/works/${poems.newest.slug}`, { waitUntil: "load" });
-      await page.waitForTimeout(1500);
-      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-      expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
-      expect(await behaviourDownloaded(page)).toBe(false);
-      // From a listing page to a work page client-side (a card link): nothing keeps running.
+      // A work page (since 2026-12-28 like every reader page), also when reached from a listing.
       await page.goto("/en/poetry");
       await expect(header(page)).toHaveAttribute("data-returning", "shown");
       await page.locator(`a[href="/en/works/${poems.newest.slug}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`/en/works/${poems.newest.slug}$`));
-      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
       await scrollBy(page, 360);
+      await expect(header(page)).toHaveAttribute("data-returning", "hidden");
       await scrollBy(page, -40);
-      await expect(header(page)).not.toHaveAttribute("data-returning", /.*/);
-      expect(await header(page).evaluate((el) => getComputedStyle(el).position)).toBe("relative");
-      expect(
-        await page.evaluate(() =>
-          document.documentElement.style.getPropertyValue("--returning-header"),
-        ),
-      ).toBe("");
+      await expect(header(page)).toHaveAttribute("data-returning", "shown");
     } finally {
       await context.close();
     }
@@ -630,20 +620,20 @@ test("returning header: real listing pages hide and return it; a work page keeps
 
 /**
  * K1 (owner's option B, 2026-12-18): on a real work page, a theme change while the pointer
- * rests on a reaction and keyboard focus is on the theme switch. No colour or background
+ * rests on Like and keyboard focus is on the theme switch. No colour or background
  * transition runs at any frame for 200 ms, and the reactions, buttons and the page have their
  * final colours from the change on (E1 had faded them over 150 ms).
  */
-test("K1: a theme change over the reactions is instant", async ({ browser }) => {
+test("K1: a theme change over the reactions toolbar is instant", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
   });
   const page = await context.newPage();
   try {
     await page.goto(`/en/works/${poems.newest.slug}`);
     await expect(page.locator('[data-testid="reactions"][data-ready]')).toBeVisible();
-    const reaction = page.locator(".reaction").first();
+    const reaction = page.getByTestId("like");
     await reaction.scrollIntoViewIfNeeded();
     await expect(page.getByTestId("theme-toggle")).toHaveAttribute("data-ready", "");
     for (const to of ["dark", "light"]) {
@@ -655,10 +645,16 @@ test("K1: a theme change over the reactions is instant", async ({ browser }) => 
           .focus({ preventScroll: true }),
       );
       expect(await reaction.evaluate((element) => element.matches(":hover"))).toBe(true);
-      const sampled = page.evaluate(
-        () =>
-          new Promise<{ at: number; running: string[]; colours: string[] }[]>((resolve) => {
-            const selector = "html, body, .reaction, .button, .site-tool";
+      // The hover colour has arrived (150 ms): what is measured is the theme change alone.
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((one) => one.finished.catch(() => undefined))),
+      );
+      // Watching first, then the key: started together, the theme could change unseen and the test
+      // waited for ever (CI run 52124183004).
+      const watching = await page.evaluateHandle(() => {
+        const sampled = new Promise<{ at: number; running: string[]; colours: string[] }[]>(
+          (resolve) => {
+            const selector = "html, body, .engage-button, .button, .site-tool";
             const samples: { at: number; running: string[]; colours: string[] }[] = [];
             const read = (start: number) =>
               samples.push({
@@ -691,10 +687,12 @@ test("K1: a theme change over the reactions is instant", async ({ browser }) => 
               attributes: true,
               attributeFilter: ["data-theme"],
             });
-          }),
-      );
+          },
+        );
+        return { sampled };
+      });
       await page.keyboard.press("Enter");
-      const samples = await sampled;
+      const samples = await watching.evaluate(({ sampled }) => sampled);
       await expect(page.locator("html")).toHaveAttribute("data-theme", to);
       const final = samples.at(-1)!.colours;
       for (const sample of samples) {

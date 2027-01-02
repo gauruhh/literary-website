@@ -272,6 +272,49 @@ remain open and are release gates.
       check in a normal Firefox, with unlocking and accessibility interactions, is required before launch.
       Details: P7-6 B report, section 9; cover report of 2026-12-26, section 4.
 
+**Evidence for findings 7, 11, 12 and 13 (2026-12-28, laptop, Playwright's Firefox).** The scan of the new public pages
+(`e2e/branding.spec.ts`, About to Terms in both themes) crashed the page 17 of 17 times when the test ran without a trace,
+and never (0 of 9) with `trace: "retain-on-failure"`, on the same build. A plain script without the test runner passed 12
+of 12. So the crash depends on how the tool drives Firefox. The sign-in tests already record a trace, so this does not
+explain their crashes, and no setting was changed. All four findings stay open.
+
+**More evidence (2026-12-30, GitHub 52687656787 and 52687656820, and the laptop).** On the public pages the crash needs the scan
+**and** the tool's simulated system theme. With the site's own theme button, one theme only, or a plain page that is not ours it
+did not happen. It happens without our stylesheet, and when the scanner runs as ordinary code of the page. Of five rules tried alone only
+`target-size` crashes. Findings 7 and 13 crash also without a simulated theme. The browser process ends with signal 11, a memory
+fault inside this Firefox build; its exact place is not known. The
+four findings and OI-S27 stay open. Details: `docs/status/2026-12-30-second-github-run-report.md`, section 4.
+
+**An ordinary Firefox crashes too (2026-12-30, laptop).** Firefox 162.0.2 as Mozilla publishes it, driven by the same test tool,
+without a window: the public pages, a scan in the light and one in the dark simulated theme after each new page. A
+page process crashed in 2 of 5 and 2 of 6 tries, and Firefox itself wrote crash records. With both themes on one page before
+the scan, 6 of 6 passed; with the site's own theme button, 2 of 2. **So it is a fault of Firefox itself, not of the test tool's own build.** Not known: its
+exact place, whether a reader can ever meet it (no crash without the scanner so far, and few tries), and whether findings 7, 12 and 13
+(signed-in pages) have the same cause. **Open, and a launch blocker** (owner, 2026-12-30). Next: the same check on GitHub with and
+without the scanner, on the pages and journeys of each finding; it needs the owner's approval for a push.
+
+**Cause established (2026-12-30, evening, laptop).** Mozilla bug 2090055, corrected in Firefox 163: Firefox writes through a null pointer in
+`Element::GetAttrAssociatedElementsForBindings` when two separate worlds of scripts read `ariaLabelledByElements` (and the like) of the same
+element. The scanner (axe 4.14) reads it, and so does Playwright's role finder since 1.65.0 (Playwright issue 43967).
+
+- **Evidence:** ten crash records of the ordinary Firefox 162.0.2, from the journeys of findings 7, 12 and 13, a keyboard journey and a public page
+  (OI-S27), all at the same instruction of that function. A tiny page without this site crashes the same way when both read it and never
+  when one does. In the 163 beta: no crash in 20 journeys and in 16 trials of the public pages (162.0.2: 2 of 8).
+- **Corrected:** the crash does **not** need the tool's simulated theme, as written above. It needs the scanner, or something else that reads the
+  same value as the tool does.
+- **Readers:** no script of this site reads these values (searched in the built files; the PDF library only sets one, in a part that is not
+  used). Without the scanner no journey crashed.
+- **Cure for the tests:** with Playwright 1.66.1 (tried outside the project) `firefox-diagnostics.spec.ts` and all of
+  `reading-navigation.spec.ts` pass in Firefox, unchanged. The update waits for the owner.
+- **Finding 11 reproduced (2026-12-31):** the author's sign-in, code and sign-out, by keyboard, in 162.0.2: a crash in both ways with the
+  scanner, none in 8 attempts without it; none in 8 attempts in the 163 beta. The same cause.
+- **Playwright 1.66.1** is in the project since 2026-12-31 (owner's approval of 2026-12-30). No test was changed for it.
+- **On GitHub (2026-12-31, run 52765297985):** 162.0.2 without the scanner 0 crashes in 60 journeys, with it 50 in 60, the tiny page 5 in 5; 163.0b7 0 in 125.
+  Admin auth 52765297522 passes in Firefox, the original steps of findings 7 and 13 and the scan of finding 12 included.
+- **Still open:** for the public page the second reader was not found.
+  All findings stay open and block the launch until the
+  owner has seen that result.
+
 ## 3. Open items (not passed)
 
 - **Firefox (finding 7):** **Owner 2026-12-13 (revised priority):** the known finding-7 failure no longer blocks functional remediation or Phase 7. Further investigation is deferred to Phase 8 unless there is meaningful new evidence or a cheap fix. Firefox stays an independent CI job and is never skipped, suppressed or reported as passed. Any *new* Firefox failure is a defect. If the site works in a released Firefox but the automated crash persists, it is presented to the owner as a documented testing limitation for acceptance. The CI C2 test stays failing; the manual check in a released Firefox

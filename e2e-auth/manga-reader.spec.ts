@@ -10,7 +10,8 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { tallManga } from "../tests/support/manga-fixtures";
-import { quote, signInWithCode, sql } from "./support";
+import { ANSWERED } from "./answered";
+import { createWork, quote, signInWithCode, sql } from "./support";
 
 /**
  * P7-5 Batch C (owner, 2026-12-17): the manga reader with imported pages much taller than the
@@ -26,7 +27,7 @@ import { quote, signInWithCode, sql } from "./support";
 const run = Date.now();
 const work = {
   slug: `e2e-tall-${run}`,
-  title: "नमुना लामो मङ्गा (placeholder tall manga)",
+  title: "नमुना लामो चित्रकथा (placeholder tall manga)",
   id: "",
 };
 const chapters: Record<string, string> = {};
@@ -116,7 +117,7 @@ async function visit(
   options: { device?: "light" | "dark"; site?: "light" | "dark" } = {},
 ) {
   const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
+    storageState: ANSWERED,
     viewport,
     colorScheme: options.device ?? "light",
   });
@@ -315,17 +316,9 @@ test("set up: a placeholder manga work with two long chapters, published", async
   page,
   context,
 }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await signInWithCode(page);
   await page.goto("/admin/works/new");
-  await expect(page.locator("form[data-ready]:visible")).toBeVisible();
-  await page.getByLabel("Form").selectOption("manga");
-  await page.getByLabel("Language of the text").selectOption("en");
-  await page.getByLabel("Title", { exact: true }).fill(work.title);
-  await page.getByLabel("Web address").fill(work.slug);
-  await page.getByRole("button", { name: "Create and open the editor" }).click();
-  await expect(page).toHaveURL(/\/admin\/works\/[0-9a-f-]{36}$/);
-  work.id = new URL(page.url()).pathname.split("/").pop()!;
+  work.id = await createWork(page, { ...work, kind: "manga", lang: "en" });
   for (const slug of ["tall-a", "tall-b"]) await addChapter(page, slug);
   await importAndPublish(page, "tall-a");
   await page.goto(`/admin/works/${work.id}/preview`);
@@ -417,6 +410,17 @@ test.describe("long pages in the public reader", () => {
         );
         const seen = await reader.evaluate((element) => {
           const style = (node: Element) => getComputedStyle(node);
+          // The page turns take the mixed link colour, which Chromium writes as color(srgb …):
+          // read as the 0–255 colour it paints.
+          const painted = (colour: string) => {
+            const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);
+            return mixed
+              ? `rgb(${mixed
+                  .slice(1)
+                  .map((part) => Math.round(Number(part) * 255))
+                  .join(", ")})`
+              : colour;
+          };
           const select = element.querySelector("select")!;
           const turn = element.querySelector("[data-testid=turn-next]")!;
           const art = element.querySelector(".pg")!;
@@ -425,7 +429,7 @@ test.describe("long pages in the public reader", () => {
             bg: style(element).backgroundColor,
             fg: style(element).color,
             select: style(select).color,
-            turn: style(turn).color,
+            turn: painted(style(turn).color),
             art: style(art).backgroundColor,
             bubble: `${style(bubble).color} on ${style(bubble).backgroundColor}`,
           };
@@ -638,7 +642,7 @@ test.describe("full screen and opening chapters", () => {
       for (const [answer, script] of Object.entries(FULLSCREEN_CASES)) {
         const label = `${name}, ${answer}`;
         const context = await browser.newContext({
-          storageState: { cookies: [], origins: [] },
+          storageState: ANSWERED,
           viewport,
         });
         if (script) await context.addInitScript({ content: script });
@@ -737,7 +741,7 @@ test.describe("full screen and opening chapters", () => {
     })();`;
     const open = async (script: string | null, path = chapterA()) => {
       const context = await browser.newContext({
-        storageState: { cookies: [], origins: [] },
+        storageState: ANSWERED,
         viewport: DESKTOP,
       });
       if (script) await context.addInitScript({ content: script });

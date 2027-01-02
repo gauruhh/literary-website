@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Collect a small bundle of what explains a failed Playwright run, for when the full report is not
-# uploaded (artifact-headroom.sh): each failure's error context, its pictures and its recording
-# (trace), in that order and smallest first, up to DIAGNOSTICS_CAP_MB (2). What does not fit is
-# listed in INDEX.txt. Every failure is also in the job log.
+# Collect a small bundle of what explains a failed Playwright run; the default since 2026-12-27
+# (the full report is uploaded on request): each failure's error context, its pictures and its
+# recording (trace), in that order and smallest first, up to DIAGNOSTICS_CAP_MB (2). Of a test that
+# was tried again, the pictures and recording of the first attempt. What is left out is listed in
+# INDEX.txt. Every failure is also in the job log. Open a trace with: npx playwright show-trace
 #   failure-diagnostics.sh <output-folder> <test-results-folder>...
 # Writes found=true|false to $GITHUB_OUTPUT. It never fails the job and never changes a test result.
 set -uo pipefail
@@ -17,6 +18,10 @@ collect() { # <file name pattern> <test-results folders>
   shift
   while IFS=$'\t' read -r size file; do
     [ -n "$file" ] || continue
+    if [[ "$pattern" != error-context.md && "$file" == *-retry[0-9]*/* ]]; then
+      echo "left out (a repeated attempt): $file" >> "$out/INDEX.txt"
+      continue
+    fi
     if ((total + size > cap)); then
       echo "left out ($((size / 1024)) KB): $file" >> "$out/INDEX.txt"
       continue

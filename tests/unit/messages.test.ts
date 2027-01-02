@@ -44,12 +44,29 @@ describe("interface messages (FR-19)", () => {
     // Account (Phase 5 C1).
     email: "x",
     name: "x",
+    // The chapter's browser tab (branding, 2026-12-28).
+    work: "x",
     // Search (FR-22).
     query: "x",
     shown: 1,
     max: 8,
     // Search filters (D10, P7-4).
     show: "poetry",
+    // Decisions about an account, and texts with links inside (the owner's designs, 2026-12-28).
+    days: "7",
+    time: "9 am",
+    day: "4 January",
+    terms: (words: unknown) => words,
+    privacy: (words: unknown) => words,
+    policy: (words: unknown) => words,
+    help: (words: unknown) => words,
+    // Policy versions, notices and help requests (2026-12-28).
+    version: "2.0",
+    reason: "x",
+    reader: "x",
+    ref: "GAU-2026-00125",
+    status: "x",
+    address: "x",
   };
 
   it("every message formats without error in its locale", () => {
