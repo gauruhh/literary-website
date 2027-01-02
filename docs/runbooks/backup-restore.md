@@ -328,16 +328,23 @@ an old state at once. If it has happened, or if migration 29 is not in the backu
      speaks of a list does not put it here (since 2 January 2027; before, an older list could be taken for it).
      Give the newer one from GitHub with `--known`. Only if there is none and you accept that what it said is not known: the
      `--missing-list <code>:<number>` that the message names.
+     Since 2 January 2027 (S7-1) the script also takes this from a note whose *deletions* the newest list knows already: a note that was sent
+     again may be all that is left of a newer list. **Do not accept it lightly:** whatever was changed after the list that is here, a work
+     that was withdrawn for example, would be public again. If you have to, compare the works in the Studio before the site is used.
+   - *note(s) … cannot be read*, whose deletions are on the list: nobody can say whether one of them spoke of a newer list. Each is named with the
+     reason. Try again first (*Not reachable*, *Refused*); then look at the file in the place. Only if it stays so and you accept that it is not known: the
+     `--unread-notes <code>:<how many>` that the message names. What the readable notes say still counts. A note whose deletion is
+     **not** on the list is never excused this way.
    - *different things under number …*, or *where it began*: two files of one database contradict each other. That must not happen. Stop, keep all
-     files, and find out why before anything is opened.
+     files, and find out why before anything is opened. Notes about deletions that a list knows already are compared, too.
    - *not a whole list*: something is missing or was changed. Take the newest list from GitHub (2 or 3) instead.
 
-   It opens the newest copies of each database and says so. About older copies it says nothing.
+   It opens every note and the newest copies of each database, and says so. About older copies it says nothing.
 
    Without any list from GitHub: `--nothing-to-compare`. Then nobody can say whether the place named everything; write that
    down as a decision. **What it cannot notice even with one:** the very last copies and notes, if the place leaves out
-   just those, or everything of a database that no list here knows of: only the lost database knew them. Older files are looked at by
-   name only; the newest list of each database is opened.
+   just those, or everything of a database that no list here knows of: only the lost database knew them. Older lists are looked at by
+   name only; the newest list of each database and every note are opened.
 2. The hourly `deletion-list-…` artifact (`deletion-list.yml`), if that workflow is switched on.
 3. The nightly `deletion-list-…` artifact, or the one on the external drive. For 2 and 3:
    `scripts/backup/open.sh deletion-list-<stamp>.tar.gz.age backup-key.txt list`

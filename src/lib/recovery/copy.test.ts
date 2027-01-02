@@ -875,6 +875,10 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
     };
     place.put(noteName(histories, full.seq), JSON.stringify(sealNote(full, KEY)));
   };
+  const unread = (many: number, histories = LIST.histories) => [
+    "--unread-notes",
+    `${databaseMark(histories)}:${many}`,
+  ];
   const added = async (args = ALONE) => {
     const { code, said, out } = await open(KEY, args);
     expect(code, said).toBe(0);
@@ -894,8 +898,8 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
 
   it("adds what was deleted after the newest list, each once, in whatever order it arrived", async () => {
     put({ numbered: 2 } as Partial<typeof LIST>);
-    // Known to the list already: not even opened.
-    place.put(noteName(LIST.histories, 2), "{}");
+    // Known to the list already: read, and not added.
+    note([1, 2]);
     note([4, 5]);
     note([3, 4]);
     note([3, 4]);
@@ -904,6 +908,12 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
     expect(numbers).toEqual([3, 4, 5, 6]);
     expect(said).toMatch(/Added from notes: 4 deletion/);
     expect(said).not.toMatch(/5555/);
+    // One of those that cannot be read: nothing of it is taken for known, and nothing else changes (S7-1).
+    place.put(noteName(LIST.histories, 2), "{}");
+    await nothing(/1 note.* cannot be read.*--unread-notes/s);
+    const accepted = await added([...ALONE, ...unread(1)]);
+    expect(accepted.numbers).toEqual([3, 4, 5, 6]);
+    expect(accepted.said).toMatch(/Added from notes: 4 deletion/);
   });
 
   it("reads what the 30-day rule has hidden already", async () => {
@@ -1063,6 +1073,150 @@ describe("scripts/backup/open-list-copy.mjs", { timeout: 60_000 }, () => {
     place.files.pop();
     list({ seq: 9, numbered: 1 });
     expect((await added(seven)).said).toMatch(/number 9,/);
+  });
+
+  // Independent review after the seventh push, 2 January 2027, S7-1: a deletion that the list knows was no reason to
+  // look at the note, although the same note said that a newer list had been given out.
+  describe("a note that was sent again, about a deletion that the list knows", () => {
+    const record = ["comment", "55555555-5555-4555-8555-000000000001", NOTE.made_at];
+    const two = { seq: 2, numbered: 1, records: [record] };
+    const missing = (seq: number, histories = LIST.histories) => [
+      "--missing-list",
+      `${databaseMark(histories)}:${seq}`,
+    ];
+
+    it("still says which list was given out, whichever place list 2 comes from", async () => {
+      list({ seq: 1, numbered: 0, records: [] });
+      note([1], { lists: 3 });
+      await nothing(/given out list number 3, and the newest one here is number 2/, known(two));
+      const compare = known({ seq: 1, numbered: 0, records: [] } as Partial<typeof LIST>);
+      list(two);
+      await nothing(/given out list number 3, and the newest one here is number 2/);
+      await nothing(/given out list number 3/, compare);
+      // The list itself: nothing is added twice.
+      list({ ...two, seq: 3 });
+      for (const args of [ALONE, compare, known(two)]) {
+        const got = await added(args);
+        expect(got.list.seq).toBe(3);
+        expect(got.numbers).toEqual([1]);
+        expect(got.said).toMatch(/No note says more than this list/);
+      }
+      // A later one that is whole speaks for the lost one, too.
+      place.files = place.files.filter(({ fileName }) => !fileName.includes("-000000000003-"));
+      list({ ...two, seq: 4 });
+      expect((await added(known(two))).list.seq).toBe(4);
+    });
+
+    it("goes on without that list only when somebody accepts it, and then says so", async () => {
+      list(two);
+      note([1], { lists: 3 });
+      await nothing(/given out list number 3/, [...ALONE, ...missing(2)]);
+      const got = await added([...ALONE, ...missing(3)]);
+      expect(got.said).toMatch(/Accepted: list number 3 is not here/);
+      expect(got.said).toMatch(/What list number 3 said is not known/);
+      expect(got.said).not.toMatch(/No note says more/);
+      expect(got.list).toMatchObject({ seq: 3, numbered: 1 });
+      expect(got.numbers).toEqual([1]);
+    });
+
+    it("counts the highest of many, on whatever page, and adds only what is new", async () => {
+      list(two);
+      for (const lists of [2, 5, 3]) note([1], { lists });
+      place.most = 1;
+      await nothing(/given out list number 5, and/);
+      note([1, 2], { lists: 4 });
+      await nothing(/given out list number 5, and/);
+      const got = await added([...ALONE, ...missing(5)]);
+      expect(got.numbers).toEqual([1, 2]);
+      expect(got.said).toMatch(/Added from notes: 1 deletion/);
+      expect(got.list).toMatchObject({ seq: 5, numbered: 2 });
+    });
+
+    it("shows that an earlier database went on beside the restored one", async () => {
+      list({ ...two, seq: 7 });
+      list({ ...two, seq: 8, histories: A, began: [0, 7], numbered: 0 });
+      // From before the restore: one follows the other, as always.
+      note([1], { lists: 7 });
+      expect((await added()).list).toMatchObject({ histories: A, seq: 8 });
+      note([1], { lists: 9 });
+      await nothing(/had given out list number 9.*two databases that both went on/s);
+      const restored = await added(choose(A));
+      expect(restored.list).toMatchObject({ histories: A, seq: 8 });
+      expect(restored.numbers).toEqual([1]);
+      // The other choice: its list 9 is not here.
+      await nothing(/given out list number 9, and/, choose(LIST.histories));
+      const first = await added([...choose(LIST.histories), ...missing(9)]);
+      expect(first.list).toMatchObject({ histories: LIST.histories, seq: 9 });
+    });
+
+    it("counts for the database that wrote it and for no other", async () => {
+      list({ ...two, seq: 7 });
+      list({ ...two, seq: 8, histories: A, began: [0, 7], numbered: 1 });
+      note([1], { histories: A, began: [0, 7], lists: 12 });
+      await nothing(new RegExp(`Database ${databaseMark(A)} had given out list number 12`));
+      await nothing(/given out list number 12/, [...ALONE, ...missing(12)]);
+      expect((await added([...ALONE, ...missing(12, A)])).list.seq).toBe(12);
+    });
+
+    it("stops when it cannot be read, names it, and never says that all agree", async () => {
+      list(two);
+      const file = noteName(LIST.histories, 1);
+      const half = JSON.stringify(sealNote({ ...NOTE, seq: 1, records: [] }, KEY));
+      const whole = JSON.stringify(sealNote(NOTE, KEY));
+      for (const [body, why] of [
+        ["{}", /Not a sealed note/],
+        ["not JSON", /cannot be read/],
+        [half, /Not a whole note/],
+        [whole, /do not fit/],
+      ] as const) {
+        const stored = place.put(file, body);
+        await nothing(new RegExp(`${file}.*${why.source}`, "s"));
+        place.files = place.files.filter((one) => one !== stored);
+      }
+      place.put(file, "{}");
+      place.put(noteName(LIST.histories, 1), "{}");
+      await nothing(/2 note.*cannot be read/s, [...ALONE, ...unread(1)]);
+      await nothing(/2 note.*cannot be read/s, [...ALONE, ...unread(2, A)]);
+      const got = await added([...ALONE, ...unread(2)]);
+      expect(got.said).toMatch(/Accepted: 2 note.*Whether.*newer list.*not known/s);
+      expect(got.said).not.toMatch(/No note says more/);
+      // What the others say still counts.
+      note([1], { lists: 3 });
+      await nothing(/given out list number 3/, [...ALONE, ...unread(2)]);
+      // One that the place does not give out.
+      place.files = [];
+      list(two);
+      place.listing = {
+        files: [...place.files, { ...place.files[0]!, fileName: file, fileId: "gone" }],
+        nextFileName: null,
+        nextFileId: null,
+      };
+      await nothing(/Refused: 404.*--unread-notes/s);
+    });
+
+    it("stops when two of them contradict each other", async () => {
+      list(two);
+      note([1], { lists: 2 });
+      note([1], { lists: 2, kind: "reaction" });
+      await nothing(/different things under number 1/);
+      place.files.pop();
+      note([1], { lists: 2, began: [1] });
+      await nothing(/two different things about where it began/);
+    });
+
+    it("is not excused where its deletion is needed", async () => {
+      list({ ...two, numbered: 0, records: [] });
+      place.put(noteName(LIST.histories, 1), "{}");
+      await nothing(/Not a sealed note/, [...ALONE, ...unread(1)]);
+      // Known to the newest list of the earlier database, but not to the one from before the restore.
+      place.files = [];
+      list({ seq: 7, numbered: 0 });
+      list({ seq: 8, histories: A, began: [0, 7], numbered: 0 });
+      list({ seq: 9, numbered: 1 });
+      place.put(noteName(LIST.histories, 1), "{}");
+      await nothing(/two databases/, [...ALONE, ...unread(1)]);
+      await nothing(/Not a sealed note/, [...choose(A), ...unread(1)]);
+    });
   });
 
   it("knows a chain of restored databases without a list from one whose list is missing", async () => {

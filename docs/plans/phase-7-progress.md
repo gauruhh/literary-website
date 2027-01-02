@@ -159,3 +159,6 @@ file, then `git log` on the current branch. Update it at every commit that finis
 13. **Seventh push (`81cfd35`, 2027-01-02, approved for testing only): every required check green** in Chromium, WebKit and Firefox; ordinary
     Firefox 162 red on purpose. Report: `docs/status/2027-01-02-seventh-push-final-report.md`. Next: Codex's review, then the
     owner's decision about Phase 7. Migrations 17 to 33 stay on hold.
+14. **Codex's review after the seventh push (2027-01-02): one finding, S7-1,** in the script that reads the copies outside. Corrected locally,
+    not pushed (REVIEW-08, ADR-053; report `docs/status/2027-01-02-s7-1-and-phase-7-report.md`). Design and wording stay approved. Next: the
+    owner's permission for one push for testing, then the decision about Phase 7.

@@ -7,7 +7,8 @@ step names what must come before it. The policies stay **drafts without a date**
 Before everything: Phase 7 is accepted, the branch is pushed with permission, GitHub's checks are read, and somebody
 other than Claude has looked at the security of migrations 17 to 33. (17 to 31 were reviewed independently on 2026-12-30: ten
 findings, corrected by migration 32; a second look the same day found five more, a third one six more, all corrected in the same
-migration. **This last version and migration 33 (RECOVER-03) have not been looked at by anybody else.**)
+migration. The last version of 32 and migration 33 were looked at on 2027-01-02: no change to them needed, one fault in the reading of the
+copies, corrected in `open-list-copy.mjs`, S7-1.)
 
 ## 1. Migrations 17 to 33
 
@@ -86,7 +87,8 @@ Nothing is switched on by applying them: no email, no deletion, no mark, no stat
       rule has hidden can still be read** with the owner's key (Backblaze's pages do not say it in so many words); the rule really deletes.
 - [ ] **Blocks the launch (RECOVER-03, owner, 2026-12-30):** a comment deleted after the last surviving list comes back
       after a complete loss. Every box at the end of `docs/plans/recovery-gap-solution.md` is ticked.
-- [ ] The rehearsal with a hosted, separate project repeated, now with the list; also once without the old database.
+- [ ] The rehearsal with a hosted, separate project repeated, now with the list; also once without the old database, and once with the case of S7-1: a
+      newer list that did not arrive, and a note that was sent again afterwards.
 - [ ] `email_mark_key`, `RECOVERY_COPY_KEY` and the backup key are kept in two places apart from the server.
 
 ## 9. Policies

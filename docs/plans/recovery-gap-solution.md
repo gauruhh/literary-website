@@ -131,6 +131,8 @@ if that lasted for 28 days, the notes would begin to end.
 | The server's key can do anything but add (every capability of Backblaze's list, one by one, and an unknown one); another region; two buckets; a working key for the wrong bucket | Not used at all; readers are told "late", the regular job answers 503, the Studio warns | `copy.test.ts`, `route.test.ts` |
 | An expired key, a full place, a missing setting, a missing migration | The same; the deletion itself is always kept; works again by itself | the same |
 | Two restored databases, or a restored one and the first one, both went on; one or both left only notes and no list | Never put together. It stops and names both; a person chooses with `--database` | `copy.test.ts`, `copy-chain` |
+| A newer list was lost on the way, and only a note that was sent again says so, whose deletion an older list knows already | It stops and names the list; with the newest list the withdrawn work stays withdrawn | `copy.test.ts`, `copy-chain` |
+| Such a note cannot be read | It stops, names the file, and goes on only when a person accepts it | `copy.test.ts` |
 | Lost again and again before the first list was written | Each follows the one before; nothing comes back | `copy-chain` |
 | Restore after restore: the numbers begin anew | Yes | `330_…`, `copy-chain` |
 
@@ -150,6 +152,7 @@ The stand-in follows Backblaze's public description. **It is not Backblaze:** wh
 
 - [ ] the place outside is chosen, set up and paid for if necessary, by the owner;
 - [ ] the tests above pass in GitHub as well, and the points of "What Phase 8 has to confirm" are answered;
-- [ ] a hosted rehearsal with a **lost** source has passed with a deletion made seconds before the loss;
+- [ ] a hosted rehearsal with a **lost** source has passed with a deletion made seconds before the loss, and once with a list that did not arrive
+      and a note that was sent again afterwards (S7-1);
 - [ ] the Privacy Policy, the deletion page and the runbook say what is really true;
 - [ ] somebody other than Claude has reviewed it (the fifth review, 2027-01-01, found five faults; its corrections have to be looked at).

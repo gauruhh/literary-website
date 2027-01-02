@@ -123,6 +123,51 @@ it("a database that had an administrator before migration 32: sent, noted, read 
     expect(await sendListCopy()).toBe("sent");
     expect(place.names("list-").sort().at(-1)).toMatch(/^list-0002-/);
 
+    // Independent review after the seventh push, S7-1. A deletion waits for its note; the list for GitHub knows it; the
+    // author withdraws the work; the copy that says so is lost on the way; only then does the note arrive.
+    const unreachable = () => {
+      place.refuse = Array.from({ length: 2 }, () => ({ what: "b2_upload_file", status: 503 }));
+    };
+    const work = "public.works where slug = 'placeholder-chain'";
+    const listSeq = () => Number(psql("select list_seq from private.site_settings"));
+    const old = listSeq();
+    const backupAt = psql("select clock_timestamp()");
+    expect(psql(`select status from ${work}`)).toBe("published");
+    psql(
+      `insert into private.deletion_records (kind, id) values ('comment', ${quote(randomUUID())})`,
+    );
+    unreachable();
+    expect(await recordDeletion()).toBe("late");
+    const github = join(mkdtempSync(join(tmpdir(), "gauruh-known-")), "deletions.json");
+    execFileSync("psql", [url, "-At", "-o", github, "-c", "select private.deletion_list()"]);
+    psql("update public.works set status = 'draft' where slug = 'placeholder-chain'");
+    unreachable();
+    expect(await sendListCopy()).toBe("failed");
+    expect(listSeq()).toBe(old + 2);
+    expect(await sendNote()).toBe("recorded");
+    expect((await open(["--known", github], 1)).said).toMatch(
+      new RegExp(`given out list number ${old + 2}, and the newest one here is number ${old + 1}`),
+    );
+    // Why it matters: what each list makes of a backup from before all this.
+    const after = (text: string) =>
+      psql(`begin; set local session_replication_role = replica;
+            truncate private.deletion_records;
+            delete from public.audit_log where created_at > ${quote(backupAt)};
+            update private.site_settings set list_seq = ${old};
+            update public.works set status = 'published' where slug = 'placeholder-chain';
+            set local session_replication_role = origin;
+            select private.recovery_close();
+            create temp table answer as select private.recovery_reapply(${quote(text)}::jsonb, true);
+            select 'work ' || status from ${work}; rollback;`)
+        .split("\n")
+        .at(-1);
+    expect(after(readFileSync(github, "utf8"))).toBe("work published");
+    expect(await sendListCopy()).toBe("sent");
+    const whole = await open(["--known", github]);
+    expect(whole.said).toMatch(/No note says more than this list/);
+    expect(after(whole.list)).toBe("work draft");
+    psql("update public.works set status = 'published' where slug = 'placeholder-chain'");
+
     // RECOVER-03. Three readers' comments; a backup of today; then the last seconds of this database.
     const [comment, late, lost] = ["c1", "c2", "c3"].map(
       (end) => `11111111-1111-4111-8111-1111111111${end}`,

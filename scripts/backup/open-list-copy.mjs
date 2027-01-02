@@ -17,6 +17,8 @@
 //                                  that what they say can come back
 //       [--missing-list <code>:<number>]  only after it stopped because a list that this database had given out, or
 //                                  with which it began, is not here, and you accept that what it said is not known
+//       [--unread-notes <code>:<how many>]  only after it stopped because notes cannot be read whose deletions are on
+//                                  the list, and you accept that they may have spoken of a newer list
 // RECOVERY_READ_TOKEN (Backblaze: keyID and applicationKey) may list and read the files: the owner's, kept apart
 // from the server, whose own key can only add files. Every answer that is not clear stops: a file that could
 // not be read, one that has to be there and is not, a name that does not fit its content, two different lists
@@ -24,7 +26,7 @@
 // may know something the other does not. Then nothing is written, and the restored database stays closed.
 // It opens the newest copies of each database, not every copy: about the older ones it says nothing.
 // A list has to be whole, with the sum the database wrote into it (src/lib/recovery/seal.ts).
-// Notes: a list says up to which number it knows the deletions. Every note with a higher one is opened, and
+// Notes: a list says up to which number it knows the deletions. Those with a higher one are added, and
 // their numbers have to follow each other without a gap. The last ones of all could be missing without
 // anybody noticing: only the lost database knew them. The times it prints say how close the two are.
 // A database may have left notes and no list. It counts like the others: whatever comes from two databases that both
@@ -32,6 +34,9 @@
 // That a note names a list does not say what was on it: only a list that was opened counts as here. And what an earlier
 // database knew is judged by its lists from before the restore, never by what it wrote when it went on beside the
 // chosen one (sixth independent review, 2 January 2027, R2 and R3).
+// Every note is opened, also one whose deletions the list knows: a note that was sent again has an old deletion and the
+// number of the newest list of that moment, and may be all that is left of that list. Which deletions are added and
+// which lists were given out are two questions (independent review after the seventh push, 2 January 2027, S7-1).
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -73,6 +78,7 @@ const read = () => {
         expired: { type: "string", multiple: true },
         "missing-notes": { type: "string", multiple: true },
         "missing-list": { type: "string", multiple: true },
+        "unread-notes": { type: "string", multiple: true },
       },
     });
   } catch (error) {
@@ -91,21 +97,21 @@ const url = place.replace(/\/+$/, "");
 mkdirSync(out, { recursive: true });
 if (readdirSync(out).length > 0) stop(`Not empty: ${out}`);
 
-const ask = async (address, authorization) => {
+const ask = async (address, authorization, fail = stop) => {
   const response = await fetch(address, {
     headers: { authorization },
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
-  }).catch((error) => stop(`Not reachable: ${error.name}`));
+  }).catch((error) => fail(`Not reachable: ${error.name}`));
   // Also "not found": the place has just said that the file is there, so this is no empty place.
-  if (!response.ok) stop(`Refused: ${response.status}. Which copy is the newest is not known.`);
-  return response.text().catch(() => stop("The place gave an answer that cannot be read."));
+  if (!response.ok) fail(`Refused: ${response.status}. Which copy is the newest is not known.`);
+  return response.text().catch(() => fail("The place gave an answer that cannot be read."));
 };
-const asJson = (text) => {
+const asJson = (text, fail = stop) => {
   try {
     return JSON.parse(text);
   } catch {
-    return stop("The place gave an answer that cannot be read.");
+    return fail("The place gave an answer that cannot be read.");
   }
 };
 
@@ -167,32 +173,34 @@ if (copies.length === 0 && (notes.length === 0 || said.known === undefined))
   stop("No copy found, or this key may not list the files.");
 
 const mark = (list) => databaseMark(list.histories);
-const load = async ({ name, id, sha1, kind, histories, seq, database }) => {
+// `fail` ends this one, like stop.
+const load = async ({ name, id, sha1, kind, histories, seq, database }, fail = stop) => {
   const text = await ask(
     `${downloadUrl}/b2api/v4/b2_download_file_by_id?fileId=${encodeURIComponent(id)}`,
     pass,
+    fail,
   );
   if (createHash("sha1").update(text).digest("hex") !== sha1)
-    stop(`Not what was stored there: ${name}`);
-  const copy = asJson(text);
+    fail(`Not what was stored there: ${name}`);
+  const copy = asJson(text, fail);
   if (copy?.format !== `gauruh-sealed-${kind}` || copy.version !== (kind === "list" ? 2 : 1))
-    stop(`Not a sealed ${kind}: ${name}`);
+    fail(`Not a sealed ${kind}: ${name}`);
   if (copy.seq !== Number(seq) || typeof copy.made_at !== "string")
-    stop(`The name and the content do not fit: ${name}`);
+    fail(`The name and the content do not fit: ${name}`);
   let content;
   try {
     content = unseal(copy, key);
   } catch {
-    stop("The copy cannot be opened: another key, or it was changed.");
+    fail("The copy cannot be opened: another key, or it was changed.");
   }
   if (
     !(kind === "list" ? isWholeList : isWholeNote)(content) ||
     content.seq !== copy.seq ||
     content.made_at !== copy.made_at
   )
-    stop(`Not a whole ${kind === "list" ? "list" : "note"} of deletions of this version: ${name}`);
+    fail(`Not a whole ${kind === "list" ? "list" : "note"} of deletions of this version: ${name}`);
   if (content.histories.length !== Number(histories) || mark(content) !== database)
-    stop(`The name and the content do not fit: ${name}`);
+    fail(`The name and the content do not fit: ${name}`);
   return content;
 };
 
@@ -201,7 +209,9 @@ const newestOf = new Map();
 for (const database of new Set(copies.map((one) => one.database))) {
   const own = copies.filter((one) => one.database === database);
   const last = own.at(-1).seq;
-  const [list, ...others] = await Promise.all(own.filter((one) => one.seq === last).map(load));
+  const [list, ...others] = await Promise.all(
+    own.filter((one) => one.seq === last).map((one) => load(one)),
+  );
   if (others.some((other) => !isDeepStrictEqual(other, list)))
     stop("Two different lists have the same number. Stop and look.");
   newestOf.set(database, list);
@@ -226,17 +236,25 @@ if (said.known !== undefined) {
   needed.push(known);
 }
 
-// Everything there is of each database: its newest list, if there is one, and every note about something that this
-// list does not know. `last` is the highest number it has given to a list, as far as anything here says.
+// What the notes say, each opened once, a few at a time: after a long trouble with the lists there may be many. One
+// that cannot be read says nothing: the reason is kept, and whoever needs that note stops with it.
 const openedNotes = new Map();
-const notesOf = async (database, above) => {
+const unread = new Map();
+for (let at = 0; at < notes.length; at += 8)
+  await Promise.all(
+    notes.slice(at, at + 8).map((one) =>
+      load(one, (why) => {
+        throw new Error(why);
+      }).then(
+        (note) => openedNotes.set(one.id, note),
+        (error) => unread.set(one.id, error.message),
+      ),
+    ),
+  );
+// Every note about something that a list up to this number does not know. Each of them is needed.
+const notesOf = (database, above) => {
   const own = notes.filter((one) => one.database === database && Number(one.seq) > above);
-  // A few at a time: after a long trouble with the lists there may be many.
-  const fresh = own.filter(({ id }) => !openedNotes.has(id));
-  for (let at = 0; at < fresh.length; at += 8)
-    await Promise.all(
-      fresh.slice(at, at + 8).map(async (one) => openedNotes.set(one.id, await load(one))),
-    );
+  for (const { id } of own) if (unread.has(id)) stop(unread.get(id));
   return own.map(({ id }) => openedNotes.get(id));
 };
 // One number is one deletion. The same one twice is a note that was sent again.
@@ -254,16 +272,33 @@ const agreed = (database, began, own) => {
     }
   }
 };
+// Everything there is of each database: its newest list, if there is one, and the notes about what this list does not
+// know. `last` is the highest number it has given to a list, as far as anything here says: also a note whose deletions
+// are on the list.
 const databases = new Map();
+let doubts = "";
 for (const database of new Set([...newestOf.keys(), ...notes.map((one) => one.database)])) {
   const list = newestOf.get(database);
-  const own = await notesOf(database, list?.numbered ?? 0);
+  const own = notesOf(database, list?.numbered ?? 0);
   if (!list && own.length === 0) continue;
   const { histories, began } = list ?? own[0];
-  agreed(database, began, own);
-  const last = Math.max(list?.seq ?? 0, ...own.map((note) => note.lists));
+  const stored = notes.filter((one) => one.database === database);
+  const everyNote = stored.flatMap(({ id }) => openedNotes.get(id) ?? []);
+  agreed(database, began, everyNote);
+  const last = Math.max(list?.seq ?? 0, ...everyNote.map((note) => note.lists));
   databases.set(database, { database, list, notes: own, histories, began, last });
+  const silent = stored.filter(({ id }) => unread.has(id));
+  if (silent.length === 0) continue;
+  if (said["unread-notes"]?.includes(`${database}:${silent.length}`)) {
+    console.log(
+      `Accepted: ${silent.length} note(s) of database ${database} cannot be read. Whether they spoke of a newer list is not known.`,
+    );
+    continue;
+  }
+  for (const { name, id } of silent) console.error(`${name}: ${unread.get(id)}`);
+  doubts += `${silent.length} note(s) of database ${database} cannot be read. Their deletions are on its list, but they may say that a newer list was given out. Try again, and look at the place. If you accept that this is not known: --unread-notes ${database}:${silent.length}\n`;
 }
+if (doubts) stop(doubts.trimEnd());
 
 // One database follows another when it was restored from it and the other gave no list a number after that. What the
 // followed one knew is in the next one's list, too. More than one that nobody follows: both went on. A database
@@ -300,9 +335,9 @@ for (const list of needed) {
 
 let [chosen] = last;
 if (last.length > 1) {
-  for (const { database, list, notes: own } of last)
+  for (const { database, list, notes: own, last: given } of last)
     console.error(
-      `database ${database}: ${list ? `newest list number ${list.seq}, from ${list.made_at}` : "no list"}, ${own.length} note(s) after it${own.length > 0 ? `, the last from ${own.at(-1).made_at}` : ""}`,
+      `database ${database}: ${list ? `newest list number ${list.seq}, from ${list.made_at}` : "no list"}, ${own.length} note(s) after it${own.length > 0 ? `, the last from ${own.at(-1).made_at}` : ""}${list && given > list.seq ? `; a note says that it had given out list number ${given}` : ""}`,
     );
   // Nobody here can know when the one in use was restored, only from which list on it knows nothing of the other.
   if (last.some((one) => last.some((next) => comesFrom(next, one))))
@@ -315,7 +350,9 @@ if (last.length > 1) {
     );
   chosen = last.find(({ database }) => database === said.database);
   if (!chosen) stop(`None of these databases: ${said.database}`);
-  console.log("Chosen by hand. What only the other database knew is not on this list.");
+  console.log(
+    "Chosen by hand. What only the other database knew is not on this list, except what is counted below as taken, too.",
+  );
 } else if (said.database !== undefined) {
   stop(
     `There is nothing to decide: database ${chosen.database} followed all others${chosen.list ? `, and its newest list is number ${chosen.list.seq}` : ""}. Run this without --database.`,
@@ -328,7 +365,7 @@ const before = async ({ database, list, last: highest }, bound) => {
   if (highest <= bound) return list;
   const own = copies.filter((one) => one.database === database && Number(one.seq) <= bound);
   const older = own.filter((one) => one.seq === own.at(-1).seq);
-  const there = await Promise.all(older.map(load));
+  const there = await Promise.all(older.map((one) => load(one)));
   // The one from GitHub and the newest one count as well, also when the place has others.
   for (const one of [list, known])
     if (one && mark(one) === database && one.seq <= bound) there.push(one);
@@ -359,7 +396,8 @@ if (!chosen.list)
 // one has to be here. What a note says about its number is no content.
 const start = chosen.began.at(-1);
 const needs = Math.max(start, chosen.last);
-if (newest.seq < needs) {
+const lost = newest.seq < needs;
+if (lost) {
   if (!said["missing-list"]?.includes(`${chosen.database}:${needs}`))
     stop(
       `Database ${chosen.database} ${needs === start ? "began with" : "had given out"} list number ${needs}, and the newest one here is number ${newest.seq}. Either the place is not complete, or that list never arrived. If you have a newer list, use --known. If you accept that what it said is not known: --missing-list ${chosen.database}:${needs}`,
@@ -379,7 +417,7 @@ for (const one of [chosen, ...line]) {
   // An earlier database: its newest list from before the restore. A later one is about a time that the chosen one
   // does not come from.
   const own = one === chosen ? one.list : await before(one, bound);
-  const above = await notesOf(database, own?.numbered ?? 0);
+  const above = notesOf(database, own?.numbered ?? 0);
   agreed(database, began, above);
   const opened = above.filter(({ lists: at }) => at <= bound);
   if (above.length > opened.length)
@@ -451,11 +489,15 @@ console.log(
 console.log(
   added.size > 0
     ? `Added from notes: ${added.size} deletion(s) that this list did not know yet, the last note from ${latest}.`
-    : "No note says more than this list.",
+    : lost
+      ? `No deletion had to be added. What list number ${needs} said is not known.`
+      : unread.size > 0
+        ? "No note that can be read says more than this list."
+        : "No note says more than this list.",
 );
 // The words of the policies lie beside the list from GitHub; a restore may need them (reconcile-deletions.sh).
 const words = said.known === undefined ? "" : join(dirname(said.known), "policies.json");
 if (existsSync(words)) copyFileSync(words, join(out, "policies.json"));
 console.log(
-  `Opened and compared: the newest copies of ${newestOf.size} database(s), of ${copies.length} list(s) and ${notes.length} note(s). The older ones were not opened.`,
+  `Opened and compared: ${openedNotes.size} of ${notes.length} note(s), and the newest copies of ${newestOf.size} database(s), of ${copies.length} list(s). The older ones were not opened.`,
 );
